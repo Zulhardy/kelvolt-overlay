@@ -104,16 +104,18 @@
         </Grid>
     </Border>
 
-    <!-- Our own resize handles: Windows' native resize/drag would snap the window to full screen. -->
+    <!-- Our own resize handles: Windows' native resize/drag would snap the window to full screen.
+         Fill is 1/255 opaque, not fully transparent: Windows lets clicks fall through pixels with alpha 0
+         (the rounded corners), which made the corner handles unreachable. -->
     <Grid x:Name="Handles">
-        <Rectangle Tag="L"  Fill="Transparent" Width="7"  HorizontalAlignment="Left"  Margin="0,12" Cursor="SizeWE"   MouseLeftButtonDown="OnHandleDown"/>
-        <Rectangle Tag="R"  Fill="Transparent" Width="7"  HorizontalAlignment="Right" Margin="0,12" Cursor="SizeWE"   MouseLeftButtonDown="OnHandleDown"/>
-        <Rectangle Tag="T"  Fill="Transparent" Height="7" VerticalAlignment="Top"     Margin="12,0" Cursor="SizeNS"   MouseLeftButtonDown="OnHandleDown"/>
-        <Rectangle Tag="B"  Fill="Transparent" Height="7" VerticalAlignment="Bottom"  Margin="12,0" Cursor="SizeNS"   MouseLeftButtonDown="OnHandleDown"/>
-        <Rectangle Tag="TL" Fill="Transparent" Width="12" Height="12" HorizontalAlignment="Left"  VerticalAlignment="Top"    Cursor="SizeNWSE" MouseLeftButtonDown="OnHandleDown"/>
-        <Rectangle Tag="TR" Fill="Transparent" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Top"    Cursor="SizeNESW" MouseLeftButtonDown="OnHandleDown"/>
-        <Rectangle Tag="BL" Fill="Transparent" Width="12" Height="12" HorizontalAlignment="Left"  VerticalAlignment="Bottom" Cursor="SizeNESW" MouseLeftButtonDown="OnHandleDown"/>
-        <Rectangle Tag="BR" Fill="Transparent" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" MouseLeftButtonDown="OnHandleDown"/>
+        <Rectangle Tag="L"  Fill="#01000000" Width="7"  HorizontalAlignment="Left"  Margin="0,12" Cursor="SizeWE"   MouseLeftButtonDown="OnHandleDown"/>
+        <Rectangle Tag="R"  Fill="#01000000" Width="7"  HorizontalAlignment="Right" Margin="0,12" Cursor="SizeWE"   MouseLeftButtonDown="OnHandleDown"/>
+        <Rectangle Tag="T"  Fill="#01000000" Height="7" VerticalAlignment="Top"     Margin="12,0" Cursor="SizeNS"   MouseLeftButtonDown="OnHandleDown"/>
+        <Rectangle Tag="B"  Fill="#01000000" Height="7" VerticalAlignment="Bottom"  Margin="12,0" Cursor="SizeNS"   MouseLeftButtonDown="OnHandleDown"/>
+        <Rectangle Tag="TL" Fill="#01000000" Width="12" Height="12" HorizontalAlignment="Left"  VerticalAlignment="Top"    Cursor="SizeNWSE" MouseLeftButtonDown="OnHandleDown"/>
+        <Rectangle Tag="TR" Fill="#01000000" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Top"    Cursor="SizeNESW" MouseLeftButtonDown="OnHandleDown"/>
+        <Rectangle Tag="BL" Fill="#01000000" Width="12" Height="12" HorizontalAlignment="Left"  VerticalAlignment="Bottom" Cursor="SizeNESW" MouseLeftButtonDown="OnHandleDown"/>
+        <Rectangle Tag="BR" Fill="#01000000" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" MouseLeftButtonDown="OnHandleDown"/>
     </Grid>
     </Grid>
 </Window>

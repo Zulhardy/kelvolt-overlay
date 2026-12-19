@@ -1,5 +1,14 @@
 # Bug fixes
 
+## 2026-12-20 — second hands-on test
+
+### Corner resize handles did nothing; resized size seemed "not remembered"
+- **Problem:** dragging a corner did not resize the overlay. Separately, an overlay resized in one launch came back at 520x150 in the next.
+- **Root cause (corners):** the window is transparent (`AllowsTransparency`) and the resize handles were filled with fully transparent brushes. Windows passes clicks straight through pixels with alpha 0, and the panel's rounded corners are alpha 0, so a click at the very corner never reached the handle. Edges were unaffected.
+- **Root cause (size "not remembered"):** not a code defect — saving and loading were verified (edge drag, kill, relaunch keeps the size in the user's real `%APPDATA%`). The earlier resize had been saved by an instance started from the development tool, whose `%APPDATA%` is a private copy; the user's double-click launch reads the real one.
+- **Fix:** handles use a 1/255-opaque fill (`#01000000`) so every pixel is hit-testable.
+- **Regression risk:** none for layout; handles remain invisible. Verified by a real mouse drag at the corner in the user's session.
+
 ## 2026-12-20 — reported by the user during first hands-on test
 
 ### Dragging to the top-left corner made the overlay full screen; it could also be dragged off-screen

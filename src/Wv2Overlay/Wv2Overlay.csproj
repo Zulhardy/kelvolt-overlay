@@ -9,7 +9,12 @@
     <LangVersion>9.0</LangVersion>
     <RootNamespace>Wv2Overlay</RootNamespace>
     <AssemblyName>Wv2Overlay</AssemblyName>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="System.IO.Ports" Version="5.0.1" />

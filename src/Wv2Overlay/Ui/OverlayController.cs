@@ -117,14 +117,9 @@ namespace Wv2Overlay.Ui
 
         private static Icon MakeIcon()
         {
-            using var bmp = new Bitmap(32, 32);
-            using (var g = Graphics.FromImage(bmp))
-            {
-                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using var brush = new SolidBrush(Color.FromArgb(0x17, 0xA9, 0xE1));
-                for (int i = 0; i < 3; i++) g.FillRectangle(brush, 3 + i * 10, 6, 7, 20);
-            }
-            return Icon.FromHandle(bmp.GetHicon());
+            var info = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"));
+            using var stream = info.Stream;
+            return new Icon(stream, SystemInformation.SmallIconSize);
         }
 
         public void Dispose()
