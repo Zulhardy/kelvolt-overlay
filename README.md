@@ -9,6 +9,11 @@ running** — but the two can run side by side.
 
 ![The overlay showing the GPU name, connection status and the six per-wire currents](docs/images/overlay.png)
 
+> **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
+> endorsed by, approved by or in any way connected to Thermal Grizzly. "Thermal Grizzly",
+> "WireView" and related names belong to their respective owners and are used here only to
+> describe which device the overlay works with. Use it at your own risk.
+
 ## Download and run
 
 Download `Wv2Overlay.exe` from the repository's **Releases** page and double-click it.
