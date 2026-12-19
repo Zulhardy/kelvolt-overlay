@@ -10,29 +10,32 @@ running** — but the two can run side by side.
 ## Download and run
 
 Download `Wv2Overlay.exe` from the repository's **Releases** page and double-click it.
-It is a single self-contained file (about 144 MB, the .NET runtime is inside): nothing to install.
-It runs on 64-bit Windows 10/11.
+It is a tiny (under 1 MB) single file and needs the **.NET 10 Desktop Runtime** (64-bit Windows 10/11).
+If it is missing, Windows shows "You must install .NET Desktop Runtime to run this application"
+with a **Download it now** button — install it once and launch the overlay again.
 
-- The first launch unpacks a few small files to your Temp folder, so it can take a second or two.
 - The exe is not code-signed, so Windows SmartScreen may warn about an unknown publisher:
   choose **More info → Run anyway**.
-- A tray icon appears (three small blue bars); right-click it for the menu.
+- A tray icon appears; right-click it (or the overlay) for the menu.
+- Position, size, opacity and the other options are remembered in `%APPDATA%\wv2-overlay\settings.json`.
 
 ## Build from source
 
-Requires the .NET 5 SDK (or newer) on Windows.
+Requires the .NET 10 SDK on Windows.
 
 ```powershell
 dotnet run --project src/Wv2Overlay
 ```
 
-Build the single-file release exe into `dist/release/`:
+Build the single-file exe into `dist/small/`:
 
 ```powershell
-dotnet publish src/Wv2Overlay/Wv2Overlay.csproj -c Release -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-  -p:DebugType=none -p:DebugSymbols=false -o dist/release
+dotnet publish src/Wv2Overlay/Wv2Overlay.csproj -c Release -r win-x64 --self-contained false `
+  -p:PublishSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o dist/small
 ```
+
+To ship one exe that needs no runtime at all, use `--self-contained true` with
+`-p:IncludeNativeLibrariesForSelfExtract=true` (about 150 MB).
 
 ## Use
 

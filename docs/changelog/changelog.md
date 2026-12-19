@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 (release prep)
+### Changed
+- Retargeted from .NET 5 (out of support) to **.NET 10 (LTS)**; `System.IO.Ports` 10.0.0, test SDK 17.14.1 (clears a vulnerable-package warning in the test project).
+- Release exe is now framework-dependent single-file (under 1 MB). Windows prompts to download the .NET Desktop Runtime if it is missing.
+### Added
+- App icon (exe + tray): six blue pills on a dark rounded square.
+
 ## 2026-12-20
 
 ### Added (project scaffold)
