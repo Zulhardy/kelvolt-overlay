@@ -1,0 +1,167 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Win32;
+
+namespace Wv2Overlay.Ui
+{
+    public partial class MainWindow : Window
+    {
+        public const double DesignWidth = 520;
+        public const double DesignHeight = 150;
+        private const double MinScale = 0.5;
+
+        public static readonly DependencyProperty ScaleProperty =
+            DependencyProperty.Register(nameof(Scale), typeof(double), typeof(MainWindow), new PropertyMetadata(1.0));
+
+        private ResizeEdge _dragEdge = ResizeEdge.None;
+        private Rect _dragStartRect;
+        private Point _dragStartMouse;
+        private bool _enforcing;
+
+        public MainWindow(OverlayViewModel viewModel)
+        {
+            DataContext = viewModel;
+            InitializeComponent();
+            SizeChanged += (_, __) => { UpdateScale(); EnforceOnScreen(); };
+            LocationChanged += (_, __) => EnforceOnScreen();
+            StateChanged += (_, __) => { if (WindowState != WindowState.Normal) WindowState = WindowState.Normal; };
+            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+            Closed += (_, __) => SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            UpdateScale();
+        }
+
+        /// <summary>Text and tile sizes scale with the smaller of width/height versus the 520x150 design size.</summary>
+        public double Scale
+        {
+            get => (double)GetValue(ScaleProperty);
+            private set => SetValue(ScaleProperty, value);
+        }
+
+        public void SetPanelOpacity(double opacity) => PanelBrush.Opacity = opacity;
+
+        /// <summary>Raised when the user right-clicks the overlay; the controller shows the shared menu.</summary>
+        public event Action? MenuRequested;
+
+        private void OnPanelRightUp(object sender, MouseButtonEventArgs e) => MenuRequested?.Invoke();
+
+        private void UpdateScale()
+        {
+            Scale = Math.Max(MinScale, Math.Min(ActualWidth / DesignWidth, ActualHeight / DesignHeight));
+        }
+
+        // ---- Keeping the window on a monitor -------------------------------------------------
+
+        private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+            Dispatcher.BeginInvoke(new Action(EnforceOnScreen));
+
+        /// <summary>Pulls the window fully back inside a monitor's working area (never maximized, never off-screen).</summary>
+        public void EnforceOnScreen()
+        {
+            if (_enforcing) return;
+            _enforcing = true;
+            try
+            {
+                var areas = WorkAreasDip();
+                var current = new Rect(Left, Top, Width, Height);
+                var fixedRect = PlacementMath.Clamp(current, areas, MinWidth, MinHeight);
+                Apply(fixedRect);
+            }
+            finally { _enforcing = false; }
+        }
+
+        private void Apply(Rect r)
+        {
+            if (Math.Abs(r.Left - Left) > 0.5) Left = r.Left;
+            if (Math.Abs(r.Top - Top) > 0.5) Top = r.Top;
+            if (Math.Abs(r.Width - Width) > 0.5) Width = r.Width;
+            if (Math.Abs(r.Height - Height) > 0.5) Height = r.Height;
+        }
+
+        /// <summary>Monitor working areas (taskbar excluded) in WPF DIPs.</summary>
+        public static IReadOnlyList<Rect> WorkAreasDip()
+        {
+            double scale = SystemScale();
+            return System.Windows.Forms.Screen.AllScreens
+                .Select(s => new Rect(s.WorkingArea.X / scale, s.WorkingArea.Y / scale, s.WorkingArea.Width / scale, s.WorkingArea.Height / scale))
+                .ToList();
+        }
+
+        private static double SystemScale()
+        {
+            using var g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero);
+            return g.DpiX / 96.0;
+        }
+
+        private static Point MouseDip()
+        {
+            var p = System.Windows.Forms.Control.MousePosition; // device pixels
+            double scale = SystemScale();
+            return new Point(p.X / scale, p.Y / scale);
+        }
+
+        // ---- Our own move/resize (Windows' native drag would snap to full screen) --------------
+
+        private void OnPanelMouseDown(object sender, MouseButtonEventArgs e) => BeginDrag(ResizeEdge.Move, (UIElement)sender, e);
+
+        private void OnHandleDown(object sender, MouseButtonEventArgs e)
+        {
+            var edge = ((FrameworkElement)sender).Tag switch
+            {
+                "L" => ResizeEdge.Left, "R" => ResizeEdge.Right, "T" => ResizeEdge.Top, "B" => ResizeEdge.Bottom,
+                "TL" => ResizeEdge.Top | ResizeEdge.Left, "TR" => ResizeEdge.Top | ResizeEdge.Right,
+                "BL" => ResizeEdge.Bottom | ResizeEdge.Left, "BR" => ResizeEdge.Bottom | ResizeEdge.Right,
+                _ => ResizeEdge.None,
+            };
+            if (edge != ResizeEdge.None) BeginDrag(edge, (UIElement)sender, e);
+        }
+
+        private void BeginDrag(ResizeEdge edge, UIElement source, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left || e.ButtonState != MouseButtonState.Pressed) return;
+            _dragEdge = edge;
+            _dragStartRect = new Rect(Left, Top, Width, Height);
+            _dragStartMouse = MouseDip();
+            source.CaptureMouse();
+            source.MouseMove += OnDragMove;
+            source.LostMouseCapture += OnDragEnd;
+            source.MouseLeftButtonUp += OnDragUp;
+            e.Handled = true;
+        }
+
+        private void OnDragMove(object sender, MouseEventArgs e)
+        {
+            if (_dragEdge == ResizeEdge.None) return;
+            var now = MouseDip();
+            var delta = new Vector(now.X - _dragStartMouse.X, now.Y - _dragStartMouse.Y);
+            var areas = WorkAreasDip();
+            var rect = PlacementMath.Resize(_dragStartRect, _dragEdge, delta, MinWidth, MinHeight);
+
+            if (_dragEdge == ResizeEdge.Move)
+            {
+                rect = PlacementMath.Clamp(rect, areas, MinWidth, MinHeight);
+            }
+            else if (areas.Count > 0)
+            {
+                // Resizing never pushes an edge past the monitor: cut it off at the working area.
+                var cut = Rect.Intersect(rect, PlacementMath.PickArea(_dragStartRect, areas));
+                if (!cut.IsEmpty && cut.Width >= MinWidth && cut.Height >= MinHeight) rect = cut;
+            }
+            Apply(rect);
+        }
+
+        private void OnDragUp(object sender, MouseButtonEventArgs e) => ((UIElement)sender).ReleaseMouseCapture();
+
+        private void OnDragEnd(object sender, MouseEventArgs e)
+        {
+            var source = (UIElement)sender;
+            source.MouseMove -= OnDragMove;
+            source.LostMouseCapture -= OnDragEnd;
+            source.MouseLeftButtonUp -= OnDragUp;
+            _dragEdge = ResizeEdge.None;
+        }
+    }
+}

@@ -1,0 +1,68 @@
+using System;
+using System.Windows;
+using Wv2Overlay.Device;
+using Wv2Overlay.Hardware;
+using Wv2Overlay.Settings;
+using Wv2Overlay.Ui;
+
+namespace Wv2Overlay
+{
+    public partial class App : Application
+    {
+        private IDisposable? _instanceLock;
+        private SerialSensorTransport? _transport;
+        private DevicePoller? _poller;
+        private OverlayController? _controller;
+
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            base.OnStartup(e);
+
+            // A crash must not leave a ghost tray icon behind.
+            DispatcherUnhandledException += (_, __) => _controller?.Dispose();
+            AppDomain.CurrentDomain.UnhandledException += (_, __) => _controller?.Dispose();
+
+            if (!SingleInstance.TryAcquire(SingleInstance.DefaultName, out _instanceLock))
+            {
+                Shutdown(); // already running: stay quiet
+                return;
+            }
+
+            var store = new SettingsStore(SettingsStore.DefaultPath);
+            var settings = store.Load(new[]
+            {
+                new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+                         SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight)
+            });
+
+            var vm = new OverlayViewModel
+            {
+                GpuName = GpuNameProvider.Detect(),
+                ShowGpuName = settings.ShowGpuName,
+                Decimals = settings.Decimals,
+            };
+
+            var window = new MainWindow(vm)
+            {
+                Left = settings.Left, Top = settings.Top, Width = settings.Width, Height = settings.Height,
+            };
+            window.Show();
+            window.EnforceOnScreen();
+            _controller = new OverlayController(window, vm, store, settings);
+
+            _transport = new SerialSensorTransport();
+            _poller = new DevicePoller(_transport, TimeSpan.FromMilliseconds(500));
+            _poller.Updated += (state, frame) => Dispatcher.BeginInvoke(new Action(() => vm.Apply(state, frame)));
+            _poller.Start();
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            _poller?.Dispose();
+            _transport?.Dispose();
+            _controller?.Dispose();
+            _instanceLock?.Dispose();
+            base.OnExit(e);
+        }
+    }
+}

@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+
+namespace Wv2Overlay.Settings
+{
+    /// <summary>Loads/saves <see cref="OverlaySettings"/> as JSON; never throws on bad input.</summary>
+    public sealed class SettingsStore
+    {
+        private const double MinVisibleWidth = 40;
+        private const double MinVisibleHeight = 20;
+        private static readonly JsonSerializerOptions Json = new JsonSerializerOptions { WriteIndented = true };
+        private readonly string _path;
+
+        public SettingsStore(string path) => _path = path;
+
+        public static string DefaultPath =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "wv2-overlay", "settings.json");
+
+        public OverlaySettings Load(IReadOnlyList<Rect> screens)
+        {
+            OverlaySettings? s;
+            try
+            {
+                s = File.Exists(_path) ? JsonSerializer.Deserialize<OverlaySettings>(File.ReadAllText(_path)) : null;
+            }
+            catch (Exception ex) when (ex is JsonException || ex is IOException || ex is UnauthorizedAccessException)
+            {
+                s = null;
+            }
+            return s == null ? OverlaySettings.Default : Sanitize(s, screens);
+        }
+
+        public void Save(OverlaySettings s)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+            string tmp = _path + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(s, Json));
+            File.Move(tmp, _path, overwrite: true);
+        }
+
+        private static OverlaySettings Sanitize(OverlaySettings s, IReadOnlyList<Rect> screens)
+        {
+            var d = OverlaySettings.Default;
+            double Finite(double v, double fallback) => double.IsNaN(v) || double.IsInfinity(v) ? fallback : v;
+
+            double width = Math.Max(OverlaySettings.MinWidth, Finite(s.Width, d.Width));
+            double height = Math.Max(OverlaySettings.MinHeight, Finite(s.Height, d.Height));
+            double left = Finite(s.Left, double.NaN);
+            double top = Finite(s.Top, double.NaN);
+
+            if (double.IsNaN(left) || double.IsNaN(top) || !IsVisible(new Rect(left, top, width, height), screens))
+            {
+                left = d.Left;
+                top = d.Top;
+            }
+
+            return s with
+            {
+                Left = left,
+                Top = top,
+                Width = width,
+                Height = height,
+                Opacity = Math.Min(1.0, Math.Max(OverlaySettings.MinOpacity, Finite(s.Opacity, d.Opacity))),
+                Decimals = Math.Min(3, Math.Max(1, s.Decimals)),
+            };
+        }
+
+        private static bool IsVisible(Rect window, IReadOnlyList<Rect> screens)
+        {
+            foreach (var screen in screens)
+            {
+                var overlap = Rect.Intersect(window, screen);
+                if (!overlap.IsEmpty && overlap.Width >= MinVisibleWidth && overlap.Height >= MinVisibleHeight) return true;
+            }
+            return false;
+        }
+    }
+}

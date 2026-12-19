@@ -1,0 +1,8 @@
+pin 1 mA: 1083
+pin 2 mA: 1199
+pin 3 mA: 1204
+pin 4 mA: 1223
+pin 5 mA: 1210
+pin 6 mA: 1286
+total mA (offset 88): 7205
+avg mV (offset 92): 12035

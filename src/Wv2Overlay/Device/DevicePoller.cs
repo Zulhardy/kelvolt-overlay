@@ -1,0 +1,121 @@
+using System;
+using System.Threading;
+
+namespace Wv2Overlay.Device
+{
+    public enum LinkState { Disconnected, Connected, Unsupported }
+
+    /// <summary>
+    /// Polls the device and turns transport results into a connection state plus the latest valid frame.
+    /// A few missed cycles (device busy, bad frame) keep the last value; after
+    /// <c>missedCyclesBeforeDisconnect</c> in a row the link is reported Disconnected and the frame is cleared.
+    /// </summary>
+    public sealed class DevicePoller : IDisposable
+    {
+        public const byte CmdReadVendorData = 0x01;
+        public const byte CmdReadSensorValues = 0x04;
+        public const string DeviceName = "WireView Pro II";
+        private const byte VendorId = 0xEF;
+        private const byte ProductIdProII = 0x05;
+
+        private readonly ISensorTransport _transport;
+        private readonly TimeSpan _interval;
+        private readonly int _missedLimit;
+        private readonly object _gate = new object();
+        private LinkState? _published;
+        private bool _vendorVerified;
+        private int _missed;
+        private Thread? _thread;
+        private readonly ManualResetEventSlim _stop = new ManualResetEventSlim();
+
+        public DevicePoller(ISensorTransport transport, TimeSpan interval, int missedCyclesBeforeDisconnect = 3)
+        {
+            _transport = transport;
+            _interval = interval;
+            _missedLimit = missedCyclesBeforeDisconnect;
+        }
+
+        public LinkState State { get; private set; } = LinkState.Disconnected;
+        public SensorFrame? LastFrame { get; private set; }
+
+        /// <summary>Raised on the polling thread when the state changes or a new valid frame arrives.</summary>
+        public event Action<LinkState, SensorFrame?>? Updated;
+
+        public void Start()
+        {
+            if (_thread != null) return;
+            _thread = new Thread(Loop) { IsBackground = true, Name = "WV2 poller" };
+            _thread.Start();
+        }
+
+        private void Loop()
+        {
+            while (!_stop.Wait(_interval))
+            {
+                try { PollOnce(); }
+                catch { lock (_gate) { FailedCycle(); } }
+            }
+        }
+
+        public void PollOnce()
+        {
+            lock (_gate)
+            {
+                if (!_vendorVerified)
+                {
+                    var r = _transport.Transact(CmdReadVendorData, 3, out var vendor);
+                    if (r == TransportResult.NoDevice) { Disconnect(); return; }
+                    if (r != TransportResult.Ok || vendor.Length < 3) { FailedCycle(); return; }
+                    if (vendor[0] != VendorId || vendor[1] != ProductIdProII)
+                    {
+                        LastFrame = null; _missed = 0;
+                        Publish(LinkState.Unsupported, null);
+                        return;
+                    }
+                    _vendorVerified = true;
+                }
+
+                var result = _transport.Transact(CmdReadSensorValues, SensorParser.FrameSize, out var bytes);
+                if (result == TransportResult.NoDevice) { Disconnect(); return; }
+                if (result != TransportResult.Ok || !SensorParser.TryParse(bytes, out var frame))
+                {
+                    FailedCycle();
+                    return;
+                }
+
+                _missed = 0;
+                LastFrame = frame;
+                Publish(LinkState.Connected, frame);
+            }
+        }
+
+        private void FailedCycle()
+        {
+            _missed++;
+            if (_missed >= _missedLimit) Disconnect();
+        }
+
+        private void Disconnect()
+        {
+            _vendorVerified = false;
+            _missed = 0;
+            LastFrame = null;
+            Publish(LinkState.Disconnected, null);
+        }
+
+        private void Publish(LinkState state, SensorFrame? frame)
+        {
+            State = state;
+            if (_published == state && state != LinkState.Connected) return;
+            _published = state;
+            Updated?.Invoke(state, frame);
+        }
+
+        public void Dispose()
+        {
+            _stop.Set();
+            _thread?.Join(2000);
+            _stop.Dispose();
+        }
+    }
+}

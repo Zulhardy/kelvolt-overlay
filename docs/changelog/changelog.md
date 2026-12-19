@@ -1,0 +1,18 @@
+# Changelog
+
+## 2026-12-20
+
+### Added (project scaffold)
+- Solution `Wv2Overlay.sln` with `src/Wv2Overlay` (WPF, net5.0-windows) and `src/Wv2Overlay.Tests` (xUnit, dev-only).
+- `tools/capture-frame.ps1` (read-only sensor frame capture) and a real Pro II frame fixture.
+- `nuget.config` (project-local nuget.org source; none was configured on this PC).
+- Dependency: `System.IO.Ports` 5.0.1 (Microsoft; serial access is not in the .NET 5 shared framework — the design assumed it was built in).
+
+### Added (overlay MVP, 2026-12-20)
+- **Purpose:** show only the six per-wire currents of a WireView Pro II in a small always-on-top overlay.
+- **Behaviour:** reads the device directly (command `0x04`, 100-byte frame) every 500 ms under WV2's shared lock; tiles labelled Pin 1–6,
+  blue / yellow (> 9.5 A) / red (> 10 A); GPU name (discrete GPU preferred) and a permanent status line (green "Connected · WireView Pro II" / red "Disconnected" / "Unsupported device");
+  drag to move, edge/corner resize with scaling text; tray + right-click menu (hide/show, lock click-through, opacity, decimals, GPU name, reset, quit);
+  settings in `%APPDATA%\wv2-overlay\settings.json`; second launch exits quietly.
+- **Constraints:** read-only commands `0x01`/`0x04` only; Pro II only; a busy device is skipped for up to 3 cycles before showing "—"; implausible values (≥ 100 A) are rejected.
+- Tests: 48 unit tests (parser incl. a real captured frame, colour thresholds, settings, poller state machine, GPU choice, view models, single instance).

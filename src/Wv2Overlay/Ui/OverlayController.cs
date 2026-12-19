@@ -1,0 +1,139 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Windows.Threading;
+using Wv2Overlay.Settings;
+
+namespace Wv2Overlay.Ui
+{
+    /// <summary>Glue between the window, its settings file and the tray icon/menu.</summary>
+    public sealed class OverlayController : IDisposable
+    {
+        private readonly MainWindow _window;
+        private readonly OverlayViewModel _vm;
+        private readonly SettingsStore _store;
+        private readonly NotifyIcon _tray;
+        private readonly ContextMenuStrip _menu = new ContextMenuStrip();
+        private readonly DispatcherTimer _saveTimer;
+        private readonly ToolStripMenuItem _showHide, _lock, _gpu;
+        private readonly ToolStripMenuItem[] _opacityItems, _decimalItems;
+        private static readonly double[] OpacityChoices = { 0.4, 0.6, 0.8, 1.0 };
+        private double _opacity;
+        private bool _locked;
+
+        public OverlayController(MainWindow window, OverlayViewModel vm, SettingsStore store, OverlaySettings initial)
+        {
+            _window = window; _vm = vm; _store = store;
+            _opacity = initial.Opacity;
+            _locked = initial.Locked;
+
+            _showHide = new ToolStripMenuItem("Hide overlay", null, (_, __) => ToggleVisible());
+            _lock = new ToolStripMenuItem("Lock position (click-through)", null, (_, __) => SetLocked(!_locked));
+            _gpu = new ToolStripMenuItem("Show GPU name", null, (_, __) => { _vm.ShowGpuName = !_vm.ShowGpuName; SaveNow(); });
+            var opacityMenu = new ToolStripMenuItem("Opacity");
+            _opacityItems = new ToolStripMenuItem[OpacityChoices.Length];
+            for (int i = 0; i < OpacityChoices.Length; i++)
+            {
+                double value = OpacityChoices[i];
+                _opacityItems[i] = new ToolStripMenuItem($"{value:P0}", null, (_, __) => SetOpacity(value));
+                opacityMenu.DropDownItems.Add(_opacityItems[i]);
+            }
+            var decimalsMenu = new ToolStripMenuItem("Decimals");
+            _decimalItems = new ToolStripMenuItem[3];
+            for (int i = 0; i < 3; i++)
+            {
+                int d = i + 1;
+                _decimalItems[i] = new ToolStripMenuItem(d.ToString(), null, (_, __) => { _vm.Decimals = d; SaveNow(); });
+                decimalsMenu.DropDownItems.Add(_decimalItems[i]);
+            }
+
+            _menu.Items.AddRange(new ToolStripItem[]
+            {
+                _showHide, _lock, opacityMenu, decimalsMenu, _gpu,
+                new ToolStripSeparator(),
+                new ToolStripMenuItem("Reset position && size", null, (_, __) => ResetPlacement()),
+                new ToolStripMenuItem("Quit", null, (_, __) => System.Windows.Application.Current.Shutdown()),
+            });
+            _menu.Opening += (_, __) => RefreshMenu();
+
+            _tray = new NotifyIcon { Icon = MakeIcon(), Text = "WV2 Overlay", Visible = true, ContextMenuStrip = _menu };
+            _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
+
+            _window.SetPanelOpacity(_opacity);
+            ClickThrough.Set(_window, _locked);
+            _window.MenuRequested += () => _menu.Show(Cursor.Position);
+
+            _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            _saveTimer.Tick += (_, __) => { _saveTimer.Stop(); SaveNow(); };
+            _window.LocationChanged += (_, __) => ScheduleSave();
+            _window.SizeChanged += (_, __) => ScheduleSave();
+        }
+
+        public OverlaySettings Snapshot() => new OverlaySettings(
+            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName);
+
+        public void SaveNow()
+        {
+            try { _store.Save(Snapshot()); }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { /* settings are best-effort */ }
+        }
+
+        private void ScheduleSave() { _saveTimer.Stop(); _saveTimer.Start(); }
+
+        private void ToggleVisible()
+        {
+            if (_window.IsVisible) _window.Hide(); else _window.Show();
+        }
+
+        private void SetLocked(bool locked)
+        {
+            _locked = locked;
+            ClickThrough.Set(_window, locked);
+            SaveNow();
+        }
+
+        private void SetOpacity(double value)
+        {
+            _opacity = value;
+            _window.SetPanelOpacity(value);
+            SaveNow();
+        }
+
+        private void ResetPlacement()
+        {
+            var d = OverlaySettings.Default;
+            _window.Left = d.Left; _window.Top = d.Top; _window.Width = d.Width; _window.Height = d.Height;
+            SaveNow();
+        }
+
+        private void RefreshMenu()
+        {
+            _showHide.Text = _window.IsVisible ? "Hide overlay" : "Show overlay";
+            _lock.Checked = _locked;
+            _gpu.Checked = _vm.ShowGpuName;
+            for (int i = 0; i < _opacityItems.Length; i++) _opacityItems[i].Checked = Math.Abs(_opacity - OpacityChoices[i]) < 0.01;
+            for (int i = 0; i < _decimalItems.Length; i++) _decimalItems[i].Checked = _vm.Decimals == i + 1;
+        }
+
+        private static Icon MakeIcon()
+        {
+            using var bmp = new Bitmap(32, 32);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using var brush = new SolidBrush(Color.FromArgb(0x17, 0xA9, 0xE1));
+                for (int i = 0; i < 3; i++) g.FillRectangle(brush, 3 + i * 10, 6, 7, 20);
+            }
+            return Icon.FromHandle(bmp.GetHicon());
+        }
+
+        public void Dispose()
+        {
+            _saveTimer.Stop();
+            SaveNow();
+            _tray.Visible = false;
+            _tray.Dispose();
+            _menu.Dispose();
+        }
+    }
+}
