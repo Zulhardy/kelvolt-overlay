@@ -7,6 +7,8 @@ Thermal Grizzly **WireView Pro II**, the GPU name, and the connection status.
 It reads the device directly over USB serial, so **WireView2 (WV2) does not need to be
 running** — but the two can run side by side.
 
+![The overlay showing the GPU name, connection status and the six per-wire currents](docs/images/overlay.png)
+
 ## Download and run
 
 Download `Wv2Overlay.exe` from the repository's **Releases** page and double-click it.
