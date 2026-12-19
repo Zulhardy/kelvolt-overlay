@@ -7,15 +7,32 @@ Thermal Grizzly **WireView Pro II**, the GPU name, and the connection status.
 It reads the device directly over USB serial, so **WireView2 (WV2) does not need to be
 running** — but the two can run side by side.
 
-## Run
+## Download and run
+
+Download `Wv2Overlay.exe` from the repository's **Releases** page and double-click it.
+It is a single self-contained file (about 144 MB, the .NET runtime is inside): nothing to install.
+It runs on 64-bit Windows 10/11.
+
+- The first launch unpacks a few small files to your Temp folder, so it can take a second or two.
+- The exe is not code-signed, so Windows SmartScreen may warn about an unknown publisher:
+  choose **More info → Run anyway**.
+- A tray icon appears (three small blue bars); right-click it for the menu.
+
+## Build from source
+
+Requires the .NET 5 SDK (or newer) on Windows.
 
 ```powershell
 dotnet run --project src/Wv2Overlay
 ```
 
-or build and start `src/Wv2Overlay/bin/Release/net5.0-windows/Wv2Overlay.exe`.
+Build the single-file release exe into `dist/release/`:
 
-Requires Windows and the .NET 5 desktop runtime.
+```powershell
+dotnet publish src/Wv2Overlay/Wv2Overlay.csproj -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:DebugType=none -p:DebugSymbols=false -o dist/release
+```
 
 ## Use
 
