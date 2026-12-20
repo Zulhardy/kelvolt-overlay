@@ -23,8 +23,7 @@ It is a tiny (under 1 MB) single file and needs the **.NET 10 Desktop Runtime** 
 If it is missing, Windows shows "You must install .NET Desktop Runtime to run this application"
 with a **Download it now** button — install it once and launch the overlay again.
 
-- The exe is not code-signed, so Windows SmartScreen may warn about an unknown publisher:
-  choose **More info → Run anyway**.
+- The exe is not code-signed, so AV programs may trigger and Windows SmartScreen may warn about an unknown publisher.
 - A tray icon appears; right-click it (or the overlay) for the menu.
 - Position, size, opacity and the other options are remembered in `%APPDATA%\wv2-overlay\settings.json`.
 
