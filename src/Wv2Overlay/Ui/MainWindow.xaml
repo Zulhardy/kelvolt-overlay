@@ -181,7 +181,7 @@
                             <Grid IsHitTestVisible="True" Background="#01000000"
                                   Visibility="{Binding DataContext.IsEditing, ElementName=Root, Converter={StaticResource BoolToVis}}">
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,6,0,0">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,6,0,0" Cursor="Hand">
                                     <Button Content="S" Tag="3" Click="OnSizeClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
                                     <Button Content="M" Tag="6" Click="OnSizeClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
                                     <Button Content="L" Tag="12" Click="OnSizeClick" Padding="5,0" FontSize="10"/>
