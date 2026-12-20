@@ -7,21 +7,58 @@ Thermal Grizzly **WireView Pro II**, the GPU name, the connection status and the
 power and average voltage. It reads the device directly over USB serial, so **WireView2 (WV2)
 does not need to be running** — but the two can run side by side.
 
-Three layouts, picked from the right-click menu:
+Four layouts, picked from the right-click menu:
 
 **Basic** — the six pin currents.
 
 ![Basic layout: GPU name, status, totals and the six per-wire currents](docs/images/overlay-basic.png)
 
-**Power** — adds Total Current, Total Power and Avg Voltage tiles.
+**Power** — adds Total Current, Total Power, Avg Voltage and Voltage Drop tiles (the header totals line is gone here; the tiles replace it).
 
 ![Power layout: pins plus total current, total power and average voltage](docs/images/overlay-power.png)
 
-**All** — adds the four temperatures (onboard in/out, external 1/2) and the fault statuses.
+**All** — adds the four temperatures (onboard in/out, external 1/2), the GPU temperatures (Core, Hot Spot, Memory) and the fault statuses.
 
 ![All layout: pins, totals, temperatures and fault statuses](docs/images/overlay-all.png)
 
+**Custom** — you choose which components to show, in what order and how wide (see below).
+
+![Custom layout: a user-arranged set of tiles](docs/images/overlay-custom.png)
+
 The pin fill is blue, turns yellow above 9.5 A, and the whole box turns red above 10 A.
+
+### Voltage Drop
+
+Shows how far the lowest pin voltage sags below 12.000 V, and which pin it is (`worst: Pin 3`). The tile
+turns yellow above 0.30 V and red above 0.60 V of drop; the gauge is full at 0.60 V. It is computed from the
+per-pin voltages the WireView already reports, so it needs nothing extra.
+
+### GPU temperatures
+
+| Tile | Source | Needs |
+|---|---|---|
+| GPU Core | NVIDIA driver (NVAPI) | nothing extra |
+| Memory | NVIDIA driver (NVAPI) | nothing extra |
+| Hot Spot | GPU-Z shared memory | **GPU-Z must be running** |
+
+NVIDIA does not expose the hot spot temperature of RTX 50 cards through its public driver API, so the overlay
+reads it from GPU-Z's shared memory. Without GPU-Z the Hot Spot tile shows "—". GPU-Z's shared-memory layout is
+unofficial and may change between GPU-Z versions; the overlay only reads it (read-only, no driver, no admin).
+
+### Custom layout
+
+Right-click the overlay and choose **Edit layout…**. While the editor is open the overlay is unlocked and every tile
+has an outline with **S / M / L** buttons (a quarter, half or full row). Drag a tile onto another to reorder.
+Tick or untick components in the list; **External 1 / 2** can be renamed. The components are grouped by where
+their data comes from:
+
+- *Power connector (WVP2)* — pins, Total Current, Total Power, Average Voltage, Voltage Drop
+- *Onboard / external temps (WVP2)* — Onboard In/Out, External 1/2
+- *GPU temps (NVIDIA driver)* — GPU Core, GPU Memory
+- *GPU Readings (GPU-Z required)* — GPU Hot Spot
+- *Info lines* — the totals line (header) and the fault status line (bottom), kept in their usual places
+
+The layout is saved in `settings.json`. **Reset** restores the default arrangement.
 
 > **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
 > endorsed by, approved by or in any way connected to Thermal Grizzly. "Thermal Grizzly",
@@ -68,7 +105,7 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
-- **Right-click** the overlay or the tray icon for the menu: layout (Basic / Power / All), hide/show,
+- **Right-click** the overlay or the tray icon for the menu: layout (Basic / Power / All / Custom), Edit layout…, hide/show,
   lock (click-through), opacity, decimals (1–3), GPU name on/off, reset position & size, quit.
   Switching layout keeps the text size and changes only the window height.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).

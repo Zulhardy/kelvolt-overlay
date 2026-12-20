@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-21 (v1.3.0 — GPU temperatures, voltage drop, Custom layout)
+### Added
+- **Voltage Drop** tile (Power, All, Custom): 12.000 V minus the lowest pin voltage, with the worst pin named. Yellow above 0.30 V, red above 0.60 V, rounded to the millivolt.
+- **GPU Core and Memory temperature** tiles in the All layout, read from the NVIDIA driver (NVAPI) with no extra software.
+- **GPU Hot Spot** tile, read from GPU-Z's shared memory. GPU-Z must be running; otherwise the tile shows "—".
+- **Custom** layout and an **Edit layout…** window: tick the components to show, drag tiles to reorder, S/M/L widths, rename External 1/2. Saved in `settings.json`.
+### Changed
+- The Power and All layouts no longer show the Total I / Total P / Avg V text in the header (the tiles already show them). Basic keeps it.
+- The All layout is taller to fit the GPU temperature row.
+- README screenshots updated; new `overlay-custom.png`.
+- Tests: 151.
+
 ## 2026-12-20 (v1.2.1 — startup height guard)
 ### Fixed
 - If the saved window height is far taller than the saved layout needs (seen once after a PC restart: Basic layout at layout-3 height), startup now uses that layout's normal height instead of stretching the gauge tiles.
