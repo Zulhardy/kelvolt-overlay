@@ -44,8 +44,8 @@ D. **Chosen:** B for Core/Memory plus GPU-Z shared memory for Hot Spot; those co
   - Core and Memory: P/Invoke `nvapi64.dll` `nvapi_QueryInterface` (Initialize 0x0150E828, EnumPhysicalGPUs 0xE5AC921F,
     GetThermalSensors 0x65FE3AAD, struct version 2, size 168). Core = T[1]/256, Memory = T[2]/256. Verified on RTX 5090 only;
     other cards show "—" until verified. Value 255.0 means invalid, shown as "—".
-  - Hot Spot: read from GPU-Z's shared memory `GPUZShMem` (read-only). Sensor-record size differs by GPU-Z version (540 or 624),
-    so pick it by validating names/values; skip a frame while the `busy` flag is set; missing block = GPU-Z not running.
+  - Hot Spot: read from GPU-Z's shared memory `GPUZShMem` (read-only). Sensor record is 540 bytes (the 624 in the `hotafrika/gpuz-reader` Go library is only an oversized buffer);
+    validate names/values; skip a frame while the `busy` flag is set; missing block = GPU-Z not running.
     Layout is unofficial: any validation failure yields "—", never a crash.
 - **Tiles with no data** show "—" and an empty gauge (same as disconnected). In the component list, Hot Spot sits in its own group headed "GPU Readings (GPU-Z required)" (Core and Memory are in a separate "GPU temps (NVIDIA driver)" group). The WireView groups are headed "Power connector (WVP2)" and "Onboard / external temps (WVP2)" so users can see which device each value comes from; tiles carry a small "via GPU-Z" sub-label.
 - **Voltage Drop** = 12.000 V − lowest WireView pin voltage. Shows `−0.xx V` and "worst: Pin N". Yellow > 0.30 V, red > 0.60 V,
