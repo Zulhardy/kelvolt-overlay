@@ -145,6 +145,16 @@ namespace Wv2Overlay.Ui
             BeginDrag(ResizeEdge.Move, (UIElement)sender, e);
         }
 
+        private static System.Windows.Controls.ContentPresenter? FindContainer(DependencyObject? d)
+        {
+            while (d != null)
+            {
+                if (d is System.Windows.Controls.ContentPresenter cp && cp.DataContext is CustomItemViewModel) return cp;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return null;
+        }
+
         private static CustomItemViewModel? FindItem(DependencyObject? d)
         {
             while (d != null)
@@ -183,7 +193,30 @@ namespace Wv2Overlay.Ui
             var vm = (OverlayViewModel)DataContext;
             if (!vm.IsEditing || e.LeftButton != MouseButtonState.Pressed || IsInsideButton(e.OriginalSource as DependencyObject)
                 || !IsDragGesture(_pressPoint, e.GetPosition(this)) || FindItem((DependencyObject)sender) is not { } item) return;
-            DragDrop.DoDragDrop((DependencyObject)sender, new DataObject("wv2-layout-item", item.Id), DragDropEffects.Move);
+            var source = (FrameworkElement)sender;
+            var root = (FrameworkElement)Content;
+            var layer = System.Windows.Documents.AdornerLayer.GetAdornerLayer(root);
+            DragGhostAdorner? ghost = null;
+            if (layer != null) { ghost = new DragGhostAdorner(root, source, e.GetPosition(source)); layer.Add(ghost); }
+            DragEventHandler over = (_, args) =>
+            {
+                var container = FindContainer(args.OriginalSource as DependencyObject);
+                var target = container == null || container == source ? Rect.Empty
+                    : container.TransformToVisual(root).TransformBounds(new Rect(0, 0, container.ActualWidth, container.ActualHeight));
+                ghost?.Update(args.GetPosition(root), target);
+            };
+            GiveFeedbackEventHandler feedback = (_, args) => { args.UseDefaultCursors = false; Mouse.SetCursor(Cursors.Hand); args.Handled = true; };
+            PreviewDragOver += over;
+            source.GiveFeedback += feedback;
+            source.Opacity = 0.35;
+            try { DragDrop.DoDragDrop(source, new DataObject("wv2-layout-item", item.Id), DragDropEffects.Move); }
+            finally
+            {
+                PreviewDragOver -= over;
+                source.GiveFeedback -= feedback;
+                source.Opacity = 1;
+                if (ghost != null) layer!.Remove(ghost);
+            }
         }
 
         private void OnItemDrop(object sender, DragEventArgs e)
