@@ -125,5 +125,58 @@ namespace Wv2Overlay.Tests
             Assert.Equal("—", vm.Metrics[0].ValueText);
             Assert.Equal("—", vm.Faults[2].StateText);
         }
+
+        private static SensorFrame FrameWithVolts(params double[] volts) =>
+            new SensorFrame(new double[6], volts, 6.0, 12.0);
+
+        [Fact]
+        public void Voltage_drop_tile_shows_worst_pin()
+        {
+            var vm = new OverlayViewModel();
+            vm.Apply(LinkState.Connected, FrameWithVolts(12, 12, 11.95, 12, 12, 12));
+            var t = vm.Metrics[3];
+            Assert.Equal("Voltage Drop", t.PinLabel);
+            Assert.Equal("\u22120.05 V", t.ValueText);
+            Assert.Equal("worst: Pin 3", t.SubText);
+            Assert.Equal(TileLevel.Blue, t.Level);
+            Assert.Equal(0.05 / 0.6, t.Fill, 6);
+        }
+
+        [Fact]
+        public void Voltage_drop_red_over_0_6()
+        {
+            var vm = new OverlayViewModel();
+            vm.Apply(LinkState.Connected, FrameWithVolts(12, 12, 11.3, 12, 12, 12));
+            Assert.Equal(TileLevel.Red, vm.Metrics[3].Level);
+            Assert.Equal(1.0, vm.Metrics[3].Fill, 6);
+        }
+
+        [Fact]
+        public void Voltage_drop_is_dash_when_disconnected_or_zero_volts()
+        {
+            var vm = new OverlayViewModel();
+            vm.Apply(LinkState.Connected, FrameWithVolts(new double[6]));
+            Assert.Equal("—", vm.Metrics[3].ValueText);
+            Assert.Equal("", vm.Metrics[3].SubText);
+            Assert.Equal(0.0, vm.Metrics[3].Fill, 6);
+            Assert.Equal(TileLevel.Blue, vm.Metrics[3].Level);
+            vm.Apply(LinkState.Connected, FrameWithVolts(12, 12, 11.9, 12, 12, 12));
+            vm.Apply(LinkState.Disconnected, null);
+            Assert.Equal("—", vm.Metrics[3].ValueText);
+            Assert.Equal("", vm.Metrics[3].SubText);
+        }
+
+        [Fact]
+        public void Header_totals_only_in_basic()
+        {
+            var vm = new OverlayViewModel();
+            Assert.True(vm.ShowTotalsLine);
+            vm.Layout = Wv2Overlay.Settings.OverlayLayout.Power;
+            Assert.False(vm.ShowTotalsLine);
+            vm.Layout = Wv2Overlay.Settings.OverlayLayout.All;
+            Assert.False(vm.ShowTotalsLine);
+            vm.Layout = Wv2Overlay.Settings.OverlayLayout.Basic;
+            Assert.True(vm.ShowTotalsLine);
+        }
 }
 }

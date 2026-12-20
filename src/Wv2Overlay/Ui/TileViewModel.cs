@@ -9,6 +9,7 @@ namespace Wv2Overlay.Ui
         private TileLevel _level = TileLevel.Blue;
 
         private double _fill;
+        private string _subText = "";
 
         public TileViewModel(string pinLabel, Brush? accent = null)
         {
@@ -21,6 +22,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Gauge fill, 0 (empty) to 1 (full), filling from the bottom.</summary>
         public double Fill { get => _fill; set => Set(ref _fill, value); }
+
+        /// <summary>Small caption above the value (e.g. "worst: Pin 3"); empty for none.</summary>
+        public string SubText { get => _subText; set => Set(ref _subText, value); }
 
         public string PinLabel { get; }
         public string ValueText { get => _valueText; set => Set(ref _valueText, value); }

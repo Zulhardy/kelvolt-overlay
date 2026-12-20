@@ -56,21 +56,35 @@
 
         <DataTemplate x:Key="MetricTileTemplate" DataType="{x:Type ui:TileViewModel}">
             <!-- Same box as a pin tile, but with a fixed accent colour (totals, temperatures). -->
-            <Grid Background="#1E3A4A"
+            <Grid x:Name="MBox" Background="#1E3A4A"
                   Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
                   ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
-                <Rectangle Fill="{Binding Accent}" RenderTransformOrigin="0,1" ui:GaugeBehavior.Fill="{Binding Fill}">
+                <Rectangle x:Name="MBar" Fill="{Binding Accent}" RenderTransformOrigin="0,1" ui:GaugeBehavior.Fill="{Binding Fill}">
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
                 </Rectangle>
-                <TextBlock Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
+                <TextBlock x:Name="MLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
-                <TextBlock Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
-                           HorizontalAlignment="Center" VerticalAlignment="Bottom" TextWrapping="NoWrap"
-                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
+                <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}">
+                    <TextBlock x:Name="MSub" Text="{Binding SubText}" Foreground="#E6EDF5" HorizontalAlignment="Center" TextWrapping="NoWrap"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"/>
+                    <TextBlock x:Name="MVal" Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="NoWrap"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"/>
+                </StackPanel>
             </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
+                    <Setter TargetName="MBar" Property="Fill" Value="{StaticResource YellowBrush}"/>
+                    <Setter TargetName="MLabel" Property="Foreground" Value="#1A1A1A"/>
+                    <Setter TargetName="MVal" Property="Foreground" Value="#1A1A1A"/>
+                    <Setter TargetName="MSub" Property="Foreground" Value="#1A1A1A"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Red}">
+                    <Setter TargetName="MBar" Property="Fill" Value="{StaticResource RedBrush}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
         <DataTemplate x:Key="FaultTemplate" DataType="{x:Type ui:FaultViewModel}">
@@ -105,7 +119,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="1" Text="{Binding TotalsText}" Foreground="#CFD8E3" Margin="12,0,0,0" TextWrapping="NoWrap"
-                           VerticalAlignment="Center"
+                           VerticalAlignment="Center" Visibility="{Binding ShowTotalsLine, Converter={StaticResource BoolToVis}}"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
                 <TextBlock Grid.Column="0" Text="{Binding GpuName}" Foreground="#CFD8E3" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"

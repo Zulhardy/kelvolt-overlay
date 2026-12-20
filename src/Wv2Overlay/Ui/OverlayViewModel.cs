@@ -34,6 +34,7 @@ namespace Wv2Overlay.Ui
                 new TileViewModel("Total Current", FaultViewModel.Frozen("#00A8E8")),
                 new TileViewModel("Total Power", FaultViewModel.Frozen("#7E4AC8")),
                 new TileViewModel("Avg Voltage", FaultViewModel.Frozen("#D99A00")),
+                new TileViewModel("Voltage Drop", FaultViewModel.Frozen("#17A9E1")),
             };
             Temps = new[]
             {
@@ -59,13 +60,16 @@ namespace Wv2Overlay.Ui
             set
             {
                 if (!Set(ref _layout, value)) return;
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults));
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine));
             }
         }
 
         public bool ShowMetrics => _layout != OverlayLayout.Basic;
         public bool ShowTemps => _layout == OverlayLayout.All;
         public bool ShowFaults => _layout == OverlayLayout.All;
+
+        /// <summary>The "Total I / Total P / Avg V" header text: Basic only (Power and All show the tiles instead).</summary>
+        public bool ShowTotalsLine => _layout == OverlayLayout.Basic;
 
         /// <summary>"Total I: 5.21 A   Total P: 62.747 W   Avg V: 12.044 V", shown in the header of every layout.</summary>
         public string TotalsText { get => _totalsText; private set => Set(ref _totalsText, value); }
@@ -114,6 +118,12 @@ namespace Wv2Overlay.Ui
             Show(Metrics[0], f.TotalCurrentA, MaxCurrentA, format, "A");
             Show(Metrics[1], f.TotalPowerW, MaxPowerW, format, "W");
             Show(Metrics[2], f.AvgVoltageV, MaxVoltageV, "0.000", "V"); // voltage always at full precision
+            var (dropV, worstPin) = VoltageDrop.Compute(f.PinVoltageV);
+            var drop = Metrics[3];
+            drop.ValueText = VoltageDrop.Format(dropV);
+            drop.SubText = worstPin == 0 ? "" : $"worst: Pin {worstPin}";
+            drop.Level = VoltageDrop.Classify(dropV);
+            drop.Fill = VoltageDrop.Fraction(dropV);
             for (int i = 0; i < Temps.Count; i++)
                 Show(Temps[i], f.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN, MaxTempC, format, "°C");
             for (int i = 0; i < Faults.Count; i++)
@@ -147,7 +157,7 @@ namespace Wv2Overlay.Ui
                     StatusOk = false;
                     foreach (var t in Tiles) { t.ValueText = Dash; t.Level = TileLevel.Blue; t.Fill = 0; }
                     TotalsText = $"Total I: {Dash}   Total P: {Dash}   Avg V: {Dash}";
-                    foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; }
+                    foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; t.SubText = ""; t.Level = TileLevel.Blue; }
                     foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }
                     foreach (var f in Faults) f.Show(null, false);
                     break;
