@@ -30,7 +30,7 @@ The pin fill is blue, turns yellow above 9.5 A, and the whole box turns red abov
 
 ## Download and run
 
-Download `Wv2Overlay.exe` from the repository's **Releases** page and double-click it.
+Download `Wv2Overlay.exe` from the repository's **Releases** page and run it.
 It is a tiny (under 1 MB) single file and needs the **.NET 10 Desktop Runtime** (64-bit Windows 10/11).
 If it is missing, Windows shows "You must install .NET Desktop Runtime to run this application"
 with a **Download it now** button — install it once and launch the overlay again.
