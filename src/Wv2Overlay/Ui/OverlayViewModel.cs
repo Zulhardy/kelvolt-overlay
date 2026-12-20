@@ -26,7 +26,7 @@ namespace Wv2Overlay.Ui
         private static readonly string[] FaultLabels =
             { "Sensor Over-Temp", "Over-Current", "Wire Over-Current", "Over-Power", "Current Imbalance" };
 
-        public OverlayViewModel()
+        public OverlayViewModel(CustomLayoutSettings? custom = null)
         {
             var tiles = new TileViewModel[SensorParser.PinCount];
             for (int i = 0; i < tiles.Length; i++) tiles[i] = new TileViewModel($"Pin {i + 1}");
@@ -55,8 +55,31 @@ namespace Wv2Overlay.Ui
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
+            Custom = new CustomLayoutViewModel(custom ?? ComponentCatalog.Default, ResolveTile);
+            Custom.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(CustomLayoutViewModel.ShowTotalsLine)) Raise(nameof(ShowTotalsLine));
+            };
             Render();
         }
+
+        private TileViewModel? ResolveTile(string id) => id switch
+        {
+            "totalCurrent" => Metrics[0],
+            "totalPower" => Metrics[1],
+            "avgVoltage" => Metrics[2],
+            "voltageDrop" => Metrics[3],
+            "onboardIn" => Temps[0],
+            "onboardOut" => Temps[1],
+            "external1" => Temps[2],
+            "external2" => Temps[3],
+            "gpuCore" => GpuTemps[0],
+            "gpuHotSpot" => GpuTemps[1],
+            "gpuMemory" => GpuTemps[2],
+            _ => null, // pins render from Tiles; info lines are not tiles
+        };
+
+        public CustomLayoutViewModel Custom { get; }
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
@@ -80,7 +103,7 @@ namespace Wv2Overlay.Ui
         public bool ShowGpuTemps => _layout == OverlayLayout.All;
 
         /// <summary>The "Total I / Total P / Avg V" header text: Basic only (Power and All show the tiles instead).</summary>
-        public bool ShowTotalsLine => _layout == OverlayLayout.Basic;
+        public bool ShowTotalsLine => _layout == OverlayLayout.Basic || (_layout == OverlayLayout.Custom && Custom.ShowTotalsLine);
 
         /// <summary>"Total I: 5.21 A   Total P: 62.747 W   Avg V: 12.044 V", shown in the header of every layout.</summary>
         public string TotalsText { get => _totalsText; private set => Set(ref _totalsText, value); }

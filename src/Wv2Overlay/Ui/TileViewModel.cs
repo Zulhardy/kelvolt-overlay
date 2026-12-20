@@ -10,10 +10,11 @@ namespace Wv2Overlay.Ui
 
         private double _fill;
         private string _subText = "";
+        private string _label;
 
         public TileViewModel(string pinLabel, Brush? accent = null)
         {
-            PinLabel = pinLabel;
+            _label = pinLabel;
             Accent = accent;
         }
 
@@ -26,7 +27,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Small caption above the value (e.g. "worst: Pin 3"); empty for none.</summary>
         public string SubText { get => _subText; set => Set(ref _subText, value); }
 
-        public string PinLabel { get; }
+        public string PinLabel { get => _label; set => Set(ref _label, value); }
         public string ValueText { get => _valueText; set => Set(ref _valueText, value); }
         public TileLevel Level { get => _level; set => Set(ref _level, value); }
     }
