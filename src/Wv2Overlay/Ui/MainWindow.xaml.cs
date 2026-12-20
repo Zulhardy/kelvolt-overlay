@@ -200,10 +200,9 @@ namespace Wv2Overlay.Ui
             if (layer != null) { ghost = new DragGhostAdorner(root, source, e.GetPosition(source)); layer.Add(ghost); }
             DragEventHandler over = (_, args) =>
             {
-                var container = FindContainer(args.OriginalSource as DependencyObject);
-                var target = container == null || container == source ? Rect.Empty
-                    : container.TransformToVisual(root).TransformBounds(new Rect(0, 0, container.ActualWidth, container.ActualHeight));
-                ghost?.Update(args.GetPosition(root), target);
+                var p = args.GetPosition(root);
+                var others = OtherTileBounds(item.Id, out int _fromIgnored);
+                ghost?.Update(p, DropPosition.IndicatorRect(others, DropPosition.InsertIndex(others, p), p));
             };
             GiveFeedbackEventHandler feedback = (_, args) => { args.UseDefaultCursors = false; Mouse.SetCursor(Cursors.Hand); args.Handled = true; };
             PreviewDragOver += over;
@@ -219,13 +218,29 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        private void OnItemDrop(object sender, DragEventArgs e)
+        /// <summary>Bounds (relative to the window content) of every Custom tile except the dragged one, in list order.</summary>
+        private List<Rect> OtherTileBounds(string movedId, out int movedIndex)
+        {
+            var root = (FrameworkElement)Content;
+            var tiles = ((OverlayViewModel)DataContext).Custom.Tiles;
+            var bounds = new List<Rect>();
+            movedIndex = -1;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                if (tiles[i].Id == movedId) { movedIndex = i; continue; }
+                if (CustomItems.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement c)
+                    bounds.Add(c.TransformToVisual(root).TransformBounds(new Rect(0, 0, c.ActualWidth, c.ActualHeight)));
+            }
+            return bounds;
+        }
+
+        private void OnWindowDrop(object sender, DragEventArgs e)
         {
             var vm = (OverlayViewModel)DataContext;
-            if (!e.Data.GetDataPresent("wv2-layout-item") || FindItem((DependencyObject)sender) is not { } target) return;
+            if (!e.Data.GetDataPresent("wv2-layout-item")) return;
             string movedId = (string)e.Data.GetData("wv2-layout-item")!;
-            var tiles = vm.Custom.Tiles;
-            int from = tiles.ToList().FindIndex(t => t.Id == movedId), to = tiles.ToList().FindIndex(t => t.Id == target.Id);
+            var others = OtherTileBounds(movedId, out int from);
+            int to = DropPosition.InsertIndex(others, e.GetPosition((FrameworkElement)Content));
             vm.Custom.Move(from, to);
             e.Handled = true;
         }

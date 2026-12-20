@@ -6,7 +6,7 @@
         Title="WV2 Overlay" Width="520" Height="150" MinWidth="180" MinHeight="60"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
-        x:Name="Root">
+        x:Name="Root" AllowDrop="True" Drop="OnWindowDrop">
 
     <Window.Resources>
         <ui:ScaleToDoubleConverter x:Key="Px"/>
@@ -153,7 +153,7 @@
                     <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
-            <ItemsControl Grid.Row="1" ItemsSource="{Binding Custom.Tiles}"
+            <ItemsControl x:Name="CustomItems" Grid.Row="1" ItemsSource="{Binding Custom.Tiles}"
                           Visibility="{Binding ShowCustom, Converter={StaticResource BoolToVis}}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
                 <ItemsControl.ItemsPanel>
@@ -162,10 +162,8 @@
                 <ItemsControl.ItemContainerStyle>
                     <Style TargetType="ContentPresenter">
                         <Setter Property="ui:SpanPanel.Span" Value="{Binding Span}"/>
-                        <Setter Property="AllowDrop" Value="True"/>
                         <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnItemMouseDown"/>
                         <EventSetter Event="PreviewMouseMove" Handler="OnItemMouseMove"/>
-                        <EventSetter Event="Drop" Handler="OnItemDrop"/>
                     </Style>
                 </ItemsControl.ItemContainerStyle>
                 <ItemsControl.ItemTemplate>

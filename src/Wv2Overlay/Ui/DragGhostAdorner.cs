@@ -4,7 +4,7 @@ using System.Windows.Media;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>While a tile is dragged: a translucent copy that follows the pointer, plus an outline on the tile it would drop onto.</summary>
+    /// <summary>While a tile is dragged: a translucent copy that follows the pointer, plus a bar marking where it would land.</summary>
     public sealed class DragGhostAdorner : Adorner
     {
         private readonly Brush _ghost;
@@ -30,7 +30,7 @@ namespace Wv2Overlay.Ui
         protected override void OnRender(DrawingContext dc)
         {
             if (!_target.IsEmpty)
-                dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(0x30, 0x17, 0xA9, 0xE1)), new Pen(new SolidColorBrush(Color.FromRgb(0x17, 0xA9, 0xE1)), 2.5), _target, 8, 8);
+                dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(0x17, 0xA9, 0xE1)), null, _target, 2, 2);
             var rect = new Rect(_pointer - _grab, _size);
             dc.PushOpacity(0.75);
             dc.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Color.FromRgb(0x17, 0xA9, 0xE1)), 1.5), rect, 8, 8);
