@@ -16,7 +16,7 @@ namespace Wv2Overlay.Ui
         private readonly ContextMenuStrip _menu = new ContextMenuStrip();
         private readonly DispatcherTimer _saveTimer;
         private readonly ToolStripMenuItem _showHide, _lock, _gpu;
-        private readonly ToolStripMenuItem[] _opacityItems, _decimalItems;
+        private readonly ToolStripMenuItem[] _opacityItems, _decimalItems, _layoutItems;
         private static readonly double[] OpacityChoices = { 0.4, 0.6, 0.8, 1.0 };
         private double _opacity;
         private bool _locked;
@@ -47,6 +47,16 @@ namespace Wv2Overlay.Ui
                 decimalsMenu.DropDownItems.Add(_decimalItems[i]);
             }
 
+            var layouts = new[] { OverlayLayout.Basic, OverlayLayout.Power, OverlayLayout.All };
+            _layoutItems = new ToolStripMenuItem[layouts.Length];
+            for (int i = 0; i < layouts.Length; i++)
+            {
+                var layout = layouts[i];
+                _layoutItems[i] = new ToolStripMenuItem(layout.ToString(), null, (_, __) => { _vm.Layout = layout; SaveNow(); });
+            }
+
+            _menu.Items.AddRange(_layoutItems);
+            _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.AddRange(new ToolStripItem[]
             {
                 _showHide, _lock, opacityMenu, decimalsMenu, _gpu,
@@ -70,7 +80,7 @@ namespace Wv2Overlay.Ui
         }
 
         public OverlaySettings Snapshot() => new OverlaySettings(
-            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName);
+            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout);
 
         public void SaveNow()
         {
@@ -102,7 +112,8 @@ namespace Wv2Overlay.Ui
         private void ResetPlacement()
         {
             var d = OverlaySettings.Default;
-            _window.Left = d.Left; _window.Top = d.Top; _window.Width = d.Width; _window.Height = d.Height;
+            _window.Left = d.Left; _window.Top = d.Top; _window.Width = d.Width;
+            _window.Height = MainWindow.DesignHeightFor(_vm.Layout);
             SaveNow();
         }
 
@@ -111,6 +122,7 @@ namespace Wv2Overlay.Ui
             _showHide.Text = _window.IsVisible ? "Hide overlay" : "Show overlay";
             _lock.Checked = _locked;
             _gpu.Checked = _vm.ShowGpuName;
+            for (int i = 0; i < _layoutItems.Length; i++) _layoutItems[i].Checked = _vm.Layout == (OverlayLayout)i;
             for (int i = 0; i < _opacityItems.Length; i++) _opacityItems[i].Checked = Math.Abs(_opacity - OpacityChoices[i]) < 0.01;
             for (int i = 0; i < _decimalItems.Length; i++) _decimalItems[i].Checked = _vm.Decimals == i + 1;
         }

@@ -29,6 +29,25 @@ namespace Wv2Overlay.Tests
         }
 
         [Fact]
+        public void Parses_temperatures_and_power_from_real_frame()
+        {
+            Assert.True(SensorParser.TryParse(Fixture(), out var f));
+            Assert.Equal(new[] { 38.4, 45.3, 33.3, 32.8 }, f.TemperaturesC!);
+            Assert.Equal(86.714, f.TotalPowerW, 3);
+            Assert.Equal(0, f.FaultStatus);
+            Assert.Equal(0, f.FaultLog);
+        }
+
+        [Fact]
+        public void Implausible_temperature_becomes_NaN()
+        {
+            var b = Blank();
+            BitConverter.GetBytes((short)-32768).CopyTo(b, 4);
+            Assert.True(SensorParser.TryParse(b, out var f));
+            Assert.True(double.IsNaN(f.TemperaturesC![2]));
+        }
+
+        [Fact]
         public void Parses_synthetic_frame()
         {
             var b = Blank();

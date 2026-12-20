@@ -1,3 +1,4 @@
+using System.Windows.Media;
 using Wv2Overlay.Display;
 
 namespace Wv2Overlay.Ui
@@ -9,7 +10,14 @@ namespace Wv2Overlay.Ui
 
         private double _fill;
 
-        public TileViewModel(string pinLabel) => PinLabel = pinLabel;
+        public TileViewModel(string pinLabel, Brush? accent = null)
+        {
+            PinLabel = pinLabel;
+            Accent = accent;
+        }
+
+        /// <summary>Fixed fill colour for the non-pin tiles (totals, temperatures); null for the pin tiles.</summary>
+        public Brush? Accent { get; }
 
         /// <summary>Gauge fill, 0 (empty) to 1 (full), filling from the bottom.</summary>
         public double Fill { get => _fill; set => Set(ref _fill, value); }
@@ -17,5 +25,34 @@ namespace Wv2Overlay.Ui
         public string PinLabel { get; }
         public string ValueText { get => _valueText; set => Set(ref _valueText, value); }
         public TileLevel Level { get => _level; set => Set(ref _level, value); }
+    }
+
+    /// <summary>One fault line: the label plus OK / LOGGED (cleared but latched in the log) / FAULT.</summary>
+    public sealed class FaultViewModel : ObservableBase
+    {
+        private static readonly Brush Green = Frozen("#2ECC71"), Amber = Frozen("#F2C200"), Red = Frozen("#E5483B"), Grey = Frozen("#7F8C99");
+        private string _stateText = "—";
+        private Brush _stateBrush = Grey;
+
+        public FaultViewModel(string label) => Label = label;
+
+        public string Label { get; }
+        public string StateText { get => _stateText; private set => Set(ref _stateText, value); }
+        public Brush StateBrush { get => _stateBrush; private set => Set(ref _stateBrush, value); }
+
+        public void Show(bool? active, bool logged)
+        {
+            if (active == null) { StateText = "—"; StateBrush = Grey; }
+            else if (active.Value) { StateText = "FAULT"; StateBrush = Red; }
+            else if (logged) { StateText = "LOGGED"; StateBrush = Amber; }
+            else { StateText = "OK"; StateBrush = Green; }
+        }
+
+        internal static Brush Frozen(string hex)
+        {
+            var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            b.Freeze();
+            return b;
+        }
     }
 }

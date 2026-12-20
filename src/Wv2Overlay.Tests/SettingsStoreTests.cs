@@ -88,5 +88,19 @@ namespace Wv2Overlay.Tests
             Assert.True(File.Exists(FilePath));
             Assert.Single(Directory.GetFiles(_dir));
         }
+
+        [Fact]
+        public void Layout_round_trips_and_old_files_without_it_load_as_Basic()
+        {
+            var store = new SettingsStore(FilePath);
+            store.Save(OverlaySettings.Default with { Layout = OverlayLayout.All });
+            Assert.Equal(OverlayLayout.All, store.Load(OneScreen).Layout);
+
+            File.WriteAllText(FilePath, "{\"Left\":200,\"Top\":180,\"Width\":520,\"Height\":150,\"Opacity\":0.72,\"Locked\":false,\"Decimals\":1,\"ShowGpuName\":true}");
+            Assert.Equal(OverlayLayout.Basic, store.Load(OneScreen).Layout);
+
+            File.WriteAllText(FilePath, "{\"Left\":200,\"Top\":180,\"Width\":520,\"Height\":150,\"Opacity\":0.72,\"Locked\":false,\"Decimals\":1,\"ShowGpuName\":true,\"Layout\":9}");
+            Assert.Equal(OverlayLayout.Basic, store.Load(OneScreen).Layout);
+        }
     }
 }

@@ -27,7 +27,7 @@ namespace Wv2Overlay.Tests
         {
             var vm = new OverlayViewModel();
             vm.Apply(LinkState.Connected, Frame(0.755, 0.84, 9.6, 10.2, 9.5, 0.0));
-            Assert.Equal("Connected · WireView Pro II", vm.StatusText);
+            Assert.Equal("Connected", vm.StatusText);
             Assert.True(vm.StatusOk);
             Assert.Equal("0.8 A", vm.Tiles[0].ValueText);
             Assert.Equal(TileLevel.Blue, vm.Tiles[0].Level);
@@ -93,5 +93,37 @@ namespace Wv2Overlay.Tests
             vm.Apply(LinkState.Connected, Frame(1, 2, 3, 4, 5, 6));
             Assert.Equal(nameof(TileViewModel.ValueText), changed);
         }
-    }
+    
+        [Fact]
+        public void Layout_flags_follow_the_selected_layout()
+        {
+            var vm = new OverlayViewModel();
+            Assert.False(vm.ShowMetrics); Assert.False(vm.ShowTemps); Assert.False(vm.ShowFaults);
+            vm.Layout = Wv2Overlay.Settings.OverlayLayout.Power;
+            Assert.True(vm.ShowMetrics); Assert.False(vm.ShowTemps); Assert.False(vm.ShowFaults);
+            vm.Layout = Wv2Overlay.Settings.OverlayLayout.All;
+            Assert.True(vm.ShowMetrics); Assert.True(vm.ShowTemps); Assert.True(vm.ShowFaults);
+        }
+
+        [Fact]
+        public void Totals_temperatures_and_faults_are_rendered()
+        {
+            var vm = new OverlayViewModel();
+            var frame = new SensorFrame(new double[6], new double[6], 5.21, 12.044, 62.747,
+                new[] { 37.9, 40.1, double.NaN, 35.0 }, FaultStatus: 0b00100, FaultLog: 0b00010);
+            vm.Apply(LinkState.Connected, frame);
+            Assert.Equal("Total I: 5.21 A   Total P: 62.747 W   Avg V: 12.044 V", vm.TotalsText);
+            Assert.Equal("5.2 A", vm.Metrics[0].ValueText);
+            Assert.Equal("62.7 W", vm.Metrics[1].ValueText);
+            Assert.Equal("12.044 V", vm.Metrics[2].ValueText);
+            Assert.Equal("37.9 °C", vm.Temps[0].ValueText);
+            Assert.Equal("—", vm.Temps[2].ValueText);
+            Assert.Equal("OK", vm.Faults[0].StateText);
+            Assert.Equal("LOGGED", vm.Faults[1].StateText);
+            Assert.Equal("FAULT", vm.Faults[2].StateText);
+            vm.Apply(LinkState.Disconnected, null);
+            Assert.Equal("—", vm.Metrics[0].ValueText);
+            Assert.Equal("—", vm.Faults[2].StateText);
+        }
+}
 }

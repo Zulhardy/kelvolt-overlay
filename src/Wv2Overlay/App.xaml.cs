@@ -40,6 +40,7 @@ namespace Wv2Overlay
                 GpuName = GpuNameProvider.Detect(),
                 ShowGpuName = settings.ShowGpuName,
                 Decimals = settings.Decimals,
+                Layout = settings.Layout,
             };
 
             var window = new MainWindow(vm)

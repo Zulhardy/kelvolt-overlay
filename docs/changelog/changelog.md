@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-20 (v1.2.0 — layouts)
+### Added
+- Three layouts, selectable from the right-click menu and remembered in `settings.json`: **Basic** (pins), **Power** (adds Total Current, Total Power, Avg Voltage tiles) and **All** (adds Onboard In/Out and External 1/2 temperatures plus the five fault statuses).
+- Total I / Total P / Avg V in the header of every layout.
+- The parser now reads the four temperatures (offsets 0-7, 0.1 °C) and total power (offset 84, mW); both are checked against the captured frame. The fault words (offsets 94/96) are an unconfirmed assumption until a frame with an active fault is captured.
+### Changed
+- The connection status reads just "Connected" (the device name is no longer repeated).
+- Switching layout keeps the text size and changes only the window height.
+- README screenshots show the three layouts.
+- Tests: 78.
+
 ## 2026-12-20 (v1.1.1 — review fixes)
 ### Fixed
 - The overlay no longer assumes the first `0483:5740` COM port is the WireView (that ID is shared by other STM32 boards): it asks each candidate port for its identity and reads only the one that answers as a WireView.

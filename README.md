@@ -3,13 +3,25 @@
 A standalone pin overlay for Wireview Pro 2.
 
 A small always-on-top window that shows the six per-wire currents (Pin 1 – Pin 6) of a
-Thermal Grizzly **WireView Pro II**, the GPU name, and the connection status.
-It reads the device directly over USB serial, so **WireView2 (WV2) does not need to be
-running** — but the two can run side by side.
+Thermal Grizzly **WireView Pro II**, the GPU name, the connection status and the total current,
+power and average voltage. It reads the device directly over USB serial, so **WireView2 (WV2)
+does not need to be running** — but the two can run side by side.
 
-![The overlay showing the GPU name, connection status and the six per-wire currents as filling gauges](docs/images/overlay.png)
+Three layouts, picked from the right-click menu:
 
-The fill is blue, turns yellow above 9.5 A, and the whole box turns red above 10 A.
+**Basic** — the six pin currents.
+
+![Basic layout: GPU name, status, totals and the six per-wire currents](docs/images/overlay-basic.png)
+
+**Power** — adds Total Current, Total Power and Avg Voltage tiles.
+
+![Power layout: pins plus total current, total power and average voltage](docs/images/overlay-power.png)
+
+**All** — adds the four temperatures (onboard in/out, external 1/2) and the fault statuses.
+
+![All layout: pins, totals, temperatures and fault statuses](docs/images/overlay-all.png)
+
+The pin fill is blue, turns yellow above 9.5 A, and the whole box turns red above 10 A.
 
 > **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
 > endorsed by, approved by or in any way connected to Thermal Grizzly. "Thermal Grizzly",
@@ -56,8 +68,9 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
-- **Right-click** the overlay or the tray icon for the menu: hide/show, lock (click-through),
-  opacity, decimals (1–3), GPU name on/off, reset position & size, quit.
+- **Right-click** the overlay or the tray icon for the menu: layout (Basic / Power / All), hide/show,
+  lock (click-through), opacity, decimals (1–3), GPU name on/off, reset position & size, quit.
+  Switching layout keeps the text size and changes only the window height.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).
 - **Locked** means mouse clicks pass through the overlay. Unlock it from the **tray icon** menu.
 - Left-click the tray icon to hide/show.

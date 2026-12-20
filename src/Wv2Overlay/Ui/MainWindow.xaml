@@ -53,6 +53,34 @@
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
+
+        <DataTemplate x:Key="MetricTileTemplate" DataType="{x:Type ui:TileViewModel}">
+            <!-- Same box as a pin tile, but with a fixed accent colour (totals, temperatures). -->
+            <Grid Background="#1E3A4A"
+                  Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
+                  ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
+                <Rectangle Fill="{Binding Accent}" RenderTransformOrigin="0,1" ui:GaugeBehavior.Fill="{Binding Fill}">
+                    <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
+                </Rectangle>
+                <TextBlock Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
+                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                           HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
+                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
+                <TextBlock Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold"
+                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
+                           HorizontalAlignment="Center" VerticalAlignment="Bottom" TextWrapping="NoWrap"
+                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FaultTemplate" DataType="{x:Type ui:FaultViewModel}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <TextBlock Text="{Binding Label}" Foreground="#CFD8E3" TextWrapping="NoWrap"
+                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=11}"/>
+                <TextBlock Text="{Binding StateText}" Foreground="{Binding StateBrush}" FontWeight="SemiBold" Margin="4,0,0,0" TextWrapping="NoWrap"
+                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=11}"/>
+            </StackPanel>
+        </DataTemplate>
     </Window.Resources>
 
     <Grid>
@@ -64,19 +92,26 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
+                <RowDefinition x:Name="PinsRow" Height="*"/>
+                <RowDefinition x:Name="MetricsRow" Height="0"/>
+                <RowDefinition x:Name="TempsRow" Height="0"/>
+                <RowDefinition x:Name="FaultsRow" Height="0"/>
             </Grid.RowDefinitions>
 
             <Grid Grid.Row="0" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='10,6'}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="1" Text="{Binding TotalsText}" Foreground="#CFD8E3" Margin="12,0,0,0" TextWrapping="NoWrap"
+                           VerticalAlignment="Center"
+                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
                 <TextBlock Grid.Column="0" Text="{Binding GpuName}" Foreground="#CFD8E3" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"
                            Visibility="{Binding GpuHeaderVisible, Converter={StaticResource BoolToVis}}"/>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                     <Ellipse x:Name="Dot" VerticalAlignment="Center"
                              Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=9}"
                              Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=9}">
@@ -98,6 +133,27 @@
 
             <ItemsControl Grid.Row="1" ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource TileTemplate}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <ItemsControl Grid.Row="2" ItemsSource="{Binding Metrics}" ItemTemplate="{StaticResource MetricTileTemplate}"
+                          Visibility="{Binding ShowMetrics, Converter={StaticResource BoolToVis}}"
+                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <ItemsControl Grid.Row="3" ItemsSource="{Binding Temps}" ItemTemplate="{StaticResource MetricTileTemplate}"
+                          Visibility="{Binding ShowTemps, Converter={StaticResource BoolToVis}}"
+                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <ItemsControl Grid.Row="4" ItemsSource="{Binding Faults}" ItemTemplate="{StaticResource FaultTemplate}"
+                          Visibility="{Binding ShowFaults, Converter={StaticResource BoolToVis}}"
+                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,4'}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>

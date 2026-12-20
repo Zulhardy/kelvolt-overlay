@@ -1,6 +1,7 @@
 using System.Globalization;
 using Wv2Overlay.Device;
 using Wv2Overlay.Display;
+using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
@@ -14,15 +15,60 @@ namespace Wv2Overlay.Ui
         private int _decimals = 1;
         private LinkState _state = LinkState.Disconnected;
         private SensorFrame? _frame;
+        private OverlayLayout _layout = OverlayLayout.Basic;
+        private string _totalsText = "";
+
+        // Gauge ranges for the non-pin tiles: 600 W cable rating, 600 W / 12 V = 50 A, 14 V, 100 °C.
+        private const double MaxCurrentA = 50, MaxPowerW = 600, MaxVoltageV = 14, MaxTempC = 100;
+        private static readonly string[] FaultLabels =
+            { "Sensor Over-Temp", "Over-Current", "Wire Over-Current", "Over-Power", "Current Imbalance" };
 
         public OverlayViewModel()
         {
             var tiles = new TileViewModel[SensorParser.PinCount];
             for (int i = 0; i < tiles.Length; i++) tiles[i] = new TileViewModel($"Pin {i + 1}");
             Tiles = tiles;
+
+            Metrics = new[]
+            {
+                new TileViewModel("Total Current", FaultViewModel.Frozen("#00A8E8")),
+                new TileViewModel("Total Power", FaultViewModel.Frozen("#7E4AC8")),
+                new TileViewModel("Avg Voltage", FaultViewModel.Frozen("#D99A00")),
+            };
+            Temps = new[]
+            {
+                new TileViewModel("Onboard In", FaultViewModel.Frozen("#2196F3")),
+                new TileViewModel("Onboard Out", FaultViewModel.Frozen("#43A047")),
+                new TileViewModel("External 1", FaultViewModel.Frozen("#FB8C00")),
+                new TileViewModel("External 2", FaultViewModel.Frozen("#E5483B")),
+            };
+            var faults = new FaultViewModel[FaultLabels.Length];
+            for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
+            Faults = faults;
+            Render();
         }
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
+        public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
+        public System.Collections.Generic.IReadOnlyList<TileViewModel> Temps { get; }
+        public System.Collections.Generic.IReadOnlyList<FaultViewModel> Faults { get; }
+
+        public OverlayLayout Layout
+        {
+            get => _layout;
+            set
+            {
+                if (!Set(ref _layout, value)) return;
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults));
+            }
+        }
+
+        public bool ShowMetrics => _layout != OverlayLayout.Basic;
+        public bool ShowTemps => _layout == OverlayLayout.All;
+        public bool ShowFaults => _layout == OverlayLayout.All;
+
+        /// <summary>"Total I: 5.21 A   Total P: 62.747 W   Avg V: 12.044 V", shown in the header of every layout.</summary>
+        public string TotalsText { get => _totalsText; private set => Set(ref _totalsText, value); }
 
         public string? GpuName
         {
@@ -53,12 +99,33 @@ namespace Wv2Overlay.Ui
             Render();
         }
 
+        private static string Num(double v, string format, string unit) =>
+            double.IsNaN(v) ? Dash : v.ToString(format, CultureInfo.InvariantCulture) + " " + unit;
+
+        private static void Show(TileViewModel t, double v, double max, string format, string unit)
+        {
+            t.ValueText = Num(v, format, unit);
+            t.Fill = double.IsNaN(v) || v <= 0 ? 0 : System.Math.Min(1, v / max);
+        }
+
+        private void RenderTotals(SensorFrame f, string format)
+        {
+            TotalsText = $"Total I: {Num(f.TotalCurrentA, "0.00", "A")}   Total P: {Num(f.TotalPowerW, "0.000", "W")}   Avg V: {Num(f.AvgVoltageV, "0.000", "V")}";
+            Show(Metrics[0], f.TotalCurrentA, MaxCurrentA, format, "A");
+            Show(Metrics[1], f.TotalPowerW, MaxPowerW, format, "W");
+            Show(Metrics[2], f.AvgVoltageV, MaxVoltageV, "0.000", "V"); // voltage always at full precision
+            for (int i = 0; i < Temps.Count; i++)
+                Show(Temps[i], f.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN, MaxTempC, format, "°C");
+            for (int i = 0; i < Faults.Count; i++)
+                Faults[i].Show((f.FaultStatus & (1 << i)) != 0, (f.FaultLog & (1 << i)) != 0);
+        }
+
         private void Render()
         {
             switch (_state)
             {
                 case LinkState.Connected when _frame != null:
-                    StatusText = "Connected · " + DevicePoller.DeviceName;
+                    StatusText = "Connected";
                     StatusOk = true;
                     string format = "0." + new string('0', _decimals);
                     for (int i = 0; i < Tiles.Count; i++)
@@ -68,6 +135,7 @@ namespace Wv2Overlay.Ui
                         Tiles[i].Level = TileClassifier.Classify(a);
                         Tiles[i].Fill = TileClassifier.Fraction(a);
                     }
+                    RenderTotals(_frame, format);
                     break;
                 default:
                     StatusText = _state switch
@@ -78,6 +146,10 @@ namespace Wv2Overlay.Ui
                     };
                     StatusOk = false;
                     foreach (var t in Tiles) { t.ValueText = Dash; t.Level = TileLevel.Blue; t.Fill = 0; }
+                    TotalsText = $"Total I: {Dash}   Total P: {Dash}   Avg V: {Dash}";
+                    foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; }
+                    foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }
+                    foreach (var f in Faults) f.Show(null, false);
                     break;
             }
         }

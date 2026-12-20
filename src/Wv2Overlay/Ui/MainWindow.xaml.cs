@@ -5,13 +5,13 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
+using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
     public partial class MainWindow : Window
     {
         public const double DesignWidth = 520;
-        public const double DesignHeight = 150;
         private const double MinScale = 0.5;
 
         public static readonly DependencyProperty ScaleProperty =
@@ -21,17 +21,46 @@ namespace Wv2Overlay.Ui
         private Rect _dragStartRect;
         private Point _dragStartMouse;
         private bool _enforcing;
+        private double _designHeight = DesignHeightFor(OverlayLayout.Basic);
 
         public MainWindow(OverlayViewModel viewModel)
         {
             DataContext = viewModel;
             InitializeComponent();
+            ShowLayout(viewModel.Layout, resize: false);
+            viewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(OverlayViewModel.Layout)) ShowLayout(viewModel.Layout, resize: true);
+            };
             SizeChanged += (_, __) => { UpdateScale(); EnforceOnScreen(); };
             LocationChanged += (_, __) => EnforceOnScreen();
             StateChanged += (_, __) => { if (WindowState != WindowState.Normal) WindowState = WindowState.Normal; };
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             Closed += (_, __) => SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             UpdateScale();
+        }
+
+        /// <summary>Design height (at 520 wide) per layout; the window height follows so tiles keep their proportions.</summary>
+        public static double DesignHeightFor(OverlayLayout layout) => layout switch
+        {
+            OverlayLayout.Power => 240,
+            OverlayLayout.All => 360,
+            _ => 150,
+        };
+
+        private void ShowLayout(OverlayLayout layout, bool resize)
+        {
+            double keepScale = Scale; // switching layouts must not change the text size, only the height
+            _designHeight = DesignHeightFor(layout);
+            MetricsRow.Height = layout == OverlayLayout.Basic ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            TempsRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            FaultsRow.Height = layout == OverlayLayout.All ? GridLength.Auto : new GridLength(0);
+            if (resize && ActualWidth > 0)
+            {
+                Height = keepScale * _designHeight;
+                Scale = keepScale; // SizeChanged recomputes the same value once the new height is laid out
+            }
+            else UpdateScale();
         }
 
         /// <summary>Text and tile sizes scale with the smaller of width/height versus the 520x150 design size.</summary>
@@ -50,7 +79,7 @@ namespace Wv2Overlay.Ui
 
         private void UpdateScale()
         {
-            Scale = Math.Max(MinScale, Math.Min(ActualWidth / DesignWidth, ActualHeight / DesignHeight));
+            Scale = Math.Max(MinScale, Math.Min(ActualWidth / DesignWidth, ActualHeight / _designHeight));
         }
 
         // ---- Keeping the window on a monitor -------------------------------------------------

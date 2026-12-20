@@ -18,6 +18,17 @@ namespace Wv2Overlay.Device
         private const int AvgVoltageOffset = 92;
         private const uint MaxPlausibleMilliAmps = 100_000; // 100 A per pin is beyond any real reading
 
+        // Offsets 0..7: four int16 temperatures in 0.1 °C (onboard in, onboard out, external 1, external 2) and
+        // offset 84: total power uint32 mW. Both are confirmed against the captured fixture (38.4/45.3/33.3/32.8 °C,
+        // 86.714 W = 7.205 A x 12.035 V). The fault words at 94/96 are NOT confirmed: the fixture has them all zero,
+        // so their position and bit order are an assumption until a frame with an active fault is captured.
+        public const int TemperatureCount = 4;
+        private const int TemperatureOffset = 0;
+        private const int TotalPowerOffset = 84;
+        private const int FaultStatusOffset = 94;
+        private const int FaultLogOffset = 96;
+        private const double MinPlausibleC = -40, MaxPlausibleC = 150;
+
         public static bool TryParse(ReadOnlySpan<byte> frame, out SensorFrame result)
         {
             result = null!;
@@ -36,7 +47,17 @@ namespace Wv2Overlay.Device
 
             double total = BinaryPrimitives.ReadUInt32LittleEndian(frame.Slice(TotalCurrentOffset, 4)) / 1000.0;
             double avgV = BinaryPrimitives.ReadUInt16LittleEndian(frame.Slice(AvgVoltageOffset, 2)) / 1000.0;
-            result = new SensorFrame(currents, volts, total, avgV);
+            double powerW = BinaryPrimitives.ReadUInt32LittleEndian(frame.Slice(TotalPowerOffset, 4)) / 1000.0;
+            var temps = new double[TemperatureCount];
+            for (int i = 0; i < temps.Length; i++)
+            {
+                double c = BinaryPrimitives.ReadInt16LittleEndian(frame.Slice(TemperatureOffset + 2 * i, 2)) / 10.0;
+                temps[i] = c >= MinPlausibleC && c <= MaxPlausibleC ? c : double.NaN;
+            }
+            ushort status = BinaryPrimitives.ReadUInt16LittleEndian(frame.Slice(FaultStatusOffset, 2));
+            ushort log = BinaryPrimitives.ReadUInt16LittleEndian(frame.Slice(FaultLogOffset, 2));
+
+            result = new SensorFrame(currents, volts, total, avgV, powerW, temps, status, log);
             return true;
         }
     }
