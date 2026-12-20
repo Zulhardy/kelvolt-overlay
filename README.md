@@ -9,8 +9,7 @@ running** — but the two can run side by side.
 
 ![The overlay showing the GPU name, connection status and the six per-wire currents as filling gauges](docs/images/overlay.png)
 
-Each pin is a box that fills from the bottom in proportion to its current (full = 10 A). The fill is blue,
-turns yellow above 9.5 A, and the whole box turns red above 10 A. The box never changes size.
+The fill is blue, turns yellow above 9.5 A, and the whole box turns red above 10 A.
 
 > **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
 > endorsed by, approved by or in any way connected to Thermal Grizzly. "Thermal Grizzly",
