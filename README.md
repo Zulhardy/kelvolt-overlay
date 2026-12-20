@@ -7,7 +7,10 @@ Thermal Grizzly **WireView Pro II**, the GPU name, and the connection status.
 It reads the device directly over USB serial, so **WireView2 (WV2) does not need to be
 running** — but the two can run side by side.
 
-![The overlay showing the GPU name, connection status and the six per-wire currents](docs/images/overlay.png)
+![The overlay showing the GPU name, connection status and the six per-wire currents as filling gauges](docs/images/overlay.png)
+
+Each pin is a box that fills from the bottom in proportion to its current (full = 10 A). The fill is blue,
+turns yellow above 9.5 A, and the whole box turns red above 10 A. The box never changes size.
 
 > **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
 > endorsed by, approved by or in any way connected to Thermal Grizzly. "Thermal Grizzly",
@@ -25,6 +28,13 @@ with a **Download it now** button — install it once and launch the overlay aga
   choose **More info → Run anyway**.
 - A tray icon appears; right-click it (or the overlay) for the menu.
 - Position, size, opacity and the other options are remembered in `%APPDATA%\wv2-overlay\settings.json`.
+
+## Limitations
+
+- **Games and apps must run in borderless / windowed fullscreen.** The overlay is an ordinary
+  always-on-top window, so it cannot draw over a game that uses true *exclusive* fullscreen.
+  Switch the game's display mode to "Borderless" or "Windowed fullscreen", or move the overlay to a
+  second monitor. (Some games that Windows runs with fullscreen optimizations may still show it.)
 
 ## Build from source
 

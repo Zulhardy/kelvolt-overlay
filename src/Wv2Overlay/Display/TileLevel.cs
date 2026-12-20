@@ -14,5 +14,12 @@ namespace Wv2Overlay.Display
             if (amps > YellowAbove) return TileLevel.Yellow;
             return TileLevel.Blue;
         }
+
+        /// <summary>How full the gauge is, 0..1: amps / 10 A. Above 10 A is full (and red). NaN or negative is empty.</summary>
+        public static double Fraction(double amps)
+        {
+            if (double.IsNaN(amps) || amps <= 0) return 0;
+            return amps >= RedAbove ? 1 : amps / RedAbove;
+        }
     }
 }

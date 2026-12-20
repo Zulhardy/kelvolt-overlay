@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 (v1.1.0 — gauge tiles)
+### Changed
+- Pin tiles are now gauges: the pin name is at the top and the amps at the bottom of one box, and the box fills from the bottom (amps / 10 A, animated ~300 ms). Fill is yellow above 9.5 A; above 10 A the whole box is red. Box size never changes.
+- README screenshot updated.
+### Added
+- `TileClassifier.Fraction` (+ tests), `TileViewModel.Fill`, `GaugeBehavior` (rounded clip and animated fill).
+
 ## 2026-12-20 (release prep)
 ### Changed
 - Retargeted from .NET 5 (out of support) to **.NET 10 (LTS)**; `System.IO.Ports` 10.0.0, test SDK 17.14.1 (clears a vulnerable-package warning in the test project).

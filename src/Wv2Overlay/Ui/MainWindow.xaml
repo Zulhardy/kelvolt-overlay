@@ -25,30 +25,31 @@
         </LinearGradientBrush>
 
         <DataTemplate x:Key="TileTemplate" DataType="{x:Type ui:TileViewModel}">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="11*"/>
-                    <RowDefinition Height="9*"/>
-                </Grid.RowDefinitions>
-                <Border x:Name="Pill" Grid.Row="0" Background="{StaticResource BlueBrush}"
-                        Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='4,0'}"
-                        CornerRadius="{Binding Scale, ElementName=Root, Converter={StaticResource Corner}, ConverterParameter=8}">
-                    <TextBlock x:Name="Pin" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="NoWrap"/>
-                </Border>
-                <TextBlock Grid.Row="1" Text="{Binding ValueText}" Foreground="White"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=20}"
+            <!-- Gauge box: dim track, fill rising from the bottom, pin name on top, amps at the bottom. -->
+            <Grid x:Name="Box" Background="#1E3A4A"
+                  Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
+                  ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
+                <Rectangle x:Name="Bar" Fill="{StaticResource BlueBrush}" RenderTransformOrigin="0,1"
+                           ui:GaugeBehavior.Fill="{Binding Fill}">
+                    <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
+                </Rectangle>
+                <TextBlock x:Name="Pin" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
+                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
-                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,5'}"/>
+                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
+                <TextBlock x:Name="Val" Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold"
+                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
+                           HorizontalAlignment="Center" VerticalAlignment="Bottom" TextWrapping="NoWrap"
+                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
-                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource YellowBrush}"/>
+                    <Setter TargetName="Bar" Property="Fill" Value="{StaticResource YellowBrush}"/>
                     <Setter TargetName="Pin" Property="Foreground" Value="#1A1A1A"/>
+                    <Setter TargetName="Val" Property="Foreground" Value="#1A1A1A"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Red}">
-                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource RedBrush}"/>
+                    <Setter TargetName="Bar" Property="Fill" Value="{StaticResource RedBrush}"/>
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>

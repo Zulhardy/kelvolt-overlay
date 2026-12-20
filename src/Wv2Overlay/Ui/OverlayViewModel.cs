@@ -66,12 +66,13 @@ namespace Wv2Overlay.Ui
                         double a = _frame.PinCurrentA[i];
                         Tiles[i].ValueText = a.ToString(format, CultureInfo.InvariantCulture) + " A";
                         Tiles[i].Level = TileClassifier.Classify(a);
+                        Tiles[i].Fill = TileClassifier.Fraction(a);
                     }
                     break;
                 default:
                     StatusText = _state == LinkState.Unsupported ? "Unsupported device" : "Disconnected";
                     StatusOk = false;
-                    foreach (var t in Tiles) { t.ValueText = Dash; t.Level = TileLevel.Blue; }
+                    foreach (var t in Tiles) { t.ValueText = Dash; t.Level = TileLevel.Blue; t.Fill = 0; }
                     break;
             }
         }
