@@ -38,7 +38,6 @@ namespace Wv2Overlay.Ui
                 new TileViewModel("Total Current", FaultViewModel.Frozen("#00A8E8")),
                 new TileViewModel("Total Power", FaultViewModel.Frozen("#7E4AC8")),
                 new TileViewModel("Avg Voltage", FaultViewModel.Frozen("#D99A00")),
-                new TileViewModel("Voltage Drop", FaultViewModel.Frozen("#17A9E1")),
             };
             Temps = new[]
             {
@@ -70,7 +69,6 @@ namespace Wv2Overlay.Ui
             "totalCurrent" => Metrics[0],
             "totalPower" => Metrics[1],
             "avgVoltage" => Metrics[2],
-            "voltageDrop" => Metrics[3],
             "onboardIn" => Temps[0],
             "onboardOut" => Temps[1],
             "external1" => Temps[2],
@@ -176,12 +174,6 @@ namespace Wv2Overlay.Ui
             Show(Metrics[0], f.TotalCurrentA, MaxCurrentA, format, "A");
             Show(Metrics[1], f.TotalPowerW, MaxPowerW, format, "W");
             Show(Metrics[2], f.AvgVoltageV, MaxVoltageV, "0.000", "V"); // voltage always at full precision
-            var (dropV, worstPin) = VoltageDrop.Compute(f.PinVoltageV);
-            var drop = Metrics[3];
-            drop.ValueText = VoltageDrop.Format(dropV);
-            drop.SubText = worstPin == 0 ? "" : $"worst: Pin {worstPin}";
-            drop.Level = VoltageDrop.Classify(dropV);
-            drop.Fill = VoltageDrop.Fraction(dropV);
             for (int i = 0; i < Temps.Count; i++)
                 Show(Temps[i], f.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN, MaxTempC, format, "°C");
             for (int i = 0; i < Faults.Count; i++)

@@ -13,7 +13,7 @@ Four layouts, picked from the right-click menu:
 
 ![Basic layout: GPU name, status, totals and the six per-wire currents](docs/images/overlay-basic.png)
 
-**Power** — adds Total Current, Total Power, Avg Voltage and Voltage Drop tiles (the header totals line is gone here; the tiles replace it).
+**Power** — adds Total Current, Total Power and Avg Voltage tiles (the header totals line is gone here; the tiles replace it).
 
 ![Power layout: pins plus total current, total power and average voltage](docs/images/overlay-power.png)
 
@@ -26,12 +26,6 @@ Four layouts, picked from the right-click menu:
 ![Custom layout: a user-arranged set of tiles](docs/images/overlay-custom.png)
 
 The pin fill is blue, turns yellow above 9.5 A, and the whole box turns red above 10 A.
-
-### Voltage Drop
-
-Shows how far the lowest pin voltage sags below 12.000 V, and which pin it is (`worst: Pin 3`). The tile
-turns yellow above 0.30 V and red above 0.60 V of drop; the gauge is full at 0.60 V. It is computed from the
-per-pin voltages the WireView already reports, so it needs nothing extra.
 
 ### GPU temperatures
 
@@ -52,7 +46,7 @@ has an outline with **S / M / L** buttons (a quarter, half or full row). Drag a 
 Tick or untick components in the list; **External 1 / 2** can be renamed. The components are grouped by where
 their data comes from:
 
-- *Power connector (WVP2)* — pins, Total Current, Total Power, Average Voltage, Voltage Drop
+- *Power connector (WVP2)* — pins, Total Current, Total Power, Average Voltage
 - *Onboard / external temps (WVP2)* — Onboard In/Out, External 1/2
 - *GPU temps (NVIDIA driver)* — GPU Core, GPU Memory
 - *GPU Readings (GPU-Z required)* — GPU Hot Spot

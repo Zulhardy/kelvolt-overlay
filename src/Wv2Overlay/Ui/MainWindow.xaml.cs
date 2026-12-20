@@ -173,6 +173,13 @@ namespace Wv2Overlay.Ui
             e.Handled = true;
         }
 
+        private void OnRemoveClick(object sender, RoutedEventArgs e)
+        {
+            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
+                ((OverlayViewModel)DataContext).Custom.SetEnabled(item.Id, false);
+            e.Handled = true;
+        }
+
         private Point _pressPoint;
 
         private void OnItemMouseDown(object sender, MouseButtonEventArgs e) => _pressPoint = e.GetPosition(this);

@@ -29,7 +29,7 @@ namespace Wv2Overlay.Tests
                 var vm = new OverlayViewModel();
                 var window = new MainWindow(vm) { Left = 0, Top = 0, Width = 520, Height = 150 };
                 window.Show();
-                foreach (var id in new[] { "voltageDrop", "gpuHotSpot", "external1", "totalsLine", "faultLine" }) vm.Custom.SetEnabled(id, true);
+                foreach (var id in new[] { "onboardIn", "gpuHotSpot", "external1", "totalsLine", "faultLine" }) vm.Custom.SetEnabled(id, true);
                 var frame = new SensorFrame(new[] { 1.0, 1.1, 1.0, 1.0, 1.1, 1.0 }, new[] { 12.0, 12.0, 11.7, 12.0, 12.0, 12.0 },
                     6.2, 12.03, 74.8, new[] { 39.0, 46.0, 33.0, 33.0 });
                 foreach (var layout in (OverlayLayout[])Enum.GetValues(typeof(OverlayLayout)))
@@ -54,7 +54,7 @@ namespace Wv2Overlay.Tests
                 vm.IsEditing = true;
                 var editor = new LayoutEditorWindow(vm.Custom);
                 editor.Show();
-                vm.Custom.SetEnabled("voltageDrop", true);   // editor checkboxes must follow VM changes
+                vm.Custom.SetEnabled("onboardIn", true);   // editor checkboxes must follow VM changes
                 vm.Custom.Reset();
                 window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
                 editor.UpdateLayout(); window.UpdateLayout();

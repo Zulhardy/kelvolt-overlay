@@ -25,7 +25,6 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("totalCurrent", "Total Current", ComponentGroup.WvpPower, 4),
             new ComponentInfo("totalPower", "Total Power", ComponentGroup.WvpPower, 4),
             new ComponentInfo("avgVoltage", "Average Voltage", ComponentGroup.WvpPower, 4),
-            new ComponentInfo("voltageDrop", "Voltage Drop", ComponentGroup.WvpPower, 4),
             new ComponentInfo("onboardIn", "Onboard In temp", ComponentGroup.WvpTemps, 3),
             new ComponentInfo("onboardOut", "Onboard Out temp", ComponentGroup.WvpTemps, 3),
             new ComponentInfo("external1", "External 1", ComponentGroup.WvpTemps, 3),

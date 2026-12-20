@@ -184,6 +184,8 @@
                                     <Button Content="M" Tag="6" Click="OnSizeClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
                                     <Button Content="L" Tag="12" Click="OnSizeClick" Padding="5,0" FontSize="10"/>
                                 </StackPanel>
+                                <Button Content="&#x2715;" ToolTip="Remove from layout" Click="OnRemoveClick" Padding="5,0" FontSize="10"
+                                        Foreground="#FFE06060" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0"/>
                             </Grid>
                         </Grid>
                         <DataTemplate.Triggers>

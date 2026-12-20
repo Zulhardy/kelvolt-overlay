@@ -25,14 +25,14 @@ namespace Wv2Overlay.Tests
         {
             var c = new OverlayViewModel().Custom;
             int changed = 0; c.Changed += () => changed++;
-            c.SetEnabled("voltageDrop", true);
-            Assert.Equal("voltageDrop", Ids(c).Last());
-            Assert.Equal(4, c.Tiles.Last().Span);
-            Assert.True(c.IsEnabled("voltageDrop"));
-            c.SetEnabled("voltageDrop", false);
-            Assert.False(c.IsEnabled("voltageDrop"));
+            c.SetEnabled("onboardIn", true);
+            Assert.Equal("onboardIn", Ids(c).Last());
+            Assert.Equal(3, c.Tiles.Last().Span);
+            Assert.True(c.IsEnabled("onboardIn"));
+            c.SetEnabled("onboardIn", false);
+            Assert.False(c.IsEnabled("onboardIn"));
             Assert.Equal(2, changed);
-            c.SetEnabled("voltageDrop", false);    // already off: no event
+            c.SetEnabled("onboardIn", false);    // already off: no event
             c.SetEnabled("nope", true);            // unknown id: ignored
             Assert.Equal(2, changed);
         }
@@ -158,7 +158,7 @@ namespace Wv2Overlay.Tests
                 groups.Select(g => g.Group));
             Assert.Equal(new[] { "gpuCore", "gpuMemory" }, groups[2].Items.Select(i => i.Id));
             Assert.Equal(new[] { "gpuHotSpot" }, groups[3].Items.Select(i => i.Id));
-            Assert.Equal(14, groups.Sum(g => g.Items.Count));
+            Assert.Equal(13, groups.Sum(g => g.Items.Count));
         }
 }
 }

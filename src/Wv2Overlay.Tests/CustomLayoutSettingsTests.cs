@@ -19,10 +19,10 @@ namespace Wv2Overlay.Tests
             new CustomLayoutSettings(ids.Select(i => new LayoutItem(i, span)).ToArray(), e1, e2);
 
         [Fact]
-        public void Catalog_has_14_unique_ids_and_exact_group_titles()
+        public void Catalog_has_13_unique_ids_and_exact_group_titles()
         {
-            Assert.Equal(14, ComponentCatalog.All.Count);
-            Assert.Equal(14, ComponentCatalog.All.Select(c => c.Id).Distinct().Count());
+            Assert.Equal(13, ComponentCatalog.All.Count);
+            Assert.Equal(13, ComponentCatalog.All.Select(c => c.Id).Distinct().Count());
             Assert.Equal("Power connector (WVP2)", ComponentCatalog.GroupTitle(ComponentGroup.WvpPower));
             Assert.Equal("Onboard / external temps (WVP2)", ComponentCatalog.GroupTitle(ComponentGroup.WvpTemps));
             Assert.Equal("GPU temps (NVIDIA driver)", ComponentCatalog.GroupTitle(ComponentGroup.GpuTemps));
