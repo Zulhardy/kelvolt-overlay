@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 (v1.2.1 — startup height guard)
+### Fixed
+- If the saved window height is far taller than the saved layout needs (seen once after a PC restart: Basic layout at layout-3 height), startup now uses that layout's normal height instead of stretching the gauge tiles.
+
 ## 2026-12-20 (v1.2.0 — layouts)
 ### Added
 - Three layouts, selectable from the right-click menu and remembered in `settings.json`: **Basic** (pins), **Power** (adds Total Current, Total Power, Avg Voltage tiles) and **All** (adds Onboard In/Out and External 1/2 temperatures plus the five fault statuses).

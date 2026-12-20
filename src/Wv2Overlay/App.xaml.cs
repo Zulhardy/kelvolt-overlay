@@ -43,9 +43,15 @@ namespace Wv2Overlay
                 Layout = settings.Layout,
             };
 
+            // A saved height that is far taller than the saved layout needs means the layout was lost
+            // (e.g. the file was rewritten by an older build): fall back to that layout's own height.
+            double height = settings.Height;
+            double expected = Ui.MainWindow.DesignHeightFor(settings.Layout) * settings.Width / Ui.MainWindow.DesignWidth;
+            if (height > expected * 1.5) height = expected;
+
             var window = new MainWindow(vm)
             {
-                Left = settings.Left, Top = settings.Top, Width = settings.Width, Height = settings.Height,
+                Left = settings.Left, Top = settings.Top, Width = settings.Width, Height = height,
             };
             window.Show();
             window.EnforceOnScreen();
