@@ -47,7 +47,7 @@ namespace Wv2Overlay.Ui
                 decimalsMenu.DropDownItems.Add(_decimalItems[i]);
             }
 
-            var layouts = new[] { OverlayLayout.Basic, OverlayLayout.Power, OverlayLayout.All };
+            var layouts = new[] { OverlayLayout.Basic, OverlayLayout.Power, OverlayLayout.All, OverlayLayout.Custom };
             _layoutItems = new ToolStripMenuItem[layouts.Length];
             for (int i = 0; i < layouts.Length; i++)
             {
@@ -77,10 +77,11 @@ namespace Wv2Overlay.Ui
             _saveTimer.Tick += (_, __) => { _saveTimer.Stop(); SaveNow(); };
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
+            _vm.Custom.Changed += SaveNow;
         }
 
         public OverlaySettings Snapshot() => new OverlaySettings(
-            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout);
+            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, _vm.Custom.ToSettings());
 
         public void SaveNow()
         {

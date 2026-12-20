@@ -213,5 +213,19 @@ namespace Wv2Overlay.Tests
             vm.Layout = Wv2Overlay.Settings.OverlayLayout.All;
             Assert.True(vm.ShowGpuTemps);
         }
+
+        [Fact]
+        public void Custom_layout_hides_the_fixed_blocks_and_faults_follow_the_tick()
+        {
+            var vm = new OverlayViewModel { Layout = Wv2Overlay.Settings.OverlayLayout.Custom };
+            Assert.False(vm.ShowMetrics); Assert.False(vm.ShowTemps); Assert.False(vm.ShowGpuTemps);
+            Assert.False(vm.ShowFixedPins);
+            Assert.False(vm.ShowFaults);
+            vm.Custom.SetEnabled("faultLine", true);
+            Assert.True(vm.ShowFaults);
+            vm.Layout = Wv2Overlay.Settings.OverlayLayout.Power;
+            Assert.False(vm.ShowFaults);
+            Assert.True(vm.ShowFixedPins);
+        }
 }
 }

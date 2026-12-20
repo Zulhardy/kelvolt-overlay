@@ -36,7 +36,7 @@ namespace Wv2Overlay
                          SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight)
             });
 
-            var vm = new OverlayViewModel
+            var vm = new OverlayViewModel(settings.Custom)
             {
                 GpuName = GpuNameProvider.Detect(),
                 ShowGpuName = settings.ShowGpuName,
@@ -47,7 +47,7 @@ namespace Wv2Overlay
             // A saved height that is far taller than the saved layout needs means the layout was lost
             // (e.g. the file was rewritten by an older build): fall back to that layout's own height.
             double height = settings.Height;
-            double expected = Ui.MainWindow.DesignHeightFor(settings.Layout) * settings.Width / Ui.MainWindow.DesignWidth;
+            double expected = Ui.MainWindow.DesignHeightFor(settings.Layout, vm.Custom.RowCount, vm.Custom.ShowFaultLine) * settings.Width / Ui.MainWindow.DesignWidth;
             if (height > expected * 1.5) height = expected;
 
             var window = new MainWindow(vm)

@@ -147,10 +147,42 @@
             </Grid>
 
             <ItemsControl Grid.Row="1" ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource TileTemplate}"
+                          Visibility="{Binding ShowFixedPins, Converter={StaticResource BoolToVis}}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <ItemsControl Grid.Row="1" ItemsSource="{Binding Custom.Tiles}"
+                          Visibility="{Binding ShowCustom, Converter={StaticResource BoolToVis}}"
+                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><ui:SpanPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="ContentPresenter">
+                        <Setter Property="ui:SpanPanel.Span" Value="{Binding Span}"/>
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type ui:CustomItemViewModel}">
+                        <Grid>
+                            <ContentPresenter x:Name="OneTile" Content="{Binding Tile}" ContentTemplate="{StaticResource MetricTileTemplate}"/>
+                            <ItemsControl x:Name="PinBlock" Visibility="Collapsed" ItemsSource="{Binding DataContext.Tiles, ElementName=Root}"
+                                          ItemTemplate="{StaticResource TileTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tile}" Value="{x:Null}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
             </ItemsControl>
             <ItemsControl Grid.Row="2" ItemsSource="{Binding Metrics}" ItemTemplate="{StaticResource MetricTileTemplate}"
                           Visibility="{Binding ShowMetrics, Converter={StaticResource BoolToVis}}"

@@ -59,6 +59,7 @@ namespace Wv2Overlay.Ui
             Custom.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(CustomLayoutViewModel.ShowTotalsLine)) Raise(nameof(ShowTotalsLine));
+                if (e.PropertyName == nameof(CustomLayoutViewModel.ShowFaultLine)) Raise(nameof(ShowFaults));
             };
             Render();
         }
@@ -93,14 +94,18 @@ namespace Wv2Overlay.Ui
             set
             {
                 if (!Set(ref _layout, value)) return;
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps));
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom));
             }
         }
 
-        public bool ShowMetrics => _layout != OverlayLayout.Basic;
+        public bool ShowMetrics => _layout == OverlayLayout.Power || _layout == OverlayLayout.All;
         public bool ShowTemps => _layout == OverlayLayout.All;
-        public bool ShowFaults => _layout == OverlayLayout.All;
+        public bool ShowFaults => _layout == OverlayLayout.All || (_layout == OverlayLayout.Custom && Custom.ShowFaultLine);
         public bool ShowGpuTemps => _layout == OverlayLayout.All;
+
+        /// <summary>The fixed six-pin row (Basic/Power/All); Custom draws its own.</summary>
+        public bool ShowFixedPins => _layout != OverlayLayout.Custom;
+        public bool ShowCustom => _layout == OverlayLayout.Custom;
 
         /// <summary>The "Total I / Total P / Avg V" header text: Basic only (Power and All show the tiles instead).</summary>
         public bool ShowTotalsLine => _layout == OverlayLayout.Basic || (_layout == OverlayLayout.Custom && Custom.ShowTotalsLine);

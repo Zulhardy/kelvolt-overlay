@@ -32,6 +32,7 @@ namespace Wv2Overlay.Ui
             {
                 if (e.PropertyName == nameof(OverlayViewModel.Layout)) ShowLayout(viewModel.Layout, resize: true);
             };
+            viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true); };
             SizeChanged += (_, __) => { UpdateScale(); EnforceOnScreen(); };
             LocationChanged += (_, __) => EnforceOnScreen();
             StateChanged += (_, __) => { if (WindowState != WindowState.Normal) WindowState = WindowState.Normal; };
@@ -41,21 +42,23 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Design height (at 520 wide) per layout; the window height follows so tiles keep their proportions.</summary>
-        public static double DesignHeightFor(OverlayLayout layout) => layout switch
+        public static double DesignHeightFor(OverlayLayout layout, int customRows = 0, bool customFaultLine = false) => layout switch
         {
             OverlayLayout.Power => 240,
             OverlayLayout.All => 440,
+            OverlayLayout.Custom => System.Math.Max(150, 40 + customRows * 78 + (customFaultLine ? 26 : 0) + 8),
             _ => 150,
         };
 
         private void ShowLayout(OverlayLayout layout, bool resize)
         {
             double keepScale = Scale; // switching layouts must not change the text size, only the height
-            _designHeight = DesignHeightFor(layout);
-            MetricsRow.Height = layout == OverlayLayout.Basic ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            var vm = (OverlayViewModel)DataContext;
+            _designHeight = DesignHeightFor(layout, vm.Custom.RowCount, vm.Custom.ShowFaultLine);
+            MetricsRow.Height = layout == OverlayLayout.Power || layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             TempsRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             GpuRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-            FaultsRow.Height = layout == OverlayLayout.All ? GridLength.Auto : new GridLength(0);
+            FaultsRow.Height = vm.ShowFaults ? GridLength.Auto : new GridLength(0);
             if (resize && ActualWidth > 0)
             {
                 Height = keepScale * _designHeight;
