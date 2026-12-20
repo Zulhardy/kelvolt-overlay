@@ -156,8 +156,18 @@ namespace Wv2Overlay.Tests
         {
             // e.g. WV2 runs elevated and created the named mutex with a restrictive ACL
             var transport = new SerialSensorTransport(() => throw new UnauthorizedAccessException());
-            Assert.Equal(TransportResult.Failed, transport.Transact(DevicePoller.CmdReadSensorValues, 100, out var response));
+            Assert.Equal(TransportResult.AccessDenied, transport.Transact(DevicePoller.CmdReadSensorValues, 100, out var response));
             Assert.Empty(response);
+        }
+
+        [Fact]
+        public void Denied_shared_lock_is_reported_as_its_own_state()
+        {
+            var (p, t, _) = Make();
+            t.Responder = _ => (TransportResult.AccessDenied, Array.Empty<byte>());
+            p.PollOnce();
+            Assert.Equal(LinkState.LockDenied, p.State);
+            Assert.Null(p.LastFrame);
         }
 
         [Fact]

@@ -70,7 +70,12 @@ namespace Wv2Overlay.Ui
                     }
                     break;
                 default:
-                    StatusText = _state == LinkState.Unsupported ? "Unsupported device" : "Disconnected";
+                    StatusText = _state switch
+                    {
+                        LinkState.Unsupported => "Unsupported device",
+                        LinkState.LockDenied => "USB lock blocked (WireView2 runs as another user?)",
+                        _ => "Disconnected",
+                    };
                     StatusOk = false;
                     foreach (var t in Tiles) { t.ValueText = Dash; t.Level = TileLevel.Blue; t.Fill = 0; }
                     break;

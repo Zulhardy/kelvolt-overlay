@@ -3,7 +3,7 @@ using System.Threading;
 
 namespace Wv2Overlay.Device
 {
-    public enum LinkState { Disconnected, Connected, Unsupported }
+    public enum LinkState { Disconnected, Connected, Unsupported, LockDenied }
 
     /// <summary>
     /// Polls the device and turns transport results into a connection state plus the latest valid frame.
@@ -15,7 +15,7 @@ namespace Wv2Overlay.Device
         public const byte CmdReadVendorData = 0x01;
         public const byte CmdReadSensorValues = 0x04;
         public const string DeviceName = "WireView Pro II";
-        private const byte VendorId = 0xEF;
+        public const byte VendorId = 0xEF;
         private const byte ProductIdProII = 0x05;
 
         private readonly ISensorTransport _transport;
@@ -38,6 +38,9 @@ namespace Wv2Overlay.Device
         public LinkState State { get; private set; } = LinkState.Disconnected;
         public SensorFrame? LastFrame { get; private set; }
 
+        /// <summary>The last unexpected exception from a poll cycle (also written to Trace), for diagnosis.</summary>
+        public Exception? LastError { get; private set; }
+
         /// <summary>Raised on the polling thread when the state changes or a new valid frame arrives.</summary>
         public event Action<LinkState, SensorFrame?>? Updated;
 
@@ -53,7 +56,12 @@ namespace Wv2Overlay.Device
             while (!_stop.Wait(_interval))
             {
                 try { PollOnce(); }
-                catch { lock (_gate) { FailedCycle(); } }
+                catch (Exception ex)
+                {
+                    LastError = ex;
+                    System.Diagnostics.Trace.TraceError("WV2 poll failed: " + ex);
+                    lock (_gate) { FailedCycle(); }
+                }
             }
         }
 
@@ -65,6 +73,7 @@ namespace Wv2Overlay.Device
                 {
                     var r = _transport.Transact(CmdReadVendorData, 3, out var vendor);
                     if (r == TransportResult.NoDevice) { Disconnect(); return; }
+                    if (r == TransportResult.AccessDenied) { LockDenied(); return; }
                     if (r != TransportResult.Ok || vendor.Length < 3) { FailedCycle(); return; }
                     if (vendor[0] != VendorId || vendor[1] != ProductIdProII)
                     {
@@ -77,6 +86,7 @@ namespace Wv2Overlay.Device
 
                 var result = _transport.Transact(CmdReadSensorValues, SensorParser.FrameSize, out var bytes);
                 if (result == TransportResult.NoDevice) { Disconnect(); return; }
+                if (result == TransportResult.AccessDenied) { LockDenied(); return; }
                 if (result != TransportResult.Ok || !SensorParser.TryParse(bytes, out var frame))
                 {
                     FailedCycle();
@@ -93,6 +103,14 @@ namespace Wv2Overlay.Device
         {
             _missed++;
             if (_missed >= _missedLimit) Disconnect();
+        }
+
+        private void LockDenied()
+        {
+            _vendorVerified = false;
+            _missed = 0;
+            LastFrame = null;
+            Publish(LinkState.LockDenied, null);
         }
 
         private void Disconnect()
@@ -114,8 +132,9 @@ namespace Wv2Overlay.Device
         public void Dispose()
         {
             _stop.Set();
-            _thread?.Join(2000);
-            _stop.Dispose();
+            // If the thread is still stuck in a slow serial call, leave the event alone: disposing it would make
+            // the thread's next Wait throw. It is a background thread and dies with the process.
+            if (_thread == null || _thread.Join(2000)) _stop.Dispose();
         }
     }
 }

@@ -34,6 +34,11 @@ namespace Wv2Overlay.Tests
             Assert.Equal(TileLevel.Yellow, vm.Tiles[2].Level);
             Assert.Equal(TileLevel.Red, vm.Tiles[3].Level);
             Assert.Equal(TileLevel.Blue, vm.Tiles[4].Level); // exactly 9.5
+            Assert.Equal(0.0755, vm.Tiles[0].Fill, 6);       // 0.755 A / 10 A
+            Assert.Equal(0.96, vm.Tiles[2].Fill, 6);
+            Assert.Equal(1.0, vm.Tiles[3].Fill, 6);          // over 10 A stays full
+            Assert.Equal(0.95, vm.Tiles[4].Fill, 6);
+            Assert.Equal(0.0, vm.Tiles[5].Fill, 6);
         }
 
         [Fact]
@@ -55,7 +60,7 @@ namespace Wv2Overlay.Tests
             vm.Apply(LinkState.Disconnected, null);
             Assert.Equal("Disconnected", vm.StatusText);
             Assert.False(vm.StatusOk);
-            Assert.All(vm.Tiles, t => { Assert.Equal("—", t.ValueText); Assert.Equal(TileLevel.Blue, t.Level); });
+            Assert.All(vm.Tiles, t => { Assert.Equal("—", t.ValueText); Assert.Equal(TileLevel.Blue, t.Level); Assert.Equal(0.0, t.Fill, 6); });
         }
 
         [Fact]

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-20 (v1.1.1 — review fixes)
+### Fixed
+- The overlay no longer assumes the first `0483:5740` COM port is the WireView (that ID is shared by other STM32 boards): it asks each candidate port for its identity and reads only the one that answers as a WireView.
+- Quitting while a serial call is stalled can no longer crash with an unhandled `ObjectDisposedException`.
+- If the shared WireView2 USB lock belongs to another user/elevation, the status now says "USB lock blocked" instead of a bare "Disconnected" (the existing lock is opened first).
+- Unexpected poll errors are written to `Trace` and kept in `DevicePoller.LastError` instead of being silently swallowed.
+### Added
+- Tests for the gauge fill in the view model and for the lock-denied state (73 tests).
+
 ## 2026-12-20 (v1.1.0 — gauge tiles)
 ### Changed
 - Pin tiles are now gauges: the pin name is at the top and the amps at the bottom of one box, and the box fills from the bottom (amps / 10 A, animated ~300 ms). Fill is yellow above 9.5 A; above 10 A the whole box is red. Box size never changes.
