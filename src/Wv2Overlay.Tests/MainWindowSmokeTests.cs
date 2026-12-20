@@ -42,5 +42,25 @@ namespace Wv2Overlay.Tests
                 window.Close();
             });
         }
-    }
+    
+        [Fact]
+        public void Editor_window_and_edit_mode_load()
+        {
+            RunSta(() =>
+            {
+                var vm = new OverlayViewModel { Layout = OverlayLayout.Custom };
+                var window = new MainWindow(vm) { Left = 0, Top = 0, Width = 520, Height = 300 };
+                window.Show();
+                vm.IsEditing = true;
+                var editor = new LayoutEditorWindow(vm.Custom);
+                editor.Show();
+                vm.Custom.SetEnabled("voltageDrop", true);   // editor checkboxes must follow VM changes
+                vm.Custom.Reset();
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+                editor.UpdateLayout(); window.UpdateLayout();
+                editor.Close();
+                window.Close();
+            });
+        }
+}
 }

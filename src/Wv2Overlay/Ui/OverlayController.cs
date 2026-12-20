@@ -56,6 +56,7 @@ namespace Wv2Overlay.Ui
             }
 
             _menu.Items.AddRange(_layoutItems);
+            _menu.Items.Add(new ToolStripMenuItem("Edit layout…", null, (_, __) => OpenEditor()));
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.AddRange(new ToolStripItem[]
             {
@@ -87,6 +88,26 @@ namespace Wv2Overlay.Ui
         {
             try { _store.Save(Snapshot()); }
             catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { /* settings are best-effort */ }
+        }
+
+        private LayoutEditorWindow? _editor;
+
+        /// <summary>Switches to Custom, unlocks while editing, and opens the component picker.</summary>
+        private void OpenEditor()
+        {
+            if (_editor != null) { _editor.Activate(); return; }
+            _vm.Layout = OverlayLayout.Custom;
+            _vm.IsEditing = true;
+            ClickThrough.Set(_window, false);
+            _editor = new LayoutEditorWindow(_vm.Custom) { Left = _window.Left + _window.Width + 12, Top = _window.Top };
+            _editor.Closed += (_, __) =>
+            {
+                _editor = null;
+                _vm.IsEditing = false;
+                ClickThrough.Set(_window, _locked);
+                SaveNow();
+            };
+            _editor.Show();
         }
 
         private void ScheduleSave() { _saveTimer.Stop(); _saveTimer.Start(); }

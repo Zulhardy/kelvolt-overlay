@@ -137,5 +137,28 @@ namespace Wv2Overlay.Tests
             vm.Layout = OverlayLayout.Power;
             Assert.False(vm.ShowTotalsLine);
         }
-    }
+    
+        [Fact]
+        public void Editing_flag_raises_property_changed()
+        {
+            var vm = new OverlayViewModel();
+            var seen = new System.Collections.Generic.List<string?>();
+            vm.PropertyChanged += (_, e) => seen.Add(e.PropertyName);
+            Assert.False(vm.IsEditing);
+            vm.IsEditing = true;
+            Assert.True(vm.IsEditing);
+            Assert.Contains(nameof(OverlayViewModel.IsEditing), seen);
+        }
+
+        [Fact]
+        public void Grouped_catalogue_lists_groups_in_order_with_hot_spot_alone()
+        {
+            var groups = ComponentCatalog.Groups();
+            Assert.Equal(new[] { ComponentGroup.WvpPower, ComponentGroup.WvpTemps, ComponentGroup.GpuTemps, ComponentGroup.GpuZReadings, ComponentGroup.InfoLines },
+                groups.Select(g => g.Group));
+            Assert.Equal(new[] { "gpuCore", "gpuMemory" }, groups[2].Items.Select(i => i.Id));
+            Assert.Equal(new[] { "gpuHotSpot" }, groups[3].Items.Select(i => i.Id));
+            Assert.Equal(14, groups.Sum(g => g.Items.Count));
+        }
+}
 }

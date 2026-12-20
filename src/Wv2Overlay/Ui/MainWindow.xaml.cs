@@ -138,7 +138,48 @@ namespace Wv2Overlay.Ui
 
         // ---- Our own move/resize (Windows' native drag would snap to full screen) --------------
 
-        private void OnPanelMouseDown(object sender, MouseButtonEventArgs e) => BeginDrag(ResizeEdge.Move, (UIElement)sender, e);
+        private void OnPanelMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            // While editing, a press on a Custom tile starts a tile drag (OnItemMouseMove), not a window drag.
+            if (((OverlayViewModel)DataContext).IsEditing && FindItem(e.OriginalSource as DependencyObject) != null) return;
+            BeginDrag(ResizeEdge.Move, (UIElement)sender, e);
+        }
+
+        private static CustomItemViewModel? FindItem(DependencyObject? d)
+        {
+            while (d != null)
+            {
+                if (d is FrameworkElement fe && fe.DataContext is CustomItemViewModel item && d is System.Windows.Controls.ContentPresenter) return item;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return null;
+        }
+
+        private void OnSizeClick(object sender, RoutedEventArgs e)
+        {
+            var button = (System.Windows.Controls.Button)sender;
+            if (button.DataContext is CustomItemViewModel item)
+                ((OverlayViewModel)DataContext).Custom.SetSpan(item.Id, int.Parse((string)button.Tag));
+            e.Handled = true;
+        }
+
+        private void OnItemMouseMove(object sender, MouseEventArgs e)
+        {
+            var vm = (OverlayViewModel)DataContext;
+            if (!vm.IsEditing || e.LeftButton != MouseButtonState.Pressed || FindItem((DependencyObject)sender) is not { } item) return;
+            DragDrop.DoDragDrop((DependencyObject)sender, new DataObject("wv2-layout-item", item.Id), DragDropEffects.Move);
+        }
+
+        private void OnItemDrop(object sender, DragEventArgs e)
+        {
+            var vm = (OverlayViewModel)DataContext;
+            if (!e.Data.GetDataPresent("wv2-layout-item") || FindItem((DependencyObject)sender) is not { } target) return;
+            string movedId = (string)e.Data.GetData("wv2-layout-item")!;
+            var tiles = vm.Custom.Tiles;
+            int from = tiles.ToList().FindIndex(t => t.Id == movedId), to = tiles.ToList().FindIndex(t => t.Id == target.Id);
+            vm.Custom.Move(from, to);
+            e.Handled = true;
+        }
 
         private void OnHandleDown(object sender, MouseButtonEventArgs e)
         {

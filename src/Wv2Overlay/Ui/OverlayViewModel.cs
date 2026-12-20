@@ -20,6 +20,7 @@ namespace Wv2Overlay.Ui
         private string _totalsText = "";
         private GpuSensorReading _gpu = GpuSensorReading.Unavailable;
         private const double MaxGpuTempC = 110;
+        private bool _isEditing;
 
         // Gauge ranges for the non-pin tiles: 600 W cable rating, 600 W / 12 V = 50 A, 14 V, 100 °C.
         private const double MaxCurrentA = 50, MaxPowerW = 600, MaxVoltageV = 14, MaxTempC = 100;
@@ -106,6 +107,9 @@ namespace Wv2Overlay.Ui
         /// <summary>The fixed six-pin row (Basic/Power/All); Custom draws its own.</summary>
         public bool ShowFixedPins => _layout != OverlayLayout.Custom;
         public bool ShowCustom => _layout == OverlayLayout.Custom;
+
+        /// <summary>True while the layout editor is open: tiles can be dragged and resized.</summary>
+        public bool IsEditing { get => _isEditing; set => Set(ref _isEditing, value); }
 
         /// <summary>The "Total I / Total P / Avg V" header text: Basic only (Power and All show the tiles instead).</summary>
         public bool ShowTotalsLine => _layout == OverlayLayout.Basic || (_layout == OverlayLayout.Custom && Custom.ShowTotalsLine);

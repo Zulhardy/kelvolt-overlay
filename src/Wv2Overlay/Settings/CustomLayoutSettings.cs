@@ -37,6 +37,11 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("faultLine", "Fault status line (Over-Temp, Over-Current, …) – at bottom", ComponentGroup.InfoLines, 12),
         };
 
+        /// <summary>The catalogue grouped for the editor, in group order.</summary>
+        public static IReadOnlyList<(ComponentGroup Group, IReadOnlyList<ComponentInfo> Items)> Groups() =>
+            Enum.GetValues(typeof(ComponentGroup)).Cast<ComponentGroup>()
+                .Select(g => (g, (IReadOnlyList<ComponentInfo>)All.Where(c => c.Group == g).ToList())).ToList();
+
         public static ComponentInfo? Find(string id) => All.FirstOrDefault(c => c.Id == id);
 
         public static string GroupTitle(ComponentGroup g) => g switch
