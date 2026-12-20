@@ -1,6 +1,7 @@
 using System.Globalization;
 using Wv2Overlay.Device;
 using Wv2Overlay.Display;
+using Wv2Overlay.Hardware;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
@@ -17,6 +18,8 @@ namespace Wv2Overlay.Ui
         private SensorFrame? _frame;
         private OverlayLayout _layout = OverlayLayout.Basic;
         private string _totalsText = "";
+        private GpuSensorReading _gpu = GpuSensorReading.Unavailable;
+        private const double MaxGpuTempC = 110;
 
         // Gauge ranges for the non-pin tiles: 600 W cable rating, 600 W / 12 V = 50 A, 14 V, 100 °C.
         private const double MaxCurrentA = 50, MaxPowerW = 600, MaxVoltageV = 14, MaxTempC = 100;
@@ -43,6 +46,12 @@ namespace Wv2Overlay.Ui
                 new TileViewModel("External 1", FaultViewModel.Frozen("#FB8C00")),
                 new TileViewModel("External 2", FaultViewModel.Frozen("#E5483B")),
             };
+            GpuTemps = new[]
+            {
+                new TileViewModel("GPU Core", FaultViewModel.Frozen("#26A69A")),
+                new TileViewModel("Hot Spot", FaultViewModel.Frozen("#EF6C00")) { SubText = "via GPU-Z" },
+                new TileViewModel("Memory", FaultViewModel.Frozen("#AB47BC")),
+            };
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
@@ -52,6 +61,7 @@ namespace Wv2Overlay.Ui
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Temps { get; }
+        public System.Collections.Generic.IReadOnlyList<TileViewModel> GpuTemps { get; }
         public System.Collections.Generic.IReadOnlyList<FaultViewModel> Faults { get; }
 
         public OverlayLayout Layout
@@ -60,13 +70,14 @@ namespace Wv2Overlay.Ui
             set
             {
                 if (!Set(ref _layout, value)) return;
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine));
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps));
             }
         }
 
         public bool ShowMetrics => _layout != OverlayLayout.Basic;
         public bool ShowTemps => _layout == OverlayLayout.All;
         public bool ShowFaults => _layout == OverlayLayout.All;
+        public bool ShowGpuTemps => _layout == OverlayLayout.All;
 
         /// <summary>The "Total I / Total P / Avg V" header text: Basic only (Power and All show the tiles instead).</summary>
         public bool ShowTotalsLine => _layout == OverlayLayout.Basic;
@@ -94,6 +105,21 @@ namespace Wv2Overlay.Ui
         {
             get => _decimals;
             set { if (Set(ref _decimals, System.Math.Min(3, System.Math.Max(1, value)))) Render(); }
+        }
+
+        /// <summary>GPU temperatures arrive independently of the WireView link; NaN shows as a dash.</summary>
+        public void ApplyGpu(GpuSensorReading reading)
+        {
+            _gpu = reading;
+            RenderGpu();
+        }
+
+        private void RenderGpu()
+        {
+            string format = "0." + new string('0', _decimals);
+            Show(GpuTemps[0], _gpu.CoreC, MaxGpuTempC, format, "°C");
+            Show(GpuTemps[1], _gpu.HotSpotC, MaxGpuTempC, format, "°C");
+            Show(GpuTemps[2], _gpu.MemoryC, MaxGpuTempC, format, "°C");
         }
 
         public void Apply(LinkState state, SensorFrame? frame)
@@ -132,6 +158,7 @@ namespace Wv2Overlay.Ui
 
         private void Render()
         {
+            RenderGpu();
             switch (_state)
             {
                 case LinkState.Connected when _frame != null:

@@ -44,7 +44,7 @@ namespace Wv2Overlay.Ui
         public static double DesignHeightFor(OverlayLayout layout) => layout switch
         {
             OverlayLayout.Power => 240,
-            OverlayLayout.All => 360,
+            OverlayLayout.All => 440,
             _ => 150,
         };
 
@@ -54,6 +54,7 @@ namespace Wv2Overlay.Ui
             _designHeight = DesignHeightFor(layout);
             MetricsRow.Height = layout == OverlayLayout.Basic ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
             TempsRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            GpuRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             FaultsRow.Height = layout == OverlayLayout.All ? GridLength.Auto : new GridLength(0);
             if (resize && ActualWidth > 0)
             {

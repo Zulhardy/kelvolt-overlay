@@ -33,6 +33,17 @@ namespace Wv2Overlay.Tests
             Assert.Equal(1, pin);
         }
 
+        [Fact]
+        public void Compute_rounds_to_the_millivolt_so_exactly_0_3_stays_blue()
+        {
+            var (drop, _) = VoltageDrop.Compute(new[] { 12.0, 12.0, 11.7, 12.0, 12.0, 12.0 });
+            Assert.Equal(0.3, drop);
+            Assert.Equal(TileLevel.Blue, VoltageDrop.Classify(drop));
+            var (red, _) = VoltageDrop.Compute(new[] { 12.0, 11.4, 12.0, 12.0, 12.0, 12.0 });
+            Assert.Equal(0.6, red);
+            Assert.Equal(TileLevel.Yellow, VoltageDrop.Classify(red));
+        }
+
         [Theory]
         [InlineData(0.30, TileLevel.Blue)]
         [InlineData(0.31, TileLevel.Yellow)]

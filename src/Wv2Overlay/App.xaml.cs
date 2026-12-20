@@ -12,6 +12,7 @@ namespace Wv2Overlay
         private IDisposable? _instanceLock;
         private SerialSensorTransport? _transport;
         private DevicePoller? _poller;
+        private GpuSensorPoller? _gpuPoller;
         private OverlayController? _controller;
 
         protected override void OnStartup(StartupEventArgs e)
@@ -61,11 +62,16 @@ namespace Wv2Overlay
             _poller = new DevicePoller(_transport, TimeSpan.FromMilliseconds(500));
             _poller.Updated += (state, frame) => Dispatcher.BeginInvoke(new Action(() => vm.Apply(state, frame)));
             _poller.Start();
+
+            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), new GpuZHotSpotSource() }, TimeSpan.FromSeconds(1));
+            _gpuPoller.Updated += reading => Dispatcher.BeginInvoke(new Action(() => vm.ApplyGpu(reading)));
+            _gpuPoller.Start();
         }
 
         protected override void OnExit(ExitEventArgs e)
         {
             _poller?.Dispose();
+            _gpuPoller?.Dispose();
             _transport?.Dispose();
             _controller?.Dispose();
             _instanceLock?.Dispose();

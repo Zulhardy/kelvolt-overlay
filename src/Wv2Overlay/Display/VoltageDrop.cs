@@ -26,7 +26,8 @@ namespace Wv2Overlay.Display
                 if (pin == 0 || v < lowest) { lowest = v; pin = i + 1; }
             }
             if (pin == 0) return (double.NaN, 0);
-            return (Math.Max(0, ReferenceV - lowest), pin);
+            // The device reports whole millivolts; rounding stops 12.0 - 11.7 from becoming 0.30000000000000071 (> 0.30 = yellow).
+            return (Math.Max(0, Math.Round(ReferenceV - lowest, 3)), pin);
         }
 
         public static TileLevel Classify(double dropV)

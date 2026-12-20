@@ -178,5 +178,40 @@ namespace Wv2Overlay.Tests
             vm.Layout = Wv2Overlay.Settings.OverlayLayout.Basic;
             Assert.True(vm.ShowTotalsLine);
         }
+
+        [Fact]
+        public void Gpu_tiles_show_values_and_dashes()
+        {
+            var vm = new OverlayViewModel();
+            Assert.Equal(new[] { "GPU Core", "Hot Spot", "Memory" }, vm.GpuTemps.Select(t => t.PinLabel));
+            Assert.Equal("via GPU-Z", vm.GpuTemps[1].SubText);
+            Assert.All(vm.GpuTemps, t => Assert.Equal("\u2014", t.ValueText));
+            vm.ApplyGpu(new Wv2Overlay.Hardware.GpuSensorReading(63, double.NaN, 69));
+            Assert.Equal("63.0 \u00b0C", vm.GpuTemps[0].ValueText);
+            Assert.Equal("\u2014", vm.GpuTemps[1].ValueText);
+            Assert.Equal("69.0 \u00b0C", vm.GpuTemps[2].ValueText);
+            Assert.Equal(63 / 110.0, vm.GpuTemps[0].Fill, 6);
+            Assert.Equal(0.0, vm.GpuTemps[1].Fill, 6);
+        }
+
+        [Fact]
+        public void Decimals_change_rerenders_gpu_tiles()
+        {
+            var vm = new OverlayViewModel();
+            vm.ApplyGpu(new Wv2Overlay.Hardware.GpuSensorReading(63.456, 70, 69));
+            vm.Decimals = 2;
+            Assert.Equal("63.46 \u00b0C", vm.GpuTemps[0].ValueText);
+        }
+
+        [Fact]
+        public void ShowGpuTemps_only_in_all()
+        {
+            var vm = new OverlayViewModel();
+            Assert.False(vm.ShowGpuTemps);
+            vm.Layout = Wv2Overlay.Settings.OverlayLayout.Power;
+            Assert.False(vm.ShowGpuTemps);
+            vm.Layout = Wv2Overlay.Settings.OverlayLayout.All;
+            Assert.True(vm.ShowGpuTemps);
+        }
 }
 }

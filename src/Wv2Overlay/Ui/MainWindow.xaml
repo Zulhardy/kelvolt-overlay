@@ -109,6 +109,7 @@
                 <RowDefinition x:Name="PinsRow" Height="*"/>
                 <RowDefinition x:Name="MetricsRow" Height="0"/>
                 <RowDefinition x:Name="TempsRow" Height="0"/>
+                <RowDefinition x:Name="GpuRow" Height="0"/>
                 <RowDefinition x:Name="FaultsRow" Height="0"/>
             </Grid.RowDefinitions>
 
@@ -165,7 +166,14 @@
                     <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
-            <ItemsControl Grid.Row="4" ItemsSource="{Binding Faults}" ItemTemplate="{StaticResource FaultTemplate}"
+            <ItemsControl Grid.Row="4" ItemsSource="{Binding GpuTemps}" ItemTemplate="{StaticResource MetricTileTemplate}"
+                          Visibility="{Binding ShowGpuTemps, Converter={StaticResource BoolToVis}}"
+                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <ItemsControl Grid.Row="5" ItemsSource="{Binding Faults}" ItemTemplate="{StaticResource FaultTemplate}"
                           Visibility="{Binding ShowFaults, Converter={StaticResource BoolToVis}}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,4'}">
                 <ItemsControl.ItemsPanel>
