@@ -28,6 +28,9 @@ namespace Wv2Overlay.Ui
             { "Sensor Over-Temp", "Over-Current", "Wire Over-Current", "Over-Power", "Current Imbalance" };
 
         public OverlayViewModel(CustomLayoutSettings? custom = null)
+            : this(custom == null ? null : new[] { new NamedCustomLayout("Custom 1", custom) }, 0) { }
+
+        public OverlayViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? customLayouts, int activeCustom)
         {
             var tiles = new TileViewModel[SensorParser.PinCount];
             for (int i = 0; i < tiles.Length; i++) tiles[i] = new TileViewModel($"Pin {i + 1}");
@@ -55,7 +58,7 @@ namespace Wv2Overlay.Ui
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
-            Custom = new CustomLayoutViewModel(custom ?? ComponentCatalog.Default, ResolveTile);
+            Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile);
             Custom.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(CustomLayoutViewModel.ShowTotalsLine)) Raise(nameof(ShowTotalsLine));

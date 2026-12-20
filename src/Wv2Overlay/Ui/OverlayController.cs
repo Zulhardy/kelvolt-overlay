@@ -81,8 +81,8 @@ namespace Wv2Overlay.Ui
             _vm.Custom.Changed += SaveNow;
         }
 
-        public OverlaySettings Snapshot() => new OverlaySettings(
-            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, _vm.Custom.ToSettings());
+        public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); return new OverlaySettings(
+            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active); }
 
         public void SaveNow()
         {
@@ -145,6 +145,19 @@ namespace Wv2Overlay.Ui
             _lock.Checked = _locked;
             _gpu.Checked = _vm.ShowGpuName;
             for (int i = 0; i < _layoutItems.Length; i++) _layoutItems[i].Checked = _vm.Layout == (OverlayLayout)i;
+            var custom = _layoutItems[(int)OverlayLayout.Custom];
+            custom.DropDownItems.Clear();
+            var names = _vm.Custom.LayoutNames;
+            for (int i = 0; i < names.Count; i++)
+            {
+                int index = i;
+                custom.DropDownItems.Add(new ToolStripMenuItem(names[i], null, (_, __) =>
+                {
+                    _vm.Custom.SwitchTo(index);
+                    _vm.Layout = OverlayLayout.Custom;
+                    SaveNow();
+                }) { Checked = _vm.Layout == OverlayLayout.Custom && index == _vm.Custom.ActiveIndex });
+            }
             for (int i = 0; i < _opacityItems.Length; i++) _opacityItems[i].Checked = Math.Abs(_opacity - OpacityChoices[i]) < 0.01;
             for (int i = 0; i < _decimalItems.Length; i++) _decimalItems[i].Checked = _vm.Decimals == i + 1;
         }

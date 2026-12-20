@@ -13,11 +13,17 @@ namespace Wv2Overlay.Settings
         int Decimals,
         bool ShowGpuName,
         OverlayLayout Layout = OverlayLayout.Basic,
-        CustomLayoutSettings? Custom = null)
+        CustomLayoutSettings? Custom = null,
+        NamedCustomLayout[]? CustomLayouts = null,
+        int ActiveCustom = 0)
     {
         public const double MinWidth = 180;
         public const double MinHeight = 60;
         public const double MinOpacity = 0.2;
+
+        /// <summary>The saved Custom layouts; an old file with only a single <see cref="Custom"/> becomes one layout named "Custom 1".</summary>
+        public NamedCustomLayout[]? Library() =>
+            CustomLayouts ?? (Custom == null ? null : new[] { new NamedCustomLayout("Custom 1", Custom) });
 
         public static OverlaySettings Default { get; } =
             new OverlaySettings(200, 180, 520, 150, 0.72, false, 1, true);

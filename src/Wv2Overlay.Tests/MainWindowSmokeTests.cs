@@ -56,6 +56,7 @@ namespace Wv2Overlay.Tests
                 editor.Show();
                 vm.Custom.SetEnabled("onboardIn", true);   // editor checkboxes must follow VM changes
                 vm.Custom.Reset();
+                vm.Custom.New(); vm.Custom.Rename("Game"); vm.Custom.Duplicate(); vm.Custom.SwitchTo(0); vm.Custom.DeleteActive();   // editor combo must follow
                 window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
                 editor.UpdateLayout(); window.UpdateLayout();
                 editor.Close();

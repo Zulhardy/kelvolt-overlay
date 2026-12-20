@@ -10,6 +10,9 @@ namespace Wv2Overlay.Settings
     /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Info lines live here too.</summary>
     public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name);
 
+    /// <summary>One saved Custom layout: a display name plus its arrangement.</summary>
+    public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout);
+
     public enum ComponentGroup { WvpPower, WvpTemps, GpuTemps, GpuZReadings, InfoLines }
 
     public sealed record ComponentInfo(string Id, string Title, ComponentGroup Group, int DefaultSpan);
@@ -73,6 +76,43 @@ namespace Wv2Overlay.Settings
                 items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span))));
             }
             return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2));
+        }
+
+        public const int MaxLayoutNameLength = 24;
+
+        public static string CleanLayoutName(string? name, string fallback)
+        {
+            string n = (name ?? "").Trim();
+            if (n.Length > MaxLayoutNameLength) n = n.Substring(0, MaxLayoutNameLength).TrimEnd();
+            return n.Length == 0 ? fallback : n;
+        }
+
+        /// <summary>The wanted name, or "name 2", "name 3"... if another layout already has it (case-insensitive).</summary>
+        public static string UniqueLayoutName(string wanted, IEnumerable<string> others)
+        {
+            var taken = new HashSet<string>(others, StringComparer.OrdinalIgnoreCase);
+            if (!taken.Contains(wanted)) return wanted;
+            for (int n = 2; ; n++)
+            {
+                string suffix = " " + n;
+                string baseName = wanted.Length + suffix.Length > MaxLayoutNameLength ? wanted.Substring(0, MaxLayoutNameLength - suffix.Length).TrimEnd() : wanted;
+                if (!taken.Contains(baseName + suffix)) return baseName + suffix;
+            }
+        }
+
+        /// <summary>Repairs a saved layout list: null/blank names, duplicate names, bad layouts, out-of-range active index. Null/empty gives (null, 0).</summary>
+        public static (NamedCustomLayout[]? Layouts, int Active) SanitizeLibrary(NamedCustomLayout[]? layouts, int active)
+        {
+            if (layouts == null) return (null, 0);
+            var result = new List<NamedCustomLayout>();
+            foreach (var l in layouts)
+            {
+                if (l == null) continue;
+                string name = UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (result.Count + 1)), result.Select(r => r.Name));
+                result.Add(new NamedCustomLayout(name, Sanitize(l.Layout)));
+            }
+            if (result.Count == 0) return (null, 0);
+            return (result.ToArray(), Math.Min(result.Count - 1, Math.Max(0, active)));
         }
 
         public static string CleanName(string? name, string fallback)

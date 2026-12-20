@@ -5,11 +5,12 @@
 - **GPU Core and Memory temperature** tiles in the All layout, read from the NVIDIA driver (NVAPI) with no extra software.
 - **GPU Hot Spot** tile, read from GPU-Z's shared memory. GPU-Z must be running; otherwise the tile shows "—".
 - **Custom** layout and an **Edit layout…** window: tick the components to show, drag tiles to reorder, S/M/L widths, rename External 1/2, remove a tile with its ✕. Saved in `settings.json`.
+- **Several saved Custom layouts**: a drop-down in the editor (New / Duplicate / Delete / rename) and a **Custom** submenu in the right-click and tray menus. An existing Custom layout becomes "Custom 1".
 ### Changed
 - The Power and All layouts no longer show the Total I / Total P / Avg V text in the header (the tiles already show them). Basic keeps it.
 - The All layout is taller to fit the GPU temperature row.
 - README screenshots updated; new `overlay-custom.png`.
-- Tests: 140.
+- Tests: 153.
 
 ## 2026-12-20 (v1.2.1 — startup height guard)
 ### Fixed

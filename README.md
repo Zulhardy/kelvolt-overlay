@@ -52,7 +52,12 @@ their data comes from:
 - *GPU Readings (GPU-Z required)* — GPU Hot Spot
 - *Info lines* — the totals line (header) and the fault status line (bottom), kept in their usual places
 
-The layout is saved in `settings.json`. **Reset** restores the default arrangement.
+You can keep several Custom layouts. The **Saved layout** drop-down at the top of the editor switches between them,
+and **New**, **Duplicate** and **Delete** manage them (the last remaining layout cannot be deleted; the name box renames
+the current one). Each saved layout remembers its own components, order, widths, info lines and External 1/2 names.
+To switch without opening the editor, right-click the overlay or the tray icon and pick one from the **Custom** submenu.
+Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1". **Reset** restores the
+default arrangement of the current layout.
 
 > **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
 > endorsed by, approved by or in any way connected to Thermal Grizzly. "Thermal Grizzly",

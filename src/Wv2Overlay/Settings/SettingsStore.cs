@@ -57,8 +57,11 @@ namespace Wv2Overlay.Settings
                 top = d.Top;
             }
 
+            var (library, active) = ComponentCatalog.SanitizeLibrary(s.CustomLayouts, s.ActiveCustom);
             return s with
             {
+                CustomLayouts = library,
+                ActiveCustom = active,
                 Left = left,
                 Top = top,
                 Width = width,

@@ -24,10 +24,86 @@ namespace Wv2Overlay.Ui
         private bool _showTotals, _showFault;
         private string _name1 = ComponentCatalog.DefaultExternal1, _name2 = ComponentCatalog.DefaultExternal2;
 
+        private readonly System.Collections.Generic.List<NamedCustomLayout> _saved;
+        private int _active;
+
         public CustomLayoutViewModel(CustomLayoutSettings initial, Func<string, TileViewModel?> resolveTile)
+            : this(new[] { new NamedCustomLayout("Custom 1", initial) }, 0, resolveTile) { }
+
+        public CustomLayoutViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? layouts, int active, Func<string, TileViewModel?> resolveTile)
         {
             _resolve = resolveTile;
-            Load(ComponentCatalog.Sanitize(initial));
+            var (lib, a) = ComponentCatalog.SanitizeLibrary(layouts?.ToArray(), active);
+            _saved = new System.Collections.Generic.List<NamedCustomLayout>(lib ?? new[] { new NamedCustomLayout("Custom 1", ComponentCatalog.Default) });
+            _active = lib == null ? 0 : a;
+            Load(_saved[_active].Layout);
+        }
+
+        // ---- Saved layouts ------------------------------------------------------------------------------
+
+        public System.Collections.Generic.IReadOnlyList<string> LayoutNames => _saved.Select(l => l.Name).ToList();
+        public int ActiveIndex => _active;
+        public string ActiveName => _saved[_active].Name;
+
+        /// <summary>The library with the active layout's current state folded in, plus which one is active.</summary>
+        public (NamedCustomLayout[] Layouts, int Active) ToLibrary() { Commit(); return (_saved.ToArray(), _active); }
+
+        public void SwitchTo(int index)
+        {
+            if (index < 0 || index >= _saved.Count || index == _active) return;
+            Commit();
+            _active = index;
+            Load(_saved[_active].Layout);
+            LibraryTouched();
+        }
+
+        public void New()
+        {
+            Commit();
+            string name = ComponentCatalog.UniqueLayoutName("Custom " + (_saved.Count + 1), _saved.Select(l => l.Name));
+            _saved.Add(new NamedCustomLayout(name, ComponentCatalog.Default));
+            _active = _saved.Count - 1;
+            Load(_saved[_active].Layout);
+            LibraryTouched();
+        }
+
+        public void Duplicate()
+        {
+            Commit();
+            string name = ComponentCatalog.UniqueLayoutName(ActiveName + " copy", _saved.Select(l => l.Name));
+            _saved.Insert(_active + 1, new NamedCustomLayout(name, _saved[_active].Layout));
+            _active++;
+            Load(_saved[_active].Layout);
+            LibraryTouched();
+        }
+
+        public void Rename(string name)
+        {
+            string clean = ComponentCatalog.CleanLayoutName(name, "");
+            if (clean.Length == 0) return;
+            clean = ComponentCatalog.UniqueLayoutName(clean, _saved.Where((_, i) => i != _active).Select(l => l.Name));
+            if (clean == ActiveName) return;
+            _saved[_active] = _saved[_active] with { Name = clean };
+            LibraryTouched();
+        }
+
+        /// <summary>Deletes the active layout and activates its neighbour. The last remaining layout cannot be deleted.</summary>
+        public bool DeleteActive()
+        {
+            if (_saved.Count <= 1) return false;
+            _saved.RemoveAt(_active);
+            _active = Math.Min(_active, _saved.Count - 1);
+            Load(_saved[_active].Layout);
+            LibraryTouched();
+            return true;
+        }
+
+        private void Commit() => _saved[_active] = _saved[_active] with { Layout = ToSettings() };
+
+        private void LibraryTouched()
+        {
+            Raise(nameof(LayoutNames)); Raise(nameof(ActiveIndex)); Raise(nameof(ActiveName));
+            Touched();
         }
 
         public ObservableCollection<CustomItemViewModel> Tiles { get; } = new ObservableCollection<CustomItemViewModel>();
