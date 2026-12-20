@@ -163,6 +163,7 @@
                     <Style TargetType="ContentPresenter">
                         <Setter Property="ui:SpanPanel.Span" Value="{Binding Span}"/>
                         <Setter Property="AllowDrop" Value="True"/>
+                        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnItemMouseDown"/>
                         <EventSetter Event="PreviewMouseMove" Handler="OnItemMouseMove"/>
                         <EventSetter Event="Drop" Handler="OnItemDrop"/>
                     </Style>

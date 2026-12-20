@@ -163,10 +163,26 @@ namespace Wv2Overlay.Ui
             e.Handled = true;
         }
 
+        private Point _pressPoint;
+
+        private void OnItemMouseDown(object sender, MouseButtonEventArgs e) => _pressPoint = e.GetPosition(this);
+
+        /// <summary>A press only becomes a tile drag after the pointer has moved past the system drag threshold.</summary>
+        public static bool IsDragGesture(Point pressed, Point now) =>
+            Math.Abs(now.X - pressed.X) >= SystemParameters.MinimumHorizontalDragDistance ||
+            Math.Abs(now.Y - pressed.Y) >= SystemParameters.MinimumVerticalDragDistance;
+
+        private static bool IsInsideButton(DependencyObject? d)
+        {
+            while (d != null) { if (d is System.Windows.Controls.Primitives.ButtonBase) return true; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d); }
+            return false;
+        }
+
         private void OnItemMouseMove(object sender, MouseEventArgs e)
         {
             var vm = (OverlayViewModel)DataContext;
-            if (!vm.IsEditing || e.LeftButton != MouseButtonState.Pressed || FindItem((DependencyObject)sender) is not { } item) return;
+            if (!vm.IsEditing || e.LeftButton != MouseButtonState.Pressed || IsInsideButton(e.OriginalSource as DependencyObject)
+                || !IsDragGesture(_pressPoint, e.GetPosition(this)) || FindItem((DependencyObject)sender) is not { } item) return;
             DragDrop.DoDragDrop((DependencyObject)sender, new DataObject("wv2-layout-item", item.Id), DragDropEffects.Move);
         }
 

@@ -34,7 +34,7 @@ namespace Wv2Overlay.Ui
 
         private UIElement MakeRow(ComponentInfo info)
         {
-            var box = new CheckBox { Margin = new Thickness(0, 2, 0, 2), VerticalContentAlignment = VerticalAlignment.Center, Tag = info.Id };
+            var box = new CheckBox { Foreground = Foreground, Margin = new Thickness(0, 2, 0, 2), VerticalContentAlignment = VerticalAlignment.Center, Tag = info.Id };
             if (info.Id == "external1" || info.Id == "external2")
             {
                 var name = new TextBox { Width = 150, Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x14, 0x1A)), Foreground = Foreground, MaxLength = ComponentCatalog.MaxNameLength };
@@ -43,7 +43,7 @@ namespace Wv2Overlay.Ui
                 name.ToolTip = "Rename this sensor";
                 box.Content = name;
             }
-            else box.Content = info.Title;
+            else box.Content = new TextBlock { Text = info.Title, TextWrapping = TextWrapping.Wrap, MaxWidth = 290 };
             box.Checked += OnToggle; box.Unchecked += OnToggle;
             _boxes[info.Id] = box;
             return box;
