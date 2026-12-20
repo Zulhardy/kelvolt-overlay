@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Wv2Overlay.Settings
+{
+    /// <summary>One component in the Custom layout: its catalogue id and how many of the 12 columns it spans.</summary>
+    public sealed record LayoutItem(string Id, int Span);
+
+    /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Info lines live here too.</summary>
+    public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name);
+
+    public enum ComponentGroup { WvpPower, WvpTemps, GpuTemps, GpuZReadings, InfoLines }
+
+    public sealed record ComponentInfo(string Id, string Title, ComponentGroup Group, int DefaultSpan);
+
+    public static class ComponentCatalog
+    {
+        public const int Columns = 12, MaxNameLength = 16;
+        public const string DefaultExternal1 = "External 1", DefaultExternal2 = "External 2";
+
+        public static IReadOnlyList<ComponentInfo> All { get; } = new[]
+        {
+            new ComponentInfo("pins", "6-pin rating (Pin 1–6)", ComponentGroup.WvpPower, 12),
+            new ComponentInfo("totalCurrent", "Total Current", ComponentGroup.WvpPower, 4),
+            new ComponentInfo("totalPower", "Total Power", ComponentGroup.WvpPower, 4),
+            new ComponentInfo("avgVoltage", "Average Voltage", ComponentGroup.WvpPower, 4),
+            new ComponentInfo("voltageDrop", "Voltage Drop", ComponentGroup.WvpPower, 4),
+            new ComponentInfo("onboardIn", "Onboard In temp", ComponentGroup.WvpTemps, 3),
+            new ComponentInfo("onboardOut", "Onboard Out temp", ComponentGroup.WvpTemps, 3),
+            new ComponentInfo("external1", "External 1", ComponentGroup.WvpTemps, 3),
+            new ComponentInfo("external2", "External 2", ComponentGroup.WvpTemps, 3),
+            new ComponentInfo("gpuCore", "GPU Core temp", ComponentGroup.GpuTemps, 4),
+            new ComponentInfo("gpuMemory", "GPU Memory temp", ComponentGroup.GpuTemps, 4),
+            new ComponentInfo("gpuHotSpot", "GPU Hot Spot temp", ComponentGroup.GpuZReadings, 4),
+            new ComponentInfo("totalsLine", "Totals line (Total I, Total P, Avg V) – in header", ComponentGroup.InfoLines, 12),
+            new ComponentInfo("faultLine", "Fault status line (Over-Temp, Over-Current, …) – at bottom", ComponentGroup.InfoLines, 12),
+        };
+
+        public static ComponentInfo? Find(string id) => All.FirstOrDefault(c => c.Id == id);
+
+        public static string GroupTitle(ComponentGroup g) => g switch
+        {
+            ComponentGroup.WvpPower => "Power connector (WVP2)",
+            ComponentGroup.WvpTemps => "Onboard / external temps (WVP2)",
+            ComponentGroup.GpuTemps => "GPU temps (NVIDIA driver)",
+            ComponentGroup.GpuZReadings => "GPU Readings (GPU-Z required)",
+            _ => "Info lines",
+        };
+
+        public static CustomLayoutSettings Default => new CustomLayoutSettings(
+            new[] { "pins", "totalCurrent", "totalPower", "avgVoltage", "gpuCore", "gpuMemory" }
+                .Select(id => new LayoutItem(id, Find(id)!.DefaultSpan)).ToArray(),
+            DefaultExternal1, DefaultExternal2);
+
+        /// <summary>Drops unknown/duplicate ids, clamps spans to 1..12 and repairs names; null or a missing list gives the default.</summary>
+        public static CustomLayoutSettings Sanitize(CustomLayoutSettings? s)
+        {
+            if (s == null || s.Items == null) return Default with
+            {
+                External1Name = CleanName(s?.External1Name, DefaultExternal1),
+                External2Name = CleanName(s?.External2Name, DefaultExternal2),
+            };
+            var seen = new HashSet<string>();
+            var items = new List<LayoutItem>();
+            foreach (var item in s.Items)
+            {
+                if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
+                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span))));
+            }
+            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2));
+        }
+
+        public static string CleanName(string? name, string fallback)
+        {
+            string n = (name ?? "").Trim();
+            if (n.Length > MaxNameLength) n = n.Substring(0, MaxNameLength).TrimEnd();
+            return n.Length == 0 ? fallback : n;
+        }
+    }
+}

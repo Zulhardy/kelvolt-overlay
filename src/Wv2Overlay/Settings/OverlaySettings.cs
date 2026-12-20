@@ -1,7 +1,7 @@
 namespace Wv2Overlay.Settings
 {
-    /// <summary>Basic = header + pins; Power adds the total tiles; All adds temperatures and fault statuses.</summary>
-    public enum OverlayLayout { Basic = 0, Power = 1, All = 2 }
+    /// <summary>Basic = header + pins; Power adds the total tiles; All adds temperatures and fault statuses; Custom is user-arranged.</summary>
+    public enum OverlayLayout { Basic = 0, Power = 1, All = 2, Custom = 3 }
 
     public sealed record OverlaySettings(
         double Left,
@@ -12,7 +12,8 @@ namespace Wv2Overlay.Settings
         bool Locked,
         int Decimals,
         bool ShowGpuName,
-        OverlayLayout Layout = OverlayLayout.Basic)
+        OverlayLayout Layout = OverlayLayout.Basic,
+        CustomLayoutSettings? Custom = null)
     {
         public const double MinWidth = 180;
         public const double MinHeight = 60;

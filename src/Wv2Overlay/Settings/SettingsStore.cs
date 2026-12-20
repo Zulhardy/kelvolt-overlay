@@ -66,6 +66,7 @@ namespace Wv2Overlay.Settings
                 Opacity = Math.Min(1.0, Math.Max(OverlaySettings.MinOpacity, Finite(s.Opacity, d.Opacity))),
                 Decimals = Math.Min(3, Math.Max(1, s.Decimals)),
                 Layout = Enum.IsDefined(typeof(OverlayLayout), s.Layout) ? s.Layout : OverlayLayout.Basic,
+                Custom = s.Custom == null ? null : ComponentCatalog.Sanitize(s.Custom),
             };
         }
 
