@@ -7,6 +7,8 @@ Thermal Grizzly **WireView Pro II**, the GPU name, the connection status and the
 power and average voltage. It reads the device directly over USB serial, so **WireView2 (WV2)
 does not need to be running** — but the two can run side by side.
 
+> **⚠️ Important:** Lock the overlay in place so you don't accidentally move it while gaming — click the **lock icon** at the top right, or press **Ctrl+Alt+L**.
+
 Four layouts, picked from the right-click menu:
 
 **Basic** — the six pin currents.
