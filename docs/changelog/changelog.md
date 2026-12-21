@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (documentation — lock note)
+### Added
+- The README opens with an important note: lock the overlay (lock icon at the top right, or Ctrl+Alt+L) so it is not moved by accident while gaming.
+- Purpose: stop the overlay being dragged during play. Behavior: documentation only; the lock icon and hotkey already existed.
+
 ## 2026-12-21 (repository cleanup)
 ### Removed
 - Tests, design documents, the mockup and `tools/capture-frame.ps1` are no longer in the repository; they are kept locally and ignored by git. The test project is out of the solution.
