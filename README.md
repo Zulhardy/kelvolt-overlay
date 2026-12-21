@@ -176,10 +176,8 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 
 ```powershell
 dotnet build
-dotnet test
 ```
 
-- `tools/capture-frame.ps1` captures one raw sensor frame (read-only) — used for the test fixture.
 - Change history: `docs/changelog/`.
 
 ## Known limits and deferred items
