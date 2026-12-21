@@ -36,7 +36,7 @@ The pin fill is blue, turns yellow above 9.5 A, and the whole box turns red abov
 | Hot Spot | the tool you pick | that tool running (see below) |
 
 NVIDIA does not expose the hot spot temperature of RTX 50 cards through its public driver API, so the overlay
-reads it from another monitoring tool. Pick one under **Hot Spot source** in the right-click or tray menu:
+reads it from another monitoring tool. Pick one under **Hot Spot source** in the right-click or tray menu, or from the dropdown beside *GPU Hot Spot temp* in the layout editor:
 
 | Source | Turn on |
 |---|---|

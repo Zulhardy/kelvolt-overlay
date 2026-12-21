@@ -2,8 +2,8 @@
 
 ## Unreleased (v1.4.0 — Hot Spot sources)
 ### Added
-- **Hot Spot source** menu: GPU-Z (default), HWiNFO64, AIDA64 or LibreHardwareMonitor. The tile names the tool in use. HWiNFO64 has been checked against a running copy; AIDA64 and LibreHardwareMonitor are built from their published formats and have not yet been tried.
-- Tests: 252.
+- **Hot Spot source** menu: GPU-Z (default), HWiNFO64, AIDA64 or LibreHardwareMonitor. The same choice is a dropdown beside *GPU Hot Spot temp* in the layout editor. The tile names the tool in use. HWiNFO64 has been checked against a running copy; AIDA64 and LibreHardwareMonitor are built from their published formats and have not yet been tried.
+- Tests: 253.
 
 ## 2026-12-21 (v1.3.0 — GPU temperatures, Custom layout)
 ### Added

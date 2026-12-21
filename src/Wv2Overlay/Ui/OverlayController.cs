@@ -243,7 +243,7 @@ namespace Wv2Overlay.Ui
             _vm.Layout = OverlayLayout.Custom;
             _vm.IsEditing = true;
             ClickThrough.Set(_window, false);
-            _editor = new LayoutEditorWindow(_vm.Custom) { Left = _window.Left + _window.Width + 12, Top = _window.Top };
+            _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot) { Left = _window.Left + _window.Width + 12, Top = _window.Top };
             _editor.Closed += (_, __) =>
             {
                 _editor = null;
