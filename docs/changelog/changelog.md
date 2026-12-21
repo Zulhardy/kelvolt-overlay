@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (v1.4.1)
+### Fixed
+- The **Close** button in the About window now works.
+
 ## 2026-12-21 (v1.4.0 — Hot Spot sources)
 ### Added
 - **Hot Spot source** menu: GPU-Z (default), HWiNFO64 or AIDA64. The same choice is a dropdown beside *GPU Hot Spot temp* in the layout editor. The tile names the tool in use. All three have been checked against running copies on an RTX 5090.

@@ -120,6 +120,21 @@ namespace Wv2Overlay.Tests
             });
         }
 
+        [Fact]
+        public void About_close_button_closes_the_window_when_it_is_not_a_dialog()
+        {
+            RunSta(() =>
+            {
+                var w = new AboutWindow();
+                bool closed = false; w.Closed += (_, __) => closed = true;
+                w.Show(); w.UpdateLayout();                       // shown the same way the menu shows it
+                var close = (System.Windows.Controls.Button)w.FindName("CloseButton");
+                ((System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(close)).Invoke();
+                w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                Assert.True(closed);
+            });
+        }
+
         private static void Click(System.Windows.UIElement element)
         {
             element.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)

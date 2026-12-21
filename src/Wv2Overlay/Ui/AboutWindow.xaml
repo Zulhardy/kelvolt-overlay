@@ -28,7 +28,7 @@
             <Hyperlink x:Name="DownloadLink" Foreground="#5DADE2" Click="OnDownloadClick">Open the download page</Hyperlink>
         </TextBlock>
         <TextBlock Text="Only contacts GitHub when you click the button." FontSize="11" Foreground="#6B7C8E" Margin="0,12,0,0"/>
-        <Button Content="Close" HorizontalAlignment="Right" Padding="18,4" Margin="0,8,0,0" IsCancel="True" IsDefault="True" Cursor="Hand"/>
+        <Button x:Name="CloseButton" Content="Close" HorizontalAlignment="Right" Padding="18,4" Margin="0,8,0,0" IsCancel="True" IsDefault="True" Click="OnCloseClick" Cursor="Hand"/>
     </StackPanel>
     </StackPanel>
 </Window>

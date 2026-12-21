@@ -42,6 +42,9 @@ namespace Wv2Overlay.Ui
             CheckButton.IsEnabled = true;
         }
 
+        // IsCancel only closes a window opened with ShowDialog; this one is opened with Show.
+        private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
         private async void OnCheckClick(object sender, RoutedEventArgs e) => await RunCheckAsync();
         private void OnRepoClick(object sender, RoutedEventArgs e) => Open("https://github.com/Zulhardy/wvp2-overlay");
         private void OnDownloadClick(object sender, RoutedEventArgs e) { if (_downloadUrl != null) Open(_downloadUrl); }
