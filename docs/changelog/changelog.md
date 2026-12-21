@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-21 (unreleased — clock boxes)
+## 2026-12-21 (v1.5.0 — GPU clocks, graphs, box sizes)
 ### Added
 - Medium and large boxes now show more: highest and lowest, live 1-minute graphs, VU meters, and the Hot Spot gap over GPU Core. The **⇄** button switches design.
 - Pin layouts for each size, including volts per pin. Today's six boxes remain the default.
