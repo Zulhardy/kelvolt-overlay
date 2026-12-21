@@ -60,6 +60,8 @@ namespace Wv2Overlay.Settings
             var (library, active) = ComponentCatalog.SanitizeLibrary(s.CustomLayouts, s.ActiveCustom);
             return s with
             {
+                VisibleHotkey = CleanHotkey(s.VisibleHotkey),
+                LockHotkey = CleanHotkey(s.LockHotkey),
                 CustomLayouts = library,
                 ActiveCustom = active,
                 Left = left,
@@ -72,6 +74,10 @@ namespace Wv2Overlay.Settings
                 Custom = s.Custom == null ? null : ComponentCatalog.Sanitize(s.Custom),
             };
         }
+
+        /// <summary>Null stays null (default), empty stays empty (disabled); anything that is not a valid gesture becomes null.</summary>
+        private static string? CleanHotkey(string? text) =>
+            string.IsNullOrEmpty(text) ? text : Input.HotkeyGesture.TryParse(text, out var g) && g.IsValid ? g.ToString() : null;
 
         private static bool IsVisible(Rect window, IReadOnlyList<Rect> screens)
         {

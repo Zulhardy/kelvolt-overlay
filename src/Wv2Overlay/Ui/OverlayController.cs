@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Windows.Threading;
+using Wv2Overlay.Input;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
@@ -20,6 +21,9 @@ namespace Wv2Overlay.Ui
         private static readonly double[] OpacityChoices = { 0.4, 0.6, 0.8, 1.0 };
         private double _opacity;
         private bool _locked;
+        private readonly HotkeyManager _hotkeys = new HotkeyManager();
+        private string _visibleHotkey, _lockHotkey;
+        private const int VisibleHotkeyId = 1, LockHotkeyId = 2;
 
         public OverlayController(MainWindow window, OverlayViewModel vm, SettingsStore store, OverlaySettings initial)
         {
@@ -27,6 +31,8 @@ namespace Wv2Overlay.Ui
             _opacity = initial.Opacity;
             _locked = initial.Locked;
 
+            _visibleHotkey = initial.EffectiveVisibleHotkey;
+            _lockHotkey = initial.EffectiveLockHotkey;
             _showHide = new ToolStripMenuItem("Hide overlay", null, (_, __) => ToggleVisible());
             _lock = new ToolStripMenuItem("Lock position (click-through)", null, (_, __) => SetLocked(!_locked));
             _gpu = new ToolStripMenuItem("Show GPU name", null, (_, __) => { _vm.ShowGpuName = !_vm.ShowGpuName; SaveNow(); });
@@ -62,6 +68,7 @@ namespace Wv2Overlay.Ui
             {
                 _showHide, _lock, opacityMenu, decimalsMenu, _gpu,
                 new ToolStripSeparator(),
+                new ToolStripMenuItem("Hotkeys…", null, (_, __) => OpenHotkeys()),
                 new ToolStripMenuItem("Reset position && size", null, (_, __) => ResetPlacement()),
                 new ToolStripMenuItem("Quit", null, (_, __) => System.Windows.Application.Current.Shutdown()),
             });
@@ -79,10 +86,52 @@ namespace Wv2Overlay.Ui
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
             _vm.Custom.Changed += SaveNow;
+
+            _hotkeys.Pressed += id => { if (id == VisibleHotkeyId) ToggleVisible(); else if (id == LockHotkeyId) SetLocked(!_locked); };
+            RegisterHotkeys(_visibleHotkey, _lockHotkey);   // a combination another program already owns is simply left inactive
+        }
+
+        private bool RegisterOne(int id, string text, string? other)
+        {
+            _hotkeys.Unregister(id);
+            if (string.IsNullOrEmpty(text)) return true;                                   // disabled
+            if (!HotkeyGesture.TryParse(text, out var g)) return false;
+            if (other != null && HotkeyGesture.TryParse(other, out var o) && o == g) return false;   // both on the same keys
+            return _hotkeys.Register(id, g);
+        }
+
+        private (bool VisibleOk, bool LockOk) RegisterHotkeys(string visible, string lockKey)
+        {
+            bool v = RegisterOne(VisibleHotkeyId, visible, null);
+            bool l = RegisterOne(LockHotkeyId, lockKey, visible);
+            return (v, l);
+        }
+
+        /// <summary>All-or-nothing: if either combination cannot be registered the previous ones stay in force.</summary>
+        private (bool VisibleOk, bool LockOk) TryApplyHotkeys(string visible, string lockKey)
+        {
+            var result = RegisterHotkeys(visible, lockKey);
+            if (result.VisibleOk && result.LockOk)
+            {
+                _visibleHotkey = visible; _lockHotkey = lockKey;
+                SaveNow();
+            }
+            else RegisterHotkeys(_visibleHotkey, _lockHotkey);
+            return result;
+        }
+
+        private HotkeysWindow? _hotkeysWindow;
+
+        private void OpenHotkeys()
+        {
+            if (_hotkeysWindow != null) { _hotkeysWindow.Activate(); return; }
+            _hotkeysWindow = new HotkeysWindow(_visibleHotkey, _lockHotkey, TryApplyHotkeys);
+            _hotkeysWindow.Closed += (_, __) => _hotkeysWindow = null;
+            _hotkeysWindow.Show();
         }
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); return new OverlaySettings(
-            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active); }
+            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey); }
 
         public void SaveNow()
         {
@@ -142,6 +191,8 @@ namespace Wv2Overlay.Ui
         private void RefreshMenu()
         {
             _showHide.Text = _window.IsVisible ? "Hide overlay" : "Show overlay";
+            _showHide.ShortcutKeyDisplayString = string.IsNullOrEmpty(_visibleHotkey) ? null : _visibleHotkey;
+            _lock.ShortcutKeyDisplayString = string.IsNullOrEmpty(_lockHotkey) ? null : _lockHotkey;
             _lock.Checked = _locked;
             _gpu.Checked = _vm.ShowGpuName;
             for (int i = 0; i < _layoutItems.Length; i++) _layoutItems[i].Checked = _vm.Layout == (OverlayLayout)i;
@@ -173,6 +224,7 @@ namespace Wv2Overlay.Ui
         {
             _saveTimer.Stop();
             SaveNow();
+            _hotkeys.Dispose();
             _tray.Visible = false;
             _tray.Dispose();
             _menu.Dispose();

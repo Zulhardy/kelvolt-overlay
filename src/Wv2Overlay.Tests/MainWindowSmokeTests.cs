@@ -63,5 +63,19 @@ namespace Wv2Overlay.Tests
                 window.Close();
             });
         }
+
+        [Fact]
+        public void Hotkeys_window_loads_and_reports_apply_results()
+        {
+            RunSta(() =>
+            {
+                string? seen = null;
+                var w = new HotkeysWindow("Ctrl+Alt+O", "", (v, l) => { seen = v + "|" + l; return (true, false); });
+                w.Show();
+                w.UpdateLayout();
+                w.Close();
+                Assert.Null(seen);   // nothing is applied until Apply is pressed
+            });
+        }
 }
 }

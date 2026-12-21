@@ -15,8 +15,16 @@ namespace Wv2Overlay.Settings
         OverlayLayout Layout = OverlayLayout.Basic,
         CustomLayoutSettings? Custom = null,
         NamedCustomLayout[]? CustomLayouts = null,
-        int ActiveCustom = 0)
+        int ActiveCustom = 0,
+        string? VisibleHotkey = null,
+        string? LockHotkey = null)
     {
+        public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L";
+
+        /// <summary>The show/hide hotkey; null means the default and an empty string means disabled.</summary>
+        public string EffectiveVisibleHotkey => VisibleHotkey ?? DefaultVisibleHotkey;
+        public string EffectiveLockHotkey => LockHotkey ?? DefaultLockHotkey;
+
         public const double MinWidth = 180;
         public const double MinHeight = 60;
         public const double MinOpacity = 0.2;

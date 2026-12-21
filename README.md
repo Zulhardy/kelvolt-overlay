@@ -108,7 +108,8 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
   lock (click-through), opacity, decimals (1–3), GPU name on/off, reset position & size, quit.
   Switching layout keeps the text size and changes only the window height.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).
-- **Locked** means mouse clicks pass through the overlay. Unlock it from the **tray icon** menu.
+- **Locked** means mouse clicks pass through the overlay. Unlock it with the lock hotkey (below) or from the **tray icon** menu.
+- **Hotkeys** (work anywhere in Windows, even with a game focused): **Ctrl+Alt+O** shows/hides the overlay and **Ctrl+Alt+L** locks/unlocks it. Change or turn them off under **Hotkeys…** in the menu: click a box and press the new combination (it must include Ctrl, Alt or Win; Backspace clears). If another program already uses a combination, the window says so and keeps your old one.
 - Left-click the tray icon to hide/show.
 - Settings are saved to `%APPDATA%\wv2-overlay\settings.json`. Delete that file to reset everything.
 
@@ -136,7 +137,7 @@ dotnet test
 From the final review (all minor, none affect normal use):
 
 - After swapping to a different GPU of the same vendor, the header may still show the old GPU name (Windows keeps stale driver entries). Hide it from the tray menu if so.
-- If the tray icon is unavailable (hidden, Explorer restarted) while the overlay is **locked**, it cannot be unlocked; delete `%APPDATA%\wv2-overlay\settings.json` to reset.
+- If the tray icon is unavailable (hidden, Explorer restarted) while the overlay is **locked**, use the lock hotkey (Ctrl+Alt+L by default); if that is off too, delete `%APPDATA%\wv2-overlay\settings.json` to reset.
 - A hand-edited `settings.json` with missing fields falls back to tiny/transparent values instead of defaults.
 - At very small window sizes the text can overlap neighbouring tiles.
 - On mixed-DPI multi-monitor setups the overlay is bitmap-scaled on non-primary monitors.
