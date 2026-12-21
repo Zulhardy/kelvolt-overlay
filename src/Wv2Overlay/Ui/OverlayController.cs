@@ -109,7 +109,7 @@ namespace Wv2Overlay.Ui
                 new ToolStripMenuItem("Hotkeys…", null, (_, __) => OpenHotkeys()),
                 new ToolStripMenuItem("Reset position && size", null, (_, __) => ResetPlacement()),
                 new ToolStripMenuItem("About", null, (_, __) => OpenAbout()),
-                new ToolStripMenuItem("Quit", null, (_, __) => System.Windows.Application.Current.Shutdown()),
+                new ToolStripMenuItem("Quit", null, (_, __) => { _vm.Custom.EndEdit(); System.Windows.Application.Current.Shutdown(); }),   // quitting drops unsaved edits
             });
             _menu.Opening += (_, __) => RefreshMenu();
 
@@ -322,7 +322,8 @@ namespace Wv2Overlay.Ui
                 int index = i;
                 custom.DropDownItems.Add(new ToolStripMenuItem(names[i], null, (_, __) =>
                 {
-                    _vm.Custom.SwitchTo(index);
+                    if (_editor != null) _editor.SwitchLayout(index);   // asks about unsaved changes
+                    else _vm.Custom.SwitchTo(index);
                     _vm.Layout = OverlayLayout.Custom;
                     SaveNow();
                 }) { Checked = _vm.Layout == OverlayLayout.Custom && index == _vm.Custom.ActiveIndex });

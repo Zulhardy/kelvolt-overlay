@@ -122,7 +122,7 @@ namespace Wv2Overlay.Tests
                 var window = new MainWindow(vm) { Left = 0, Top = 0, Width = 520, Height = 300 };
                 window.Show();
                 vm.IsEditing = true;
-                var editor = new LayoutEditorWindow(vm.Custom);
+                var editor = new LayoutEditorWindow(vm.Custom) { AskSave = _ => false };
                 editor.Show();
                 vm.Custom.SetEnabled("onboardIn", true);   // editor checkboxes must follow VM changes
                 vm.Custom.Reset();
@@ -131,6 +131,56 @@ namespace Wv2Overlay.Tests
                 editor.UpdateLayout(); window.UpdateLayout();
                 editor.Close();
                 window.Close();
+            });
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Closing_the_editor_with_unsaved_changes_asks_and_obeys_the_answer(bool save)
+        {
+            RunSta(() =>
+            {
+                var vm = new OverlayViewModel();
+                var asked = new System.Collections.Generic.List<string>();
+                var editor = new LayoutEditorWindow(vm.Custom) { AskSave = q => { asked.Add(q); return save; } };
+                editor.Show();
+                vm.Custom.SetEnabled("onboardIn", true);
+                editor.Close();
+                Assert.Equal(new[] { "Do you want to save your layout?" }, asked);
+                Assert.Equal(save, vm.Custom.IsEnabled("onboardIn"));
+            });
+        }
+
+        [Fact]
+        public void Closing_the_editor_with_nothing_changed_does_not_ask()
+        {
+            RunSta(() =>
+            {
+                var vm = new OverlayViewModel();
+                var editor = new LayoutEditorWindow(vm.Custom) { AskSave = _ => throw new InvalidOperationException("asked") };
+                editor.Show();
+                editor.Close();
+            });
+        }
+
+        [Fact]
+        public void Switching_layout_with_unsaved_changes_asks_first()
+        {
+            RunSta(() =>
+            {
+                var vm = new OverlayViewModel();
+                vm.Custom.New(); vm.Custom.SwitchTo(0);
+                var asked = new System.Collections.Generic.List<string>();
+                var editor = new LayoutEditorWindow(vm.Custom) { AskSave = q => { asked.Add(q); return false; } };
+                editor.Show();
+                vm.Custom.SetEnabled("onboardIn", true);
+                editor.SwitchLayout(1);
+                Assert.Equal(new[] { "Save your changes to \"Custom 1\" first?" }, asked);
+                Assert.Equal(1, vm.Custom.ActiveIndex);
+                editor.SwitchLayout(0);
+                Assert.False(vm.Custom.IsEnabled("onboardIn"));
+                editor.Close();
             });
         }
 

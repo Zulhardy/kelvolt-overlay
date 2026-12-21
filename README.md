@@ -101,6 +101,11 @@ To switch without opening the editor, right-click the overlay or the tray icon a
 Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1". **Reset** restores the
 default arrangement of the current layout.
 
+Changes in the editor are a preview until you press **Save**. **Done** (or closing the window) asks whether to save if
+anything changed, and so does switching layouts, **New** or **Duplicate**. **Cancel** drops the changes and closes, and so does
+quitting the app. **Delete** takes effect at once, after its own confirmation. The Hot Spot source is an app setting, so it
+applies immediately.
+
 ![The layout editor beside an overlay in edit mode, with S / M / L, remove and opacity buttons on each tile](docs/images/layout-editor.png)
 
 > **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
