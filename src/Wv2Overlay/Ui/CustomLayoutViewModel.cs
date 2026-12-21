@@ -8,7 +8,14 @@ namespace Wv2Overlay.Ui
     public sealed class CustomItemViewModel : ObservableBase
     {
         private int _span;
-        public CustomItemViewModel(string id, string title, int span, TileViewModel? tile) { Id = id; Title = title; _span = span; Tile = tile; }
+        private double? _opacity;
+
+        public CustomItemViewModel(string id, string title, int span, TileViewModel? tile, double? opacity = null) { Id = id; Title = title; _span = span; Tile = tile; _opacity = opacity; }
+
+        /// <summary>Box-background override (0..1); null means Auto, i.e. follow the Box opacity menu setting.</summary>
+        public double? Opacity { get => _opacity; set { if (Set(ref _opacity, value)) Raise(nameof(OpacityTip)); } }
+
+        public string OpacityTip => "Box opacity: " + (_opacity is double o ? $"{o:P0}" : "Auto (follows the Box opacity menu)") + " \u2013 click to change";
         public string Id { get; }
         public string Title { get; }
         /// <summary>Null for the pins block, which renders from <see cref="OverlayViewModel.Tiles"/>.</summary>
@@ -144,6 +151,25 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
+        private static readonly double?[] OpacityCycle = { null, 0.0, 0.25, 0.5, 0.75, 1.0 };
+
+        /// <summary>Auto → 0% → 25% → 50% → 75% → 100% → Auto.</summary>
+        public void CycleOpacity(string id)
+        {
+            var item = Tiles.FirstOrDefault(t => t.Id == id);
+            if (item == null) return;
+            int at = Array.FindIndex(OpacityCycle, v => v == item.Opacity);
+            SetOpacity(id, OpacityCycle[(at + 1) % OpacityCycle.Length]);
+        }
+
+        public void SetOpacity(string id, double? opacity)
+        {
+            var item = Tiles.FirstOrDefault(t => t.Id == id);
+            if (item == null) return;
+            item.Opacity = opacity is double o ? Math.Min(1.0, Math.Max(0.0, o)) : null;
+            Touched();
+        }
+
         public void Reset()
         {
             Load(ComponentCatalog.Default);
@@ -152,7 +178,7 @@ namespace Wv2Overlay.Ui
 
         public CustomLayoutSettings ToSettings()
         {
-            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span)).ToList();
+            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity)).ToList();
             if (_showTotals) items.Add(new LayoutItem(TotalsId, ComponentCatalog.Find(TotalsId)!.DefaultSpan));
             if (_showFault) items.Add(new LayoutItem(FaultId, ComponentCatalog.Find(FaultId)!.DefaultSpan));
             return new CustomLayoutSettings(items.ToArray(), _name1, _name2);
@@ -166,14 +192,14 @@ namespace Wv2Overlay.Ui
             {
                 if (item.Id == TotalsId) ShowTotalsLine = true;
                 else if (item.Id == FaultId) ShowFaultLine = true;
-                else Tiles.Add(NewItem(ComponentCatalog.Find(item.Id)!, item.Span));
+                else Tiles.Add(NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity));
             }
             _name1 = s.External1Name; _name2 = s.External2Name;
             ApplyName("external1", _name1); ApplyName("external2", _name2);
             Raise(nameof(External1Name)); Raise(nameof(External2Name));
         }
 
-        private CustomItemViewModel NewItem(ComponentInfo info, int span) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id));
+        private CustomItemViewModel NewItem(ComponentInfo info, int span, double? opacity = null) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id), opacity);
 
         private void SetName(ref string field, string tileId, string value, string fallback)
         {

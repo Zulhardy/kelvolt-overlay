@@ -20,7 +20,9 @@ namespace Wv2Overlay.Ui
         private readonly ToolStripMenuItem _showHide, _lock, _gpu;
         private readonly ToolStripMenuItem[] _opacityItems, _decimalItems, _layoutItems;
         private static readonly double[] OpacityChoices = { 0.4, 0.6, 0.8, 1.0 };
-        private double _opacity;
+        private static readonly double[] TileOpacityChoices = { 0.0, 0.25, 0.5, 0.75, 1.0 };
+        private readonly ToolStripMenuItem[] _tileOpacityItems;
+        private double _opacity, _tileOpacity;
         private bool _locked;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
         private string _visibleHotkey, _lockHotkey;
@@ -30,6 +32,7 @@ namespace Wv2Overlay.Ui
         {
             _window = window; _vm = vm; _store = store;
             _opacity = initial.Opacity;
+            _tileOpacity = initial.TileOpacity;
             _locked = initial.Locked;
             _vm.IsLocked = _locked;
 
@@ -38,13 +41,21 @@ namespace Wv2Overlay.Ui
             _showHide = new ToolStripMenuItem("Hide overlay", null, (_, __) => ToggleVisible());
             _lock = new ToolStripMenuItem("Lock position (click-through)", null, (_, __) => SetLocked(!_locked));
             _gpu = new ToolStripMenuItem("Show GPU name", null, (_, __) => { _vm.ShowGpuName = !_vm.ShowGpuName; SaveNow(); });
-            var opacityMenu = new ToolStripMenuItem("Opacity");
+            var opacityMenu = new ToolStripMenuItem("Panel opacity");
             _opacityItems = new ToolStripMenuItem[OpacityChoices.Length];
             for (int i = 0; i < OpacityChoices.Length; i++)
             {
                 double value = OpacityChoices[i];
                 _opacityItems[i] = new ToolStripMenuItem($"{value:P0}", null, (_, __) => SetOpacity(value));
                 opacityMenu.DropDownItems.Add(_opacityItems[i]);
+            }
+            var tileMenu = new ToolStripMenuItem("Box opacity");
+            _tileOpacityItems = new ToolStripMenuItem[TileOpacityChoices.Length];
+            for (int i = 0; i < TileOpacityChoices.Length; i++)
+            {
+                double value = TileOpacityChoices[i];
+                _tileOpacityItems[i] = new ToolStripMenuItem($"{value:P0}", null, (_, __) => SetTileOpacity(value));
+                tileMenu.DropDownItems.Add(_tileOpacityItems[i]);
             }
             var decimalsMenu = new ToolStripMenuItem("Decimals");
             _decimalItems = new ToolStripMenuItem[3];
@@ -68,7 +79,7 @@ namespace Wv2Overlay.Ui
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.AddRange(new ToolStripItem[]
             {
-                _showHide, _lock, opacityMenu, decimalsMenu, _gpu,
+                _showHide, _lock, opacityMenu, tileMenu, decimalsMenu, _gpu,
                 new ToolStripSeparator(),
                 new ToolStripMenuItem("Hotkeys…", null, (_, __) => OpenHotkeys()),
                 new ToolStripMenuItem("Reset position && size", null, (_, __) => ResetPlacement()),
@@ -80,6 +91,7 @@ namespace Wv2Overlay.Ui
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
 
             _window.SetPanelOpacity(_opacity);
+            _window.SetTileOpacity(_tileOpacity);
             ApplyClickThrough();
             _window.MenuRequested += () => _menu.Show(Cursor.Position);
 
@@ -176,7 +188,7 @@ namespace Wv2Overlay.Ui
         }
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); return new OverlaySettings(
-            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey); }
+            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity); }
 
         public void SaveNow()
         {
@@ -219,6 +231,13 @@ namespace Wv2Overlay.Ui
             SaveNow();
         }
 
+        private void SetTileOpacity(double value)
+        {
+            _tileOpacity = value;
+            _window.SetTileOpacity(value);
+            SaveNow();
+        }
+
         private void SetOpacity(double value)
         {
             _opacity = value;
@@ -256,6 +275,7 @@ namespace Wv2Overlay.Ui
                 }) { Checked = _vm.Layout == OverlayLayout.Custom && index == _vm.Custom.ActiveIndex });
             }
             for (int i = 0; i < _opacityItems.Length; i++) _opacityItems[i].Checked = Math.Abs(_opacity - OpacityChoices[i]) < 0.01;
+            for (int i = 0; i < _tileOpacityItems.Length; i++) _tileOpacityItems[i].Checked = Math.Abs(_tileOpacity - TileOpacityChoices[i]) < 0.01;
             for (int i = 0; i < _decimalItems.Length; i++) _decimalItems[i].Checked = _vm.Decimals == i + 1;
         }
 

@@ -11,6 +11,7 @@ namespace Wv2Overlay.Ui
         private double _fill;
         private string _subText = "";
         private string _label;
+        private double _boxOpacity = 1.0;
 
         public TileViewModel(string pinLabel, Brush? accent = null)
         {
@@ -26,6 +27,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Small caption above the value (e.g. "worst: Pin 3"); empty for none.</summary>
         public string SubText { get => _subText; set => Set(ref _subText, value); }
+
+        /// <summary>Opacity of this box's background (the fill bar and text stay solid).</summary>
+        public double BoxOpacity { get => _boxOpacity; set => Set(ref _boxOpacity, value); }
 
         public string PinLabel { get => _label; set => Set(ref _label, value); }
         public string ValueText { get => _valueText; set => Set(ref _valueText, value); }

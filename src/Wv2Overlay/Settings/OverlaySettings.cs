@@ -17,7 +17,8 @@ namespace Wv2Overlay.Settings
         NamedCustomLayout[]? CustomLayouts = null,
         int ActiveCustom = 0,
         string? VisibleHotkey = null,
-        string? LockHotkey = null)
+        string? LockHotkey = null,
+        double TileOpacity = 1.0)
     {
         public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L";
 

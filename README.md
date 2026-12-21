@@ -43,7 +43,7 @@ unofficial and may change between GPU-Z versions; the overlay only reads it (rea
 
 Right-click the overlay and choose **Edit layout…**. While the editor is open the overlay is unlocked and every tile
 has an outline with **S / M / L** buttons (a quarter, half or full row). Drag a tile onto another to reorder.
-Tick or untick components in the list; **External 1 / 2** can be renamed. The components are grouped by where
+The **◐** button at the bottom-left of a box sets that box's own opacity (Auto, 0%, 25%, 50%, 75%, 100%; the six pins count as one box). Tick or untick components in the list; **External 1 / 2** can be renamed. The components are grouped by where
 their data comes from:
 
 - *Power connector (WVP2)* — pins, Total Current, Total Power, Average Voltage
@@ -105,7 +105,7 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
 - **Right-click** the overlay or the tray icon for the menu: layout (Basic / Power / All / Custom), Edit layout…, hide/show,
-  lock (click-through), opacity, decimals (1–3), GPU name on/off, reset position & size, quit.
+  lock (click-through), opacity, panel opacity and box opacity, decimals (1–3), GPU name on/off, reset position & size, quit.
   Switching layout keeps the text size and changes only the window height.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).
 - **Header icons:** the **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.

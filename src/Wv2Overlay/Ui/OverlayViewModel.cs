@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using Wv2Overlay.Device;
 using Wv2Overlay.Display;
@@ -64,6 +65,7 @@ namespace Wv2Overlay.Ui
                 if (e.PropertyName == nameof(CustomLayoutViewModel.ShowTotalsLine)) Raise(nameof(ShowTotalsLine));
                 if (e.PropertyName == nameof(CustomLayoutViewModel.ShowFaultLine)) Raise(nameof(ShowFaults));
             };
+            Custom.Changed += ApplyBoxOpacity;
             Render();
         }
 
@@ -84,6 +86,31 @@ namespace Wv2Overlay.Ui
 
         public CustomLayoutViewModel Custom { get; }
 
+        private double _tileOpacity = 1.0;
+
+        /// <summary>Global box-background opacity (the Box opacity menu); Custom boxes may override it individually.</summary>
+        public double TileOpacity
+        {
+            get => _tileOpacity;
+            set { if (Set(ref _tileOpacity, Math.Min(1.0, Math.Max(0.0, value)))) ApplyBoxOpacity(); }
+        }
+
+        /// <summary>Global value for every tile, then each Custom override on top while the Custom layout is showing.</summary>
+        private void ApplyBoxOpacity()
+        {
+            foreach (var t in Tiles) t.BoxOpacity = _tileOpacity;
+            foreach (var t in Metrics) t.BoxOpacity = _tileOpacity;
+            foreach (var t in Temps) t.BoxOpacity = _tileOpacity;
+            foreach (var t in GpuTemps) t.BoxOpacity = _tileOpacity;
+            if (_layout != OverlayLayout.Custom) return;
+            foreach (var item in Custom.Tiles)
+            {
+                if (item.Opacity is not double o) continue;
+                if (item.Id == "pins") { foreach (var t in Tiles) t.BoxOpacity = o; }
+                else if (ResolveTile(item.Id) is { } tile) tile.BoxOpacity = o;
+            }
+        }
+
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Temps { get; }
@@ -96,7 +123,7 @@ namespace Wv2Overlay.Ui
             set
             {
                 if (!Set(ref _layout, value)) return;
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom));
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); ApplyBoxOpacity();
             }
         }
 

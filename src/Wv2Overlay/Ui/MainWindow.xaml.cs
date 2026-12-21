@@ -76,6 +76,10 @@ namespace Wv2Overlay.Ui
 
         public void SetPanelOpacity(double opacity) => PanelBrush.Opacity = opacity;
 
+        /// <summary>Opacity of the box backgrounds only; the board behind them and the text are unaffected.</summary>
+        public void SetTileOpacity(double opacity) => ((OverlayViewModel)DataContext).TileOpacity = opacity;
+        public double TileOpacity => ((OverlayViewModel)DataContext).TileOpacity;
+
         /// <summary>Raised when the user right-clicks the overlay; the controller shows the shared menu.</summary>
         public event Action? MenuRequested;
         public event Action? LockToggleRequested;
@@ -193,6 +197,13 @@ namespace Wv2Overlay.Ui
             var button = (System.Windows.Controls.Button)sender;
             if (button.DataContext is CustomItemViewModel item)
                 ((OverlayViewModel)DataContext).Custom.SetSpan(item.Id, int.Parse((string)button.Tag));
+            e.Handled = true;
+        }
+
+        private void OnOpacityClick(object sender, RoutedEventArgs e)
+        {
+            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
+                ((OverlayViewModel)DataContext).Custom.CycleOpacity(item.Id);
             e.Handled = true;
         }
 

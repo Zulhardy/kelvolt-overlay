@@ -26,9 +26,10 @@
 
         <DataTemplate x:Key="TileTemplate" DataType="{x:Type ui:TileViewModel}">
             <!-- Gauge box: dim track, fill rising from the bottom, pin name on top, amps at the bottom. -->
-            <Grid x:Name="Box" Background="#1E3A4A"
+            <Grid x:Name="Box" Background="Transparent"
                   Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
                   ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
+                <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
                 <Rectangle x:Name="Bar" Fill="{StaticResource BlueBrush}" RenderTransformOrigin="0,1"
                            ui:GaugeBehavior.Fill="{Binding Fill}">
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
@@ -56,9 +57,10 @@
 
         <DataTemplate x:Key="MetricTileTemplate" DataType="{x:Type ui:TileViewModel}">
             <!-- Same box as a pin tile, but with a fixed accent colour (totals, temperatures). -->
-            <Grid x:Name="MBox" Background="#1E3A4A"
+            <Grid x:Name="MBox" Background="Transparent"
                   Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
                   ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
+                <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
                 <Rectangle x:Name="MBar" Fill="{Binding Accent}" RenderTransformOrigin="0,1" ui:GaugeBehavior.Fill="{Binding Fill}">
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
                 </Rectangle>
@@ -206,6 +208,8 @@
                                     <Button Content="M" Tag="6" Click="OnSizeClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
                                     <Button Content="L" Tag="12" Click="OnSizeClick" Padding="5,0" FontSize="10"/>
                                 </StackPanel>
+                                <Button Content="&#x25D0;" ToolTip="{Binding OpacityTip}" Click="OnOpacityClick" Padding="4,0" FontSize="11"
+                                        Cursor="Hand" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8,0,0,6"/>
                                 <Button Content="&#x2715;" ToolTip="Remove from layout" Click="OnRemoveClick" Padding="5,0" FontSize="10"
                                         Foreground="#FFE06060" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0"/>
                             </Grid>
