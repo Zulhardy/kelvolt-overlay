@@ -79,10 +79,10 @@ namespace Wv2Overlay.Ui
 
         private UIElement MakeRow(ComponentInfo info)
         {
-            var box = new CheckBox { Foreground = Foreground, Margin = new Thickness(0, 2, 0, 2), VerticalContentAlignment = VerticalAlignment.Center, Tag = info.Id };
+            var box = new CheckBox { Style = (Style)FindResource("Switch"), Tag = info.Id };
             if (info.Id == "external1" || info.Id == "external2")
             {
-                var name = new TextBox { Width = 150, Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x14, 0x1A)), Foreground = Foreground, MaxLength = ComponentCatalog.MaxNameLength };
+                var name = new TextBox { Width = 170, MaxLength = ComponentCatalog.MaxNameLength };
                 name.SetBinding(TextBox.TextProperty, new Binding(info.Id == "external1" ? nameof(CustomLayoutViewModel.External1Name) : nameof(CustomLayoutViewModel.External2Name))
                 { Source = _vm, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus });
                 name.ToolTip = "Rename this sensor";
@@ -95,7 +95,8 @@ namespace Wv2Overlay.Ui
 
             HotSpotBox = new ComboBox
             {
-                Foreground = Brushes.Black, Width = 175, Margin = new Thickness(12, 0, 0, 0),
+                Width = 110, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 44, 0),   // clear of the switch underneath
                 ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" },
                 SelectedIndex = (int)_overlay.HotSpotProvider,
                 ToolTip = "Where Hot Spot comes from. GPU-Z: keep it running. HWiNFO64: Shared Memory Support on. "
@@ -105,8 +106,7 @@ namespace Wv2Overlay.Ui
             {
                 if (!_syncing && HotSpotBox.SelectedIndex >= 0) _chooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex);
             };
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
-            box.VerticalAlignment = VerticalAlignment.Center;
+            var row = new Grid();   // the drop-down lies over the row rather than inside the tick box
             row.Children.Add(box);
             row.Children.Add(HotSpotBox);
             return row;
@@ -138,9 +138,7 @@ namespace Wv2Overlay.Ui
             DeleteButton.IsEnabled = _vm.LayoutNames.Count > 1;
             bool unsaved = _vm.HasUnsavedChanges;
             SaveButton.IsEnabled = unsaved;
-            SaveButton.FontWeight = unsaved ? FontWeights.SemiBold : FontWeights.Normal;
-            if (unsaved) SaveButton.Background = new SolidColorBrush(Color.FromRgb(0x17, 0xA9, 0xE1));
-            else SaveButton.ClearValue(BackgroundProperty);
+            SaveButton.Style = (Style)FindResource(unsaved ? "PrimaryButton" : (object)typeof(Button));
             UnsavedText.Visibility = unsaved ? Visibility.Visible : Visibility.Hidden;
             _syncing = false;
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading;
+using System.Windows.Controls;
 using Wv2Overlay.Settings;
 using Wv2Overlay.Ui;
 using Xunit;
@@ -44,6 +45,30 @@ namespace Wv2Overlay.Tests
             Assert.Equal("1 of 4", editor.CountText(ComponentGroup.WvpTemps));
             Assert.False(editor.GroupPanels[ComponentGroup.WvpTemps].IsExpanded);
         });
+
+        [Fact]
+        public void Panel_uses_switches_and_highlights_Save_only_when_unsaved() => With((vm, editor) =>
+        {
+            var boxes = editor.GroupPanels.Values.SelectMany(g => Logical<CheckBox>(g)).ToList();
+            Assert.Equal(15, boxes.Count);
+            Assert.All(boxes, b => Assert.Same(editor.FindResource("Switch"), b.Style));
+            var save = (Button)editor.FindName("SaveButton");
+            Assert.NotSame(editor.FindResource("PrimaryButton"), save.Style);
+            Assert.False(save.IsEnabled);
+            vm.Custom.SetEnabled("onboardIn", true);
+            Assert.Same(editor.FindResource("PrimaryButton"), save.Style);
+            Assert.True(save.IsEnabled);
+        });
+
+        private static System.Collections.Generic.IEnumerable<T> Logical<T>(System.Windows.DependencyObject root) where T : class
+        {
+            foreach (var child in System.Windows.LogicalTreeHelper.GetChildren(root))
+            {
+                if (child is T hit) yield return hit;
+                if (child is System.Windows.DependencyObject d)
+                    foreach (var inner in Logical<T>(d)) yield return inner;
+            }
+        }
 
         [Fact]
         public void Switching_saved_layouts_keeps_what_was_opened_or_closed() => With((vm, editor) =>

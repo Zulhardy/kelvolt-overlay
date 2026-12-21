@@ -4,24 +4,33 @@
         Title="Edit layout" Width="400" SizeToContent="Height" MaxHeight="720"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" WindowStartupLocation="Manual"
         Background="#161F29" Foreground="#DFE7EF">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Wv2Overlay;component/Ui/DarkTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
     <DockPanel Margin="14,12">
         <TextBlock DockPanel.Dock="Top" Text="Edit layout" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,2"/>
         <TextBlock DockPanel.Dock="Top" Foreground="#8FA3B8" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"
                    Text="Drag tiles to reorder. S / M / L set the width."/>
-        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-            <TextBlock Text="SAVED LAYOUT" FontSize="10.5" FontWeight="SemiBold" Foreground="#6F8399" Margin="0,0,0,3"/>
-            <ComboBox x:Name="LayoutBox" Foreground="Black" SelectionChanged="OnLayoutSelected"/>
-            <TextBox x:Name="NameBox" Margin="0,6,0,0" MaxLength="24" Background="#0F141A" Foreground="#DFE7EF" CaretBrush="#DFE7EF"
-                     ToolTip="Rename this layout (Enter to apply)" LostFocus="OnNameCommit" KeyDown="OnNameKey"/>
-            <UniformGrid Rows="1" Margin="-3,6,-3,0">
-                <Button Content="New" Click="OnNew" Padding="0,2" Margin="3,0"/>
-                <Button Content="Duplicate" Click="OnDuplicate" Padding="0,2" Margin="3,0"/>
-                <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Padding="0,2" Margin="3,0"/>
-                <Button x:Name="SaveButton" Content="Save" Click="OnSave" Padding="0,2" Margin="3,0"/>
-                <Button x:Name="ResetButton" Content="Reset" Click="OnReset" Padding="0,2" Margin="3,0"/>
-            </UniformGrid>
-            <TextBlock x:Name="UnsavedText" Text="&#x25CF; Unsaved changes" Foreground="#F2C200" FontSize="11" Margin="0,4,0,0"/>
-        </StackPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Card}" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+            <StackPanel>
+                <TextBlock Text="Saved layout" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,0,0,4"/>
+                <ComboBox x:Name="LayoutBox" SelectionChanged="OnLayoutSelected"/>
+                <TextBox x:Name="NameBox" Margin="0,6,0,0" MaxLength="24"
+                         ToolTip="Rename this layout (Enter to apply)" LostFocus="OnNameCommit" KeyDown="OnNameKey"/>
+                <DockPanel Margin="0,8,0,0" LastChildFill="False">
+                    <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save" Click="OnSave"/>
+                    <Button Content="New" Click="OnNew" Margin="0,0,6,0"/>
+                    <Button Content="Duplicate" Click="OnDuplicate" Margin="0,0,6,0"/>
+                    <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="0,0,6,0"/>
+                    <Button x:Name="ResetButton" Content="Reset" Click="OnReset"/>
+                </DockPanel>
+                <TextBlock x:Name="UnsavedText" Text="&#x25CF; Unsaved changes" Foreground="#F2C200" FontSize="11" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
             <Button x:Name="CancelButton" Content="Cancel" Padding="12,3" Margin="0,0,8,0" Click="OnCancel"/>
             <Button x:Name="DoneButton" Content="Done" Padding="14,3" IsDefault="True" Click="OnDone"/>
