@@ -1,111 +1,9 @@
 # wvp2-overlay
 
-A standalone pin overlay for Wireview Pro 2.
+A standalone pin overlay for the Thermal Grizzly **WireView Pro II**.
 
-A small always-on-top window that shows the six per-wire currents (Pin 1 – Pin 6) of a
-Thermal Grizzly **WireView Pro II**, the GPU name, the connection status and the total current,
-power and average voltage. It reads the device directly over USB serial, so **WireView2 (WV2)
-does not need to be running** — but the two can run side by side.
-
-Four layouts, picked from the right-click menu:
-
-**Basic** — the six pin currents.
-
-![Basic layout: GPU name, status, totals and the six per-wire currents](docs/images/overlay-basic.png)
-
-**Power** — adds Total Current, Total Power and Avg Voltage tiles (the header totals line is gone here; the tiles replace it).
-
-![Power layout: pins plus total current, total power and average voltage](docs/images/overlay-power.png)
-
-**All** — adds the four temperatures (onboard in/out, external 1/2), the GPU temperatures (Core, Hot Spot, Memory) and the fault statuses.
-
-![All layout: pins, totals, temperatures and fault statuses](docs/images/overlay-all.png)
-
-**Custom** — you choose which components to show, in what order and how wide (see below).
-
-![Custom layout: a user-arranged set of tiles](docs/images/overlay-custom.png)
-
-**Opacity** — the panel and the boxes can be faded separately (**Appearance** in the menu), and single boxes can be
-given their own opacity in edit mode. Text and bars stay solid unless *Also fade text and bars* is on. The same Custom
-layout over a running game:
-
-![One Custom layout over a game at three opacity settings: faded panel and boxes, faded text and bars, and a solid temperature row on an almost clear overlay](docs/images/overlay-opacity.png)
-
-The pin fill is blue, turns yellow above 9.5 A, and the whole box turns red above 10 A.
-
-### GPU temperatures
-
-| Tile | Source | Needs |
-|---|---|---|
-| GPU Core | NVIDIA driver (NVAPI) | nothing extra |
-| Memory | NVIDIA driver (NVAPI) | nothing extra |
-| Hot Spot | the tool you pick | that tool running (see below) |
-
-NVIDIA does not expose the hot spot temperature of RTX 50 cards through its public driver API, so the overlay
-reads it from another monitoring tool. Pick one under **Hot Spot source** in the right-click or tray menu, or from the dropdown beside *GPU Hot Spot temp* in the layout editor:
-
-| Source | Turn on |
-|---|---|
-| GPU-Z (default) | just leave GPU-Z running |
-| HWiNFO64 | *Settings → Shared Memory Support*, with the sensors window running. The free edition switches it off after 12 hours |
-| AIDA64 | shared memory under *Preferences → External Applications*, including the GPU Hotspot sensor |
-
-The tile shows "—" when the chosen tool isn't available. The overlay only reads shared memory: no driver, no admin, no
-network. The GPU-Z and HWiNFO layouts are unofficial and may change between versions. HWMonitor is not supported
-because it offers no documented way to read its values, and LibreHardwareMonitor is not supported because it reports
-no hot spot on RTX 50 cards.
-
-### GPU clocks
-
-The **GPU Core clock** and **GPU Memory clock** boxes are drawn like a race car's shift lights, or as an audio-style VU meter: in edit
-mode the **⇄** button on the box switches between the two, and each saved layout remembers it. They are in Custom
-layouts only and come from the NVIDIA driver (NVML), so no other tool has to run. The dial ranges and the red segments
-are for looks, not safety limits. The memory clock matches GPU-Z on GDDR6X and GDDR7 cards; on plain GDDR6 cards it
-reads half of GPU-Z's figure.
-
-### Box sizes, graphs and pin layouts
-
-In a Custom layout, a wider box shows more. The **⇄** button in edit mode switches between the two designs a size offers.
-
-| Box | S | M | L |
-|---|---|---|---|
-| Temperatures, current, power, voltage | value | highest and lowest, or a graph (Hot Spot: gap over GPU Core) | graph, or VU meter |
-| GPU and memory clock | shift lights or VU meter | the same with the highest reading | the same with a graph |
-| Pins 1-6 | six boxes, or compact bars | six boxes, or two columns | six boxes, or boxes with volts per pin |
-
-Graphs show the last minute live, with the highest and lowest readings as dashed lines. Highest and lowest count from
-when the overlay starts; double-click the box to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
-
-![Medium boxes: highest and lowest, a power graph, the Hot Spot gap, clocks with their highest, and pins in two columns](docs/images/overlay-designs.png)
-
-![Large boxes: volts per pin, live graphs and a VU meter](docs/images/overlay-graphs.png)
-
-![Small boxes: compact pin bars, shift lights, a VU meter and a plain temperature box](docs/images/overlay-compact.png)
-
-### Custom layout
-
-Right-click the overlay and choose **Edit layout…**. While the editor is open the overlay is unlocked and every tile
-has an outline with **S / M / L** buttons (a quarter, half or full row). Drag a tile onto another to reorder.
-The **◐** button at the bottom-left of a box (it shows the current value) sets that box's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one box). Switch components on or off in the list; **External 1 / 2** can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from:
-
-- *Power connector* (WireView Pro II) — pins, Total Current, Total Power, Average Voltage
-- *Board temps* (WireView Pro II) — Onboard In/Out, External 1/2
-- *GPU temps and clocks* (NVIDIA driver) — GPU Core, GPU Memory, GPU Core clock, GPU Memory clock, and GPU Hot Spot (needs an external tool)
-- *Info lines* — the totals line (header) and the fault status line (bottom), kept in their usual places
-
-You can keep several Custom layouts. The **Saved layout** drop-down at the top of the editor switches between them,
-and **New**, **Duplicate** and **Delete** manage them (the last remaining layout cannot be deleted; the name box renames
-the current one). Each saved layout remembers its own components, order, widths, info lines and External 1/2 names.
-To switch without opening the editor, right-click the overlay or the tray icon and pick one from the **Custom** submenu.
-Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1". **Reset** restores the
-default arrangement of the current layout.
-
-Changes in the editor are a preview until you press **Save**. **Done** (or closing the window) asks whether to save if
-anything changed, and so does switching layouts, **New** or **Duplicate**. **Cancel** drops the changes and closes, and so does
-quitting the app. **Delete** takes effect at once, after its own confirmation. The Hot Spot source is an app setting, so it
-applies immediately.
-
-![The layout editor beside an overlay in edit mode, with S / M / L, remove and opacity buttons on each tile](docs/images/layout-editor.png)
+A small always-on-top window showing the six per-wire currents, total current, power, voltage and temperatures, plus
+GPU temperatures and clocks. It reads the device directly over USB serial, so WireView2 does not need to be running.
 
 > **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
 > endorsed by, approved by or in any way connected to Thermal Grizzly. "Thermal Grizzly",
@@ -114,21 +12,13 @@ applies immediately.
 
 ## Download and run
 
-Download `Wv2Overlay.exe` from the repository's **Releases** page and run it.
-It is a tiny (under 1 MB) single file and needs the **.NET 10 Desktop Runtime** (64-bit Windows 10/11).
-If it is missing, Windows shows "You must install .NET Desktop Runtime to run this application"
-with a **Download it now** button — install it once and launch the overlay again.
+Download `Wv2Overlay.exe` from the repository's **Releases** page and run it. It needs 64-bit Windows 10/11 and the
+**.NET 10 Desktop Runtime**. The exe is not code-signed, so Windows SmartScreen or antivirus may warn about it.
 
-- The exe is not code-signed, so AV programs may trigger and Windows SmartScreen may warn about an unknown publisher.
-- A tray icon appears; right-click it (or the overlay) for the menu.
-- Position, size, opacity and the other options are remembered in `%APPDATA%\wv2-overlay\settings.json`.
-
-## Limitations
-
-- **Games and apps must run in borderless / windowed fullscreen.** The overlay is an ordinary
-  always-on-top window, so it cannot draw over a game that uses true *exclusive* fullscreen.
-  Switch the game's display mode to "Borderless" or "Windowed fullscreen", or move the overlay to a
-  second monitor. (Some games that Windows runs with fullscreen optimizations may still show it.)
+- Right-click the overlay or the tray icon for layouts, appearance, hotkeys and quit.
+- GPU Hot Spot temperature needs GPU-Z, HWiNFO64 or AIDA64 running (pick one under **Hot Spot source**).
+- Games must run in borderless or windowed fullscreen; the overlay cannot draw over exclusive fullscreen.
+- Settings are saved in `%APPDATA%\wv2-overlay\settings.json`.
 
 ## Build from source
 
@@ -145,55 +35,4 @@ dotnet publish src/Wv2Overlay/Wv2Overlay.csproj -c Release -r win-x64 --self-con
   -p:PublishSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o dist/small
 ```
 
-To ship one exe that needs no runtime at all, use `--self-contained true` with
-`-p:IncludeNativeLibrariesForSelfExtract=true` (about 150 MB).
-
-## Use
-
-- **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
-  The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
-- **Right-click** the overlay or the tray icon for the menu: connection status, layout (Basic / Power / All / Custom), Edit layout…, hide/show,
-  lock (click-through), **Appearance** (panel opacity for the board, box opacity for the box backgrounds, *Also fade text and bars*, decimals 1–3, GPU name on/off), **Hot Spot source**, **Settings** (Hotkeys…, reset position & size), About (version, author, *Check for updates* against the GitHub releases), quit.
-  The menu stays open while you try settings; click elsewhere or press Esc to close it.
-  Switching layout keeps the text size and changes only the window height.
-- **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).
-- **Header icons:** the **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.
-- **Locked** means mouse clicks pass through the overlay. Unlock it with the padlock, the lock hotkey (below) or the **tray icon** menu.
-- **Hotkeys** (work anywhere in Windows, even with a game focused): **Ctrl+Alt+O** shows/hides the overlay and **Ctrl+Alt+L** locks/unlocks it. Change or turn them off under **Settings › Hotkeys…** in the menu: click a box and press the new combination (it must include Ctrl, Alt or Win; Backspace clears). If another program already uses a combination, the window says so and keeps your old one.
-- Left-click the tray icon to hide/show.
-- Settings are saved to `%APPDATA%\wv2-overlay\settings.json`. Delete that file to reset everything.
-
-## How it works
-
-- Device: STM32 USB CDC serial (VID_0483 / PID_5740), 115200 8N1. One command byte, fixed reply.
-  The overlay sends only `0x01` (vendor data, once per connection) and `0x04` (sensor values, every 500 ms).
-  It never sends configuration, calibration, flash or firmware commands.
-- Sharing: each read takes WV2's shared lock (`Global\Access_USB_Sensors`), opens the port, reads, closes.
-  If WV2 holds the lock the cycle is skipped; after 3 missed cycles the tiles show "—" and the status turns red.
-- Only the WireView **Pro II** (vendor `0xEF`, product `5`) is supported; other devices show "Unsupported device".
-
-## Develop
-
-```powershell
-dotnet build
-dotnet test
-```
-
-- `tools/capture-frame.ps1` captures one raw sensor frame (read-only) — used for the test fixture.
-- Change history: `docs/changelog/`.
-
-## Known limits and deferred items
-
-From the final review (all minor, none affect normal use):
-
-- After swapping to a different GPU of the same vendor, the header may still show the old GPU name (Windows keeps stale driver entries). Hide it from the tray menu if so.
-- If the tray icon is unavailable (hidden, Explorer restarted) while the overlay is **locked**, use the lock hotkey (Ctrl+Alt+L by default); if that is off too, delete `%APPDATA%\wv2-overlay\settings.json` to reset.
-- A hand-edited `settings.json` with missing fields falls back to tiny/transparent values instead of defaults.
-- At very small window sizes the text can overlap neighbouring tiles.
-- On mixed-DPI multi-monitor setups the overlay is bitmap-scaled on non-primary monitors.
-- A non-WireView device that reuses the WireView's COM port number would receive one read-only command byte.
-- On exit while the device is stalled, a background thread may throw (no data loss).
-- A non-Pro-II device on the same USB ID is re-checked every 500 ms (read-only, harmless).
-
-- Pin order is assumed to match the device's sensor order (Pin 1 = first sensor). Confirm against the physical connector.
-- Hidden or minimised-to-tray WV2 is irrelevant; the overlay does not read WV2's window.
+Change history: [`docs/changelog/`](docs/changelog/). Licence: [MIT](LICENSE).
