@@ -1,5 +1,11 @@
 # Bug fixes
 
+## 2026-12-21 — a settings save could fail while another program held the file
+- **Problem:** `SettingsStore.Save` sometimes threw `UnauthorizedAccessException` from `File.Move` (seen once in about 30 test runs). In the app `SaveNow` swallows that error, so the change was lost without a message.
+- **Root cause:** Windows refuses to replace a file that is open, even by a reader that allows delete sharing. Something outside the app opens `settings.json` for a few milliseconds after it is written. On the machine tested Norton was active and no user process showed as the holder, so its file-system filter is the likely one (not proven). Measured: 170 of 20,000 replaces failed in `%TEMP%`, 125 of 5,000 in a second run, all cleared within 18 ms; 0 of 5,000 under `%APPDATA%` (a redirected copy, seen from the development tool).
+- **Fix:** `Save` retries the replace after 5, 10, 20, 40, 80 and 160 ms, then lets the error through. Tests: `Save_retries_while_another_program_holds_the_file`, `Save_gives_up_on_a_file_that_stays_held_and_keeps_the_old_settings`.
+- **Regression risk:** a save that can never succeed (read-only file) now blocks the UI thread for about 0.3 s before failing as before. A holder that stays longer than that still loses the save.
+
 ## 2026-12-21 — saved layouts changed by accident
 - **Problem:** trying something in the layout editor overwrote the saved layout; Done gave no warning.
 - **Root cause:** every editor change was written to `settings.json` immediately.

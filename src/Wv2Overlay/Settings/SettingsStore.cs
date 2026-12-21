@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
 using System.Windows;
 
 namespace Wv2Overlay.Settings
@@ -13,8 +14,13 @@ namespace Wv2Overlay.Settings
         private const double MinVisibleHeight = 20;
         private static readonly JsonSerializerOptions Json = new JsonSerializerOptions { WriteIndented = true };
         private readonly string _path;
+        private readonly Action<int> _wait;
 
-        public SettingsStore(string path) => _path = path;
+        public SettingsStore(string path, Action<int>? wait = null)
+        {
+            _path = path;
+            _wait = wait ?? Thread.Sleep;
+        }
 
         public static string DefaultPath =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "wv2-overlay", "settings.json");
@@ -38,7 +44,27 @@ namespace Wv2Overlay.Settings
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             string tmp = _path + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(s, Json));
-            File.Move(tmp, _path, overwrite: true);
+            Replace(tmp);
+        }
+
+        /// <summary>
+        /// Antivirus and search indexers hold a just-written file open for a few milliseconds, and Windows refuses to
+        /// replace an open file (reported as access denied). Retries for about 0.3 s, then lets the error through.
+        /// </summary>
+        private void Replace(string tmp)
+        {
+            for (int delayMs = 5; ; delayMs *= 2)
+            {
+                try
+                {
+                    File.Move(tmp, _path, overwrite: true);
+                    return;
+                }
+                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && delayMs <= 160)
+                {
+                    _wait(delayMs);
+                }
+            }
         }
 
         private static OverlaySettings Sanitize(OverlaySettings s, IReadOnlyList<Rect> screens)
