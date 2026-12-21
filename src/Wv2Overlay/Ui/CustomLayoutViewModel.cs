@@ -154,9 +154,9 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
-        private static readonly double?[] OpacityCycle = { null, 0.0, 0.25, 0.5, 0.75, 1.0 };
+        private static readonly double?[] OpacityCycle = { null, 0.25, 0.5, 0.75, 1.0 };
 
-        /// <summary>Auto → 0% → 25% → 50% → 75% → 100% → Auto.</summary>
+        /// <summary>Auto → 25% → 50% → 75% → 100% → Auto.</summary>
         public void CycleOpacity(string id)
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);
@@ -169,7 +169,7 @@ namespace Wv2Overlay.Ui
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);
             if (item == null) return;
-            item.Opacity = opacity is double o ? Math.Min(1.0, Math.Max(0.0, o)) : null;
+            item.Opacity = opacity is double o ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
             Touched();
         }
 

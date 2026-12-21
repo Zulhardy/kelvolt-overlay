@@ -74,7 +74,7 @@ namespace Wv2Overlay.Settings
             foreach (var item in s.Items)
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
-                double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(0.0, o)) : null;
+                double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
                 items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity));
             }
             return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2));

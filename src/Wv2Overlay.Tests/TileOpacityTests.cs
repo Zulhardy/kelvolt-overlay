@@ -35,7 +35,8 @@ namespace Wv2Overlay.Tests
 
         [Theory]
         [InlineData("7", 1.0)]
-        [InlineData("-3", 0.0)]
+        [InlineData("-3", 0.25)]
+        [InlineData("0", 0.25)]
         [InlineData("0.25", 0.25)]
         public void Out_of_range_values_are_clamped(string json, double expected)
         {
@@ -58,6 +59,8 @@ namespace Wv2Overlay.Tests
                     Assert.Equal(0.4, window.TileOpacity, 6);
                     window.SetTileOpacity(5);                 // clamped
                     Assert.Equal(1.0, window.TileOpacity, 6);
+                    window.SetTileOpacity(0);                 // never fully invisible
+                    Assert.Equal(0.25, window.TileOpacity, 6);
                     window.Close();
                 }
                 catch (Exception ex) { error = ex; }

@@ -20,7 +20,7 @@ namespace Wv2Overlay.Ui
         private readonly ToolStripMenuItem _showHide, _lock, _gpu;
         private readonly ToolStripMenuItem[] _opacityItems, _decimalItems, _layoutItems;
         private static readonly double[] OpacityChoices = { 0.4, 0.6, 0.8, 1.0 };
-        private static readonly double[] TileOpacityChoices = { 0.0, 0.25, 0.5, 0.75, 1.0 };
+        private static readonly double[] TileOpacityChoices = { 0.25, 0.5, 0.75, 1.0 };
         private readonly ToolStripMenuItem[] _tileOpacityItems;
         private double _opacity, _tileOpacity;
         private bool _locked;

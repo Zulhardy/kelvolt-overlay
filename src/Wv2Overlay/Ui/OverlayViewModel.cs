@@ -92,7 +92,7 @@ namespace Wv2Overlay.Ui
         public double TileOpacity
         {
             get => _tileOpacity;
-            set { if (Set(ref _tileOpacity, Math.Min(1.0, Math.Max(0.0, value)))) ApplyBoxOpacity(); }
+            set { if (Set(ref _tileOpacity, Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, value)))) ApplyBoxOpacity(); }
         }
 
         /// <summary>Global value for every tile, then each Custom override on top while the Custom layout is showing.</summary>

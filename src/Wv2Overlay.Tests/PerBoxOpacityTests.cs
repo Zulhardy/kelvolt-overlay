@@ -23,12 +23,12 @@ namespace Wv2Overlay.Tests
         }
 
         [Fact]
-        public void Cycle_goes_auto_0_25_50_75_100_auto()
+        public void Cycle_goes_auto_25_50_75_100_auto()
         {
             var c = new OverlayViewModel().Custom;
             var seen = new System.Collections.Generic.List<double?>();
-            for (int i = 0; i < 6; i++) { c.CycleOpacity("totalPower"); seen.Add(c.Tiles.First(t => t.Id == "totalPower").Opacity); }
-            Assert.Equal(new double?[] { 0.0, 0.25, 0.5, 0.75, 1.0, null }, seen);
+            for (int i = 0; i < 5; i++) { c.CycleOpacity("totalPower"); seen.Add(c.Tiles.First(t => t.Id == "totalPower").Opacity); }
+            Assert.Equal(new double?[] { 0.25, 0.5, 0.75, 1.0, null }, seen);
         }
 
         [Fact]
@@ -39,7 +39,7 @@ namespace Wv2Overlay.Tests
             c.SetOpacity("totalPower", 7);
             Assert.Equal(1.0, c.Tiles.First(t => t.Id == "totalPower").Opacity);
             c.SetOpacity("totalPower", -2);
-            Assert.Equal(0.0, c.Tiles.First(t => t.Id == "totalPower").Opacity);
+            Assert.Equal(0.25, c.Tiles.First(t => t.Id == "totalPower").Opacity);   // the minimum: boxes never vanish
             c.SetOpacity("nope", 0.5);
             Assert.Equal(2, changed);
         }
@@ -55,7 +55,7 @@ namespace Wv2Overlay.Tests
             c.SetOpacity("totalPower", 0.5);
             Assert.Equal("50%", item.OpacityText);
             c.SetOpacity("totalPower", 0.0);
-            Assert.Equal("0%", item.OpacityText);
+            Assert.Equal("25%", item.OpacityText);
             c.SetOpacity("totalPower", 1.0);
             Assert.Equal("100%", item.OpacityText);
             Assert.Contains(nameof(CustomItemViewModel.OpacityText), seen);
@@ -96,7 +96,7 @@ namespace Wv2Overlay.Tests
             {
                 new LayoutItem("pins", 12, 9.0), new LayoutItem("totalPower", 4, -1.0), new LayoutItem("totalCurrent", 4, double.NaN),
             }, "a", "b"));
-            Assert.Equal(new double?[] { 1.0, 0.0, null }, s.Items.Select(i => i.Opacity));
+            Assert.Equal(new double?[] { 1.0, 0.25, null }, s.Items.Select(i => i.Opacity));
         }
 
         // ---- how it reaches the boxes ----------------------------------------------------------------------
@@ -115,21 +115,21 @@ namespace Wv2Overlay.Tests
         public void A_box_override_wins_only_while_the_Custom_layout_is_showing()
         {
             var vm = new OverlayViewModel { TileOpacity = 0.8, Layout = OverlayLayout.Custom };
-            vm.Custom.SetOpacity("totalPower", 0.2);
-            Assert.Equal(0.2, vm.Metrics[1].BoxOpacity);
+            vm.Custom.SetOpacity("totalPower", 0.3);
+            Assert.Equal(0.3, vm.Metrics[1].BoxOpacity);
             Assert.Equal(0.8, vm.Metrics[0].BoxOpacity);            // Auto follows the global value
             vm.Layout = OverlayLayout.Power;
             Assert.Equal(0.8, vm.Metrics[1].BoxOpacity);            // other layouts ignore overrides
             vm.Layout = OverlayLayout.Custom;
-            Assert.Equal(0.2, vm.Metrics[1].BoxOpacity);
+            Assert.Equal(0.3, vm.Metrics[1].BoxOpacity);
         }
 
         [Fact]
         public void The_pins_block_override_applies_to_all_six_pin_tiles()
         {
             var vm = new OverlayViewModel { Layout = OverlayLayout.Custom };
-            vm.Custom.SetOpacity("pins", 0.0);
-            Assert.All(vm.Tiles, t => Assert.Equal(0.0, t.BoxOpacity));
+            vm.Custom.SetOpacity("pins", 0.25);
+            Assert.All(vm.Tiles, t => Assert.Equal(0.25, t.BoxOpacity));
             vm.Custom.SetOpacity("pins", null);
             Assert.All(vm.Tiles, t => Assert.Equal(1.0, t.BoxOpacity));
         }
@@ -138,9 +138,9 @@ namespace Wv2Overlay.Tests
         public void Changing_the_global_value_keeps_overrides()
         {
             var vm = new OverlayViewModel { Layout = OverlayLayout.Custom };
-            vm.Custom.SetOpacity("totalPower", 0.2);
+            vm.Custom.SetOpacity("totalPower", 0.3);
             vm.TileOpacity = 0.6;
-            Assert.Equal(0.2, vm.Metrics[1].BoxOpacity);
+            Assert.Equal(0.3, vm.Metrics[1].BoxOpacity);
             Assert.Equal(0.6, vm.Metrics[0].BoxOpacity);
         }
 
@@ -148,12 +148,12 @@ namespace Wv2Overlay.Tests
         public void Switching_saved_layouts_updates_the_boxes()
         {
             var vm = new OverlayViewModel { Layout = OverlayLayout.Custom };
-            vm.Custom.SetOpacity("totalPower", 0.2);
+            vm.Custom.SetOpacity("totalPower", 0.3);
             vm.Custom.New();
             vm.Custom.SetEnabled("totalPower", true);               // not in the default arrangement? make sure it is
             Assert.Equal(1.0, vm.Metrics[1].BoxOpacity);
             vm.Custom.SwitchTo(0);
-            Assert.Equal(0.2, vm.Metrics[1].BoxOpacity);
+            Assert.Equal(0.3, vm.Metrics[1].BoxOpacity);
         }
     }
 }

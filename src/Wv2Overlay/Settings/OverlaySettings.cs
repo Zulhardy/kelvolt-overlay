@@ -30,6 +30,9 @@ namespace Wv2Overlay.Settings
         public const double MinHeight = 60;
         public const double MinOpacity = 0.2;
 
+        /// <summary>Lowest box opacity: boxes can be faded but never made invisible.</summary>
+        public const double MinBoxOpacity = 0.25;
+
         /// <summary>The saved Custom layouts; an old file with only a single <see cref="Custom"/> becomes one layout named "Custom 1".</summary>
         public NamedCustomLayout[]? Library() =>
             CustomLayouts ?? (Custom == null ? null : new[] { new NamedCustomLayout("Custom 1", Custom) });

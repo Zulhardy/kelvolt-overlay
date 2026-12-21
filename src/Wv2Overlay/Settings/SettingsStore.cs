@@ -60,7 +60,7 @@ namespace Wv2Overlay.Settings
             var (library, active) = ComponentCatalog.SanitizeLibrary(s.CustomLayouts, s.ActiveCustom);
             return s with
             {
-                TileOpacity = Math.Min(1.0, Math.Max(0.0, Finite(s.TileOpacity, 1.0))),
+                TileOpacity = Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, Finite(s.TileOpacity, 1.0))),
                 VisibleHotkey = CleanHotkey(s.VisibleHotkey),
                 LockHotkey = CleanHotkey(s.LockHotkey),
                 CustomLayouts = library,
