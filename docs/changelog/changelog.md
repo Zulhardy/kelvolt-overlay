@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-21 (unreleased — saving in the layout editor)
+## 2026-12-21 (v1.6.0 — saving in the layout editor)
 ### Added
 - **Save** and **Cancel** buttons in the layout editor, with an "Unsaved changes" note.
 - Purpose: stop saved layouts being changed by accident. Constraints: Delete and the Hot Spot source still apply at once.
