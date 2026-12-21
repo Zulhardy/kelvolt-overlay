@@ -85,13 +85,11 @@ when the overlay starts; double-click the box to reset them (unlock the overlay 
 
 Right-click the overlay and choose **Edit layout…**. While the editor is open the overlay is unlocked and every tile
 has an outline with **S / M / L** buttons (a quarter, half or full row). Drag a tile onto another to reorder.
-The **◐** button at the bottom-left of a box (it shows the current value) sets that box's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one box). Tick or untick components in the list; **External 1 / 2** can be renamed. The components are grouped by where
-their data comes from:
+The **◐** button at the bottom-left of a box (it shows the current value) sets that box's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one box). Switch components on or off in the list; **External 1 / 2** can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from:
 
-- *Power connector (WVP2)* — pins, Total Current, Total Power, Average Voltage
-- *Onboard / external temps (WVP2)* — Onboard In/Out, External 1/2
-- *GPU temps and clocks (NVIDIA driver)* — GPU Core, GPU Memory, GPU Core clock, GPU Memory clock
-- *GPU Readings (external tool required)* — GPU Hot Spot
+- *Power connector* (WireView Pro II) — pins, Total Current, Total Power, Average Voltage
+- *Board temps* (WireView Pro II) — Onboard In/Out, External 1/2
+- *GPU temps and clocks* (NVIDIA driver) — GPU Core, GPU Memory, GPU Core clock, GPU Memory clock, and GPU Hot Spot (needs an external tool)
 - *Info lines* — the totals line (header) and the fault status line (bottom), kept in their usual places
 
 You can keep several Custom layouts. The **Saved layout** drop-down at the top of the editor switches between them,
@@ -153,13 +151,14 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
-- **Right-click** the overlay or the tray icon for the menu: layout (Basic / Power / All / Custom), Edit layout…, hide/show,
-  lock (click-through), panel opacity (the board) and box opacity (the box backgrounds; tick *Also fade text and bars* to fade those too), decimals (1–3), GPU name on/off, reset position & size, About (version, author, *Check for updates* against the GitHub releases), quit.
+- **Right-click** the overlay or the tray icon for the menu: connection status, layout (Basic / Power / All / Custom), Edit layout…, hide/show,
+  lock (click-through), **Appearance** (panel opacity for the board, box opacity for the box backgrounds, *Also fade text and bars*, decimals 1–3, GPU name on/off), **Hot Spot source**, **Settings** (Hotkeys…, reset position & size), About (version, author, *Check for updates* against the GitHub releases), quit.
+  The menu stays open while you try settings; click elsewhere or press Esc to close it.
   Switching layout keeps the text size and changes only the window height.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).
 - **Header icons:** the **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.
 - **Locked** means mouse clicks pass through the overlay. Unlock it with the padlock, the lock hotkey (below) or the **tray icon** menu.
-- **Hotkeys** (work anywhere in Windows, even with a game focused): **Ctrl+Alt+O** shows/hides the overlay and **Ctrl+Alt+L** locks/unlocks it. Change or turn them off under **Hotkeys…** in the menu: click a box and press the new combination (it must include Ctrl, Alt or Win; Backspace clears). If another program already uses a combination, the window says so and keeps your old one.
+- **Hotkeys** (work anywhere in Windows, even with a game focused): **Ctrl+Alt+O** shows/hides the overlay and **Ctrl+Alt+L** locks/unlocks it. Change or turn them off under **Settings › Hotkeys…** in the menu: click a box and press the new combination (it must include Ctrl, Alt or Win; Backspace clears). If another program already uses a combination, the window says so and keeps your old one.
 - Left-click the tray icon to hide/show.
 - Settings are saved to `%APPDATA%\wv2-overlay\settings.json`. Delete that file to reset everything.
 

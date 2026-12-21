@@ -14,6 +14,14 @@ namespace Wv2Overlay.Ui
         private readonly CustomLayoutViewModel _vm;
         private readonly Dictionary<string, CheckBox> _boxes = new Dictionary<string, CheckBox>();
         private bool _syncing;
+        private readonly Dictionary<ComponentGroup, Expander> _groups = new Dictionary<ComponentGroup, Expander>();
+        private readonly Dictionary<ComponentGroup, (TextBlock Count, List<string> Ids)> _counts = new Dictionary<ComponentGroup, (TextBlock, List<string>)>();
+
+        /// <summary>The collapsible cards, in the order shown.</summary>
+        public IReadOnlyDictionary<ComponentGroup, Expander> GroupPanels => _groups;
+
+        /// <summary>The "2 of 4" text on a card's header.</summary>
+        public string CountText(ComponentGroup group) => _counts[group].Count.Text;
         private readonly OverlayViewModel? _overlay;
         private readonly Action<HotSpotProvider>? _chooseHotSpot;
 
@@ -33,13 +41,18 @@ namespace Wv2Overlay.Ui
             _vm.BeginEdit();
             foreach (var (group, items) in ComponentCatalog.Groups())
             {
-                Host.Children.Add(new TextBlock
+                // Hot Spot comes from another tool but belongs with the other GPU readings.
+                var card = group == ComponentGroup.GpuZReadings ? ComponentGroup.GpuTemps : group;
+                if (!_groups.ContainsKey(card)) AddCard(card);
+                var rows = (StackPanel)_groups[card].Content;
+                foreach (var info in items)
                 {
-                    Text = ComponentCatalog.GroupTitle(group).ToUpperInvariant(), FontSize = 10.5, FontWeight = FontWeights.SemiBold,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x6F, 0x83, 0x99)), Margin = new Thickness(0, 10, 0, 3),
-                });
-                foreach (var info in items) Host.Children.Add(MakeRow(info));
+                    rows.Children.Add(MakeRow(info));
+                    _counts[card].Ids.Add(info.Id);
+                }
             }
+            // Decided once: afterwards only a click on a header opens or closes a card.
+            foreach (var pair in _groups) pair.Value.IsExpanded = _counts[pair.Key].Ids.Exists(_vm.IsEnabled);
             Sync();
             _vm.Changed += Sync;
             Closing += (_, __) => { CommitNames(); SaveOrDiscard("Do you want to save your layout?"); };
@@ -51,12 +64,25 @@ namespace Wv2Overlay.Ui
             }
         }
 
+        private void AddCard(ComponentGroup group)
+        {
+            var count = new TextBlock { Margin = new Thickness(8, 0, 0, 0), Opacity = 0.65 };
+            var header = new DockPanel { Background = Brushes.Transparent, ToolTip = ComponentCatalog.GroupNote(group) };
+            DockPanel.SetDock(count, Dock.Right);
+            header.Children.Add(count);
+            header.Children.Add(new TextBlock { Text = ComponentCatalog.GroupTitle(group), FontWeight = FontWeights.SemiBold });
+            var card = new Expander { Header = header, Content = new StackPanel(), Foreground = Foreground, Margin = new Thickness(0, 0, 0, 8) };
+            _groups[group] = card;
+            _counts[group] = (count, new List<string>());
+            Host.Children.Add(card);
+        }
+
         private UIElement MakeRow(ComponentInfo info)
         {
-            var box = new CheckBox { Foreground = Foreground, Margin = new Thickness(0, 2, 0, 2), VerticalContentAlignment = VerticalAlignment.Center, Tag = info.Id };
+            var box = new CheckBox { Style = (Style)FindResource("Switch"), Tag = info.Id };
             if (info.Id == "external1" || info.Id == "external2")
             {
-                var name = new TextBox { Width = 150, Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x14, 0x1A)), Foreground = Foreground, MaxLength = ComponentCatalog.MaxNameLength };
+                var name = new TextBox { Width = 170, MaxLength = ComponentCatalog.MaxNameLength };
                 name.SetBinding(TextBox.TextProperty, new Binding(info.Id == "external1" ? nameof(CustomLayoutViewModel.External1Name) : nameof(CustomLayoutViewModel.External2Name))
                 { Source = _vm, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus });
                 name.ToolTip = "Rename this sensor";
@@ -69,7 +95,8 @@ namespace Wv2Overlay.Ui
 
             HotSpotBox = new ComboBox
             {
-                Foreground = Brushes.Black, Width = 175, Margin = new Thickness(12, 0, 0, 0),
+                Width = 110, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 44, 0),   // clear of the switch underneath
                 ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" },
                 SelectedIndex = (int)_overlay.HotSpotProvider,
                 ToolTip = "Where Hot Spot comes from. GPU-Z: keep it running. HWiNFO64: Shared Memory Support on. "
@@ -79,8 +106,7 @@ namespace Wv2Overlay.Ui
             {
                 if (!_syncing && HotSpotBox.SelectedIndex >= 0) _chooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex);
             };
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
-            box.VerticalAlignment = VerticalAlignment.Center;
+            var row = new Grid();   // the drop-down lies over the row rather than inside the tick box
             row.Children.Add(box);
             row.Children.Add(HotSpotBox);
             return row;
@@ -105,15 +131,14 @@ namespace Wv2Overlay.Ui
         {
             _syncing = true;
             foreach (var pair in _boxes) pair.Value.IsChecked = _vm.IsEnabled(pair.Key);
+            foreach (var (count, ids) in _counts.Values) count.Text = $"{ids.FindAll(_vm.IsEnabled).Count} of {ids.Count}";
             LayoutBox.ItemsSource = _vm.LayoutNames;
             LayoutBox.SelectedIndex = _vm.ActiveIndex;
             NameBox.Text = _vm.ActiveName;
             DeleteButton.IsEnabled = _vm.LayoutNames.Count > 1;
             bool unsaved = _vm.HasUnsavedChanges;
             SaveButton.IsEnabled = unsaved;
-            SaveButton.FontWeight = unsaved ? FontWeights.SemiBold : FontWeights.Normal;
-            if (unsaved) SaveButton.Background = new SolidColorBrush(Color.FromRgb(0x17, 0xA9, 0xE1));
-            else SaveButton.ClearValue(BackgroundProperty);
+            SaveButton.Style = (Style)FindResource(unsaved ? "PrimaryButton" : (object)typeof(Button));
             UnsavedText.Visibility = unsaved ? Visibility.Visible : Visibility.Hidden;
             _syncing = false;
         }
