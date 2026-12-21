@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 (documentation — opacity screenshots)
+### Changed
+- The README's opacity image shows the current app over a game at three labelled settings, with its description updated to match.
+- Purpose: the old image came from an earlier version and did not say which settings it showed.
+
 ## 2026-12-21 (v1.7.0 — menu and editor restyle)
 ### Changed
 - The right-click menu and the Edit layout panel have a dark style that matches the overlay.
