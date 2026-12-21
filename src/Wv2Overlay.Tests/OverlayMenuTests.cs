@@ -125,6 +125,13 @@ namespace Wv2Overlay.Tests
             Assert.True(h.Item("opacity.60").Checked);
         });
 
+        [Theory]
+        [InlineData(0, true, false)]    // the layout already in use: nothing to ask
+        [InlineData(1, true, true)]
+        [InlineData(1, false, false)]
+        public void Only_a_real_switch_with_unsaved_changes_prompts(int index, bool unsaved, bool expected) =>
+            Assert.Equal(expected, OverlayController.SwitchPrompts(index, 0, unsaved));
+
         [Fact]
         public void Saved_layout_list_follows_the_state() => With(h =>
         {
@@ -174,13 +181,19 @@ namespace Wv2Overlay.Tests
         [Theory]
         [InlineData("USB lock blocked (WireView2 runs as another user?)", "A")]
         [InlineData("Connected", "WWWWWWWWWWWWWWWWWWWWWWWW")]
-        public void Long_names_and_status_widen_the_menu(string status, string layoutName) => With(h =>
+        public void Long_names_and_status_widen_the_rows(string status, string layoutName) => With(h =>
         {
+            h.Menu.Strip.Show(0, 0);
             h.State = h.State with { StatusText = status, CustomNames = new[] { layoutName } };
             h.Menu.Refresh();
-            foreach (var v in DropDowns(h.Menu.Strip).SelectMany(d => d.Items.OfType<ValueMenuItem>()))
-                Assert.True(v.Owner!.MinimumSize.Width >=
-                    TextRenderer.MeasureText(v.Text, v.Font).Width + TextRenderer.MeasureText(v.Value, v.Font).Width + 48, v.Name);
+            Application.DoEvents();
+            foreach (var v in h.Menu.Strip.Items.OfType<ValueMenuItem>())
+            {
+                int needed = TextRenderer.MeasureText(v.Text, v.Font).Width + TextRenderer.MeasureText(v.Value, v.Font).Width + 48;
+                Assert.True(v.Width >= needed, $"{v.Name}: {v.Width} < {needed}");
+                Assert.True(v.Width >= h.Menu.Strip.Width - 12, $"{v.Name}: {v.Width} leaves a gap in {h.Menu.Strip.Width}");
+                Assert.True(v.Width <= h.Menu.Strip.Width, $"{v.Name}: {v.Width} leaves the menu, {h.Menu.Strip.Width} wide");
+            }
         });
     }
 }

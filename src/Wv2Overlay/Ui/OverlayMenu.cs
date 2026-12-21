@@ -22,15 +22,31 @@ namespace Wv2Overlay.Ui
     /// <summary>A menu item that also shows its current value on the right.</summary>
     public sealed class ValueMenuItem : ToolStripMenuItem
     {
+        private const int ArrowSpace = 24;   // at 96 DPI
         private string _value = "";
-        private const int ArrowSpace = 24;
         public ValueMenuItem(string text) : base(text) { }
+
+        /// <summary>
+        /// Held as the shortcut text, which is what makes the drop-down reserve a column for it.
+        /// </summary>
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public string Value { get => _value; set { _value = value; Invalidate(); } }
+        public string Value
+        {
+            get => _value;
+            set
+            {
+                if (_value == value) return;
+                _value = value;
+                ShortcutKeyDisplayString = value;
+                Owner?.PerformLayout();
+                Invalidate();
+            }
+        }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
+            if (!HasDropDownItems) return;   // Windows draws shortcut text itself, but not beside a submenu arrow
             int right = ArrowSpace * (Owner?.DeviceDpi ?? 96) / 96;
             TextRenderer.DrawText(e.Graphics, _value, Font, new Rectangle(0, 0, Width - right, Height), DarkMenuRenderer.Secondary,
                 TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
@@ -163,19 +179,11 @@ namespace Wv2Overlay.Ui
             _dropDowns.Add(dropDown);
         }
 
-        /// <summary>Roomier rows, and wide enough that a label never runs into its value.</summary>
+        /// <summary>Roomier rows.</summary>
         private static void Fit(ToolStripDropDown dropDown)
         {
-            int width = 260 * dropDown.DeviceDpi / 96;
-            foreach (ToolStripItem item in dropDown.Items)
-            {
-                if (item is not ToolStripMenuItem menuItem) continue;
-                menuItem.Padding = new Padding(0, 3, 0, 3);
-                if (menuItem is not ValueMenuItem value) continue;
-                width = Math.Max(width, TextRenderer.MeasureText(value.Text, value.Font).Width
-                                        + TextRenderer.MeasureText(value.Value, value.Font).Width + 72 * dropDown.DeviceDpi / 96);
-            }
-            dropDown.MinimumSize = new Size(width, 0);
+            foreach (var item in dropDown.Items.OfType<ToolStripMenuItem>())
+                item.Padding = new Padding(0, 3, 0, 3);
         }
 
         private static Bitmap Dot(Color color)

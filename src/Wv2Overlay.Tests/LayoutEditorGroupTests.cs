@@ -71,6 +71,16 @@ namespace Wv2Overlay.Tests
         }
 
         [Fact]
+        public void Clicking_the_scrollbar_track_still_pages() => With((vm, editor) =>
+        {
+            var bar = new System.Windows.Controls.Primitives.ScrollBar { Style = (System.Windows.Style)editor.FindResource(typeof(System.Windows.Controls.Primitives.ScrollBar)) };
+            bar.ApplyTemplate();
+            var track = (System.Windows.Controls.Primitives.Track)bar.Template.FindName("PART_Track", bar);
+            Assert.Same(System.Windows.Controls.Primitives.ScrollBar.PageUpCommand, track.DecreaseRepeatButton?.Command);
+            Assert.Same(System.Windows.Controls.Primitives.ScrollBar.PageDownCommand, track.IncreaseRepeatButton?.Command);
+        });
+
+        [Fact]
         public void Switching_saved_layouts_keeps_what_was_opened_or_closed() => With((vm, editor) =>
         {
             editor.GroupPanels[ComponentGroup.WvpPower].IsExpanded = false;

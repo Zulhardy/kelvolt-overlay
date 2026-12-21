@@ -21,6 +21,9 @@ namespace Wv2Overlay.Ui
         private bool _fadeContent;
         private HotSpotProvider _hotSpot;
 
+        /// <summary>True when choosing a saved layout will ask about unsaved changes.</summary>
+        public static bool SwitchPrompts(int index, int active, bool unsaved) => unsaved && index != active;
+
         /// <summary>Raised when the user picks another Hot Spot source.</summary>
         public event Action<HotSpotProvider>? HotSpotChanged;
         private bool _locked;
@@ -258,7 +261,7 @@ namespace Wv2Overlay.Ui
         {
             if (_editor != null)
             {
-                if (_vm.Custom.HasUnsavedChanges) _menu.Close();   // the save prompt must not sit under the menu
+                if (SwitchPrompts(index, _vm.Custom.ActiveIndex, _vm.Custom.HasUnsavedChanges)) _menu.Close();   // the save prompt must not sit under the menu
                 _editor.SwitchLayout(index);
             }
             else _vm.Custom.SwitchTo(index);
