@@ -155,24 +155,24 @@ namespace Wv2Overlay.Tests
         {
             var vm = new CustomLayoutViewModel(new CustomLayoutSettings(new[] { new LayoutItem("gpuCoreClock", 4), new LayoutItem("gpuCore", 4) }, "a", "b"), _ => null);
             int changes = 0; vm.Changed += () => changes++;
-            Assert.False(vm.Tiles[0].IsVu);
+            Assert.False(vm.Tiles[0].IsAlt);
             vm.ToggleStyle("gpuCoreClock");
-            vm.ToggleStyle("gpuCore");                       // not a clock: ignored
-            Assert.True(vm.Tiles[0].IsVu);
-            Assert.False(vm.Tiles[1].IsVu);
+            vm.ToggleStyle("gpuCore");                       // a small box has one design: ignored
+            Assert.True(vm.Tiles[0].IsAlt);
+            Assert.False(vm.Tiles[1].IsAlt);
             Assert.Equal(1, changes);
-            Assert.Equal(new[] { true, false }, vm.ToSettings().Items.Select(i => i.Vu));
+            Assert.Equal(new[] { true, false }, vm.ToSettings().Items.Select(i => i.Alt));
             vm.Duplicate();
-            Assert.True(vm.Tiles[0].IsVu);
+            Assert.True(vm.Tiles[0].IsAlt);
             vm.ToggleStyle("gpuCoreClock");
-            Assert.False(vm.Tiles[0].IsVu);
+            Assert.False(vm.Tiles[0].IsAlt);
         }
 
         [Fact]
-        public void Sanitize_keeps_the_VU_style_on_clock_boxes_only()
+        public void Sanitize_keeps_the_choice_on_boxes_but_not_info_lines()
         {
-            var s = ComponentCatalog.Sanitize(new CustomLayoutSettings(new[] { new LayoutItem("gpuMemoryClock", 4, null, true), new LayoutItem("gpuCore", 4, null, true) }, "a", "b"));
-            Assert.Equal(new[] { true, false }, s.Items.Select(i => i.Vu));
+            var s = ComponentCatalog.Sanitize(new CustomLayoutSettings(new[] { new LayoutItem("gpuMemoryClock", 4, null, true), new LayoutItem("faultLine", 12, null, true) }, "a", "b"));
+            Assert.Equal(new[] { true, false }, s.Items.Select(i => i.Alt));
         }
 
         [Fact]

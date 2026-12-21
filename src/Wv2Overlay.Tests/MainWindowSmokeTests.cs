@@ -84,6 +84,36 @@ namespace Wv2Overlay.Tests
         }
 
         [Fact]
+        public void Every_box_design_draws_at_every_size()
+        {
+            RunSta(() =>
+            {
+                var vm = new OverlayViewModel { Layout = OverlayLayout.Custom };
+                var window = new MainWindow(vm) { Left = 0, Top = 0, Width = 700, Height = 700 };
+                window.Show();
+                var ids = new[] { "pins", "totalPower", "avgVoltage", "gpuCore", "gpuHotSpot", "gpuCoreClock", "external1" };
+                foreach (var id in ids) vm.Custom.SetEnabled(id, true);
+                foreach (var span in new[] { 3, 6, 12 })
+                    foreach (var alt in new[] { false, true })
+                    {
+                        foreach (var item in vm.Custom.Tiles) { vm.Custom.SetSpan(item.Id, span); item.IsAlt = alt; }
+                        vm.ApplyGpu(new Wv2Overlay.Hardware.GpuSensorReading(60, 70, 66, 2500, 1750));
+                        vm.Apply(LinkState.Connected, new SensorFrame(new[] { 1.0, 1, 1, 1, 9.7, 1 }, new[] { 12.0, 12, 12, 12, 11.8, 12 }, 14.7, 11.9, 170, new[] { 39.0, 46, 33, 32 }));
+                        window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+                        window.UpdateLayout();
+                        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(700, 700, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                        bitmap.Render((System.Windows.Media.Visual)window.Content);
+                        int expected = 0;
+                        foreach (var item in vm.Custom.Tiles) if (BoxDesigns.UsesBoxArt(item.Design)) expected++;
+                        Assert.Equal(expected, Descendants<BoxArt>(window).FindAll(b => b.IsVisible && b.ActualWidth > 0).Count);
+                    }
+                vm.IsEditing = true;
+                window.UpdateLayout();
+                window.Close();
+            });
+        }
+
+        [Fact]
         public void Editor_window_and_edit_mode_load()
         {
             RunSta(() =>

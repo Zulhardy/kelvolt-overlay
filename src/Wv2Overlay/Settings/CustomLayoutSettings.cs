@@ -6,7 +6,7 @@ namespace Wv2Overlay.Settings
 {
     /// <summary>One component in the Custom layout: its catalogue id and how many of the 12 columns it spans.</summary>
     /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity.</summary>
-    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Vu = false);
+    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false);
 
     /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Info lines live here too.</summary>
     public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name);
@@ -47,7 +47,7 @@ namespace Wv2Overlay.Settings
             Enum.GetValues(typeof(ComponentGroup)).Cast<ComponentGroup>()
                 .Select(g => (g, (IReadOnlyList<ComponentInfo>)All.Where(c => c.Group == g).ToList())).ToList();
 
-        /// <summary>The boxes that can be drawn as shift lights or as a VU meter.</summary>
+        /// <summary>The boxes drawn as shift lights or a VU meter rather than a fill bar.</summary>
         public static bool IsClock(string id) => id == "gpuCoreClock" || id == "gpuMemoryClock";
 
         public static ComponentInfo? Find(string id) => All.FirstOrDefault(c => c.Id == id);
@@ -80,7 +80,7 @@ namespace Wv2Overlay.Settings
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
-                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Vu && IsClock(item.Id)));
+                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Alt && Find(item.Id)!.Group != ComponentGroup.InfoLines));
             }
             return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2));
         }

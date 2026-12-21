@@ -61,6 +61,18 @@ namespace Wv2Overlay.Ui
                 new ClockTileViewModel("GPU Clock", FaultViewModel.Frozen("#26A69A"), 3500, 3100),
                 new ClockTileViewModel("Memory Clock", FaultViewModel.Frozen("#AB47BC"), 2000, 1800),
             };
+            Trend(Metrics[0], "A", 0, MaxCurrentA, "#35C8F5");
+            Trend(Metrics[1], "W", 0, MaxPowerW, "#B58CFF");
+            Trend(Metrics[2], "V", 11.6, 12.2, "#FFD84D", 11.4, 12.6);
+            Trend(Temps[0], "\u00B0C", 20, 80, "#5AB6FF");
+            Trend(Temps[1], "\u00B0C", 20, 80, "#6FD675");
+            Trend(Temps[2], "\u00B0C", 20, 80, "#FFB02E");
+            Trend(Temps[3], "\u00B0C", 20, 80, "#FF6E66");
+            Trend(GpuTemps[0], "\u00B0C", 20, 100, "#3FE0C5");
+            Trend(GpuTemps[1], "\u00B0C", 20, 110, "#FF7A3D");
+            Trend(GpuTemps[2], "\u00B0C", 20, 100, "#D97BEA");
+            Trend(Clocks[0], "MHz", 0, 3500, "#3FE0C5");
+            Trend(Clocks[1], "MHz", 0, 2000, "#D97BEA");
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
@@ -73,6 +85,38 @@ namespace Wv2Overlay.Ui
             Custom.Changed += ApplyBoxOpacity;
             Render();
         }
+
+        private static void Trend(TileViewModel tile, string unit, double low, double high, string color, double? meterLow = null, double? meterHigh = null)
+            => tile.Trend = new ReadingTrend(unit, low, high, color, meterLow, meterHigh);
+
+        private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+        private Func<TimeSpan>? _now;
+
+        /// <summary>Time stamp for history samples.</summary>
+        public Func<TimeSpan> Now { get => _now ??= () => _clock.Elapsed; set => _now = value; }
+
+        /// <summary>Hot Spot minus GPU Core.</summary>
+        public ReadingHistory HotSpotGap { get; } = new ReadingHistory();
+
+        private int _revision;
+        private bool _visible = true;
+
+        /// <summary>Bumped when the painted boxes must repaint; stands still while the overlay is hidden.</summary>
+        public int Revision { get => _revision; private set => Set(ref _revision, value); }
+
+        public bool IsOverlayVisible { get => _visible; set { if (Set(ref _visible, value) && value) Repaint(); } }
+
+        private void Repaint() { if (_visible) Revision++; }
+
+        /// <summary>Starts highest and lowest again for one reading (and the Hot Spot gap with Hot Spot).</summary>
+        public void ResetExtremes(ReadingTrend trend)
+        {
+            trend.History.Reset();
+            if (trend == GpuTemps[1].Trend) HotSpotGap.Reset();
+            Repaint();
+        }
+
+        private void Record(TileViewModel tile, double value) => tile.Trend!.History.Add(Now(), value);
 
         private TileViewModel? ResolveTile(string id) => id switch
         {
@@ -128,6 +172,7 @@ namespace Wv2Overlay.Ui
             foreach (var t in Temps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
             foreach (var t in GpuTemps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
             foreach (var t in Clocks) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            Repaint();
         }
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
@@ -143,6 +188,7 @@ namespace Wv2Overlay.Ui
             set
             {
                 if (!Set(ref _layout, value)) return;
+                Repaint();
                 Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); ApplyBoxOpacity();
             }
         }
@@ -188,7 +234,7 @@ namespace Wv2Overlay.Ui
         public int Decimals
         {
             get => _decimals;
-            set { if (Set(ref _decimals, System.Math.Min(3, System.Math.Max(1, value)))) Render(); }
+            set { if (Set(ref _decimals, System.Math.Min(3, System.Math.Max(1, value)))) { Render(); Repaint(); } }
         }
 
         private HotSpotProvider _hotSpot = HotSpotProvider.GpuZ;
@@ -215,6 +261,13 @@ namespace Wv2Overlay.Ui
         {
             _gpu = reading;
             RenderGpu();
+            Record(GpuTemps[0], reading.CoreC);
+            Record(GpuTemps[1], reading.HotSpotC);
+            Record(GpuTemps[2], reading.MemoryC);
+            Record(Clocks[0], reading.CoreMHz);
+            Record(Clocks[1], reading.MemoryMHz);
+            HotSpotGap.Add(Now(), reading.HotSpotC - reading.CoreC);
+            Repaint();
         }
 
         private void RenderGpu()
@@ -238,6 +291,13 @@ namespace Wv2Overlay.Ui
             _state = state;
             _frame = state == LinkState.Connected ? frame : null;
             Render();
+            var f = _frame;
+            Record(Metrics[0], f?.TotalCurrentA ?? double.NaN);
+            Record(Metrics[1], f?.TotalPowerW ?? double.NaN);
+            Record(Metrics[2], f?.AvgVoltageV ?? double.NaN);
+            for (int i = 0; i < Temps.Count; i++)
+                Record(Temps[i], f?.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN);
+            Repaint();
         }
 
         private static string Num(double v, string format, string unit) =>
@@ -276,6 +336,9 @@ namespace Wv2Overlay.Ui
                         Tiles[i].ValueText = a.ToString(format, CultureInfo.InvariantCulture) + " A";
                         Tiles[i].Level = TileClassifier.Classify(a);
                         Tiles[i].Fill = TileClassifier.Fraction(a);
+                        Tiles[i].Value = a;
+                        double v = i < _frame.PinVoltageV.Length ? _frame.PinVoltageV[i] : double.NaN;
+                        Tiles[i].SubText = Num(v, "0.00", "V");
                     }
                     RenderTotals(_frame, format);
                     break;
@@ -287,7 +350,7 @@ namespace Wv2Overlay.Ui
                         _ => "Disconnected",
                     };
                     StatusOk = false;
-                    foreach (var t in Tiles) { t.ValueText = Dash; t.Level = TileLevel.Blue; t.Fill = 0; }
+                    foreach (var t in Tiles) { t.ValueText = Dash; t.Level = TileLevel.Blue; t.Fill = 0; t.Value = double.NaN; t.SubText = Dash; }
                     TotalsText = $"Total I: {Dash}   Total P: {Dash}   Avg V: {Dash}";
                     foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; t.SubText = ""; t.Level = TileLevel.Blue; }
                     foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }

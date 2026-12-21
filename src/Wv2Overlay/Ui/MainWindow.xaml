@@ -300,6 +300,11 @@
                                     <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
+                            <!-- medium and large designs and the pin layouts are painted in one element -->
+                            <ui:BoxArt x:Name="Art" Visibility="Collapsed" Box="{Binding}" Design="{Binding Design}"
+                                       Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
+                                       Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"
+                                       Editing="{Binding DataContext.IsEditing, ElementName=Root}"/>
                             <Grid IsHitTestVisible="True" Background="#01000000"
                                   Visibility="{Binding DataContext.IsEditing, ElementName=Root, Converter={StaticResource BoolToVis}}">
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
@@ -311,8 +316,8 @@
                                 <Button Content="{Binding OpacityText}" ContentStringFormat="&#x25D0; {0}" ToolTip="{Binding OpacityTip}"
                                         Click="OnOpacityClick" Padding="5,0" FontSize="10" FontWeight="SemiBold"
                                         Cursor="Hand" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="5,0,0,5"/>
-                                <!-- clock boxes only: shift lights or VU meter -->
-                                <Button x:Name="StyleButton" Content="&#x21C4;" ToolTip="{Binding StyleTip}" Click="OnStyleClick" Padding="4,0" FontSize="10"
+                                <!-- switches between the two designs the box's size offers -->
+                                <Button x:Name="StyleButton" Content="&#x21C4;" ToolTip="Switch design" Click="OnStyleClick" Padding="4,0" FontSize="10"
                                         Visibility="Collapsed" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,30,0"/>
                                 <Button Content="&#x2715;" ToolTip="Remove from layout" Click="OnRemoveClick" Padding="5,0" FontSize="10"
                                         Foreground="#FFE06060" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0"/>
@@ -325,10 +330,67 @@
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Tile.IsDial}" Value="True">
                                 <Setter TargetName="OneTile" Property="ContentTemplate" Value="{StaticResource DialTileTemplate}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.Vu}">
+                                <Setter TargetName="OneTile" Property="ContentTemplate" Value="{StaticResource VuTileTemplate}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding HasChoice}" Value="True">
                                 <Setter TargetName="StyleButton" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding IsVu}" Value="True">
-                                <Setter TargetName="OneTile" Property="ContentTemplate" Value="{StaticResource VuTileTemplate}"/>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.HighLow}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.Graph}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.Gap}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.VuValue}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.DialPeak}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.VuPeak}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.DialGraph}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.VuGraph}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.PinsBars}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.PinsColumns}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.PinsVolts}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>
