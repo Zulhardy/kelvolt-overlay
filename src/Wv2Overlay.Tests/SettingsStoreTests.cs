@@ -81,6 +81,33 @@ namespace Wv2Overlay.Tests
             Assert.Equal(1, b.Decimals);
         }
 
+        // Antivirus and indexers hold a just-written file open for a few milliseconds; replacing it is then denied.
+        [Fact]
+        public void Save_retries_while_another_program_holds_the_file()
+        {
+            new SettingsStore(FilePath).Save(OverlaySettings.Default);
+            using var holder = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var store = new SettingsStore(FilePath, _ => holder.Dispose());
+
+            store.Save(OverlaySettings.Default with { Decimals = 3 });
+
+            Assert.Equal(3, store.Load(OneScreen).Decimals);
+            Assert.Single(Directory.GetFiles(_dir));
+        }
+
+        [Fact]
+        public void Save_gives_up_on_a_file_that_stays_held_and_keeps_the_old_settings()
+        {
+            new SettingsStore(FilePath).Save(OverlaySettings.Default with { Decimals = 2 });
+            int waited = 0;
+            var store = new SettingsStore(FilePath, ms => waited += ms);
+            using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                Assert.Throws<UnauthorizedAccessException>(() => store.Save(OverlaySettings.Default with { Decimals = 3 }));
+
+            Assert.InRange(waited, 100, 1000);   // long enough for a scan, short enough for the UI thread
+            Assert.Equal(2, store.Load(OneScreen).Decimals);
+        }
+
         [Fact]
         public void Save_creates_directory_and_leaves_no_temp_file()
         {

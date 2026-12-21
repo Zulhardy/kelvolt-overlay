@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 (unreleased — settings save retry)
+### Fixed
+- Settings changes are no longer silently lost when antivirus or a search indexer is briefly holding `settings.json`. Details in `bugfixes.md`.
+- Tests: 310.
+
 ## 2026-12-21 (v1.6.0 — saving in the layout editor)
 ### Added
 - **Save** and **Cancel** buttons in the layout editor, with an "Unsaved changes" note.
