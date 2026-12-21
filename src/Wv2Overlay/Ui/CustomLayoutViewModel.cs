@@ -13,7 +13,10 @@ namespace Wv2Overlay.Ui
         public CustomItemViewModel(string id, string title, int span, TileViewModel? tile, double? opacity = null) { Id = id; Title = title; _span = span; Tile = tile; _opacity = opacity; }
 
         /// <summary>Box-background override (0..1); null means Auto, i.e. follow the Box opacity menu setting.</summary>
-        public double? Opacity { get => _opacity; set { if (Set(ref _opacity, value)) Raise(nameof(OpacityTip)); } }
+        public double? Opacity { get => _opacity; set { if (Set(ref _opacity, value)) { Raise(nameof(OpacityTip)); Raise(nameof(OpacityText)); } } }
+
+        /// <summary>Shown on the box's opacity button while editing: "Auto" or the percentage.</summary>
+        public string OpacityText => _opacity is double o ? $"{o:P0}" : "Auto";
 
         public string OpacityTip => "Box opacity: " + (_opacity is double o ? $"{o:P0}" : "Auto (follows the Box opacity menu)") + " \u2013 click to change";
         public string Id { get; }

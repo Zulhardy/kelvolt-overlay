@@ -45,6 +45,23 @@ namespace Wv2Overlay.Tests
         }
 
         [Fact]
+        public void Label_shows_Auto_or_the_percentage_and_notifies()
+        {
+            var c = new OverlayViewModel().Custom;
+            var item = c.Tiles.First(t => t.Id == "totalPower");
+            var seen = new System.Collections.Generic.List<string?>();
+            item.PropertyChanged += (_, e) => seen.Add(e.PropertyName);
+            Assert.Equal("Auto", item.OpacityText);
+            c.SetOpacity("totalPower", 0.5);
+            Assert.Equal("50%", item.OpacityText);
+            c.SetOpacity("totalPower", 0.0);
+            Assert.Equal("0%", item.OpacityText);
+            c.SetOpacity("totalPower", 1.0);
+            Assert.Equal("100%", item.OpacityText);
+            Assert.Contains(nameof(CustomItemViewModel.OpacityText), seen);
+        }
+
+        [Fact]
         public void Tip_text_names_the_value()
         {
             var c = new OverlayViewModel().Custom;
