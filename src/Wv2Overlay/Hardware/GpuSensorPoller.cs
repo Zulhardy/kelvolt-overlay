@@ -25,6 +25,7 @@ namespace Wv2Overlay.Hardware
         public static GpuSensorReading Merge(IEnumerable<GpuSensorReading> readings)
         {
             double core = double.NaN, hot = double.NaN, mem = double.NaN, coreMHz = double.NaN, memMHz = double.NaN;
+            double vramUsed = double.NaN, vramTotal = double.NaN, gpuLoad = double.NaN, cpuLoad = double.NaN, cpuMHz = double.NaN;
             foreach (var r in readings)
             {
                 if (double.IsNaN(core)) core = r.CoreC;
@@ -32,8 +33,13 @@ namespace Wv2Overlay.Hardware
                 if (double.IsNaN(mem)) mem = r.MemoryC;
                 if (double.IsNaN(coreMHz)) coreMHz = r.CoreMHz;
                 if (double.IsNaN(memMHz)) memMHz = r.MemoryMHz;
+                if (double.IsNaN(vramUsed)) vramUsed = r.VramUsedMiB;
+                if (double.IsNaN(vramTotal)) vramTotal = r.VramTotalMiB;
+                if (double.IsNaN(gpuLoad)) gpuLoad = r.GpuLoadPct;
+                if (double.IsNaN(cpuLoad)) cpuLoad = r.CpuLoadPct;
+                if (double.IsNaN(cpuMHz)) cpuMHz = r.CpuMHz;
             }
-            return new GpuSensorReading(core, hot, mem, coreMHz, memMHz);
+            return new GpuSensorReading(core, hot, mem, coreMHz, memMHz, vramUsed, vramTotal, gpuLoad, cpuLoad, cpuMHz);
         }
 
         public void PollOnce()
