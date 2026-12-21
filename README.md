@@ -54,6 +54,13 @@ network. The GPU-Z and HWiNFO layouts are unofficial and may change between vers
 because it offers no documented way to read its values, and LibreHardwareMonitor is not supported because it reports
 no hot spot on RTX 50 cards.
 
+### GPU clocks
+
+The **GPU Core clock** and **GPU Memory clock** boxes are drawn like a race car's shift lights. They are in Custom
+layouts only and come from the NVIDIA driver (NVML), so no other tool has to run. The dial ranges and the red segments
+are for looks, not safety limits. The memory clock matches GPU-Z on GDDR6X and GDDR7 cards; on plain GDDR6 cards it
+reads half of GPU-Z's figure.
+
 ### Custom layout
 
 Right-click the overlay and choose **Edit layout…**. While the editor is open the overlay is unlocked and every tile
@@ -63,7 +70,7 @@ their data comes from:
 
 - *Power connector (WVP2)* — pins, Total Current, Total Power, Average Voltage
 - *Onboard / external temps (WVP2)* — Onboard In/Out, External 1/2
-- *GPU temps (NVIDIA driver)* — GPU Core, GPU Memory
+- *GPU temps and clocks (NVIDIA driver)* — GPU Core, GPU Memory, GPU Core clock, GPU Memory clock
 - *GPU Readings (external tool required)* — GPU Hot Spot
 - *Info lines* — the totals line (header) and the fault status line (bottom), kept in their usual places
 
