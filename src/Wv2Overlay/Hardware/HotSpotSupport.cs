@@ -69,7 +69,6 @@ namespace Wv2Overlay.Hardware
             [HotSpotProvider.GpuZ] = new GpuZHotSpotSource(),
             [HotSpotProvider.HwInfo] = new HwInfoHotSpotSource(),
             [HotSpotProvider.Aida64] = new Aida64HotSpotSource(),
-            [HotSpotProvider.LibreHardwareMonitor] = new LhmHotSpotSource(),
         }, selected);
     }
 }

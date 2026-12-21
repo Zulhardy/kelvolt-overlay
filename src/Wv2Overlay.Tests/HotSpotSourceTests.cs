@@ -120,41 +120,6 @@ namespace Wv2Overlay.Tests
         public void Aida64_returns_nothing_for_missing_or_bad_values(string xml)
             => Assert.False(Aida64Parser.TryGetHotSpot(xml, out _));
 
-        // ---- LibreHardwareMonitor -----------------------------------------------------------------------
-
-        private static string Node(string text, string sensorId, string type, string extra)
-            => "{\"Text\":\"" + text + "\",\"SensorId\":\"" + sensorId + "\",\"Type\":\"" + type + "\"," + extra + ",\"Children\":[]}";
-
-        private static string Tree(params string[] nodes) => "{\"Text\":\"Sensor\",\"Children\":[{\"Text\":\"PC\",\"Children\":[" + string.Join(",", nodes) + "]}]}";
-
-        [Fact]
-        public void Lhm_finds_the_hot_spot_anywhere_in_the_tree_and_prefers_NVIDIA()
-        {
-            var json = Tree(Node("GPU Hot Spot", "/gpu-amd/0/temperature/2", "Temperature", "\"RawValue\":40"),
-                            Node("GPU Core", "/gpu-nvidia/0/temperature/0", "Temperature", "\"RawValue\":50"),
-                            Node("GPU Hot Spot", "/gpu-nvidia/0/temperature/2", "Temperature", "\"RawValue\":62.4"));
-            Assert.True(LhmParser.TryGetHotSpot(json, out double v));
-            Assert.Equal(62.4, v);
-        }
-
-        [Theory]
-        [InlineData("\"RawValue\":\"61.5\"", 61.5)]
-        [InlineData("\"Value\":\"59.0 °C\"", 59.0)]
-        [InlineData("\"Value\":\"59,5 °C\"", 59.5)]
-        public void Lhm_accepts_the_value_as_text(string extra, double expected)
-        {
-            Assert.True(LhmParser.TryGetHotSpot(Tree(Node("GPU Hot Spot", "/gpu-nvidia/0/temperature/2", "Temperature", extra)), out double v));
-            Assert.Equal(expected, v);
-        }
-
-        [Theory]
-        [InlineData("")]
-        [InlineData("<html>")]
-        [InlineData("[]")]
-        [InlineData("{\"Children\":5}")]
-        [InlineData("{\"Children\":[{\"Text\":\"GPU Hot Spot\",\"SensorId\":\"/gpu-nvidia/0/temperature/2\",\"Type\":\"Temperature\",\"RawValue\":\"NaN\"}]}")]
-        public void Lhm_returns_nothing_for_junk(string json) => Assert.False(LhmParser.TryGetHotSpot(json, out _));
-
         // ---- choosing -----------------------------------------------------------------------------------
 
         private sealed class Fixed : IGpuSensorSource
@@ -182,7 +147,7 @@ namespace Wv2Overlay.Tests
         {
             var vm = new OverlayViewModel();
             var names = Enum.GetValues<HotSpotProvider>().Select(p => { vm.HotSpotProvider = p; return vm.GpuTemps[1].SubText; }).ToArray();
-            Assert.Equal(new[] { "via GPU-Z", "via HWiNFO", "via AIDA64", "via LibreHW" }, names);
+            Assert.Equal(new[] { "via GPU-Z", "via HWiNFO", "via AIDA64" }, names);
         }
 
         [Fact]
@@ -192,6 +157,8 @@ namespace Wv2Overlay.Tests
             var store = new SettingsStore(FilePath);
             store.Save(OverlaySettings.Default with { HotSpot = HotSpotProvider.Aida64 });
             Assert.Equal(HotSpotProvider.Aida64, store.Load(OneScreen).HotSpot);
+            store.Save(OverlaySettings.Default with { HotSpot = (HotSpotProvider)3 });    // the removed LibreHardwareMonitor choice
+            Assert.Equal(HotSpotProvider.GpuZ, store.Load(OneScreen).HotSpot);
             store.Save(OverlaySettings.Default with { HotSpot = (HotSpotProvider)99 });
             Assert.Equal(HotSpotProvider.GpuZ, store.Load(OneScreen).HotSpot);
         }

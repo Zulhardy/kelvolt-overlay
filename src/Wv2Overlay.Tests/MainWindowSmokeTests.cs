@@ -106,7 +106,7 @@ namespace Wv2Overlay.Tests
                 var editor = new LayoutEditorWindow(vm.Custom, vm, p => { picked.Add(p); vm.HotSpotProvider = p; });
                 editor.Show(); editor.UpdateLayout();
                 var box = editor.HotSpotBox!;
-                Assert.Equal(4, box.Items.Count);
+                Assert.Equal(3, box.Items.Count);
                 Assert.Equal((int)Wv2Overlay.Settings.HotSpotProvider.HwInfo, box.SelectedIndex);
                 Assert.Empty(picked);                                                   // showing the current value is not a choice
                 box.SelectedIndex = (int)Wv2Overlay.Settings.HotSpotProvider.Aida64;    // the user picks

@@ -29,7 +29,7 @@ namespace Wv2Overlay.Ui
         private static readonly (HotSpotProvider Value, string Text)[] HotSpotChoices =
         {
             (HotSpotProvider.GpuZ, "GPU-Z"), (HotSpotProvider.HwInfo, "HWiNFO64 (Shared Memory Support on)"),
-            (HotSpotProvider.Aida64, "AIDA64 (shared memory on)"), (HotSpotProvider.LibreHardwareMonitor, "LibreHardwareMonitor (web server on port 8085)"),
+            (HotSpotProvider.Aida64, "AIDA64 (shared memory on)"),
         };
 
         /// <summary>Raised when the user picks another Hot Spot source.</summary>

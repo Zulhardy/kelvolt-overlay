@@ -194,7 +194,6 @@ namespace Wv2Overlay.Ui
                 {
                     HotSpotProvider.HwInfo => "HWiNFO",
                     HotSpotProvider.Aida64 => "AIDA64",
-                    HotSpotProvider.LibreHardwareMonitor => "LibreHW",
                     _ => "GPU-Z",
                 };
                 ApplyGpu(_gpu with { HotSpotC = double.NaN });   // don't show the old tool's number under the new name

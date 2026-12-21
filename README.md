@@ -43,12 +43,11 @@ reads it from another monitoring tool. Pick one under **Hot Spot source** in the
 | GPU-Z (default) | just leave GPU-Z running |
 | HWiNFO64 | *Settings → Shared Memory Support*, with the sensors window running. The free edition switches it off after 12 hours |
 | AIDA64 | shared memory under *Preferences → External Applications*, including the GPU Hotspot sensor |
-| LibreHardwareMonitor | *Options → Remote Web Server*, port 8085, without authentication. It listens on your whole network by default; set the listener IP to 127.0.0.1 to keep it on this PC |
 
-The tile shows "—" when the chosen tool isn't available. The overlay only reads: no driver, no admin, and the only
-network request is to 127.0.0.1 for LibreHardwareMonitor. The GPU-Z and HWiNFO layouts are unofficial and may change
-between versions. LibreHardwareMonitor support has not yet been tried against a running copy.
-HWMonitor is not supported because it offers no documented way to read its values.
+The tile shows "—" when the chosen tool isn't available. The overlay only reads shared memory: no driver, no admin, no
+network. The GPU-Z and HWiNFO layouts are unofficial and may change between versions. HWMonitor is not supported
+because it offers no documented way to read its values, and LibreHardwareMonitor is not supported because it reports
+no hot spot on RTX 50 cards.
 
 ### Custom layout
 

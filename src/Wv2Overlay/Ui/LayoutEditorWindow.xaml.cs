@@ -64,10 +64,10 @@ namespace Wv2Overlay.Ui
             HotSpotBox = new ComboBox
             {
                 Foreground = Brushes.Black, Width = 175, Margin = new Thickness(12, 0, 0, 0),
-                ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64", "LibreHardwareMonitor" },
+                ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" },
                 SelectedIndex = (int)_overlay.HotSpotProvider,
                 ToolTip = "Where Hot Spot comes from. GPU-Z: keep it running. HWiNFO64: Shared Memory Support on. "
-                          + "AIDA64: shared memory on. LibreHardwareMonitor: web server on port 8085.",
+                          + "AIDA64: shared memory on.",
             };
             HotSpotBox.SelectionChanged += (_, __) =>
             {
