@@ -54,6 +54,17 @@ namespace Wv2Overlay.Hardware
                 Low(times, 0.01, MinFramesFor1Percent), Low(times, 0.001, MinFramesFor01Percent));
         }
 
+        /// <summary>True when the last ten seconds before the newest frame held at least 100 frames, so a silence after it is a freeze, not an idle window.</summary>
+        public bool WasDrawing => !double.IsNaN(_last) && _frames.Count(f => f.At > _last - 10) >= 100;
+
+        /// <summary>The statistics while the program has stopped presenting for <paramref name="silenceSeconds"/>: zero frames a second, the silence as the frame time, lows as they stood.</summary>
+        public FrameStats ComputeStalled(double nowSeconds, double silenceSeconds)
+        {
+            var times = _frames.Where(f => f.At > nowSeconds - LowsWindow).Select(f => f.Ms).ToList();
+            double ms = silenceSeconds * 1000;
+            return new FrameStats(0, ms, ms, Low(times, 0.01, MinFramesFor1Percent), Low(times, 0.001, MinFramesFor01Percent));
+        }
+
         private static double Low(List<double> times, double share, int minFrames)
         {
             if (times.Count < minFrames) return double.NaN;

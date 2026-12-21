@@ -15,7 +15,10 @@ namespace Wv2Overlay.Hardware
     {
         // Windows delivers events once a second and each batch is one to three seconds old, so "is it still drawing" is judged by
         // when events last arrived (picker: 2 s), never by the age of the frames themselves.
-        private const double ForgetAfter = 10, RecentWindow = 2;
+        private const double ForgetAfter = 60, RecentWindow = 2;
+
+        // A game in front that goes silent for up to a minute is frozen (compiling shaders, loading): it reads 0 FPS, like in other overlays.
+        // After a minute it is taken to have quit or been put away.
 
         private sealed class Track
         {
@@ -130,7 +133,13 @@ namespace Wv2Overlay.Hardware
                     int recent = track.Recent.Count(t => now - t <= RecentWindow);
                     seen[pid] = (track.LastArrival, recent);
                 }
-                int chosen = FpsTargetPicker.Pick(seen, _foreground(), ignored, now);
+                int front = _foreground();
+                if (!ignored.Contains(front) && _tracks.TryGetValue(front, out var frozen) && now - frozen.LastArrival > RecentWindow && frozen.Stats.WasDrawing)
+                {
+                    var f = frozen.Stats.ComputeStalled(now, now - frozen.LastArrival);
+                    return GpuSensorReading.Unavailable with { Fps = f.Fps, FrameTimeMs = f.WorstFrameMs, FrameAvgMs = f.AvgFrameMs, FpsLow1 = f.Low1Fps, FpsLow01 = f.Low01Fps };
+                }
+                int chosen = FpsTargetPicker.Pick(seen, front, ignored, now);
                 if (chosen < 0 || !_tracks.TryGetValue(chosen, out var picked)) return GpuSensorReading.Unavailable;
                 var s = picked.Stats.Compute(now, double.PositiveInfinity);   // liveness is judged by arrival above
                 return GpuSensorReading.Unavailable with { Fps = s.Fps, FrameTimeMs = s.WorstFrameMs, FrameAvgMs = s.AvgFrameMs, FpsLow1 = s.Low1Fps, FpsLow01 = s.Low01Fps };
