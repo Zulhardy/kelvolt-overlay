@@ -5,6 +5,7 @@
 - **GPU Core and Memory temperature** tiles in the All layout, read from the NVIDIA driver (NVAPI) with no extra software.
 - **GPU Hot Spot** tile, read from GPU-Z's shared memory. GPU-Z must be running; otherwise the tile shows "—".
 - **Custom** layout and an **Edit layout…** window: tick the components to show, drag tiles to reorder, S/M/L widths, rename External 1/2, remove a tile with its ✕. Saved in `settings.json`.
+- **About**: right-click menu → *About* shows the version (1.3.0, now set in the project file), author and licence.
 - **Box opacity**: a menu setting (25–100%) for the box backgrounds only (text and fill bars stay solid unless you tick *Also fade text and bars*), next to the panel's own opacity (now called *Panel opacity*). In the Custom editor each box also has a **◐** button for its own opacity (Auto follows the menu setting).
 - **Header icons**: an eye hides the overlay down to a small eye at the top-left of the screen (click it to restore), and a padlock shows and toggles the lock. Both work while the overlay is locked.
 - **Global hotkeys**: Ctrl+Alt+O shows/hides the overlay and Ctrl+Alt+L locks/unlocks it, even while a game has focus. Both are changeable (or can be turned off) under **Hotkeys…** in the menu; shown next to the menu items.
@@ -13,7 +14,7 @@
 - The Power and All layouts no longer show the Total I / Total P / Avg V text in the header (the tiles already show them). Basic keeps it.
 - The All layout is taller to fit the GPU temperature row.
 - README screenshots updated; new `overlay-custom.png`.
-- Tests: 205.
+- Tests: 212.
 
 ## 2026-12-20 (v1.2.1 — startup height guard)
 ### Fixed

@@ -105,7 +105,7 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
 - **Right-click** the overlay or the tray icon for the menu: layout (Basic / Power / All / Custom), Edit layout…, hide/show,
-  lock (click-through), panel opacity (the board) and box opacity (the box backgrounds; tick *Also fade text and bars* to fade those too), decimals (1–3), GPU name on/off, reset position & size, quit.
+  lock (click-through), panel opacity (the board) and box opacity (the box backgrounds; tick *Also fade text and bars* to fade those too), decimals (1–3), GPU name on/off, reset position & size, About, quit.
   Switching layout keeps the text size and changes only the window height.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).
 - **Header icons:** the **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.
