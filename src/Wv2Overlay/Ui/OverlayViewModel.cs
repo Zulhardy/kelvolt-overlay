@@ -11,8 +11,8 @@ namespace Wv2Overlay.Ui
     public sealed class OverlayViewModel : ObservableBase
     {
         private const string Dash = "—";
-        private string? _gpuName;
-        private bool _showGpuName = true;
+        private string? _gpuName, _cpuName, _pcName;
+        private bool _showPcName = true;
         private string _statusText = "Disconnected";
         private bool _statusOk;
         private int _decimals = 1;
@@ -307,19 +307,43 @@ namespace Wv2Overlay.Ui
         /// <summary>"Total I: 5.21 A   Total P: 62.747 W   Avg V: 12.044 V", shown in the header of every layout.</summary>
         public string TotalsText { get => _totalsText; private set => Set(ref _totalsText, value); }
 
+        /// <summary>The graphics card's full name; its short form captions the GPU clock boxes and the editor's GPU card names it.</summary>
         public string? GpuName
         {
             get => _gpuName;
-            set { if (Set(ref _gpuName, value)) Raise(nameof(GpuHeaderVisible)); }
+            set { if (Set(ref _gpuName, value)) CaptionClocks(); }
         }
 
-        public bool ShowGpuName
+        /// <summary>The processor's full name; its short form captions the CPU clock box.</summary>
+        public string? CpuName
         {
-            get => _showGpuName;
-            set { if (Set(ref _showGpuName, value)) Raise(nameof(GpuHeaderVisible)); }
+            get => _cpuName;
+            set { if (Set(ref _cpuName, value)) CaptionClocks(); }
         }
 
-        public bool GpuHeaderVisible => _showGpuName && !string.IsNullOrWhiteSpace(_gpuName);
+        /// <summary>This computer's name, shown at the left of the header.</summary>
+        public string? PcName
+        {
+            get => _pcName;
+            set { if (Set(ref _pcName, value)) Raise(nameof(PcHeaderVisible)); }
+        }
+
+        /// <summary>The "Show PC name" menu setting (saved as ShowGpuName, the name the setting had when it showed the graphics card).</summary>
+        public bool ShowPcName
+        {
+            get => _showPcName;
+            set { if (Set(ref _showPcName, value)) Raise(nameof(PcHeaderVisible)); }
+        }
+
+        public bool PcHeaderVisible => _showPcName && !string.IsNullOrWhiteSpace(_pcName);
+
+        private void CaptionClocks()
+        {
+            string gpu = DeviceNames.ShortGpu(_gpuName);
+            Clocks[0].SubText = gpu;
+            Clocks[1].SubText = gpu;
+            CpuClock.SubText = DeviceNames.ShortCpu(_cpuName);
+        }
         public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
         public bool StatusOk { get => _statusOk; private set => Set(ref _statusOk, value); }
 

@@ -23,6 +23,14 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The "2 of 4" text on a card's header.</summary>
         public string CountText(ComponentGroup group) => _counts[group].Count.Text;
+
+        private readonly Dictionary<ComponentGroup, (TextBlock Source, TextBlock Device)> _labels = new Dictionary<ComponentGroup, (TextBlock, TextBlock)>();
+
+        /// <summary>The coloured label on a card's header saying where its readings come from; empty for none.</summary>
+        public string SourceText(ComponentGroup group) => _labels[group].Source.Text;
+
+        /// <summary>The name of the device a card is about (the graphics card, the processor); empty for none.</summary>
+        public string DeviceText(ComponentGroup group) => _labels[group].Device.Text;
         private readonly OverlayViewModel? _overlay;
         private readonly Action<HotSpotProvider>? _chooseHotSpot;
 
@@ -49,8 +57,8 @@ namespace Wv2Overlay.Ui
             _vm.BeginEdit();
             foreach (var (group, items) in ComponentCatalog.Groups())
             {
-                // Hot Spot comes from another tool but belongs with the other GPU readings.
-                var card = group == ComponentGroup.GpuZReadings ? ComponentGroup.GpuTemps : group;
+                // Board temps join the power connector's card, and Hot Spot (another tool feeds it) the GPU's.
+                var card = ComponentCatalog.CardOf(group);
                 if (!_groups.ContainsKey(card)) AddCard(card);
                 var rows = (StackPanel)_groups[card].Content;
                 foreach (var info in items)
@@ -121,15 +129,53 @@ namespace Wv2Overlay.Ui
 
         private void AddCard(ComponentGroup group)
         {
-            var count = new TextBlock { Margin = new Thickness(8, 0, 0, 0), Opacity = 0.65 };
+            var count = new TextBlock { Margin = new Thickness(8, 0, 0, 0), Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center };
             var header = new DockPanel { Background = Brushes.Transparent, ToolTip = ComponentCatalog.GroupNote(group) };
             DockPanel.SetDock(count, Dock.Right);
             header.Children.Add(count);
-            header.Children.Add(new TextBlock { Text = ComponentCatalog.GroupTitle(group), FontWeight = FontWeights.SemiBold });
+            var source = new TextBlock { Text = ComponentCatalog.SourceLabel(group), FontSize = 10.5, FontWeight = FontWeights.SemiBold };
+            if (source.Text.Length > 0)
+            {
+                var (back, front) = SourceColors(source.Text);
+                source.Foreground = front;
+                var pill = new Border { Child = source, Background = back, CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 1, 8, 2), VerticalAlignment = VerticalAlignment.Center };
+                DockPanel.SetDock(pill, Dock.Right);
+                header.Children.Add(pill);
+            }
+            header.Children.Add(new TextBlock { Text = ComponentCatalog.GroupTitle(group), FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+            var device = new TextBlock
+            {
+                Margin = new Thickness(8, 0, 8, 0), Opacity = 0.65, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap,
+            };
+            header.Children.Add(device);
+            _labels[group] = (source, device);
+            UpdateDeviceNames();
             var card = new Expander { Header = header, Content = new StackPanel(), Foreground = Foreground, Margin = new Thickness(0, 0, 0, 8) };
             _groups[group] = card;
             _counts[group] = (count, new List<string>());
             Host.Children.Add(card);
+        }
+
+        private static (Brush Back, Brush Front) SourceColors(string source) => source switch
+        {
+            "WireView Pro II" => (Frozen("#4A2F12"), Frozen("#FFB45E")),
+            "NVIDIA driver" => (Frozen("#16401F"), Frozen("#7BE08F")),
+            _ => (Frozen("#16324F"), Frozen("#7CC0FF")),
+        };
+
+        private static Brush Frozen(string color)
+        {
+            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            brush.Freeze();
+            return brush;
+        }
+
+        /// <summary>The GPU and CPU cards carry the names of those chips.</summary>
+        private void UpdateDeviceNames()
+        {
+            if (_labels.TryGetValue(ComponentGroup.Gpu, out var gpu)) gpu.Device.Text = _overlay?.GpuName ?? "";
+            if (_labels.TryGetValue(ComponentGroup.Cpu, out var cpu)) cpu.Device.Text = _overlay?.CpuName ?? "";
         }
 
         private UIElement MakeRow(ComponentInfo info)
@@ -170,6 +216,7 @@ namespace Wv2Overlay.Ui
         private void OnOverlayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(OverlayViewModel.FpsStatus) || e.PropertyName == nameof(OverlayViewModel.FpsSetupRequested)) UpdateFpsBanner();
+            if (e.PropertyName == nameof(OverlayViewModel.GpuName) || e.PropertyName == nameof(OverlayViewModel.CpuName)) UpdateDeviceNames();
             if (e.PropertyName != nameof(OverlayViewModel.HotSpotProvider) || HotSpotBox == null) return;
             _syncing = true;
             HotSpotBox.SelectedIndex = (int)_overlay!.HotSpotProvider;

@@ -11,7 +11,7 @@ namespace Wv2Overlay.Settings
         double Opacity,
         bool Locked,
         int Decimals,
-        bool ShowGpuName,
+        bool ShowGpuName,   // now the "Show PC name" menu setting; the field keeps its name so saved settings still load
         OverlayLayout Layout = OverlayLayout.Basic,
         CustomLayoutSettings? Custom = null,
         NamedCustomLayout[]? CustomLayouts = null,

@@ -20,7 +20,8 @@ namespace Wv2Overlay.Settings
     /// <summary>One saved Custom layout: a display name plus its arrangement.</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout);
 
-    public enum ComponentGroup { WvpPower, WvpTemps, GpuTemps, GpuZReadings, Performance, InfoLines }
+    /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Board temps share the power connector's card and Hot Spot the GPU's.</summary>
+    public enum ComponentGroup { WvpPower, WvpTemps, Gpu, GpuZReadings, Cpu, Performance, InfoLines }
 
     public sealed record ComponentInfo(string Id, string Title, ComponentGroup Group, int DefaultSpan);
 
@@ -41,15 +42,15 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("onboardOut", "Onboard Out temp", ComponentGroup.WvpTemps, 3),
             new ComponentInfo("external1", "External 1", ComponentGroup.WvpTemps, 3),
             new ComponentInfo("external2", "External 2", ComponentGroup.WvpTemps, 3),
-            new ComponentInfo("gpuCore", "GPU Core temp", ComponentGroup.GpuTemps, 4),
-            new ComponentInfo("gpuMemory", "GPU Memory temp", ComponentGroup.GpuTemps, 4),
-            new ComponentInfo("gpuCoreClock", "GPU Core clock", ComponentGroup.GpuTemps, 4),
-            new ComponentInfo("gpuMemoryClock", "GPU Memory clock", ComponentGroup.GpuTemps, 4),
+            new ComponentInfo("gpuCore", "GPU Core temp", ComponentGroup.Gpu, 4),
+            new ComponentInfo("gpuMemory", "GPU Memory temp", ComponentGroup.Gpu, 4),
+            new ComponentInfo("gpuCoreClock", "GPU Core clock", ComponentGroup.Gpu, 4),
+            new ComponentInfo("gpuMemoryClock", "GPU Memory clock", ComponentGroup.Gpu, 4),
             new ComponentInfo("gpuHotSpot", "GPU Hot Spot temp", ComponentGroup.GpuZReadings, 4),
-            new ComponentInfo("gpuLoad", "GPU Load", ComponentGroup.Performance, 4),
-            new ComponentInfo("vramUsed", "VRAM used", ComponentGroup.Performance, 4),
-            new ComponentInfo("cpuLoad", "CPU Load", ComponentGroup.Performance, 4),
-            new ComponentInfo("cpuClock", "CPU Clock", ComponentGroup.Performance, 4),
+            new ComponentInfo("gpuLoad", "GPU Load", ComponentGroup.Gpu, 4),
+            new ComponentInfo("vramUsed", "VRAM used", ComponentGroup.Gpu, 4),
+            new ComponentInfo("cpuLoad", "CPU Load", ComponentGroup.Cpu, 4),
+            new ComponentInfo("cpuClock", "CPU Clock", ComponentGroup.Cpu, 4),
             new ComponentInfo("fps", "FPS", ComponentGroup.Performance, 4),
             new ComponentInfo("frameTime", "Frame time", ComponentGroup.Performance, 4),
             new ComponentInfo("fpsLow1", "1% low", ComponentGroup.Performance, 4),
@@ -70,20 +71,37 @@ namespace Wv2Overlay.Settings
 
         public static string GroupTitle(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower => "Power connector",
-            ComponentGroup.WvpTemps => "Board temps",
-            ComponentGroup.GpuTemps => "GPU temps and clocks",
-            ComponentGroup.GpuZReadings => "GPU temps and clocks",   // shown on the same card
-            ComponentGroup.Performance => "Performance",
+            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Power connector",   // board temps are on the same card
+            ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "GPU",                // so is Hot Spot, which another tool feeds
+            ComponentGroup.Cpu => "CPU",
+            ComponentGroup.Performance => "Game performance",
             _ => "Info lines",
+        };
+
+        /// <summary>The group whose editor card shows this group's readings.</summary>
+        public static ComponentGroup CardOf(ComponentGroup g) => g switch
+        {
+            ComponentGroup.WvpTemps => ComponentGroup.WvpPower,
+            ComponentGroup.GpuZReadings => ComponentGroup.Gpu,
+            _ => g,
+        };
+
+        /// <summary>The short label on a card for where its readings come from; empty for none. Hot Spot has a drop-down of its own for its tool.</summary>
+        public static string SourceLabel(ComponentGroup g) => CardOf(g) switch
+        {
+            ComponentGroup.WvpPower => "WireView Pro II",
+            ComponentGroup.Gpu => "NVIDIA driver",
+            ComponentGroup.Cpu or ComponentGroup.Performance => "Windows",
+            _ => "",
         };
 
         /// <summary>Where a group's readings come from, shown as its header's tooltip.</summary>
         public static string? GroupNote(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "WireView Pro II (WVP2)",
-            ComponentGroup.GpuTemps => "Read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
-            ComponentGroup.Performance => "GPU load and VRAM come from the NVIDIA driver; CPU load, clock and FPS from Windows. No extra software needed. FPS needs a one-time permission.",
+            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Read from the WireView Pro II (WVP2) over USB.",
+            ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Temperatures, clocks, load and VRAM are read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
+            ComponentGroup.Cpu => "CPU load and clock are read from Windows. No extra software needed.",
+            ComponentGroup.Performance => "FPS, frame time and the lows are read from Windows. No extra software needed; FPS needs a one-time permission.",
             _ => null,
         };
 

@@ -186,15 +186,20 @@ namespace Wv2Overlay.Ui
 
         private void VuSmall(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
         {
-            Text(dc, t.PinLabel, width / 2, top + 16, 16, Brushes.White, width - 8);
-            Text(dc, WithUnit(trend, trend.Value), width / 2, top + 48, 28, Brushes.White, width - 8);
+            bool named = !string.IsNullOrEmpty(t.SubText);              // the chip's name goes under the title, squeezing the value a little
+            Text(dc, t.PinLabel, width / 2, top + (named ? 12 : 16), named ? 15 : 16, Brushes.White, width - 8);
+            if (named) Text(dc, t.SubText, width / 2, top + 26, 10, Dim, width - 8);
+            Text(dc, WithUnit(trend, trend.Value), width / 2, top + (named ? 49 : 48), named ? 26 : 28, Brushes.White, width - 8);
             Bars(dc, trend, 10, 68, width - 20, 28);
         }
 
         private void Dial(DrawingContext dc, TileViewModel t, ReadingTrend trend, double cx, double top)
         {
-            Text(dc, t.PinLabel, cx, top + 12, 14, Brushes.White);
-            double radius = (CanvasHeight - top - 36) / 1.5, cy = top + 30 + radius;
+            bool named = !string.IsNullOrEmpty(t.SubText);              // the chip's name goes under the title, above the dial
+            Text(dc, t.PinLabel, cx, top + (named ? 9 : 12), named ? 13 : 14, Brushes.White);
+            if (named) Text(dc, t.SubText, cx, top + 22, 10, Dim, cx * 2 - 8);
+            double room = named ? 8 : 0;                                  // the caption pushes the dial down a little
+            double radius = (CanvasHeight - top - 36 - room) / 1.5, cy = top + 30 + room + radius;
             const int count = ShiftLightArc.Segments;
             Point At(double degrees)
             {

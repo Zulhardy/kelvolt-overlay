@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 (readings grouped by device, with names and sources)
+### Added
+- The layout editor now groups readings by the device they belong to: **Power connector** (pins, totals, board temps), **GPU** (temps, clocks, load, VRAM and Hot Spot), **CPU** (load, clock), **Game performance** (FPS, frame time, lows) and **Info lines**. Each card has a coloured label saying where its readings come from: WireView Pro II, NVIDIA driver or Windows. The GPU and CPU cards also show the full name of the chip.
+- The GPU Clock and Memory Clock boxes show the graphics card's short name (e.g. "RTX 5090") and the CPU Clock box the processor's (e.g. "Core i7-14700K") under their titles, in the Dial and Bar designs. The Graph design already shows it in its title.
+### Changed
+- The overlay header now shows this computer's name instead of the graphics card's name. The menu item is now "Show PC name"; the saved setting keeps its old name, so nobody has to switch it on again.
+- GPU Load and VRAM used moved to the GPU card, CPU Load and CPU Clock to the CPU card. Saved layouts are unaffected because the box ids did not change.
+
 ## 2026-12-22 (FPS, frame time and 1% / 0.1% lows)
 ### Added
 - Four boxes for the Custom layout, off until ticked in the layout editor's Performance card: **FPS**, **Frame time**, **1% low** and **0.1% low**. They follow the usual S / M / L sizes, designs, graphs and per-box opacity. **Frame time shows the slowest frame of the last second**, so a stutter stands out; its large graph also draws the average frame time as a thin dashed line, and the FPS graph draws the 1% low the same way.

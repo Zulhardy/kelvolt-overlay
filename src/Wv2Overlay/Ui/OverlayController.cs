@@ -58,7 +58,7 @@ namespace Wv2Overlay.Ui
                 ToggleFade: () => SetFadeContent(!_fadeContent),
                 SetHotSpot: SetHotSpot,
                 SetDecimals: d => { _vm.Decimals = d; SaveNow(); },
-                ToggleGpuName: () => { _vm.ShowGpuName = !_vm.ShowGpuName; SaveNow(); },
+                TogglePcName: () => { _vm.ShowPcName = !_vm.ShowPcName; SaveNow(); },
                 EditLayout: OpenEditor,
                 Hotkeys: OpenHotkeys,
                 ResetPlacement: ResetPlacement,
@@ -185,7 +185,7 @@ namespace Wv2Overlay.Ui
         }
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); return new OverlaySettings(
-            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested); }
+            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested); }
 
         public void SaveNow()
         {
@@ -304,7 +304,7 @@ namespace Wv2Overlay.Ui
         }
 
         private MenuState MenuState() => new MenuState(_window.IsVisible, _locked, _opacity, _tileOpacity, _fadeContent,
-            _hotSpot, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, _vm.Custom.LayoutNames, _vm.Custom.ActiveIndex,
+            _hotSpot, _vm.Decimals, _vm.ShowPcName, _vm.Layout, _vm.Custom.LayoutNames, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk);
 
         private void SetCustomLayout(int index)

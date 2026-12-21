@@ -41,7 +41,9 @@ namespace Wv2Overlay
             var vm = new OverlayViewModel(settings.Library(), settings.ActiveCustom)
             {
                 GpuName = GpuNameProvider.Detect(),
-                ShowGpuName = settings.ShowGpuName,
+                CpuName = CpuNameProvider.Detect(),
+                PcName = DeviceNames.PcName(),
+                ShowPcName = settings.ShowGpuName,   // the saved setting keeps its old name
                 Decimals = settings.Decimals,
                 Layout = settings.Layout,
             };
