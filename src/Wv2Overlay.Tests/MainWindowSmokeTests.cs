@@ -78,6 +78,24 @@ namespace Wv2Overlay.Tests
             });
         }
 
+        [Fact]
+        public void About_window_shows_version_and_author_and_reports_the_update_result()
+        {
+            RunSta(() =>
+            {
+                var w = new AboutWindow(v => System.Threading.Tasks.Task.FromResult(new Wv2Overlay.Updates.UpdateStatus(Wv2Overlay.Updates.UpdateState.Available, "Version 9.9.9 is available.", "https://github.com/Zulhardy/wvp2-overlay/releases")));
+                w.Show(); w.UpdateLayout();
+                Assert.Contains(AboutInfo.Version, ((System.Windows.Controls.TextBlock)w.FindName("VersionText")).Text);
+                Assert.Equal("Zulhardy", ((System.Windows.Controls.TextBlock)w.FindName("AuthorText")).Text);
+                Assert.Equal(System.Windows.Visibility.Collapsed, ((System.Windows.UIElement)w.FindName("DownloadLine")).Visibility);
+                w.RunCheckAsync().GetAwaiter().GetResult();
+                Assert.Contains("9.9.9", ((System.Windows.Controls.TextBlock)w.FindName("StatusText")).Text);
+                Assert.Equal(System.Windows.Visibility.Visible, ((System.Windows.UIElement)w.FindName("DownloadLine")).Visibility);
+                Assert.True(((System.Windows.Controls.Button)w.FindName("CheckButton")).IsEnabled);
+                w.Close();
+            });
+        }
+
         private static void Click(System.Windows.UIElement element)
         {
             element.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
