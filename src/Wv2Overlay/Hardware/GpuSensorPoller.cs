@@ -24,14 +24,16 @@ namespace Wv2Overlay.Hardware
         /// <summary>First non-NaN value per field, in source order.</summary>
         public static GpuSensorReading Merge(IEnumerable<GpuSensorReading> readings)
         {
-            double core = double.NaN, hot = double.NaN, mem = double.NaN;
+            double core = double.NaN, hot = double.NaN, mem = double.NaN, coreMHz = double.NaN, memMHz = double.NaN;
             foreach (var r in readings)
             {
                 if (double.IsNaN(core)) core = r.CoreC;
                 if (double.IsNaN(hot)) hot = r.HotSpotC;
                 if (double.IsNaN(mem)) mem = r.MemoryC;
+                if (double.IsNaN(coreMHz)) coreMHz = r.CoreMHz;
+                if (double.IsNaN(memMHz)) memMHz = r.MemoryMHz;
             }
-            return new GpuSensorReading(core, hot, mem);
+            return new GpuSensorReading(core, hot, mem, coreMHz, memMHz);
         }
 
         public void PollOnce()
