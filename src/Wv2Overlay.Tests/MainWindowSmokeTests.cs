@@ -96,6 +96,30 @@ namespace Wv2Overlay.Tests
             });
         }
 
+        [Fact]
+        public void Editor_has_a_hot_spot_source_dropdown_that_stays_in_step()
+        {
+            RunSta(() =>
+            {
+                var vm = new OverlayViewModel { HotSpotProvider = Wv2Overlay.Settings.HotSpotProvider.HwInfo };
+                var picked = new System.Collections.Generic.List<Wv2Overlay.Settings.HotSpotProvider>();
+                var editor = new LayoutEditorWindow(vm.Custom, vm, p => { picked.Add(p); vm.HotSpotProvider = p; });
+                editor.Show(); editor.UpdateLayout();
+                var box = editor.HotSpotBox!;
+                Assert.Equal(3, box.Items.Count);
+                Assert.Equal((int)Wv2Overlay.Settings.HotSpotProvider.HwInfo, box.SelectedIndex);
+                Assert.Empty(picked);                                                   // showing the current value is not a choice
+                box.SelectedIndex = (int)Wv2Overlay.Settings.HotSpotProvider.Aida64;    // the user picks
+                Assert.Equal(new[] { Wv2Overlay.Settings.HotSpotProvider.Aida64 }, picked);
+                vm.HotSpotProvider = Wv2Overlay.Settings.HotSpotProvider.GpuZ;          // changed from the right-click menu
+                Assert.Equal(0, box.SelectedIndex);
+                Assert.Single(picked);
+                editor.Close();
+                vm.HotSpotProvider = Wv2Overlay.Settings.HotSpotProvider.HwInfo;        // closed editor no longer follows
+                Assert.Equal(0, box.SelectedIndex);
+            });
+        }
+
         private static void Click(System.Windows.UIElement element)
         {
             element.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)

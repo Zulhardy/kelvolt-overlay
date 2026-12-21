@@ -19,7 +19,8 @@ namespace Wv2Overlay.Settings
         string? VisibleHotkey = null,
         string? LockHotkey = null,
         double TileOpacity = 1.0,
-        bool FadeBoxContent = false)
+        bool FadeBoxContent = false,
+        HotSpotProvider HotSpot = HotSpotProvider.GpuZ)
     {
         public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L";
 

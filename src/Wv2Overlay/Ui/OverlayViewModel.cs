@@ -181,6 +181,25 @@ namespace Wv2Overlay.Ui
             set { if (Set(ref _decimals, System.Math.Min(3, System.Math.Max(1, value)))) Render(); }
         }
 
+        private HotSpotProvider _hotSpot = HotSpotProvider.GpuZ;
+
+        /// <summary>The tool the Hot Spot value comes from; named on the tile.</summary>
+        public HotSpotProvider HotSpotProvider
+        {
+            get => _hotSpot;
+            set
+            {
+                if (!Set(ref _hotSpot, value)) return;
+                GpuTemps[1].SubText = "via " + value switch
+                {
+                    HotSpotProvider.HwInfo => "HWiNFO",
+                    HotSpotProvider.Aida64 => "AIDA64",
+                    _ => "GPU-Z",
+                };
+                ApplyGpu(_gpu with { HotSpotC = double.NaN });   // don't show the old tool's number under the new name
+            }
+        }
+
         /// <summary>GPU temperatures arrive independently of the WireView link; NaN shows as a dash.</summary>
         public void ApplyGpu(GpuSensorReading reading)
         {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,10 +14,17 @@ namespace Wv2Overlay.Ui
         private readonly CustomLayoutViewModel _vm;
         private readonly Dictionary<string, CheckBox> _boxes = new Dictionary<string, CheckBox>();
         private bool _syncing;
+        private readonly OverlayViewModel? _overlay;
+        private readonly Action<HotSpotProvider>? _chooseHotSpot;
 
-        public LayoutEditorWindow(CustomLayoutViewModel vm)
+        /// <summary>Which tool feeds GPU Hot Spot; sits beside that component's tick box. Items are in enum order.</summary>
+        public ComboBox? HotSpotBox { get; private set; }
+
+        public LayoutEditorWindow(CustomLayoutViewModel vm, OverlayViewModel? overlay = null, Action<HotSpotProvider>? chooseHotSpot = null)
         {
             _vm = vm;
+            _overlay = overlay;
+            _chooseHotSpot = chooseHotSpot;
             InitializeComponent();
             foreach (var (group, items) in ComponentCatalog.Groups())
             {
@@ -30,6 +38,11 @@ namespace Wv2Overlay.Ui
             Sync();
             _vm.Changed += Sync;
             Closed += (_, __) => _vm.Changed -= Sync;
+            if (_overlay != null)
+            {
+                _overlay.PropertyChanged += OnOverlayChanged;
+                Closed += (_, __) => _overlay.PropertyChanged -= OnOverlayChanged;
+            }
         }
 
         private UIElement MakeRow(ComponentInfo info)
@@ -46,7 +59,33 @@ namespace Wv2Overlay.Ui
             else box.Content = new TextBlock { Text = info.Title, TextWrapping = TextWrapping.Wrap, MaxWidth = 290 };
             box.Checked += OnToggle; box.Unchecked += OnToggle;
             _boxes[info.Id] = box;
-            return box;
+            if (info.Id != "gpuHotSpot" || _overlay == null) return box;
+
+            HotSpotBox = new ComboBox
+            {
+                Foreground = Brushes.Black, Width = 175, Margin = new Thickness(12, 0, 0, 0),
+                ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" },
+                SelectedIndex = (int)_overlay.HotSpotProvider,
+                ToolTip = "Where Hot Spot comes from. GPU-Z: keep it running. HWiNFO64: Shared Memory Support on. "
+                          + "AIDA64: shared memory on.",
+            };
+            HotSpotBox.SelectionChanged += (_, __) =>
+            {
+                if (!_syncing && HotSpotBox.SelectedIndex >= 0) _chooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex);
+            };
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            box.VerticalAlignment = VerticalAlignment.Center;
+            row.Children.Add(box);
+            row.Children.Add(HotSpotBox);
+            return row;
+        }
+
+        private void OnOverlayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(OverlayViewModel.HotSpotProvider) || HotSpotBox == null) return;
+            _syncing = true;
+            HotSpotBox.SelectedIndex = (int)_overlay!.HotSpotProvider;
+            _syncing = false;
         }
 
         private void OnToggle(object sender, RoutedEventArgs e)

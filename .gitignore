@@ -58,3 +58,6 @@ nunit-*.xml
 
 # Local publish output
 dist/
+
+# Local notes
+Screenshot.docx

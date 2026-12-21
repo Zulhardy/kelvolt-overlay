@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (v1.4.0 — Hot Spot sources)
+### Added
+- **Hot Spot source** menu: GPU-Z (default), HWiNFO64 or AIDA64. The same choice is a dropdown beside *GPU Hot Spot temp* in the layout editor. The tile names the tool in use. All three have been checked against running copies on an RTX 5090.
+- Tests: 244.
+
 ## 2026-12-21 (v1.3.0 — GPU temperatures, Custom layout)
 ### Added
 - **GPU Core and Memory temperature** tiles in the All layout, read from the NVIDIA driver (NVAPI) with no extra software.
