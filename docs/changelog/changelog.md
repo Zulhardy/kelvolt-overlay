@@ -5,6 +5,12 @@
 - Medium and large boxes now show more: highest and lowest, live 1-minute graphs, VU meters, and the Hot Spot gap over GPU Core. The **⇄** button switches design.
 - Pin layouts for each size, including volts per pin. Today's six boxes remain the default.
 - **GPU Core clock** and **GPU Memory clock** boxes for Custom layouts, drawn as shift lights or, via the **⇄** button in edit mode, as a VU meter. Read from the NVIDIA driver, so no other tool is needed. Memory clock matches GPU-Z on GDDR6X and GDDR7 cards.
+- Purpose: make the larger box sizes worth using. Constraints: graphs hold one minute; highest and lowest are not saved between runs; plain GDDR6 cards show half the memory clock; NVIDIA only for clocks.
+- Tests: 297.
+### Changed
+- In saved Custom layouts, medium and large temperature, current, power and voltage boxes now show the new designs instead of a wider fill bar. Small boxes and the six tall pin boxes look as before.
+### Fixed
+- The NVIDIA driver libraries (`nvapi64.dll`, `nvml.dll`) are now loaded only from Windows' System32 folder.
 
 ## 2026-12-21 (v1.4.2 — edit mode values)
 ### Fixed

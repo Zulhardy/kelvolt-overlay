@@ -38,6 +38,7 @@ namespace Wv2Overlay.Hardware
                                        || ex is MarshalDirectiveException || ex is AccessViolationException || ex is SEHException)
             {
                 _unavailable = true;
+                System.Diagnostics.Trace.TraceWarning("GPU clocks unavailable: " + ex.Message);
                 return GpuSensorReading.Unavailable;
             }
         }
