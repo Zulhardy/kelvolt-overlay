@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 (new reading boxes — load, VRAM, CPU, pin max and imbalance)
+### Added
+- Six boxes for the Custom layout, off until ticked in the layout editor: **GPU Load**, **VRAM used**, **CPU Load**, **CPU Clock**, **Pin max** (highest pin and its number) and **Pin imbalance** (highest minus lowest pin, naming both). They follow the usual S / M / L sizes, the ⇄ designs, last-minute graphs with highest and lowest, and per-box opacity. CPU Clock is drawn as a dial like the GPU clocks.
+- GPU Load and VRAM used are read from the NVIDIA driver; CPU Load and CPU Clock from Windows. None needs administrator rights or other software. The layout editor has a new "Performance" card.
+- Purpose: show more than the power connector without installing anything extra. Constraints: a value shows a dash when its source is missing (no NVIDIA driver, WireView unplugged); CPU Clock may show a dash on a Windows that is not set to English, because its counters have English names; GPU readings follow the first NVIDIA GPU. FPS, 1% lows and frame time are a later step.
+
 ## 2026-12-22 (edit layout — buttons no longer cover box text)
 ### Fixed
 - While editing a Custom layout, the S / M / L, switch, remove and opacity buttons no longer sit on top of box titles and values. Boxes keep a button strip along the top and bottom, rows are taller while the editor is open, and text shrinks to fit between the strips. The graph and two-part designs (such as Hot Spot) are drawn smaller between the strips. Details in `bugfixes.md`.
