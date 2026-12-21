@@ -44,6 +44,14 @@
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
             </Grid>
             <DataTemplate.Triggers>
+                <!-- While arranging a Custom layout the S/M/L buttons sit on the top edge, so the title steps down below them. -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
+                        <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Pin" Property="Margin" Value="0,24,0,0"/>
+                </MultiDataTrigger>
                 <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
                     <Setter TargetName="Bar" Property="Fill" Value="{StaticResource YellowBrush}"/>
                     <Setter TargetName="Pin" Property="Foreground" Value="#1A1A1A"/>
@@ -77,6 +85,13 @@
                 </StackPanel>
             </Grid>
             <DataTemplate.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
+                        <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="MLabel" Property="Margin" Value="0,24,0,0"/>
+                </MultiDataTrigger>
                 <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
                     <Setter TargetName="MBar" Property="Fill" Value="{StaticResource YellowBrush}"/>
                     <Setter TargetName="MLabel" Property="Foreground" Value="#1A1A1A"/>
