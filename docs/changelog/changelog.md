@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-21 (unreleased — menu and editor restyle)
+### Changed
+- The right-click menu and the Edit layout panel have a dark style that matches the overlay.
+- The menu is shorter and grouped: a status line, a **Layout** heading, and **Appearance** and **Settings** submenus. Items with a choice show the current value.
+- The menu stays open while settings are changed. Edit layout, Hotkeys, About and Quit still close it.
+- The editor's groups are collapsible cards with an "n of m" count, tick boxes look like switches, and Hot Spot sits with the other GPU readings. "Components" is now headed "Edit layout".
+- Purpose: a more professional look. Constraints: saving works as before; About, Hotkeys and message boxes are not restyled.
+- Tests: 327.
+
 ## 2026-12-21 (v1.6.0 — saving in the layout editor)
 ### Added
 - **Save** and **Cancel** buttons in the layout editor, with an "Unsaved changes" note.
