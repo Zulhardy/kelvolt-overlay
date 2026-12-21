@@ -25,6 +25,11 @@ Four layouts, picked from the right-click menu:
 
 ![Custom layout: a user-arranged set of tiles](docs/images/overlay-custom.png)
 
+**Opacity** — three settings of the same Custom layout over the desktop: the panel and boxes can be faded
+separately, and single boxes can be faded on their own.
+
+![The same layout at three opacity settings, showing the desktop through the overlay](docs/images/overlay-opacity.png)
+
 The pin fill is blue, turns yellow above 9.5 A, and the whole box turns red above 10 A.
 
 ### GPU temperatures
@@ -68,6 +73,8 @@ the current one). Each saved layout remembers its own components, order, widths,
 To switch without opening the editor, right-click the overlay or the tray icon and pick one from the **Custom** submenu.
 Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1". **Reset** restores the
 default arrangement of the current layout.
+
+![The layout editor beside an overlay in edit mode, with S / M / L, remove and opacity buttons on each tile](docs/images/layout-editor.png)
 
 > **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
 > endorsed by, approved by or in any way connected to Thermal Grizzly. "Thermal Grizzly",
