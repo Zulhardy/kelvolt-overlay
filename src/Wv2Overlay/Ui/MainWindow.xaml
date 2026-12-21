@@ -143,9 +143,21 @@
                     </Ellipse>
                     <TextBlock Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
-                    <TextBlock Text="(overlay locked)" Foreground="#E0A93B" Margin="8,0,0,0" TextWrapping="NoWrap"
-                               Visibility="{Binding IsLocked, Converter={StaticResource BoolToVis}}"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Margin="8,0,0,0" VerticalAlignment="Center"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="&#xE785;"/>
+                                <Setter Property="Foreground" Value="#5F7085"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                        <Setter Property="Text" Value="&#xE72E;"/>
+                                        <Setter Property="Foreground" Value="#E0A93B"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
             </Grid>
 
