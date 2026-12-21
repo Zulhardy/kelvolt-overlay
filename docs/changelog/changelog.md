@@ -13,7 +13,7 @@
 - The Power and All layouts no longer show the Total I / Total P / Avg V text in the header (the tiles already show them). Basic keeps it.
 - The All layout is taller to fit the GPU temperature row.
 - README screenshots updated; new `overlay-custom.png`.
-- Tests: 204.
+- Tests: 205.
 
 ## 2026-12-20 (v1.2.1 — startup height guard)
 ### Fixed
