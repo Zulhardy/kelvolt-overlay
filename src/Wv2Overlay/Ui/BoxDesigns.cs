@@ -1,3 +1,4 @@
+using System;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
@@ -8,21 +9,31 @@ namespace Wv2Overlay.Ui
     /// <summary>The box width picks a pair of designs (S under 6 columns, M 6 to 11, L 12); the switch button picks one of the pair.</summary>
     public static class BoxDesigns
     {
-        private static (BoxDesign Default, BoxDesign Other) Pair(string id, int span)
+        /// <summary>The designs a box's size offers, in the order the switch button cycles through them; medium clocks and the hot spot offer a graph as a third.</summary>
+        public static BoxDesign[] Options(string id, int span)
         {
             int size = span >= ComponentCatalog.Columns ? 2 : span >= 6 ? 1 : 0;
             if (id == "pins")
-                return (BoxDesign.Standard, size == 2 ? BoxDesign.PinsVolts : size == 1 ? BoxDesign.PinsColumns : BoxDesign.PinsBars);
+                return new[] { BoxDesign.Standard, size == 2 ? BoxDesign.PinsVolts : size == 1 ? BoxDesign.PinsColumns : BoxDesign.PinsBars };
             if (ComponentCatalog.IsClock(id))
-                return size == 2 ? (BoxDesign.DialGraph, BoxDesign.VuGraph) : size == 1 ? (BoxDesign.DialPeak, BoxDesign.VuPeak) : (BoxDesign.Dial, BoxDesign.Vu);
-            if (size == 2) return (BoxDesign.Graph, BoxDesign.VuValue);
-            if (size == 1) return (BoxDesign.HighLow, id == "gpuHotSpot" ? BoxDesign.Gap : BoxDesign.Graph);
-            return (BoxDesign.Standard, BoxDesign.Standard);
+                return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph } : size == 1 ? new[] { BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph } : new[] { BoxDesign.Dial, BoxDesign.Vu };
+            if (size == 2) return new[] { BoxDesign.Graph, BoxDesign.VuValue };
+            if (size == 1) return id == "gpuHotSpot" ? new[] { BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.Graph } : new[] { BoxDesign.HighLow, BoxDesign.Graph };
+            return new[] { BoxDesign.Standard };
         }
 
-        public static BoxDesign For(string id, int span, bool alternate) => alternate ? Pair(id, span).Other : Pair(id, span).Default;
+        public static BoxDesign For(string id, int span, bool alternate) => For(id, span, alternate ? 1 : 0);
 
-        public static bool HasChoice(string id, int span) { var p = Pair(id, span); return p.Default != p.Other; }
+        /// <summary>The design at this position in <see cref="Options"/>; a position the size does not have falls back to its last design.</summary>
+        public static BoxDesign For(string id, int span, int variant)
+        {
+            var options = Options(id, span);
+            return options[Math.Max(0, Math.Min(variant, options.Length - 1))];
+        }
+
+        public static int Count(string id, int span) => Options(id, span).Length;
+
+        public static bool HasChoice(string id, int span) => Options(id, span).Length > 1;
 
         /// <summary>True for the designs painted by <see cref="BoxArt"/>; the others have their own XAML templates.</summary>
         public static bool UsesBoxArt(BoxDesign design) => design != BoxDesign.Standard && design != BoxDesign.Dial && design != BoxDesign.Vu;

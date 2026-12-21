@@ -11,14 +11,17 @@ namespace Wv2Overlay.Ui
         private int _span;
         private double? _opacity;
 
-        public CustomItemViewModel(string id, string title, int span, TileViewModel? tile, double? opacity = null, bool alt = false) { Id = id; Title = title; _span = span; Tile = tile; _opacity = opacity; _alt = alt; }
+        public CustomItemViewModel(string id, string title, int span, TileViewModel? tile, double? opacity = null, int variant = 0) { Id = id; Title = title; _span = span; Tile = tile; _opacity = opacity; _variant = variant; }
 
-        private bool _alt;
+        private int _variant;
 
-        /// <summary>The second of the two designs the box's size offers (see <see cref="BoxDesigns"/>).</summary>
-        public bool IsAlt { get => _alt; set { if (Set(ref _alt, value)) Raise(nameof(Design)); } }
+        /// <summary>Which of the designs the box's size offers is chosen: 0 the first, 1 the second, 2 the third where there is one (see <see cref="BoxDesigns"/>).</summary>
+        public int Variant { get => _variant; set { if (Set(ref _variant, value)) { Raise(nameof(Design)); Raise(nameof(IsAlt)); } } }
 
-        public BoxDesign Design => BoxDesigns.For(Id, _span, _alt);
+        /// <summary>True when the second design is chosen.</summary>
+        public bool IsAlt { get => _variant == 1; set => Variant = value ? 1 : 0; }
+
+        public BoxDesign Design => BoxDesigns.For(Id, _span, _variant);
         public bool HasChoice => BoxDesigns.HasChoice(Id, _span);
 
         /// <summary>Box-background override (0..1); null means Auto, i.e. follow the Box opacity menu setting.</summary>
@@ -242,7 +245,8 @@ namespace Wv2Overlay.Ui
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);
             if (item == null || !item.HasChoice) return;
-            item.IsAlt = !item.IsAlt;
+            int count = BoxDesigns.Count(item.Id, item.Span);
+            item.Variant = (Math.Min(item.Variant, count - 1) + 1) % count;
             Touched();
         }
 
@@ -254,7 +258,7 @@ namespace Wv2Overlay.Ui
 
         public CustomLayoutSettings ToSettings()
         {
-            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt)).ToList();
+            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant)).ToList();
             if (_showTotals) items.Add(new LayoutItem(TotalsId, ComponentCatalog.Find(TotalsId)!.DefaultSpan));
             if (_showFault) items.Add(new LayoutItem(FaultId, ComponentCatalog.Find(FaultId)!.DefaultSpan));
             return new CustomLayoutSettings(items.ToArray(), _name1, _name2);
@@ -268,14 +272,14 @@ namespace Wv2Overlay.Ui
             {
                 if (item.Id == TotalsId) ShowTotalsLine = true;
                 else if (item.Id == FaultId) ShowFaultLine = true;
-                else Tiles.Add(NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Alt));
+                else Tiles.Add(NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen));
             }
             _name1 = s.External1Name; _name2 = s.External2Name;
             ApplyName("external1", _name1); ApplyName("external2", _name2);
             Raise(nameof(External1Name)); Raise(nameof(External2Name));
         }
 
-        private CustomItemViewModel NewItem(ComponentInfo info, int span, double? opacity = null, bool alt = false) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id), opacity, alt);
+        private CustomItemViewModel NewItem(ComponentInfo info, int span, double? opacity = null, int variant = 0) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id), opacity, variant);
 
         private void SetName(ref string field, string tileId, string value, string fallback)
         {
