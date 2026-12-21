@@ -1,5 +1,11 @@
 # Bug fixes
 
+## 2026-12-22 — FPS blanked to a dash every few seconds and its graph broke into pieces
+- **Problem:** during a game the FPS boxes showed "—" for a moment every few seconds, and their graph lines were broken into short dashes.
+- **Root cause:** Windows hands frame events to the app once a second, and each batch holds frames one to three seconds old (measured: 1.75 s on average, 2.9 s at most). The monitor decided "this program stopped drawing" from the age of the newest frame, with a 2 second limit, so late batches looked like a stopped game.
+- **Fix:** a program counts as still drawing when events from it have arrived in the last 2 seconds (our clock), however old the frames in them are. The numbers themselves are still measured from the frames' own times. Tests: `Events_delivered_in_bursts_three_seconds_late_never_blank_the_reading`, `A_program_that_stops_delivering_events_goes_blank_after_a_few_seconds`.
+- **Regression risk:** FPS shows the game as it was one to three seconds ago, because that is how old the newest frames are when Windows delivers them. This delay is in Windows' event delivery and cannot be removed without another frame source.
+
 ## 2026-12-22 — FPS read lower than the real frame rate, and Frame time looked inconsistent
 - **Problem:** in a game running at about 60 FPS the FPS box showed 53 while Frame time (slowest frame of the last second) showed 17.4 ms; the slowest frame cannot be shorter than the average (1000 / 53 = 18.9 ms).
 - **Root cause:** Windows hands frame events to the app in batches, a little after each frame. The last second was measured up to the clock, so the newest, not yet delivered frames were missing and the count came out low.

@@ -13,13 +13,15 @@ namespace Wv2Overlay.Hardware
     /// </summary>
     public sealed class FpsMonitor : IGpuSensorSource, IDisposable
     {
+        // Windows delivers events once a second and each batch is one to three seconds old, so "is it still drawing" is judged by
+        // when events last arrived (picker: 2 s), never by the age of the frames themselves.
         private const double ForgetAfter = 10, RecentWindow = 2;
 
         private sealed class Track
         {
             public readonly FrameStatsCalculator Stats = new();
             public readonly Queue<double> Recent = new();
-            public double Last = double.NaN;
+            public double LastArrival = double.NaN;   // when we last heard from this program (our clock), not when it drew
         }
 
         private readonly Func<IPresentSource> _factory;
@@ -105,9 +107,10 @@ namespace Wv2Overlay.Hardware
                 if (!_enabled || _source == null) return;
                 if (!_tracks.TryGetValue(pid, out var track)) _tracks[pid] = track = new Track();
                 track.Stats.Add(seconds);
-                track.Last = seconds;
-                track.Recent.Enqueue(seconds);
-                while (track.Recent.Count > 0 && seconds - track.Recent.Peek() > RecentWindow) track.Recent.Dequeue();
+                double arrived = _now();
+                track.LastArrival = arrived;
+                track.Recent.Enqueue(arrived);
+                while (track.Recent.Count > 0 && arrived - track.Recent.Peek() > RecentWindow) track.Recent.Dequeue();
             }
         }
 
@@ -117,7 +120,7 @@ namespace Wv2Overlay.Hardware
             {
                 if (!_enabled || _state != FpsState.Ready) return GpuSensorReading.Unavailable;
                 double now = _now();
-                foreach (var pid in _tracks.Where(t => now - t.Value.Last > ForgetAfter).Select(t => t.Key).ToList()) _tracks.Remove(pid);
+                foreach (var pid in _tracks.Where(t => now - t.Value.LastArrival > ForgetAfter).Select(t => t.Key).ToList()) _tracks.Remove(pid);
 
                 var ignored = new HashSet<int> { _ownPid };
                 var seen = new Dictionary<int, (double, int)>();
@@ -125,11 +128,11 @@ namespace Wv2Overlay.Hardware
                 {
                     if (_isIgnored(pid)) ignored.Add(pid);
                     int recent = track.Recent.Count(t => now - t <= RecentWindow);
-                    seen[pid] = (track.Last, recent);
+                    seen[pid] = (track.LastArrival, recent);
                 }
                 int chosen = FpsTargetPicker.Pick(seen, _foreground(), ignored, now);
                 if (chosen < 0 || !_tracks.TryGetValue(chosen, out var picked)) return GpuSensorReading.Unavailable;
-                var s = picked.Stats.Compute(now);
+                var s = picked.Stats.Compute(now, double.PositiveInfinity);   // liveness is judged by arrival above
                 return GpuSensorReading.Unavailable with { Fps = s.Fps, FrameTimeMs = s.WorstFrameMs, FrameAvgMs = s.AvgFrameMs, FpsLow1 = s.Low1Fps, FpsLow01 = s.Low01Fps };
             }
         }

@@ -32,9 +32,10 @@ namespace Wv2Overlay.Hardware
             _last = seconds;
         }
 
-        public FrameStats Compute(double nowSeconds)
+        /// <param name="staleAfter">Seconds since the newest frame after which nothing is reported; callers that see frames late pass a larger value.</param>
+        public FrameStats Compute(double nowSeconds, double staleAfter = StaleAfter)
         {
-            if (double.IsNaN(_last) || nowSeconds - _last > StaleAfter) return FrameStats.None;
+            if (double.IsNaN(_last) || nowSeconds - _last > staleAfter) return FrameStats.None;
             // The last second is measured up to the newest frame we have (not up to the clock), so frames still on their way
             // from Windows do not make the frame rate look lower than it is.
             double asOf = Math.Min(nowSeconds, _last);
