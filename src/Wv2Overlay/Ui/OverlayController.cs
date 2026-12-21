@@ -89,6 +89,7 @@ namespace Wv2Overlay.Ui
                 new ToolStripSeparator(),
                 new ToolStripMenuItem("Hotkeys…", null, (_, __) => OpenHotkeys()),
                 new ToolStripMenuItem("Reset position && size", null, (_, __) => ResetPlacement()),
+                new ToolStripMenuItem("About", null, (_, __) => System.Windows.MessageBox.Show(AboutInfo.Text, "About WV2 Overlay", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information)),
                 new ToolStripMenuItem("Quit", null, (_, __) => System.Windows.Application.Current.Shutdown()),
             });
             _menu.Opening += (_, __) => RefreshMenu();
