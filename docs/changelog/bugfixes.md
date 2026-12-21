@@ -1,5 +1,11 @@
 # Bug fixes
 
+## 2026-12-22 — edit-mode buttons covered box text
+- **Problem:** in the layout editor the S / M / L and opacity buttons overlapped the title and value of boxes (Total Current, Total Power, Avg Voltage, Hot Spot, and the half-width and graph designs).
+- **Root cause:** edit mode pushed the title down a fixed 24 px and the value up 27 px, but text size scales with the window (14 and 18 points times the scale) and a default custom row is only 78 px at scale 1. Title and value need about 43 px and the strips take 51 px, so they collided even at default size, and more so when the window was enlarged. The painted designs offset only the top (30 canvas units), so the opacity button covered their values.
+- **Fix:** new `EditChrome` (strip sizes, `FitFactor`). Custom rows are 60 design px taller while editing (`DesignHeightFor(..., editing)`); box title and value use `MainWindow.TextScale`, which shrinks only while editing; `BoxArt` draws its designs scaled and shifted between the strips. Tests: `EditChromeTests`, `Editing_makes_custom_rows_taller_and_leaves_the_rest_alone`, `Edit_mode_text_stays_clear_of_the_button_strips`, `Every_box_design_keeps_edit_buttons_clear`.
+- **Regression risk:** the overlay window grows while the editor is open (it can push the bottom edge off a small monitor; `EnforceOnScreen` pulls it back). Painted designs are about half size while editing, so graphs look small until the editor closes. Windows narrower than about 300 px cannot fit text between the fixed-size strips.
+
 ## 2026-12-21 — a settings save could fail while another program held the file
 - **Problem:** `SettingsStore.Save` sometimes threw `UnauthorizedAccessException` from `File.Move` (seen once in about 30 test runs). In the app `SaveNow` swallows that error, so the change was lost without a message.
 - **Root cause:** Windows refuses to replace a file that is open, even by a reader that allows delete sharing. Something outside the app opens `settings.json` for a few milliseconds after it is written. On the machine tested Norton was active and no user process showed as the holder, so its file-system filter is the likely one (not proven). Measured: 170 of 20,000 replaces failed in `%TEMP%`, 125 of 5,000 in a second run, all cleared within 18 ms; 0 of 5,000 under `%APPDATA%` (a redirected copy, seen from the development tool).

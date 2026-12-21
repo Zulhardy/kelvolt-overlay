@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (edit layout — buttons no longer cover box text)
+### Fixed
+- While editing a Custom layout, the S / M / L, switch, remove and opacity buttons no longer sit on top of box titles and values. Boxes keep a button strip along the top and bottom, rows are taller while the editor is open, and text shrinks to fit between the strips. The graph and two-part designs (such as Hot Spot) are drawn smaller between the strips. Details in `bugfixes.md`.
+- Purpose: the buttons hid readings such as Total Current, Total Power, Avg Voltage and Hot Spot while arranging boxes. Constraints: nothing changes outside edit mode; the overlay is taller while the editor is open and returns to its size when it closes. Windows narrower than about 300 px are still too small to fit text between the strips.
+
 ## 2026-12-21 (repository cleanup)
 ### Removed
 - Tests, design documents, the mockup and `tools/capture-frame.ps1` are no longer in the repository; they are kept locally and ignored by git. The test project is out of the solution.
