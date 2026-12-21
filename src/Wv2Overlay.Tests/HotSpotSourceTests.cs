@@ -80,6 +80,26 @@ namespace Wv2Overlay.Tests
             Assert.False(HwInfoParser.TryGetHotSpot(HwInfo(new[] { "g" }, new[] { (Temperature, 0, "GPU Hot Spot Temperature", double.NaN) }), out _));
         }
 
+        [Fact]
+        public void HwInfo_source_reads_a_feed_that_reserves_far_more_memory_than_it_uses()
+        {
+            // The real HWiNFO64 maps about 47 MB for under 400 KB of data.
+            var name = "wv2-test-" + Guid.NewGuid().ToString("N");
+            var block = HwInfo(new[] { "GPU: NVIDIA" }, new[] { (Temperature, 0, "GPU Hot Spot Temperature", 57.3) });
+            using var map = System.IO.MemoryMappedFiles.MemoryMappedFile.CreateNew(name, 48L * 1024 * 1024);
+            using (var view = map.CreateViewAccessor()) view.WriteArray(0, block, 0, block.Length);
+            Assert.Equal(57.3, new HwInfoHotSpotSource(name).Read().HotSpotC);
+        }
+
+        [Fact]
+        public void HwInfo_source_shows_nothing_for_a_missing_or_foreign_block()
+        {
+            Assert.True(double.IsNaN(new HwInfoHotSpotSource("wv2-test-none").Read().HotSpotC));
+            var name = "wv2-test-" + Guid.NewGuid().ToString("N");
+            using var map = System.IO.MemoryMappedFiles.MemoryMappedFile.CreateNew(name, 4096);
+            Assert.True(double.IsNaN(new HwInfoHotSpotSource(name).Read().HotSpotC));
+        }
+
         // ---- AIDA64 -------------------------------------------------------------------------------------
 
         [Fact]

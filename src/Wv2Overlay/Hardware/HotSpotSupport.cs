@@ -15,16 +15,28 @@ namespace Wv2Overlay.Hardware
     {
         private const long MaxBytes = 16 * 1024 * 1024;
 
-        /// <summary>Copies another program's named shared memory; false when it isn't there or can't be read.</summary>
-        public static bool TryRead(string name, out byte[] bytes)
+        /// <summary>
+        /// Copies another program's named shared memory; false when it isn't there or can't be read. A program may reserve far
+        /// more than it uses (HWiNFO maps ~47 MB), so <paramref name="usedLength"/> can say from the first
+        /// <paramref name="headerBytes"/> how much to copy; without it the whole block is copied.
+        /// </summary>
+        public static bool TryRead(string name, out byte[] bytes, int headerBytes = 0, Func<byte[], long>? usedLength = null)
         {
             bytes = Array.Empty<byte>();
             try
             {
                 using var map = MemoryMappedFile.OpenExisting(name, MemoryMappedFileRights.Read);
                 using var view = map.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
-                if (view.Capacity <= 0 || view.Capacity > MaxBytes) return false;
-                bytes = new byte[view.Capacity];
+                long length = view.Capacity;
+                if (usedLength != null)
+                {
+                    if (headerBytes > view.Capacity) return false;
+                    var header = new byte[headerBytes];
+                    view.ReadArray(0, header, 0, header.Length);
+                    length = Math.Min(usedLength(header), view.Capacity);
+                }
+                if (length <= 0 || length > MaxBytes) return false;
+                bytes = new byte[length];
                 view.ReadArray(0, bytes, 0, bytes.Length);
                 return true;
             }

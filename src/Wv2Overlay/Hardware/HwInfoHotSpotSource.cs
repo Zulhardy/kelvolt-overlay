@@ -18,6 +18,17 @@ namespace Wv2Overlay.Hardware
         private const uint Magic = 0x53695748, TemperatureType = 1;
         private const int HeaderSize = 44, MinSensorSize = 264, MinEntrySize = 316, NameBytes = 128, ValueAt = 284;
 
+        public const int HeaderBytes = HeaderSize;
+
+        /// <summary>How many bytes the header says are in use (end of the later section); 0 for a block that isn't HWiNFO's.</summary>
+        public static long UsedLength(byte[] header)
+        {
+            if (header.Length < HeaderSize || U32(header, 0) != Magic) return 0;
+            long sensorEnd = U32(header, 20) + (long)U32(header, 24) * U32(header, 28);
+            long entryEnd = U32(header, 32) + (long)U32(header, 36) * U32(header, 40);
+            return Math.Max(HeaderSize, Math.Max(sensorEnd, entryEnd));
+        }
+
         public static bool TryGetHotSpot(ReadOnlySpan<byte> block, out double value)
         {
             value = double.NaN;
@@ -56,8 +67,12 @@ namespace Wv2Overlay.Hardware
 
     public sealed class HwInfoHotSpotSource : IGpuSensorSource
     {
+        private readonly string _mapName;
+
+        public HwInfoHotSpotSource(string mapName = HwInfoParser.MapName) => _mapName = mapName;
+
         public GpuSensorReading Read()
-            => SharedMemory.TryRead(HwInfoParser.MapName, out var bytes) && HwInfoParser.TryGetHotSpot(bytes, out double v)
+            => SharedMemory.TryRead(_mapName, out var bytes, HwInfoParser.HeaderBytes, HwInfoParser.UsedLength) && HwInfoParser.TryGetHotSpot(bytes, out double v)
                 ? new GpuSensorReading(double.NaN, v, double.NaN) : GpuSensorReading.Unavailable;
     }
 }
