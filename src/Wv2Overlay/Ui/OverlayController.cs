@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Threading;
+using Wv2Overlay.Hardware;
 using Wv2Overlay.Input;
 using Wv2Overlay.Settings;
 
@@ -20,6 +21,8 @@ namespace Wv2Overlay.Ui
         private double _opacity, _tileOpacity;
         private bool _fadeContent;
         private HotSpotProvider _hotSpot;
+        private readonly FpsMonitor? _fps;
+        private bool _fpsSetupRequested;
 
         /// <summary>True when choosing a saved layout will ask about unsaved changes.</summary>
         public static bool SwitchPrompts(int index, int active, bool unsaved) => unsaved && index != active;
@@ -31,9 +34,11 @@ namespace Wv2Overlay.Ui
         private string _visibleHotkey, _lockHotkey;
         private const int VisibleHotkeyId = 1, LockHotkeyId = 2;
 
-        public OverlayController(MainWindow window, OverlayViewModel vm, SettingsStore store, OverlaySettings initial)
+        public OverlayController(MainWindow window, OverlayViewModel vm, SettingsStore store, OverlaySettings initial, FpsMonitor? fps = null)
         {
             _window = window; _vm = vm; _store = store;
+            _fps = fps;
+            _fpsSetupRequested = initial.FpsSetupRequested;
             _opacity = initial.Opacity;
             _tileOpacity = initial.TileOpacity;
             _fadeContent = initial.FadeBoxContent;
@@ -75,6 +80,13 @@ namespace Wv2Overlay.Ui
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
             _vm.Custom.Changed += SaveNow;
+            if (_fps != null)
+            {
+                _vm.FpsSetupRequested = _fpsSetupRequested;
+                _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.WantsFps)) UpdateFps(restart: false); };
+                _fps.StateChanged += RefreshFpsStatus;
+                UpdateFps(restart: false);
+            }
 
             _window.LockToggleRequested += () => SetLocked(!_locked);
             _window.HideRequested += () => SetOverlayVisible(false);
@@ -173,7 +185,7 @@ namespace Wv2Overlay.Ui
         }
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); return new OverlaySettings(
-            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot); }
+            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested); }
 
         public void SaveNow()
         {
@@ -190,7 +202,7 @@ namespace Wv2Overlay.Ui
             _vm.Layout = OverlayLayout.Custom;
             _vm.IsEditing = true;
             ClickThrough.Set(_window, false);
-            _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot) { Left = _window.Left + _window.Width + 12, Top = _window.Top };
+            _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup) { Left = _window.Left + _window.Width + 12, Top = _window.Top };
             _editor.Closed += (_, __) =>
             {
                 _editor = null;
@@ -214,6 +226,44 @@ namespace Wv2Overlay.Ui
             _vm.IsLocked = locked;
             ApplyClickThrough();
             SaveNow();
+        }
+
+        /// <summary>Listens for frame events only while an FPS box is on the screen; restart tries again after the permission changed.</summary>
+        private void UpdateFps(bool restart)
+        {
+            if (_fps == null) return;
+            if (restart) _fps.Enabled = false;
+            _fps.Enabled = _vm.WantsFps;
+            RefreshFpsStatus();
+        }
+
+        private void RefreshFpsStatus()
+        {
+            if (_fps != null) _vm.FpsStatus = FpsSetup.Describe(_fps.State, _fpsSetupRequested, FpsSetup.TokenHasGroup());
+        }
+
+        private bool _fpsBusy;
+
+        /// <summary>One Windows permission prompt, then the group change; the prompt must not freeze the overlay while it waits.</summary>
+        private async void SetUpFps() => await ChangeFpsGroup(FpsSetup.AddArguments, requested: true);
+
+        private async void UndoFpsSetup() => await ChangeFpsGroup(FpsSetup.RemoveArguments, requested: false);
+
+        private async System.Threading.Tasks.Task ChangeFpsGroup(Func<string, string, string> arguments, bool requested)
+        {
+            if (_fpsBusy) return;
+            _fpsBusy = true;
+            try
+            {
+                string args = arguments(FpsSetup.GroupName(), FpsSetup.CurrentUser());
+                bool done = await System.Threading.Tasks.Task.Run(() => FpsSetup.RunElevated(args));
+                if (!done) return;   // prompt declined or the command failed: nothing changed
+                _fpsSetupRequested = requested;
+                _vm.FpsSetupRequested = requested;
+                SaveNow();
+                UpdateFps(restart: true);
+            }
+            finally { _fpsBusy = false; }
         }
 
         private void SetHotSpot(HotSpotProvider value)

@@ -30,6 +30,7 @@ namespace Wv2Overlay.Hardware
         private const uint ProcessTraceModeRealTime = 0x00000100, ProcessTraceModeEventRecord = 0x10000000;
         private const uint ControlStop = 1, EnableProvider = 1, LevelInformation = 4;
         private const ulong InvalidTraceHandle = ulong.MaxValue;
+        private const long SystemClockThreshold = 1_000_000_000_000_000;   // a system-clock stamp in 100 ns units is about 1.3e17; a counter reading is far smaller
         private const int PropertiesBytes = 4096;   // generous: structure plus room for the logger and file names
 
         [StructLayout(LayoutKind.Sequential)]
@@ -124,6 +125,7 @@ namespace Wv2Overlay.Hardware
         private IntPtr _logger = IntPtr.Zero;
         private EventRecordCallback? _callback;
         private Thread? _thread;
+        private double _systemToMonotonic;   // adds to a system-clock time (seconds) to give the Stopwatch clock the rest of the app uses
 
         public EtwPresentListener()
         {
@@ -136,6 +138,23 @@ namespace Wv2Overlay.Hardware
 
         public static bool IsAccessDenied(int win32Error) => win32Error == ErrorAccessDenied;
 
+        /// <summary>An event's raw time stamp as seconds on the Stopwatch clock.</summary>
+        public static double ToSeconds(long raw, double ticksPerSecond, double systemToMonotonic) =>
+            raw > SystemClockThreshold ? raw / 1e7 + systemToMonotonic : raw / ticksPerSecond;
+
+        /// <summary>The offset between the system clock and the Stopwatch clock, taken as the smallest of a few samples so a pause between the two reads does not count.</summary>
+        private void CalibrateClocks()
+        {
+            double best = double.MaxValue;
+            for (int i = 0; i < 5; i++)
+            {
+                double monotonic = System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
+                double system = DateTime.UtcNow.ToFileTimeUtc() / 1e7;
+                best = Math.Min(best, monotonic - system);
+            }
+            _systemToMonotonic = best;
+        }
+
         private IntPtr NewProperties()
         {
             IntPtr p = Marshal.AllocHGlobal(PropertiesBytes);
@@ -144,6 +163,8 @@ namespace Wv2Overlay.Hardware
             var props = new EventTraceProperties
             {
                 Wnode = new WnodeHeader { BufferSize = PropertiesBytes, ClientContext = 1, Flags = TracedGuidFlag },   // 1 = QPC time stamps
+                // Small buffers and a one-second flush: without them events reach us two or three seconds late and FPS reads a stale second.
+                BufferSize = 1, MinimumBuffers = 8, MaximumBuffers = 64, FlushTimer = 1,
                 LogFileMode = RealTimeMode,
                 LogFileNameOffset = (uint)size,
                 LoggerNameOffset = (uint)(size + 2048),
@@ -161,6 +182,7 @@ namespace Wv2Overlay.Hardware
                 try
                 {
                     props = NewProperties();
+                    CalibrateClocks();
                     uint error = StartTraceW(out _session, SessionName, props);
                     if (error == ErrorAlreadyExists)
                     {
@@ -244,7 +266,9 @@ namespace Wv2Overlay.Hardware
                 Marshal.Copy(IntPtr.Add(record, 24), provider, 0, 16);
                 if (new Guid(provider) != DxgiProvider) return;
                 int pid = Marshal.ReadInt32(record, 12);
-                double seconds = Marshal.ReadInt64(record, 16) / _ticksPerSecond;
+                long raw = Marshal.ReadInt64(record, 16);
+                // Windows stamps these events with the system clock (100 ns since 1601) whatever clock was asked for; older ones use QueryPerformanceCounter.
+                double seconds = ToSeconds(raw, _ticksPerSecond, _systemToMonotonic);
                 Present?.Invoke(pid, seconds);
             }
             catch (Exception ex) { System.Diagnostics.Trace.TraceError("FPS event failed: " + ex); }

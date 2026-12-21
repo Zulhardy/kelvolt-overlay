@@ -27,6 +27,7 @@ namespace Wv2Overlay.Hardware
         private readonly Func<double> _now;
         private readonly int _ownPid;
         private readonly Func<int, bool> _isIgnored;
+        private readonly double _lag;
         private readonly object _gate = new();
         private readonly Dictionary<int, Track> _tracks = new();
         private IPresentSource? _source;
@@ -34,10 +35,14 @@ namespace Wv2Overlay.Hardware
         private FpsState _state = FpsState.Off;
 
         public FpsMonitor() : this(() => new EtwPresentListener(), FpsTargetPicker.ForegroundProcessId,
-            () => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency, Environment.ProcessId, IsDesktopCompositor) { }
+            () => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency, Environment.ProcessId, IsDesktopCompositor, DeliveryLagSeconds) { }
 
-        public FpsMonitor(Func<IPresentSource> factory, Func<int> foregroundPid, Func<double> now, int ownPid, Func<int, bool>? isIgnored = null)
+        /// <summary>Windows hands frame events over in batches, up to a second or so after the frame; looking this far behind keeps the last second complete.</summary>
+        private const double DeliveryLagSeconds = 1.5;
+
+        public FpsMonitor(Func<IPresentSource> factory, Func<int> foregroundPid, Func<double> now, int ownPid, Func<int, bool>? isIgnored = null, double lagSeconds = 0)
         {
+            _lag = lagSeconds;
             _factory = factory;
             _foreground = foregroundPid;
             _now = now;
@@ -116,7 +121,7 @@ namespace Wv2Overlay.Hardware
             lock (_gate)
             {
                 if (!_enabled || _state != FpsState.Ready) return GpuSensorReading.Unavailable;
-                double now = _now();
+                double now = _now() - _lag;
                 foreach (var pid in _tracks.Where(t => now - t.Value.Last > ForgetAfter).Select(t => t.Key).ToList()) _tracks.Remove(pid);
 
                 var ignored = new HashSet<int> { _ownPid };

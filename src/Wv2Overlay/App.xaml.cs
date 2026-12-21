@@ -13,6 +13,7 @@ namespace Wv2Overlay
         private SerialSensorTransport? _transport;
         private DevicePoller? _poller;
         private GpuSensorPoller? _gpuPoller;
+        private FpsMonitor? _fps;
         private OverlayController? _controller;
 
         protected override void OnStartup(StartupEventArgs e)
@@ -20,8 +21,8 @@ namespace Wv2Overlay
             base.OnStartup(e);
 
             // A crash must not leave a ghost tray icon behind.
-            DispatcherUnhandledException += (_, __) => _controller?.Dispose();
-            AppDomain.CurrentDomain.UnhandledException += (_, __) => _controller?.Dispose();
+            DispatcherUnhandledException += (_, __) => { _controller?.Dispose(); _fps?.Dispose(); };   // an ETW session would otherwise outlive the app
+            AppDomain.CurrentDomain.UnhandledException += (_, __) => { _controller?.Dispose(); _fps?.Dispose(); };
 
             if (!SingleInstance.TryAcquire(SingleInstance.DefaultName, out _instanceLock))
             {
@@ -56,7 +57,8 @@ namespace Wv2Overlay
             };
             window.Show();
             window.EnforceOnScreen();
-            _controller = new OverlayController(window, vm, store, settings);
+            _fps = new FpsMonitor();
+            _controller = new OverlayController(window, vm, store, settings, _fps);
 
             _transport = new SerialSensorTransport();
             _poller = new DevicePoller(_transport, TimeSpan.FromMilliseconds(500));
@@ -65,7 +67,7 @@ namespace Wv2Overlay
 
             var hotSpot = SelectableHotSpotSource.CreateDefault(settings.HotSpot);
             _controller.HotSpotChanged += value => hotSpot.Selected = value;
-            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), new NvmlUsageSource(), new CpuSensorSource(), hotSpot }, TimeSpan.FromSeconds(1));
+            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), new NvmlUsageSource(), new CpuSensorSource(), _fps, hotSpot }, TimeSpan.FromSeconds(1));
             _gpuPoller.Updated += reading => Dispatcher.BeginInvoke(new Action(() => vm.ApplyGpu(reading)));
             _gpuPoller.Start();
         }
@@ -74,6 +76,7 @@ namespace Wv2Overlay
         {
             _poller?.Dispose();
             _gpuPoller?.Dispose();
+            _fps?.Dispose();
             _transport?.Dispose();
             _controller?.Dispose();
             _instanceLock?.Dispose();

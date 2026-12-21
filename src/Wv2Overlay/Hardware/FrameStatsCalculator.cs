@@ -39,7 +39,7 @@ namespace Wv2Overlay.Hardware
             int count = 0;
             foreach (var f in _frames)
             {
-                if (f.At <= nowSeconds - FrameWindow + Rounding) continue;   // a frame exactly 1 s old belongs to the previous second
+                if (f.At <= nowSeconds - FrameWindow + Rounding || f.At > nowSeconds + Rounding) continue;   // a frame exactly 1 s old belongs to the previous second
                 count++;
                 sum += f.Ms;
                 if (double.IsNaN(worst) || f.Ms > worst) worst = f.Ms;

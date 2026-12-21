@@ -233,6 +233,11 @@ namespace Wv2Overlay.Ui
         /// <summary>Why the FPS boxes are empty, if they are: shown as their small caption and in the editor.</summary>
         public SetupStatus FpsStatus { get => _fpsStatus; set { if (Set(ref _fpsStatus, value)) RenderGpu(); } }
 
+        private bool _fpsSetupRequested;
+
+        /// <summary>True once the user pressed Set up FPS (saved in the settings); lets the editor offer Undo and say "sign out and in".</summary>
+        public bool FpsSetupRequested { get => _fpsSetupRequested; set => Set(ref _fpsSetupRequested, value); }
+
         private bool _wantsFps;
 
         /// <summary>True while the Custom layout is showing and has an FPS box: only then does the app listen for frame events.</summary>
