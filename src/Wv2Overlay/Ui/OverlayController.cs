@@ -24,6 +24,16 @@ namespace Wv2Overlay.Ui
         private readonly ToolStripMenuItem[] _tileOpacityItems;
         private double _opacity, _tileOpacity;
         private bool _fadeContent;
+        private HotSpotProvider _hotSpot;
+        private readonly ToolStripMenuItem[] _hotSpotItems;
+        private static readonly (HotSpotProvider Value, string Text)[] HotSpotChoices =
+        {
+            (HotSpotProvider.GpuZ, "GPU-Z"), (HotSpotProvider.HwInfo, "HWiNFO64 (Shared Memory Support on)"),
+            (HotSpotProvider.Aida64, "AIDA64 (shared memory on)"), (HotSpotProvider.LibreHardwareMonitor, "LibreHardwareMonitor (web server on port 8085)"),
+        };
+
+        /// <summary>Raised when the user picks another Hot Spot source.</summary>
+        public event Action<HotSpotProvider>? HotSpotChanged;
         private readonly ToolStripMenuItem _fadeContentItem;
         private bool _locked;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
@@ -36,6 +46,7 @@ namespace Wv2Overlay.Ui
             _opacity = initial.Opacity;
             _tileOpacity = initial.TileOpacity;
             _fadeContent = initial.FadeBoxContent;
+            _hotSpot = initial.HotSpot;
             _locked = initial.Locked;
             _vm.IsLocked = _locked;
 
@@ -63,6 +74,14 @@ namespace Wv2Overlay.Ui
             tileMenu.DropDownItems.Add(new ToolStripSeparator());
             _fadeContentItem = new ToolStripMenuItem("Also fade text and bars", null, (_, __) => SetFadeContent(!_fadeContent));
             tileMenu.DropDownItems.Add(_fadeContentItem);
+            var hotSpotMenu = new ToolStripMenuItem("Hot Spot source");
+            _hotSpotItems = new ToolStripMenuItem[HotSpotChoices.Length];
+            for (int i = 0; i < HotSpotChoices.Length; i++)
+            {
+                var value = HotSpotChoices[i].Value;
+                _hotSpotItems[i] = new ToolStripMenuItem(HotSpotChoices[i].Text, null, (_, __) => SetHotSpot(value));
+                hotSpotMenu.DropDownItems.Add(_hotSpotItems[i]);
+            }
             var decimalsMenu = new ToolStripMenuItem("Decimals");
             _decimalItems = new ToolStripMenuItem[3];
             for (int i = 0; i < 3; i++)
@@ -85,7 +104,7 @@ namespace Wv2Overlay.Ui
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.AddRange(new ToolStripItem[]
             {
-                _showHide, _lock, opacityMenu, tileMenu, decimalsMenu, _gpu,
+                _showHide, _lock, opacityMenu, tileMenu, hotSpotMenu, decimalsMenu, _gpu,
                 new ToolStripSeparator(),
                 new ToolStripMenuItem("Hotkeys…", null, (_, __) => OpenHotkeys()),
                 new ToolStripMenuItem("Reset position && size", null, (_, __) => ResetPlacement()),
@@ -100,6 +119,7 @@ namespace Wv2Overlay.Ui
             _window.SetPanelOpacity(_opacity);
             _window.SetTileOpacity(_tileOpacity);
             _window.SetFadeBoxContent(_fadeContent);
+            _vm.HotSpotProvider = _hotSpot;
             ApplyClickThrough();
             _window.MenuRequested += () => _menu.Show(Cursor.Position);
 
@@ -206,7 +226,7 @@ namespace Wv2Overlay.Ui
         }
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); return new OverlaySettings(
-            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent); }
+            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot); }
 
         public void SaveNow()
         {
@@ -246,6 +266,14 @@ namespace Wv2Overlay.Ui
             _locked = locked;
             _vm.IsLocked = locked;
             ApplyClickThrough();
+            SaveNow();
+        }
+
+        private void SetHotSpot(HotSpotProvider value)
+        {
+            _hotSpot = value;
+            _vm.HotSpotProvider = value;
+            HotSpotChanged?.Invoke(value);
             SaveNow();
         }
 
@@ -301,6 +329,7 @@ namespace Wv2Overlay.Ui
             }
             for (int i = 0; i < _opacityItems.Length; i++) _opacityItems[i].Checked = Math.Abs(_opacity - OpacityChoices[i]) < 0.01;
             _fadeContentItem.Checked = _fadeContent;
+            for (int i = 0; i < _hotSpotItems.Length; i++) _hotSpotItems[i].Checked = HotSpotChoices[i].Value == _hotSpot;
             for (int i = 0; i < _tileOpacityItems.Length; i++) _tileOpacityItems[i].Checked = Math.Abs(_tileOpacity - TileOpacityChoices[i]) < 0.01;
             for (int i = 0; i < _decimalItems.Length; i++) _decimalItems[i].Checked = _vm.Decimals == i + 1;
         }

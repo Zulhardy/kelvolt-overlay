@@ -33,11 +33,22 @@ The pin fill is blue, turns yellow above 9.5 A, and the whole box turns red abov
 |---|---|---|
 | GPU Core | NVIDIA driver (NVAPI) | nothing extra |
 | Memory | NVIDIA driver (NVAPI) | nothing extra |
-| Hot Spot | GPU-Z shared memory | **GPU-Z must be running** |
+| Hot Spot | the tool you pick | that tool running (see below) |
 
 NVIDIA does not expose the hot spot temperature of RTX 50 cards through its public driver API, so the overlay
-reads it from GPU-Z's shared memory. Without GPU-Z the Hot Spot tile shows "—". GPU-Z's shared-memory layout is
-unofficial and may change between GPU-Z versions; the overlay only reads it (read-only, no driver, no admin).
+reads it from another monitoring tool. Pick one under **Hot Spot source** in the right-click or tray menu:
+
+| Source | Turn on |
+|---|---|
+| GPU-Z (default) | just leave GPU-Z running |
+| HWiNFO64 | *Settings → Shared Memory Support*, with the sensors window running. The free edition switches it off after 12 hours |
+| AIDA64 | shared memory under *Preferences → External Applications*, including the GPU Hotspot sensor |
+| LibreHardwareMonitor | *Options → Remote Web Server*, port 8085, without authentication. It listens on your whole network by default; set the listener IP to 127.0.0.1 to keep it on this PC |
+
+The tile shows "—" when the chosen tool isn't available. The overlay only reads: no driver, no admin, and the only
+network request is to 127.0.0.1 for LibreHardwareMonitor. The GPU-Z and HWiNFO layouts are unofficial and may change
+between versions. HWiNFO64, AIDA64 and LibreHardwareMonitor support has not yet been tried against a running copy.
+HWMonitor is not supported because it offers no documented way to read its values.
 
 ### Custom layout
 
@@ -49,7 +60,7 @@ their data comes from:
 - *Power connector (WVP2)* — pins, Total Current, Total Power, Average Voltage
 - *Onboard / external temps (WVP2)* — Onboard In/Out, External 1/2
 - *GPU temps (NVIDIA driver)* — GPU Core, GPU Memory
-- *GPU Readings (GPU-Z required)* — GPU Hot Spot
+- *GPU Readings (external tool required)* — GPU Hot Spot
 - *Info lines* — the totals line (header) and the fault status line (bottom), kept in their usual places
 
 You can keep several Custom layouts. The **Saved layout** drop-down at the top of the editor switches between them,

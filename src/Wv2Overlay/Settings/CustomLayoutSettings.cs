@@ -52,7 +52,7 @@ namespace Wv2Overlay.Settings
             ComponentGroup.WvpPower => "Power connector (WVP2)",
             ComponentGroup.WvpTemps => "Onboard / external temps (WVP2)",
             ComponentGroup.GpuTemps => "GPU temps (NVIDIA driver)",
-            ComponentGroup.GpuZReadings => "GPU Readings (GPU-Z required)",
+            ComponentGroup.GpuZReadings => "GPU Readings (external tool required)",
             _ => "Info lines",
         };
 

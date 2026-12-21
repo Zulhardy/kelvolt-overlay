@@ -1,0 +1,63 @@
+using System;
+using System.Buffers.Binary;
+using System.IO;
+using System.IO.MemoryMappedFiles;
+using System.Text;
+
+namespace Wv2Overlay.Hardware
+{
+    /// <summary>
+    /// Parses HWiNFO's shared memory (only exists while HWiNFO runs with "Shared Memory Support" on).
+    /// Layout is reverse-engineered, 1-byte packed: header {magic, version, version2, int64 time, sensor offset/size/count,
+    /// entry offset/size/count}; sensor {id, instance, char name[128], char user[128]}; entry {type, sensorIndex, id,
+    /// char name[128], char user[128], char unit[16], double value, ...}. Newer versions only append, so sizes are minimums.
+    /// </summary>
+    public static class HwInfoParser
+    {
+        public const string MapName = @"Global\HWiNFO_SENS_SM2";
+        private const uint Magic = 0x53695748, TemperatureType = 1;
+        private const int HeaderSize = 44, MinSensorSize = 264, MinEntrySize = 316, NameBytes = 128, ValueAt = 284;
+
+        public static bool TryGetHotSpot(ReadOnlySpan<byte> block, out double value)
+        {
+            value = double.NaN;
+            if (block.Length < HeaderSize || U32(block, 0) != Magic) return false;
+            long sensorAt = U32(block, 20), sensorSize = U32(block, 24), sensorCount = U32(block, 28);
+            long entryAt = U32(block, 32), entrySize = U32(block, 36), entryCount = U32(block, 40);
+            if (sensorSize < MinSensorSize || entrySize < MinEntrySize || sensorSize > 4096 || entrySize > 4096) return false;
+            if (sensorCount > 4096 || entryCount > 65536) return false;
+            if (sensorAt + sensorSize * sensorCount > block.Length || entryAt + entrySize * entryCount > block.Length) return false;
+
+            double first = double.NaN;
+            for (long i = 0; i < entryCount; i++)
+            {
+                int o = (int)(entryAt + i * entrySize);
+                if (U32(block, o) != TemperatureType) continue;
+                if (!Text(block.Slice(o + 12, NameBytes)).Equals("GPU Hot Spot Temperature", StringComparison.OrdinalIgnoreCase)) continue;
+                double v = BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(block.Slice(o + ValueAt, 8)));
+                if (!HotSpotValue.IsPlausible(v)) continue;
+                uint sensor = U32(block, o + 4);
+                string owner = sensor < sensorCount ? Text(block.Slice((int)(sensorAt + sensor * sensorSize) + 8, NameBytes)) : "";
+                if (owner.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase)) { value = v; return true; }
+                if (double.IsNaN(first)) first = v;
+            }
+            value = first;
+            return !double.IsNaN(first);
+        }
+
+        private static uint U32(ReadOnlySpan<byte> b, int at) => BinaryPrimitives.ReadUInt32LittleEndian(b.Slice(at, 4));
+
+        private static string Text(ReadOnlySpan<byte> field)
+        {
+            int end = field.IndexOf((byte)0);
+            return Encoding.Latin1.GetString(end < 0 ? field : field.Slice(0, end));
+        }
+    }
+
+    public sealed class HwInfoHotSpotSource : IGpuSensorSource
+    {
+        public GpuSensorReading Read()
+            => SharedMemory.TryRead(HwInfoParser.MapName, out var bytes) && HwInfoParser.TryGetHotSpot(bytes, out double v)
+                ? new GpuSensorReading(double.NaN, v, double.NaN) : GpuSensorReading.Unavailable;
+    }
+}

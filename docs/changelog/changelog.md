@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (v1.4.0 — Hot Spot sources)
+### Added
+- **Hot Spot source** menu: GPU-Z (default), HWiNFO64, AIDA64 or LibreHardwareMonitor. The tile names the tool in use. HWiNFO64, AIDA64 and LibreHardwareMonitor support is built from their published or reverse-engineered formats and has not yet been tried against a running copy.
+- Tests: 250.
+
 ## 2026-12-21 (v1.3.0 — GPU temperatures, Custom layout)
 ### Added
 - **GPU Core and Memory temperature** tiles in the All layout, read from the NVIDIA driver (NVAPI) with no extra software.
