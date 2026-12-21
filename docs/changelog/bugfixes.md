@@ -1,5 +1,19 @@
 # Bug fixes
 
+## 2026-12-21 — code review before release of the clock boxes and graphs
+
+### A driver library placed beside the exe would be loaded
+- **Problem:** a fake `nvapi64.dll` (shipped since v1.3.0) or `nvml.dll` (new, unreleased) in the app's folder would be loaded and run.
+- **Root cause:** `DllImport` searches the application folder first.
+- **Fix:** `DefaultDllImportSearchPaths(System32)` on every driver import. Test: `Driver_libraries_load_only_from_System32`.
+- **Regression risk:** a very old NVIDIA driver that keeps `nvml.dll` outside System32 would show no clocks. Live clock and temperature reads verified.
+
+### Unreleased box designs: stale graphs, missing grid, leftover highest
+- **Problem:** WireView graphs froze while disconnected; graphs had no grid at the default window size; Hot Spot highest and lowest carried over to a newly chosen tool.
+- **Root cause:** a disconnect is published only once; the grid needed a box taller than the default; switching tool did not reset the history.
+- **Fix:** gaps are recorded while there is no frame; the grid height limit was lowered; switching tool resets the extremes. Tests: `BoxReviewFixTests`.
+- **Regression risk:** low; only the painted designs use this history.
+
 ## 2026-12-20 — second hands-on test
 
 ### Corner resize handles did nothing; resized size seemed "not remembered"

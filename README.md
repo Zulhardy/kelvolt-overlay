@@ -54,6 +54,33 @@ network. The GPU-Z and HWiNFO layouts are unofficial and may change between vers
 because it offers no documented way to read its values, and LibreHardwareMonitor is not supported because it reports
 no hot spot on RTX 50 cards.
 
+### GPU clocks
+
+The **GPU Core clock** and **GPU Memory clock** boxes are drawn like a race car's shift lights, or as an audio-style VU meter: in edit
+mode the **⇄** button on the box switches between the two, and each saved layout remembers it. They are in Custom
+layouts only and come from the NVIDIA driver (NVML), so no other tool has to run. The dial ranges and the red segments
+are for looks, not safety limits. The memory clock matches GPU-Z on GDDR6X and GDDR7 cards; on plain GDDR6 cards it
+reads half of GPU-Z's figure.
+
+### Box sizes, graphs and pin layouts
+
+In a Custom layout, a wider box shows more. The **⇄** button in edit mode switches between the two designs a size offers.
+
+| Box | S | M | L |
+|---|---|---|---|
+| Temperatures, current, power, voltage | value | highest and lowest, or a graph (Hot Spot: gap over GPU Core) | graph, or VU meter |
+| GPU and memory clock | shift lights or VU meter | the same with the highest reading | the same with a graph |
+| Pins 1-6 | six boxes, or compact bars | six boxes, or two columns | six boxes, or boxes with volts per pin |
+
+Graphs show the last minute live, with the highest and lowest readings as dashed lines. Highest and lowest count from
+when the overlay starts; double-click the box to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
+
+![Medium boxes: highest and lowest, a power graph, the Hot Spot gap, clocks with their highest, and pins in two columns](docs/images/overlay-designs.png)
+
+![Large boxes: volts per pin, live graphs and a VU meter](docs/images/overlay-graphs.png)
+
+![Small boxes: compact pin bars, shift lights, a VU meter and a plain temperature box](docs/images/overlay-compact.png)
+
 ### Custom layout
 
 Right-click the overlay and choose **Edit layout…**. While the editor is open the overlay is unlocked and every tile
@@ -63,7 +90,7 @@ their data comes from:
 
 - *Power connector (WVP2)* — pins, Total Current, Total Power, Average Voltage
 - *Onboard / external temps (WVP2)* — Onboard In/Out, External 1/2
-- *GPU temps (NVIDIA driver)* — GPU Core, GPU Memory
+- *GPU temps and clocks (NVIDIA driver)* — GPU Core, GPU Memory, GPU Core clock, GPU Memory clock
 - *GPU Readings (external tool required)* — GPU Hot Spot
 - *Info lines* — the totals line (header) and the fault status line (bottom), kept in their usual places
 

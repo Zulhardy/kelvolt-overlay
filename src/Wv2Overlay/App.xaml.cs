@@ -65,7 +65,7 @@ namespace Wv2Overlay
 
             var hotSpot = SelectableHotSpotSource.CreateDefault(settings.HotSpot);
             _controller.HotSpotChanged += value => hotSpot.Selected = value;
-            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), hotSpot }, TimeSpan.FromSeconds(1));
+            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), hotSpot }, TimeSpan.FromSeconds(1));
             _gpuPoller.Updated += reading => Dispatcher.BeginInvoke(new Action(() => vm.ApplyGpu(reading)));
             _gpuPoller.Start();
         }

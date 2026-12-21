@@ -1,0 +1,340 @@
+using System;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using Wv2Overlay.Display;
+
+namespace Wv2Overlay.Ui
+{
+    /// <summary>
+    /// Paints the medium and large box designs and the pin layouts. Everything is laid out in a canvas 104 units high whose
+    /// width follows the box, then scaled to the box.
+    /// </summary>
+    public sealed class BoxArt : FrameworkElement
+    {
+        private const double CanvasHeight = 104, Corner = 12, ButtonsHeight = 30;
+        private static readonly Brush BoxBrush = FaultViewModel.Frozen("#1E3A4A"), OffBrush = FaultViewModel.Frozen("#0E1B23"),
+            Dim = FaultViewModel.Frozen("#8FA3B8"), Soft = FaultViewModel.Frozen("#B9C9D9"), GridBrush = FaultViewModel.Frozen("#2B4051"),
+            AxisY = FaultViewModel.Frozen("#E5483B"), AxisX = FaultViewModel.Frozen("#2E9BD6"),
+            HighBrush = FaultViewModel.Frozen("#FF6B5E"), LowBrush = FaultViewModel.Frozen("#5BB8FF"),
+            Blue = FaultViewModel.Frozen("#0FA0D8"), Yellow = FaultViewModel.Frozen("#F2C200"), Red = FaultViewModel.Frozen("#E5483B");
+        private static readonly Typeface Face = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+
+        private static DependencyProperty Register<T>(string name, T fallback) => DependencyProperty.Register(
+            name, typeof(T), typeof(BoxArt), new FrameworkPropertyMetadata(fallback, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public static readonly DependencyProperty BoxProperty = Register<CustomItemViewModel?>(nameof(Box), null);
+        public static readonly DependencyProperty OverlayProperty = Register<OverlayViewModel?>(nameof(Overlay), null);
+        public static readonly DependencyProperty RevisionProperty = Register(nameof(Revision), 0);
+        public static readonly DependencyProperty DesignProperty = Register(nameof(Design), BoxDesign.Standard);
+        public static readonly DependencyProperty EditingProperty = Register(nameof(Editing), false);
+
+        public CustomItemViewModel? Box { get => (CustomItemViewModel?)GetValue(BoxProperty); set => SetValue(BoxProperty, value); }
+        public OverlayViewModel? Overlay { get => (OverlayViewModel?)GetValue(OverlayProperty); set => SetValue(OverlayProperty, value); }
+        public int Revision { get => (int)GetValue(RevisionProperty); set => SetValue(RevisionProperty, value); }
+        public BoxDesign Design { get => (BoxDesign)GetValue(DesignProperty); set => SetValue(DesignProperty, value); }
+        public bool Editing { get => (bool)GetValue(EditingProperty); set => SetValue(EditingProperty, value); }
+
+        /// <summary>The graph scale, widened to include the data.</summary>
+        public static (double Low, double High) Range(double low, double high, double min, double max) =>
+            (min < low ? min : low, max > high ? max : high);
+
+        /// <summary>Grid and scale numbers need height; edit mode gives it to the buttons.</summary>
+        public static bool ShowsGrid(double height, bool editing) => height >= 60 && !editing;
+
+        /// <summary>A reading as the plain boxes write it: clocks whole, volts always to three places.</summary>
+        public static string Format(string unit, int decimals, double v) => double.IsNaN(v) ? "\u2014"
+            : v.ToString(unit == "MHz" ? "0" : "0." + new string('0', unit == "V" ? 3 : decimals), CultureInfo.InvariantCulture);
+
+        /// <summary>The box title, with the source tool where there is one.</summary>
+        public static string Title(TileViewModel t) => string.IsNullOrEmpty(t.SubText) ? t.PinLabel : $"{t.PinLabel} ({t.SubText})";
+
+        /// <summary>Double-click starts highest and lowest again; a single click still drags the window.</summary>
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+            if (e.ClickCount != 2 || Box?.Tile?.Trend is not { } trend || Overlay == null) return;
+            Overlay.ResetExtremes(trend);
+            e.Handled = true;
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            if (Box == null || Overlay == null || ActualWidth <= 0 || ActualHeight <= 0) return;
+            var tile = Box.Tile ?? Overlay.Tiles[0];                 // the pin block follows the pin boxes' opacity
+            double scale = ActualHeight / CanvasHeight, width = ActualWidth / scale;
+            dc.PushTransform(new ScaleTransform(scale, scale));
+            dc.PushClip(new RectangleGeometry(new Rect(0, 0, width, CanvasHeight), Corner, Corner));
+            dc.PushOpacity(tile.BoxOpacity);
+            dc.DrawRectangle(BoxBrush, null, new Rect(0, 0, width, CanvasHeight));
+            dc.Pop();
+            dc.PushOpacity(tile.ContentOpacity);
+            double top = Editing ? ButtonsHeight : 0;               // stay clear of the S / M / L buttons
+            switch (Design)
+            {
+                case BoxDesign.PinsBars: PinsBars(dc, width, top); break;
+                case BoxDesign.PinsColumns: PinsColumns(dc, width, top); break;
+                case BoxDesign.PinsVolts: PinsVolts(dc, width, top); break;
+                default:
+                    if (Box.Tile is { Trend: { } trend } t) Reading(dc, t, trend, width, top);
+                    break;
+            }
+            dc.Pop(); dc.Pop(); dc.Pop();
+        }
+
+        private void Reading(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
+        {
+            switch (Design)
+            {
+                case BoxDesign.HighLow:
+                    Half(dc, t, width / 2, top);
+                    Extremes(dc, trend, width * 0.75, top);
+                    break;
+                case BoxDesign.Gap:
+                    Half(dc, t, width / 2, top);
+                    var gap = Overlay!.HotSpotGap;
+                    Text(dc, "OVER GPU CORE", width * 0.75, top + 16, 12, Dim);
+                    Text(dc, Signed(gap.Samples.Count > 0 ? gap.Samples[^1].Value : double.NaN), width * 0.75, top + (Editing ? 36 : 48), Editing ? 22 : 28, Brushes.White);
+                    Text(dc, "highest " + Signed(gap.Max), width * 0.75, 86, 13, Soft);
+                    break;
+                case BoxDesign.Graph:
+                    Graph(dc, Title(t), trend, 0, width, top);
+                    break;
+                case BoxDesign.VuValue:
+                    Text(dc, Title(t), width / 2, top + 16, 16, Brushes.White);
+                    Text(dc, t.ValueText, width / 2, top + (Editing ? 36 : 46), Editing ? 22 : 32, Brushes.White);
+                    Bars(dc, trend, 16, Editing ? 80 : 68, width - 32, Editing ? 18 : 26);
+                    break;
+                case BoxDesign.DialPeak:
+                    Dial(dc, t, trend, Math.Min(85, width / 2), top);
+                    Peak(dc, trend, width * 0.72, top);
+                    break;
+                case BoxDesign.VuPeak:
+                    VuSmall(dc, t, trend, width * 0.6, top);
+                    Peak(dc, trend, width * 0.82, top);
+                    break;
+                case BoxDesign.DialGraph:
+                    Dial(dc, t, trend, 85, top);
+                    Graph(dc, t.PinLabel, trend, 170, width - 170, top);
+                    break;
+                case BoxDesign.VuGraph:
+                    VuSmall(dc, t, trend, 200, top);
+                    Graph(dc, t.PinLabel, trend, 206, width - 206, top);
+                    break;
+            }
+        }
+
+        private string Number(ReadingTrend trend, double v) => Format(trend.Unit, Overlay!.Decimals, v);
+
+        private string WithUnit(ReadingTrend trend, double v) => double.IsNaN(v) ? "\u2014" : Number(trend, v) + " " + trend.Unit;
+
+        private string Signed(double v) => double.IsNaN(v) ? "\u2014"
+            : (v < 0 ? "" : "+") + Format("\u00B0C", Overlay!.Decimals, v) + " \u00B0C";
+
+        /// <summary>The familiar fill-bar box, in the left part of the canvas.</summary>
+        private void Half(DrawingContext dc, TileViewModel t, double width, double top)
+        {
+            double fill = Math.Clamp(t.Fill, 0, 1) * CanvasHeight;
+            dc.DrawRectangle(t.Accent, null, new Rect(0, CanvasHeight - fill, width, fill));
+            Text(dc, Title(t), width / 2, top + 18, 18, Brushes.White, width - 8);
+            Text(dc, t.ValueText, width / 2, 84, 24, Brushes.White, width - 8);
+        }
+
+        private void Extremes(DrawingContext dc, ReadingTrend trend, double x, double top)
+        {
+            double step = (CanvasHeight - top) / 4;
+            Text(dc, "HIGHEST", x, top + step * 0.6, 11, Dim);
+            Text(dc, WithUnit(trend, trend.History.Max), x, top + step * 1.45, 18, Brushes.White);
+            Text(dc, "LOWEST", x, top + step * 2.5, 11, Dim);
+            Text(dc, WithUnit(trend, trend.History.Min), x, top + step * 3.35, 18, Brushes.White);
+        }
+
+        private void Peak(DrawingContext dc, ReadingTrend trend, double x, double top)
+        {
+            Text(dc, "HIGHEST", x, top + (CanvasHeight - top) * 0.35, 12, Dim);
+            Text(dc, WithUnit(trend, trend.History.Max), x, top + (CanvasHeight - top) * 0.65, 22, Brushes.White);
+        }
+
+        private Brush SegmentBrush(ReadingTrend trend, int index, int count)
+        {
+            double span = trend.MeterHigh - trend.MeterLow;
+            double value = double.IsNaN(trend.Value) ? double.NaN : trend.Value - trend.MeterLow;
+            double redAbove = Box?.Tile is ClockTileViewModel clock ? clock.RedAbove : span * 0.9;
+            return SegmentMeter.Segment(index, value, span, redAbove, count) switch
+            {
+                SegmentState.Lit => trend.Line,
+                SegmentState.Yellow => Yellow,
+                SegmentState.Red => Red,
+                _ => OffBrush,
+            };
+        }
+
+        private void Bars(DrawingContext dc, ReadingTrend trend, double x, double y, double width, double height)
+        {
+            int count = width > 400 ? 60 : 22;
+            double pitch = width / count;
+            for (int i = 0; i < count; i++)
+                dc.DrawRoundedRectangle(SegmentBrush(trend, i, count), null, new Rect(x + i * pitch, y, Math.Max(1, pitch - 2.5), height), 1.5, 1.5);
+        }
+
+        private void VuSmall(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
+        {
+            Text(dc, t.PinLabel, width / 2, top + 16, 16, Brushes.White, width - 8);
+            Text(dc, WithUnit(trend, trend.Value), width / 2, top + (Editing ? 36 : 48), Editing ? 20 : 28, Brushes.White, width - 8);
+            Bars(dc, trend, 10, Editing ? 80 : 68, width - 20, Editing ? 18 : 28);
+        }
+
+        private void Dial(DrawingContext dc, TileViewModel t, ReadingTrend trend, double cx, double top)
+        {
+            Text(dc, t.PinLabel, cx, top + 12, 14, Brushes.White);
+            double radius = (CanvasHeight - top - 36) / 1.5, cy = top + 30 + radius;
+            const int count = ShiftLightArc.Segments;
+            Point At(double degrees)
+            {
+                double a = (degrees - 90) * Math.PI / 180;
+                return new Point(cx + radius * Math.Cos(a), cy + radius * Math.Sin(a));
+            }
+            for (int i = 0; i < count; i++)
+            {
+                double from = -120 + i * 10 + 1.5;
+                var arc = new StreamGeometry();
+                using (var g = arc.Open())
+                {
+                    g.BeginFigure(At(from), false, false);
+                    g.ArcTo(At(from + 7), new Size(radius, radius), 0, false, SweepDirection.Clockwise, true, false);
+                }
+                dc.DrawGeometry(null, new Pen(SegmentBrush(trend, i, count), radius / 4.5), arc);
+            }
+            Text(dc, t.ValueText, cx, cy, radius * 0.5, Brushes.White);
+            Text(dc, "MHz", cx, cy + radius * 0.4, radius * 0.24, Soft);
+        }
+
+        /// <summary>Axes, grid, highest and lowest as dashed lines and the last minute as a line, newest at the right.</summary>
+        private void Graph(DrawingContext dc, string name, ReadingTrend trend, double left, double width, double top)
+        {
+            var h = trend.History;
+            bool roomy = ShowsGrid(ActualHeight, Editing);
+            string extremes = $"  (min: {Number(trend, h.Min)} - max: {Number(trend, h.Max)})";
+            Text(dc, $"{name}: {WithUnit(trend, trend.Value)}{extremes}", left + 8, top + 15, 15, Brushes.White, width - 16, leftAligned: true);
+
+            double x0 = left + (roomy ? 40 : 8), x1 = left + width - 8, y0 = top + 29, y1 = roomy ? 88 : 97;
+            if (x1 - x0 < 20 || y1 - y0 < 10) return;
+            var (low, high) = Range(trend.Low, trend.High, h.Min, h.Max);
+            double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
+            if (roomy)
+            {
+                var gridPen = new Pen(GridBrush, 1);
+                foreach (double k in new[] { 0.0, 0.5, 1.0 })
+                {
+                    double v = low + (high - low) * k;
+                    if (k > 0) dc.DrawLine(gridPen, new Point(x0, Y(v)), new Point(x1, Y(v)));
+                    Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x0 - 19, Y(v), 13, Dim);
+                }
+                for (int i = 1; i <= 3; i++)
+                {
+                    double x = x0 + i * (x1 - x0) / 3;
+                    dc.DrawLine(gridPen, new Point(x, y0), new Point(x, y1));
+                }
+                Text(dc, "1 min ago", x0 + 30, 97, 12, Dim);
+                Text(dc, "now", x1 - 14, 97, 12, Dim);
+            }
+            void Dashed(double v, Brush brush)
+            {
+                if (!double.IsNaN(v)) dc.DrawLine(new Pen(brush, 1.2) { DashStyle = new DashStyle(new double[] { 5, 4 }, 0) }, new Point(x0, Y(v)), new Point(x1, Y(v)));
+            }
+            Dashed(h.Max, HighBrush);
+            Dashed(h.Min, LowBrush);
+
+            if (h.Samples.Count > 0)
+            {
+                var now = h.Samples[^1].At;
+                var line = new StreamGeometry();
+                using (var g = line.Open())
+                {
+                    bool drawing = false;
+                    foreach (var (at, v) in h.Samples)
+                    {
+                        if (double.IsNaN(v)) { drawing = false; continue; }
+                        var p = new Point(x1 - (now - at).TotalSeconds / ReadingHistory.Window.TotalSeconds * (x1 - x0), Y(v));
+                        if (drawing) g.LineTo(p, true, true); else g.BeginFigure(p, false, false);
+                        drawing = true;
+                    }
+                }
+                dc.DrawGeometry(null, new Pen(trend.Line, 2), line);
+                if (!double.IsNaN(trend.Value)) dc.DrawEllipse(trend.Line, null, new Point(x1, Y(trend.Value)), 3, 3);
+            }
+            dc.DrawLine(new Pen(AxisY, 1.5), new Point(x0, y0 - 3), new Point(x0, y1));
+            dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
+        }
+
+        private static Brush PinBrush(TileViewModel pin) => pin.Level == TileLevel.Red ? Red : pin.Level == TileLevel.Yellow ? Yellow : Blue;
+
+        private void PinsBars(DrawingContext dc, double width, double top)
+        {
+            var pins = Overlay!.Tiles;
+            double x0 = width / 2 - 55, barTop = top + 26, barHeight = Math.Max(8, 72 - barTop);
+            Text(dc, "Pins", width / 2, top + 13, 16, Brushes.White);
+            int worst = -1;
+            for (int i = 0; i < pins.Count; i++)
+            {
+                double x = x0 + i * 19, fill = barHeight * Math.Clamp(pins[i].Fill, 0, 1);
+                dc.DrawRoundedRectangle(OffBrush, null, new Rect(x, barTop, 13, barHeight), 2, 2);
+                dc.DrawRoundedRectangle(PinBrush(pins[i]), null, new Rect(x, barTop + barHeight - fill, 13, fill), 2, 2);
+                Text(dc, (i + 1).ToString(CultureInfo.InvariantCulture), x + 6.5, 80, 10, Dim);
+                if (!double.IsNaN(pins[i].Value) && (worst < 0 || pins[i].Value > pins[worst].Value)) worst = i;
+            }
+            if (worst < 0) { Text(dc, "Max \u2014", width / 2, 95, 15, Brushes.White); return; }
+            var color = pins[worst].Level == TileLevel.Blue ? Brushes.White : PinBrush(pins[worst]);
+            Text(dc, $"Max {pins[worst].ValueText} \u00B7 Pin {worst + 1}", width / 2, 95, 15, color, width - 8);
+        }
+
+        private void PinsColumns(DrawingContext dc, double width, double top)
+        {
+            var pins = Overlay!.Tiles;
+            double bottom = Editing ? 28 : 6;                        // clear of the opacity button
+            double column = width / 2, step = (CanvasHeight - top - bottom) / 3;
+            for (int i = 0; i < pins.Count; i++)
+            {
+                double x = i / 3 * column + 10, y = top + 3 + step * (i % 3) + step / 2, bar = column - 122;
+                var color = pins[i].Level == TileLevel.Blue ? Brushes.White : PinBrush(pins[i]);
+                Text(dc, pins[i].PinLabel, x + 18, y, 14, Brushes.White);
+                if (bar > 4)
+                {
+                    dc.DrawRoundedRectangle(OffBrush, null, new Rect(x + 42, y - 6, bar, 12), 3, 3);
+                    dc.DrawRoundedRectangle(PinBrush(pins[i]), null, new Rect(x + 42, y - 6, bar * Math.Clamp(pins[i].Fill, 0, 1), 12), 3, 3);
+                }
+                Text(dc, pins[i].ValueText, x + column - 46, y, 15, color, 66);
+            }
+        }
+
+        private void PinsVolts(DrawingContext dc, double width, double top)
+        {
+            var pins = Overlay!.Tiles;
+            double pitch = (width - 8) / pins.Count, box = pitch - 6, height = CanvasHeight - top - 8;
+            for (int i = 0; i < pins.Count; i++)
+            {
+                var pin = pins[i];
+                double x = 7 + i * pitch, y = top + 4, fill = height * Math.Clamp(pin.Fill, 0, 1);
+                var background = new RectangleGeometry(new Rect(x, y, box, height), 7, 7);
+                dc.DrawGeometry(OffBrush, null, background);
+                dc.PushClip(background);
+                dc.DrawRectangle(PinBrush(pin), null, new Rect(x, y + height - fill, box, fill));
+                dc.Pop();
+                var color = pin.Level == TileLevel.Yellow ? Brushes.Black : Brushes.White;
+                Text(dc, pin.PinLabel, x + box / 2, y + height * 0.18, 15, color, box);
+                Text(dc, pin.ValueText, x + box / 2, y + height * 0.54, Editing ? 18 : 24, color, box);
+                Text(dc, pin.SubText, x + box / 2, y + height * 0.85, 14, color, box);
+            }
+        }
+
+        /// <summary>Text centred on (x, y), or starting at x when <paramref name="leftAligned"/>; shrunk to fit <paramref name="maxWidth"/>.</summary>
+        private void Text(DrawingContext dc, string text, double x, double y, double size, Brush brush, double maxWidth = 0, bool leftAligned = false)
+        {
+            if (string.IsNullOrEmpty(text) || size <= 0) return;
+            double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            var f = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, brush, dpi);
+            if (maxWidth > 0 && f.Width > maxWidth) f.SetFontSize(size * maxWidth / f.Width);
+            dc.DrawText(f, new Point(leftAligned ? x : x - f.Width / 2, y - f.Height / 2));
+        }
+    }
+}

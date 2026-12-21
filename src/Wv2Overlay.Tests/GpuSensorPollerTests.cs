@@ -28,6 +28,13 @@ namespace Wv2Overlay.Tests
         }
 
         [Fact]
+        public void Merge_carries_clocks()
+        {
+            var merged = GpuSensorPoller.Merge(new[] { new GpuSensorReading(50, N, N), new GpuSensorReading(N, N, N, 2850, 1750) });
+            Assert.Equal(new GpuSensorReading(50, N, N, 2850, 1750), merged);
+        }
+
+        [Fact]
         public void Merge_of_nothing_is_unavailable()
         {
             Assert.True(double.IsNaN(GpuSensorPoller.Merge(new GpuSensorReading[0]).CoreC));

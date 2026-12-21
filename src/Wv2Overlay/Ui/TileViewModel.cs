@@ -3,7 +3,7 @@ using Wv2Overlay.Display;
 
 namespace Wv2Overlay.Ui
 {
-    public sealed class TileViewModel : ObservableBase
+    public class TileViewModel : ObservableBase
     {
         private string _valueText = "—";
         private TileLevel _level = TileLevel.Blue;
@@ -21,6 +21,15 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Fixed fill colour for the non-pin tiles (totals, temperatures); null for the pin tiles.</summary>
         public Brush? Accent { get; }
+
+        /// <summary>True for boxes drawn as a dial instead of a fill bar.</summary>
+        public virtual bool IsDial => false;
+
+        /// <summary>History and scales for the graph and meter designs; null for the pin tiles.</summary>
+        public ReadingTrend? Trend { get; set; }
+
+        /// <summary>The pin's current in amps (NaN when unknown).</summary>
+        public double Value { get; set; } = double.NaN;
 
         /// <summary>Gauge fill, 0 (empty) to 1 (full), filling from the bottom.</summary>
         public double Fill { get => _fill; set => Set(ref _fill, value); }

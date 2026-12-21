@@ -6,7 +6,7 @@ namespace Wv2Overlay.Settings
 {
     /// <summary>One component in the Custom layout: its catalogue id and how many of the 12 columns it spans.</summary>
     /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity.</summary>
-    public sealed record LayoutItem(string Id, int Span, double? Opacity = null);
+    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false);
 
     /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Info lines live here too.</summary>
     public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name);
@@ -35,6 +35,8 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("external2", "External 2", ComponentGroup.WvpTemps, 3),
             new ComponentInfo("gpuCore", "GPU Core temp", ComponentGroup.GpuTemps, 4),
             new ComponentInfo("gpuMemory", "GPU Memory temp", ComponentGroup.GpuTemps, 4),
+            new ComponentInfo("gpuCoreClock", "GPU Core clock", ComponentGroup.GpuTemps, 4),
+            new ComponentInfo("gpuMemoryClock", "GPU Memory clock", ComponentGroup.GpuTemps, 4),
             new ComponentInfo("gpuHotSpot", "GPU Hot Spot temp", ComponentGroup.GpuZReadings, 4),
             new ComponentInfo("totalsLine", "Totals line (Total I, Total P, Avg V) – in header", ComponentGroup.InfoLines, 12),
             new ComponentInfo("faultLine", "Fault status line (Over-Temp, Over-Current, …) – at bottom", ComponentGroup.InfoLines, 12),
@@ -45,13 +47,16 @@ namespace Wv2Overlay.Settings
             Enum.GetValues(typeof(ComponentGroup)).Cast<ComponentGroup>()
                 .Select(g => (g, (IReadOnlyList<ComponentInfo>)All.Where(c => c.Group == g).ToList())).ToList();
 
+        /// <summary>The boxes drawn as shift lights or a VU meter rather than a fill bar.</summary>
+        public static bool IsClock(string id) => id == "gpuCoreClock" || id == "gpuMemoryClock";
+
         public static ComponentInfo? Find(string id) => All.FirstOrDefault(c => c.Id == id);
 
         public static string GroupTitle(ComponentGroup g) => g switch
         {
             ComponentGroup.WvpPower => "Power connector (WVP2)",
             ComponentGroup.WvpTemps => "Onboard / external temps (WVP2)",
-            ComponentGroup.GpuTemps => "GPU temps (NVIDIA driver)",
+            ComponentGroup.GpuTemps => "GPU temps and clocks (NVIDIA driver)",
             ComponentGroup.GpuZReadings => "GPU Readings (external tool required)",
             _ => "Info lines",
         };
@@ -75,7 +80,7 @@ namespace Wv2Overlay.Settings
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
-                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity));
+                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Alt && Find(item.Id)!.Group != ComponentGroup.InfoLines));
             }
             return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2));
         }

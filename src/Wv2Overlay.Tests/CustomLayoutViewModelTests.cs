@@ -151,14 +151,39 @@ namespace Wv2Overlay.Tests
         }
 
         [Fact]
+        public void Clock_boxes_switch_style_and_keep_it()
+        {
+            var vm = new CustomLayoutViewModel(new CustomLayoutSettings(new[] { new LayoutItem("gpuCoreClock", 4), new LayoutItem("gpuCore", 4) }, "a", "b"), _ => null);
+            int changes = 0; vm.Changed += () => changes++;
+            Assert.False(vm.Tiles[0].IsAlt);
+            vm.ToggleStyle("gpuCoreClock");
+            vm.ToggleStyle("gpuCore");                       // a small box has one design: ignored
+            Assert.True(vm.Tiles[0].IsAlt);
+            Assert.False(vm.Tiles[1].IsAlt);
+            Assert.Equal(1, changes);
+            Assert.Equal(new[] { true, false }, vm.ToSettings().Items.Select(i => i.Alt));
+            vm.Duplicate();
+            Assert.True(vm.Tiles[0].IsAlt);
+            vm.ToggleStyle("gpuCoreClock");
+            Assert.False(vm.Tiles[0].IsAlt);
+        }
+
+        [Fact]
+        public void Sanitize_keeps_the_choice_on_boxes_but_not_info_lines()
+        {
+            var s = ComponentCatalog.Sanitize(new CustomLayoutSettings(new[] { new LayoutItem("gpuMemoryClock", 4, null, true), new LayoutItem("faultLine", 12, null, true) }, "a", "b"));
+            Assert.Equal(new[] { true, false }, s.Items.Select(i => i.Alt));
+        }
+
+        [Fact]
         public void Grouped_catalogue_lists_groups_in_order_with_hot_spot_alone()
         {
             var groups = ComponentCatalog.Groups();
             Assert.Equal(new[] { ComponentGroup.WvpPower, ComponentGroup.WvpTemps, ComponentGroup.GpuTemps, ComponentGroup.GpuZReadings, ComponentGroup.InfoLines },
                 groups.Select(g => g.Group));
-            Assert.Equal(new[] { "gpuCore", "gpuMemory" }, groups[2].Items.Select(i => i.Id));
+            Assert.Equal(new[] { "gpuCore", "gpuMemory", "gpuCoreClock", "gpuMemoryClock" }, groups[2].Items.Select(i => i.Id));
             Assert.Equal(new[] { "gpuHotSpot" }, groups[3].Items.Select(i => i.Id));
-            Assert.Equal(13, groups.Sum(g => g.Items.Count));
+            Assert.Equal(15, groups.Sum(g => g.Items.Count));
         }
 }
 }

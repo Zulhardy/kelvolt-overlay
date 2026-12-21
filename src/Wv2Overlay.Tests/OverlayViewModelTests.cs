@@ -199,5 +199,30 @@ namespace Wv2Overlay.Tests
             Assert.True(vm.IsLocked);
             Assert.Contains(nameof(OverlayViewModel.IsLocked), seen);
         }
-}
+
+        [Fact]
+        public void Clocks_show_whole_MHz_even_when_disconnected()
+        {
+            var vm = new OverlayViewModel();
+            vm.ApplyGpu(new Wv2Overlay.Hardware.GpuSensorReading(double.NaN, double.NaN, double.NaN, 3600, 1750.125));
+            vm.Apply(Wv2Overlay.Device.LinkState.Disconnected, null);
+            Assert.Equal("3600", vm.Clocks[0].ValueText);
+            Assert.Equal(3600, vm.Clocks[0].MHz);
+            Assert.Equal("1750", vm.Clocks[1].ValueText);
+            vm.ApplyGpu(Wv2Overlay.Hardware.GpuSensorReading.Unavailable);
+            Assert.Equal("\u2014", vm.Clocks[0].ValueText);
+            Assert.True(double.IsNaN(vm.Clocks[0].MHz));
+        }
+
+        [Fact]
+        public void Clock_boxes_follow_box_opacity_and_overrides()
+        {
+            var vm = new OverlayViewModel(new Wv2Overlay.Settings.CustomLayoutSettings(new[] { new Wv2Overlay.Settings.LayoutItem("gpuCoreClock", 4, 0.25) }, "a", "b")) { TileOpacity = 0.5 };
+            Assert.Equal(0.5, vm.Clocks[0].BoxOpacity);
+            vm.Layout = Wv2Overlay.Settings.OverlayLayout.Custom;
+            Assert.Equal(0.25, vm.Clocks[0].BoxOpacity);
+            Assert.Equal(0.5, vm.Clocks[1].BoxOpacity);
+            Assert.Same(vm.Clocks[0], vm.Custom.Tiles[0].Tile);
+        }
+    }
 }

@@ -33,6 +33,7 @@ namespace Wv2Overlay.Ui
                 if (e.PropertyName == nameof(OverlayViewModel.Layout)) ShowLayout(viewModel.Layout, resize: true);
             };
             viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true); };
+            IsVisibleChanged += (_, __) => viewModel.IsOverlayVisible = IsVisible;
             SizeChanged += (_, __) => { UpdateScale(); EnforceOnScreen(); };
             LocationChanged += (_, __) => EnforceOnScreen();
             StateChanged += (_, __) => { if (WindowState != WindowState.Normal) WindowState = WindowState.Normal; };
@@ -205,6 +206,13 @@ namespace Wv2Overlay.Ui
         {
             if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
                 ((OverlayViewModel)DataContext).Custom.CycleOpacity(item.Id);
+            e.Handled = true;
+        }
+
+        private void OnStyleClick(object sender, RoutedEventArgs e)
+        {
+            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
+                ((OverlayViewModel)DataContext).Custom.ToggleStyle(item.Id);
             e.Handled = true;
         }
 

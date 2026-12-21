@@ -42,6 +42,7 @@ namespace Wv2Overlay.Hardware
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int GetSensorsFn(IntPtr handle, ref NvThermalSensors sensors);
 
         [DllImport("nvapi64.dll", EntryPoint = "nvapi_QueryInterface", CallingConvention = CallingConvention.Cdecl)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern IntPtr QueryInterface(uint id);
 
         private bool _initialised, _unavailable;
