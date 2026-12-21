@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-21 (unreleased — saving in the layout editor)
+### Added
+- **Save** and **Cancel** buttons in the layout editor, with an "Unsaved changes" note.
+- Purpose: stop saved layouts being changed by accident. Constraints: Delete and the Hot Spot source still apply at once.
+- Tests: 308.
+### Changed
+- Editor changes are a preview until saved. Done, closing the window, switching layouts, New and Duplicate ask "save?" when something changed.
+- Reset moved next to New, Duplicate and Delete.
+
 ## 2026-12-21 (v1.5.0 — GPU clocks, graphs, box sizes)
 ### Added
 - Medium and large boxes now show more: highest and lowest, live 1-minute graphs, VU meters, and the Hot Spot gap over GPU Core. The **⇄** button switches design.

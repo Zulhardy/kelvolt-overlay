@@ -20,12 +20,17 @@ namespace Wv2Overlay.Ui
         /// <summary>Which tool feeds GPU Hot Spot; sits beside that component's tick box. Items are in enum order.</summary>
         public ComboBox? HotSpotBox { get; private set; }
 
+        /// <summary>Yes/No question before unsaved changes would be lost; true means save them.</summary>
+        public Func<string, bool> AskSave { get; set; }
+
         public LayoutEditorWindow(CustomLayoutViewModel vm, OverlayViewModel? overlay = null, Action<HotSpotProvider>? chooseHotSpot = null)
         {
             _vm = vm;
             _overlay = overlay;
             _chooseHotSpot = chooseHotSpot;
+            AskSave = question => MessageBox.Show(this, question, "Save layout", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             InitializeComponent();
+            _vm.BeginEdit();
             foreach (var (group, items) in ComponentCatalog.Groups())
             {
                 Host.Children.Add(new TextBlock
@@ -37,7 +42,8 @@ namespace Wv2Overlay.Ui
             }
             Sync();
             _vm.Changed += Sync;
-            Closed += (_, __) => _vm.Changed -= Sync;
+            Closing += (_, __) => { CommitNames(); SaveOrDiscard("Do you want to save your layout?"); };
+            Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); };
             if (_overlay != null)
             {
                 _overlay.PropertyChanged += OnOverlayChanged;
@@ -103,16 +109,62 @@ namespace Wv2Overlay.Ui
             LayoutBox.SelectedIndex = _vm.ActiveIndex;
             NameBox.Text = _vm.ActiveName;
             DeleteButton.IsEnabled = _vm.LayoutNames.Count > 1;
+            bool unsaved = _vm.HasUnsavedChanges;
+            SaveButton.IsEnabled = unsaved;
+            SaveButton.FontWeight = unsaved ? FontWeights.SemiBold : FontWeights.Normal;
+            if (unsaved) SaveButton.Background = new SolidColorBrush(Color.FromRgb(0x17, 0xA9, 0xE1));
+            else SaveButton.ClearValue(BackgroundProperty);
+            UnsavedText.Visibility = unsaved ? Visibility.Visible : Visibility.Hidden;
             _syncing = false;
         }
 
         private void OnLayoutSelected(object sender, SelectionChangedEventArgs e)
         {
-            if (!_syncing && LayoutBox.SelectedIndex >= 0) _vm.SwitchTo(LayoutBox.SelectedIndex);
+            if (!_syncing && LayoutBox.SelectedIndex >= 0) SwitchLayout(LayoutBox.SelectedIndex);
         }
 
-        private void OnNew(object sender, RoutedEventArgs e) => _vm.New();
-        private void OnDuplicate(object sender, RoutedEventArgs e) => _vm.Duplicate();
+        /// <summary>Switches layout, asking about unsaved changes first. Also used by the tray menu.</summary>
+        public void SwitchLayout(int index)
+        {
+            var names = _vm.LayoutNames;
+            if (index < 0 || index >= names.Count || index == _vm.ActiveIndex) return;
+            string target = names[index];
+            SaveOrDiscard($"Save your changes to \"{_vm.ActiveName}\" first?");
+            // Discarding can remove a new layout or undo a rename, so find the target again by name.
+            var now = _vm.LayoutNames;
+            for (int i = 0; i < now.Count; i++)
+                if (now[i] == target) { _vm.SwitchTo(i); return; }
+        }
+
+        private void SaveOrDiscard(string question)
+        {
+            if (!_vm.HasUnsavedChanges) return;
+            if (AskSave(question)) _vm.Save();
+            else _vm.Discard();
+        }
+
+        /// <summary>A name box only commits when it loses focus, which Enter and the title-bar close button do not cause.</summary>
+        private void CommitNames()
+        {
+            if (System.Windows.Input.FocusManager.GetFocusedElement(this) is not TextBox box) return;
+            if (box == NameBox) _vm.Rename(box.Text);
+            else box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        }
+
+        private void OnNew(object sender, RoutedEventArgs e)
+        {
+            SaveOrDiscard($"Save your changes to \"{_vm.ActiveName}\" first?");
+            _vm.New();
+        }
+
+        private void OnDuplicate(object sender, RoutedEventArgs e)
+        {
+            SaveOrDiscard($"Save your changes to \"{_vm.ActiveName}\" first?");
+            _vm.Duplicate();
+        }
+
+        private void OnSave(object sender, RoutedEventArgs e) { CommitNames(); _vm.Save(); }
+        private void OnCancel(object sender, RoutedEventArgs e) { _vm.Discard(); Close(); }
 
         private void OnDelete(object sender, RoutedEventArgs e)
         {

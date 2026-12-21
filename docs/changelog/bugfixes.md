@@ -1,5 +1,11 @@
 # Bug fixes
 
+## 2026-12-21 — saved layouts changed by accident
+- **Problem:** trying something in the layout editor overwrote the saved layout; Done gave no warning.
+- **Root cause:** every editor change was written to `settings.json` immediately.
+- **Fix:** the editor keeps the last saved library until Save; the app writes that copy. Tests: `LayoutEditSaveTests`.
+- **Regression risk:** tray layout switching while the editor is open now goes through the editor. The tray menu clicks themselves are not covered by tests.
+
 ## 2026-12-21 — code review before release of the clock boxes and graphs
 
 ### A driver library placed beside the exe would be loaded

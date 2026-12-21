@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.Json;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
@@ -63,14 +64,69 @@ namespace Wv2Overlay.Ui
         public int ActiveIndex => _active;
         public string ActiveName => _saved[_active].Name;
 
-        /// <summary>The library with the active layout's current state folded in, plus which one is active.</summary>
-        public (NamedCustomLayout[] Layouts, int Active) ToLibrary() { Commit(); return (_saved.ToArray(), _active); }
+        /// <summary>What should be stored: the library with the active layout folded in, plus which one is active.
+        /// While the editor holds unsaved changes this is the library as last saved.</summary>
+        public (NamedCustomLayout[] Layouts, int Active) ToLibrary()
+        {
+            if (HasUnsavedChanges) return (_baseline!, _baselineActive);
+            Commit();
+            return (_saved.ToArray(), _active);
+        }
+
+        // ---- Editing: changes are a preview until Save --------------------------------------------------
+
+        private NamedCustomLayout[]? _baseline;   // non-null while the editor is open
+        private int _baselineActive;
+
+        public bool HasUnsavedChanges
+        {
+            get
+            {
+                if (_baseline == null) return false;
+                Commit();
+                return JsonSerializer.Serialize(_saved.ToArray()) != JsonSerializer.Serialize(_baseline);
+            }
+        }
+
+        public void BeginEdit() => Rebase();
+
+        public void Save()
+        {
+            if (_baseline == null) return;
+            Rebase();
+            Touched();
+        }
+
+        public void Discard()
+        {
+            if (_baseline == null) return;
+            _saved.Clear();
+            _saved.AddRange(_baseline);
+            _active = _baselineActive;
+            Load(_saved[_active].Layout);
+            LibraryTouched();
+        }
+
+        public void EndEdit()
+        {
+            if (HasUnsavedChanges) Discard();
+            _baseline = null;
+        }
+
+        private void Rebase()
+        {
+            Commit();
+            _baseline = _saved.ToArray();
+            _baselineActive = _active;
+        }
 
         public void SwitchTo(int index)
         {
             if (index < 0 || index >= _saved.Count || index == _active) return;
+            bool clean = _baseline != null && !HasUnsavedChanges;
             Commit();
             _active = index;
+            if (clean) _baselineActive = index;   // picking a layout is not an edit
             Load(_saved[_active].Layout);
             LibraryTouched();
         }
@@ -112,6 +168,7 @@ namespace Wv2Overlay.Ui
             _saved.RemoveAt(_active);
             _active = Math.Min(_active, _saved.Count - 1);
             Load(_saved[_active].Layout);
+            if (_baseline != null) Rebase();      // deleting is confirmed by the user and takes effect at once
             LibraryTouched();
             return true;
         }
