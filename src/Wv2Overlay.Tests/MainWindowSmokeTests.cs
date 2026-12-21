@@ -44,6 +44,38 @@ namespace Wv2Overlay.Tests
         }
     
         [Fact]
+        public void Custom_clock_boxes_draw_as_shift_lights()
+        {
+            RunSta(() =>
+            {
+                var vm = new OverlayViewModel { Layout = OverlayLayout.Custom };
+                var window = new MainWindow(vm) { Left = 0, Top = 0, Width = 520, Height = 300 };
+                window.Show();
+                vm.Custom.SetEnabled("gpuCoreClock", true);
+                vm.Custom.SetEnabled("gpuMemoryClock", true);
+                vm.ApplyGpu(new Wv2Overlay.Hardware.GpuSensorReading(60, double.NaN, 70, 2850, 1750));
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+                window.UpdateLayout();
+                var arcs = Descendants<ShiftLightArc>(window);
+                Assert.Equal(new[] { 2850.0, 1750.0 }, arcs.ConvertAll(a => a.Value));
+                Assert.All(arcs, a => Assert.True(a.ActualWidth > 0 && a.IsVisible));
+                window.Close();
+            });
+        }
+
+        private static System.Collections.Generic.List<T> Descendants<T>(System.Windows.DependencyObject root) where T : System.Windows.DependencyObject
+        {
+            var found = new System.Collections.Generic.List<T>();
+            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+                if (child is T match) found.Add(match);
+                found.AddRange(Descendants<T>(child));
+            }
+            return found;
+        }
+
+        [Fact]
         public void Editor_window_and_edit_mode_load()
         {
             RunSta(() =>

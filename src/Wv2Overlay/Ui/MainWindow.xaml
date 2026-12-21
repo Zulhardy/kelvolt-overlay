@@ -113,6 +113,43 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
+        <DataTemplate x:Key="DialTileTemplate" DataType="{x:Type ui:ClockTileViewModel}">
+            <!-- Same box as a metric tile, but the value is drawn as shift lights under the title. -->
+            <Grid Background="Transparent"
+                  Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
+                  ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
+                <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
+                <Grid Opacity="{Binding ContentOpacity}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="DLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                               HorizontalAlignment="Center" TextWrapping="NoWrap"
+                               Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
+                    <Viewbox Grid.Row="1" Margin="4,0,4,4">
+                        <Grid Width="144" Height="111">
+                            <ui:ShiftLightArc Value="{Binding MHz}" Max="{Binding Max}" RedAbove="{Binding RedAbove}" LitBrush="{Binding Accent}"/>
+                            <StackPanel VerticalAlignment="Top" Margin="0,44,0,0">
+                                <TextBlock Text="{Binding ValueText}" Foreground="White" FontWeight="Bold" FontStyle="Italic" FontSize="34" HorizontalAlignment="Center"/>
+                                <TextBlock Text="MHz" Foreground="#B9C9D9" FontSize="12" HorizontalAlignment="Center" Margin="0,-4,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Viewbox>
+                </Grid>
+            </Grid>
+            <DataTemplate.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
+                        <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="DLabel" Property="Margin" Value="0,24,0,0"/>
+                </MultiDataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
         <DataTemplate x:Key="FaultTemplate" DataType="{x:Type ui:FaultViewModel}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <TextBlock Text="{Binding Label}" Foreground="#CFD8E3" TextWrapping="NoWrap"
@@ -243,6 +280,9 @@
                             <DataTrigger Binding="{Binding Tile}" Value="{x:Null}">
                                 <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="PinBlock" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tile.IsDial}" Value="True">
+                                <Setter TargetName="OneTile" Property="ContentTemplate" Value="{StaticResource DialTileTemplate}"/>
                             </DataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>
