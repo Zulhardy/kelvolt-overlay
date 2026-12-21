@@ -56,7 +56,8 @@ no hot spot on RTX 50 cards.
 
 ### GPU clocks
 
-The **GPU Core clock** and **GPU Memory clock** boxes are drawn like a race car's shift lights. They are in Custom
+The **GPU Core clock** and **GPU Memory clock** boxes are drawn like a race car's shift lights, or as an audio-style VU meter: in edit
+mode the **⇄** button on the box switches between the two, and each saved layout remembers it. They are in Custom
 layouts only and come from the NVIDIA driver (NVML), so no other tool has to run. The dial ranges and the red segments
 are for looks, not safety limits. The memory clock matches GPU-Z on GDDR6X and GDDR7 cards; on plain GDDR6 cards it
 reads half of GPU-Z's figure.

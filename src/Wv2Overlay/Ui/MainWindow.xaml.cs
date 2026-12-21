@@ -208,6 +208,13 @@ namespace Wv2Overlay.Ui
             e.Handled = true;
         }
 
+        private void OnStyleClick(object sender, RoutedEventArgs e)
+        {
+            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
+                ((OverlayViewModel)DataContext).Custom.ToggleStyle(item.Id);
+            e.Handled = true;
+        }
+
         private void OnRemoveClick(object sender, RoutedEventArgs e)
         {
             if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)

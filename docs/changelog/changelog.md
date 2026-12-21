@@ -2,7 +2,7 @@
 
 ## 2026-12-21 (unreleased — clock boxes)
 ### Added
-- **GPU Core clock** and **GPU Memory clock** boxes for Custom layouts, drawn as shift lights. Read from the NVIDIA driver, so no other tool is needed. Memory clock matches GPU-Z on GDDR6X and GDDR7 cards.
+- **GPU Core clock** and **GPU Memory clock** boxes for Custom layouts, drawn as shift lights or, via the **⇄** button in edit mode, as a VU meter. Read from the NVIDIA driver, so no other tool is needed. Memory clock matches GPU-Z on GDDR6X and GDDR7 cards.
 
 ## 2026-12-21 (v1.4.2 — edit mode values)
 ### Fixed

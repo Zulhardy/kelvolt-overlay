@@ -59,6 +59,14 @@ namespace Wv2Overlay.Tests
                 var arcs = Descendants<ShiftLightArc>(window);
                 Assert.Equal(new[] { 2850.0, 1750.0 }, arcs.ConvertAll(a => a.Value));
                 Assert.All(arcs, a => Assert.True(a.ActualWidth > 0 && a.IsVisible));
+
+                vm.Custom.ToggleStyle("gpuCoreClock");
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+                window.UpdateLayout();
+                var meter = Assert.Single(Descendants<VuMeter>(window));
+                Assert.Equal(2850.0, meter.Value);
+                Assert.True(meter.ActualWidth > 0 && meter.IsVisible);
+                Assert.Equal(1750.0, Assert.Single(Descendants<ShiftLightArc>(window)).Value);
                 window.Close();
             });
         }

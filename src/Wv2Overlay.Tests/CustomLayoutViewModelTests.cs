@@ -151,6 +151,31 @@ namespace Wv2Overlay.Tests
         }
 
         [Fact]
+        public void Clock_boxes_switch_style_and_keep_it()
+        {
+            var vm = new CustomLayoutViewModel(new CustomLayoutSettings(new[] { new LayoutItem("gpuCoreClock", 4), new LayoutItem("gpuCore", 4) }, "a", "b"), _ => null);
+            int changes = 0; vm.Changed += () => changes++;
+            Assert.False(vm.Tiles[0].IsVu);
+            vm.ToggleStyle("gpuCoreClock");
+            vm.ToggleStyle("gpuCore");                       // not a clock: ignored
+            Assert.True(vm.Tiles[0].IsVu);
+            Assert.False(vm.Tiles[1].IsVu);
+            Assert.Equal(1, changes);
+            Assert.Equal(new[] { true, false }, vm.ToSettings().Items.Select(i => i.Vu));
+            vm.Duplicate();
+            Assert.True(vm.Tiles[0].IsVu);
+            vm.ToggleStyle("gpuCoreClock");
+            Assert.False(vm.Tiles[0].IsVu);
+        }
+
+        [Fact]
+        public void Sanitize_keeps_the_VU_style_on_clock_boxes_only()
+        {
+            var s = ComponentCatalog.Sanitize(new CustomLayoutSettings(new[] { new LayoutItem("gpuMemoryClock", 4, null, true), new LayoutItem("gpuCore", 4, null, true) }, "a", "b"));
+            Assert.Equal(new[] { true, false }, s.Items.Select(i => i.Vu));
+        }
+
+        [Fact]
         public void Grouped_catalogue_lists_groups_in_order_with_hot_spot_alone()
         {
             var groups = ComponentCatalog.Groups();

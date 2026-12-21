@@ -17,6 +17,7 @@ Let users add the GPU core clock and memory clock to a Custom layout, drawn like
 2. GPU-Z / HWiNFO / AIDA64 shared memory, as hot spot does. Rejected: needs a tool running for a value the driver already gives.
 
 ## Decisions
+- Added 2026-12-21: each clock box can instead be a horizontal VU meter (22 bars, same colour rules), switched by a ⇄ button in edit mode and saved per layout. Shift lights stay the default.
 - Look: mockup style B (shift lights), approved 2026-12-21.
 - Memory clock is shown in GPU-Z's convention (about 1750 MHz at full speed on an RTX 5090). The plan must confirm the divisor against the chosen driver call.
 - Scales: core 0 to 3500 MHz, memory 0 to 2000 MHz. Segments turn yellow above 72% of the scale and red above 3100 (core) or 1800 (memory). These are looks, not safety limits.
