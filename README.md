@@ -25,10 +25,11 @@ Four layouts, picked from the right-click menu:
 
 ![Custom layout: a user-arranged set of tiles](docs/images/overlay-custom.png)
 
-**Opacity** — three settings of the same Custom layout over the desktop: the panel and boxes can be faded
-separately, and single boxes can be faded on their own.
+**Opacity** — the panel and the boxes can be faded separately (**Appearance** in the menu), and single boxes can be
+given their own opacity in edit mode. Text and bars stay solid unless *Also fade text and bars* is on. The same Custom
+layout over a running game:
 
-![The same layout at three opacity settings, showing the desktop through the overlay](docs/images/overlay-opacity.png)
+![One Custom layout over a game at three opacity settings: faded panel and boxes, faded text and bars, and a solid temperature row on an almost clear overlay](docs/images/overlay-opacity.png)
 
 The pin fill is blue, turns yellow above 9.5 A, and the whole box turns red above 10 A.
 
