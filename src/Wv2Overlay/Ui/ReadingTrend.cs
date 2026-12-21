@@ -36,7 +36,10 @@ namespace Wv2Overlay.Ui
         /// <summary>True when the graph's vertical scale fits what is on the graph (the last minute) instead of staying at the fixed <see cref="Low"/> to <see cref="High"/>.</summary>
         public bool AutoScale { get; set; }
 
-        /// <summary>With <see cref="AutoScale"/>: keep zero at the bottom (frame times).</summary>
+        /// <summary>With <see cref="AutoScale"/>: the narrowest range worth drawing, so small wobbles are not blown up (null: 30 % of the highest value, at least 5).</summary>
+        public double? MinSpan { get; set; }
+
+        /// <summary>With <see cref="AutoScale"/>: keep zero at the bottom (frame times, power).</summary>
         public bool ZeroFloor { get; set; }
 
         /// <summary>Seconds between looks at the last minute to refit an <see cref="AutoScale"/> graph; the scale eases to each new fit over a few seconds.</summary>
@@ -107,7 +110,7 @@ namespace Wv2Overlay.Ui
             }
             if (double.IsNaN(min)) return null;
             double low = ZeroFloor ? 0 : min, high = max;
-            double minSpan = Math.Max(high * 0.3, 5);                         // a flat line still gets room above and below it
+            double minSpan = MinSpan ?? Math.Max(high * 0.3, 5);                         // a flat line still gets room above and below it
             if (high - low < minSpan) { double mid = (high + low) / 2; low = ZeroFloor ? 0 : mid - minSpan / 2; high = low + minSpan; }
             double pad = (high - low) * 0.1;
             if (!ZeroFloor) low = Math.Max(0, low - pad);

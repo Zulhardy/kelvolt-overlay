@@ -105,6 +105,13 @@ namespace Wv2Overlay.Ui
             Trend(GpuTemps[2], "\u00B0C", 20, 100, "#D97BEA");
             Trend(Clocks[0], "MHz", 0, 3500, "#3FE0C5");
             Trend(Clocks[1], "MHz", 0, 2000, "#D97BEA");
+            // Readings that sit in a narrow band of a wide fixed scale draw as a flat line; these fit their scale to the last minute too.
+            // MinSpan keeps small wobbles from looking like swings. Percentages, voltage, VRAM and the pin readings keep fixed scales: their limits matter.
+            FitToData(Clocks[0], 200); FitToData(Clocks[1], 200); FitToData(CpuClock, 400);
+            foreach (var t in GpuTemps) FitToData(t, 15);
+            foreach (var t in Temps) FitToData(t, 10);
+            FitToData(Metrics[0], 5, zeroFloor: true);       // total current, A
+            FitToData(Metrics[1], 50, zeroFloor: true);      // total power, W
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
@@ -118,6 +125,13 @@ namespace Wv2Overlay.Ui
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
             Render();
+        }
+
+        private static void FitToData(TileViewModel tile, double minSpan, bool zeroFloor = false)
+        {
+            tile.Trend!.AutoScale = true;
+            tile.Trend.MinSpan = minSpan;
+            tile.Trend.ZeroFloor = zeroFloor;
         }
 
         private static void Trend(TileViewModel tile, string unit, double low, double high, string color, double? meterLow = null, double? meterHigh = null)
@@ -150,7 +164,11 @@ namespace Wv2Overlay.Ui
             Repaint();
         }
 
-        private void Record(TileViewModel tile, double value) => tile.Trend!.History.Add(Now(), value);
+        private void Record(TileViewModel tile, double value)
+        {
+            tile.Trend!.History.Add(Now(), value);
+            tile.Trend.UpdateScale(Now().TotalSeconds);   // does nothing unless the graph fits its scale to the data
+        }
 
         private TileViewModel? ResolveTile(string id) => id switch
         {
