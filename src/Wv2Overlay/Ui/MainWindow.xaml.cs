@@ -17,10 +17,6 @@ namespace Wv2Overlay.Ui
         public static readonly DependencyProperty ScaleProperty =
             DependencyProperty.Register(nameof(Scale), typeof(double), typeof(MainWindow), new PropertyMetadata(1.0));
 
-        /// <summary>Scale for box titles and values: equal to <see cref="Scale"/>, but smaller while editing when the button strips leave little room.</summary>
-        public static readonly DependencyProperty TextScaleProperty =
-            DependencyProperty.Register(nameof(TextScale), typeof(double), typeof(MainWindow), new PropertyMetadata(1.0));
-
         private ResizeEdge _dragEdge = ResizeEdge.None;
         private Rect _dragStartRect;
         private Point _dragStartMouse;
@@ -34,12 +30,11 @@ namespace Wv2Overlay.Ui
             ShowLayout(viewModel.Layout, resize: false);
             viewModel.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(OverlayViewModel.Layout) || e.PropertyName == nameof(OverlayViewModel.IsEditing)) ShowLayout(viewModel.Layout, resize: true);
+                if (e.PropertyName == nameof(OverlayViewModel.Layout)) ShowLayout(viewModel.Layout, resize: true);
             };
             viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true); };
             IsVisibleChanged += (_, __) => viewModel.IsOverlayVisible = IsVisible;
             SizeChanged += (_, __) => { UpdateScale(); EnforceOnScreen(); };
-            CustomItems.SizeChanged += (_, __) => UpdateTextScale();
             LocationChanged += (_, __) => EnforceOnScreen();
             StateChanged += (_, __) => { if (WindowState != WindowState.Normal) WindowState = WindowState.Normal; };
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -48,11 +43,11 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Design height (at 520 wide) per layout; the window height follows so tiles keep their proportions.</summary>
-        public static double DesignHeightFor(OverlayLayout layout, int customRows = 0, bool customFaultLine = false, bool editing = false) => layout switch
+        public static double DesignHeightFor(OverlayLayout layout, int customRows = 0, bool customFaultLine = false) => layout switch
         {
             OverlayLayout.Power => 240,
             OverlayLayout.All => 440,
-            OverlayLayout.Custom => System.Math.Max(150, 40 + customRows * (78 + (editing ? EditChrome.RowExtra : 0)) + (customFaultLine ? 26 : 0) + 8),
+            OverlayLayout.Custom => System.Math.Max(150, 40 + customRows * 78 + (customFaultLine ? 26 : 0) + 8),
             _ => 150,
         };
 
@@ -60,7 +55,7 @@ namespace Wv2Overlay.Ui
         {
             double keepScale = Scale; // switching layouts must not change the text size, only the height
             var vm = (OverlayViewModel)DataContext;
-            _designHeight = DesignHeightFor(layout, vm.Custom.RowCount, vm.Custom.ShowFaultLine, vm.IsEditing);
+            _designHeight = DesignHeightFor(layout, vm.Custom.RowCount, vm.Custom.ShowFaultLine);
             MetricsRow.Height = layout == OverlayLayout.Power || layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             TempsRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             GpuRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
@@ -118,20 +113,6 @@ namespace Wv2Overlay.Ui
         private void UpdateScale()
         {
             Scale = Math.Max(MinScale, Math.Min(ActualWidth / DesignWidth, ActualHeight / _designHeight));
-            UpdateTextScale();
-        }
-
-        public double TextScale
-        {
-            get => (double)GetValue(TextScaleProperty);
-            private set => SetValue(TextScaleProperty, value);
-        }
-
-        private void UpdateTextScale()
-        {
-            var vm = (OverlayViewModel)DataContext;
-            double row = CustomItems.ActualHeight / Math.Max(1, vm.Custom.RowCount);
-            TextScale = Scale * EditChrome.FitFactor(row, Scale, vm.IsEditing && vm.ShowCustom);
         }
 
         // ---- Keeping the window on a monitor -------------------------------------------------

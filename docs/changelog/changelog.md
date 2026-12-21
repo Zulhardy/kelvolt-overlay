@@ -8,6 +8,10 @@
 
 ## 2026-12-22 (edit layout — buttons no longer cover box text)
 ### Fixed
+- While editing a Custom layout, the S / M / L, switch, remove and opacity buttons now appear only while the mouse is over a box. Before, they sat on top of titles and values all the time (Total Current, Total Power, Avg Voltage, Hot Spot and others). Boxes keep their full-size text and designs while editing, and the dashed outline still shows which boxes can be edited. Details in `bugfixes.md`.
+- Purpose: the buttons hid readings while arranging boxes. Constraints: nothing changes outside edit mode; while the mouse is over a box its buttons can cover part of that one box.
+
+## Fixed
 - While editing a Custom layout, the S / M / L, switch, remove and opacity buttons no longer sit on top of box titles and values. Boxes keep a button strip along the top and bottom, rows are taller while the editor is open, and text shrinks to fit between the strips. The graph and two-part designs (such as Hot Spot) are drawn smaller between the strips. Details in `bugfixes.md`.
 - Purpose: the buttons hid readings such as Total Current, Total Power, Avg Voltage and Hot Spot while arranging boxes. Constraints: nothing changes outside edit mode; the overlay is taller while the editor is open and returns to its size when it closes. Windows narrower than about 300 px are still too small to fit text between the strips.
 

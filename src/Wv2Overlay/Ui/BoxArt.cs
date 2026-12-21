@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
     /// </summary>
     public sealed class BoxArt : FrameworkElement
     {
-        private const double CanvasHeight = 104, Corner = 12, ButtonsHeight = 30, MinEditFit = 0.45, Slack = 7;
+        private const double CanvasHeight = 104, Corner = 12;
         private static readonly Brush BoxBrush = FaultViewModel.Frozen("#1E3A4A"), OffBrush = FaultViewModel.Frozen("#0E1B23"),
             Dim = FaultViewModel.Frozen("#8FA3B8"), Soft = FaultViewModel.Frozen("#B9C9D9"), GridBrush = FaultViewModel.Frozen("#2B4051"),
             AxisY = FaultViewModel.Frozen("#E5483B"), AxisX = FaultViewModel.Frozen("#2E9BD6"),
@@ -28,20 +28,18 @@ namespace Wv2Overlay.Ui
         public static readonly DependencyProperty OverlayProperty = Register<OverlayViewModel?>(nameof(Overlay), null);
         public static readonly DependencyProperty RevisionProperty = Register(nameof(Revision), 0);
         public static readonly DependencyProperty DesignProperty = Register(nameof(Design), BoxDesign.Standard);
-        public static readonly DependencyProperty EditingProperty = Register(nameof(Editing), false);
 
         public CustomItemViewModel? Box { get => (CustomItemViewModel?)GetValue(BoxProperty); set => SetValue(BoxProperty, value); }
         public OverlayViewModel? Overlay { get => (OverlayViewModel?)GetValue(OverlayProperty); set => SetValue(OverlayProperty, value); }
         public int Revision { get => (int)GetValue(RevisionProperty); set => SetValue(RevisionProperty, value); }
         public BoxDesign Design { get => (BoxDesign)GetValue(DesignProperty); set => SetValue(DesignProperty, value); }
-        public bool Editing { get => (bool)GetValue(EditingProperty); set => SetValue(EditingProperty, value); }
 
         /// <summary>The graph scale, widened to include the data.</summary>
         public static (double Low, double High) Range(double low, double high, double min, double max) =>
             (min < low ? min : low, max > high ? max : high);
 
         /// <summary>Grid and scale numbers need height; edit mode gives it to the buttons.</summary>
-        public static bool ShowsGrid(double height, bool editing) => height >= 60 && !editing;
+        public static bool ShowsGrid(double height) => height >= 60;
 
         /// <summary>A reading as the plain boxes write it: clocks whole, volts always to three places.</summary>
         public static string Format(string unit, int decimals, double v) => double.IsNaN(v) ? "\u2014"
@@ -69,26 +67,16 @@ namespace Wv2Overlay.Ui
             dc.DrawRectangle(BoxBrush, null, new Rect(0, 0, width, CanvasHeight));
             dc.Pop();
             dc.PushOpacity(tile.ContentOpacity);
-            // While editing, the whole design is drawn smaller, between the button strips (top: S / M / L, bottom: opacity).
-            double fit = 1, shift = 0;
-            if (Editing)
-            {
-                shift = (EditChrome.TopStrip + Slack) / scale;
-                fit = Math.Min(1, Math.Max(MinEditFit, (CanvasHeight - shift - (EditChrome.BottomStrip + Slack) / scale) / CanvasHeight));
-                dc.PushTransform(new TranslateTransform(0, shift));
-                dc.PushTransform(new ScaleTransform(fit, fit));
-            }
-            double top = 0, designWidth = width / fit;
+            const double top = 0;
             switch (Design)
             {
-                case BoxDesign.PinsBars: PinsBars(dc, designWidth, top); break;
-                case BoxDesign.PinsColumns: PinsColumns(dc, designWidth, top); break;
-                case BoxDesign.PinsVolts: PinsVolts(dc, designWidth, top); break;
+                case BoxDesign.PinsBars: PinsBars(dc, width, top); break;
+                case BoxDesign.PinsColumns: PinsColumns(dc, width, top); break;
+                case BoxDesign.PinsVolts: PinsVolts(dc, width, top); break;
                 default:
-                    if (Box.Tile is { Trend: { } trend } t) Reading(dc, t, trend, designWidth, top);
+                    if (Box.Tile is { Trend: { } trend } t) Reading(dc, t, trend, width, top);
                     break;
             }
-            if (Editing) { dc.Pop(); dc.Pop(); }
             dc.Pop(); dc.Pop(); dc.Pop();
         }
 
@@ -104,7 +92,7 @@ namespace Wv2Overlay.Ui
                     Half(dc, t, width / 2, top);
                     var gap = Overlay!.HotSpotGap;
                     Text(dc, "OVER GPU CORE", width * 0.75, top + 16, 12, Dim);
-                    Text(dc, Signed(gap.Samples.Count > 0 ? gap.Samples[^1].Value : double.NaN), width * 0.75, top + (Editing ? 36 : 48), Editing ? 22 : 28, Brushes.White);
+                    Text(dc, Signed(gap.Samples.Count > 0 ? gap.Samples[^1].Value : double.NaN), width * 0.75, top + 48, 28, Brushes.White);
                     Text(dc, "highest " + Signed(gap.Max), width * 0.75, 86, 13, Soft);
                     break;
                 case BoxDesign.Graph:
@@ -112,8 +100,8 @@ namespace Wv2Overlay.Ui
                     break;
                 case BoxDesign.VuValue:
                     Text(dc, Title(t), width / 2, top + 16, 16, Brushes.White);
-                    Text(dc, t.ValueText, width / 2, top + (Editing ? 36 : 46), Editing ? 22 : 32, Brushes.White);
-                    Bars(dc, trend, 16, Editing ? 80 : 68, width - 32, Editing ? 18 : 26);
+                    Text(dc, t.ValueText, width / 2, top + 46, 32, Brushes.White);
+                    Bars(dc, trend, 16, 68, width - 32, 26);
                     break;
                 case BoxDesign.DialPeak:
                     Dial(dc, t, trend, Math.Min(85, width / 2), top);
@@ -190,8 +178,8 @@ namespace Wv2Overlay.Ui
         private void VuSmall(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
         {
             Text(dc, t.PinLabel, width / 2, top + 16, 16, Brushes.White, width - 8);
-            Text(dc, WithUnit(trend, trend.Value), width / 2, top + (Editing ? 36 : 48), Editing ? 20 : 28, Brushes.White, width - 8);
-            Bars(dc, trend, 10, Editing ? 80 : 68, width - 20, Editing ? 18 : 28);
+            Text(dc, WithUnit(trend, trend.Value), width / 2, top + 48, 28, Brushes.White, width - 8);
+            Bars(dc, trend, 10, 68, width - 20, 28);
         }
 
         private void Dial(DrawingContext dc, TileViewModel t, ReadingTrend trend, double cx, double top)
@@ -223,7 +211,7 @@ namespace Wv2Overlay.Ui
         private void Graph(DrawingContext dc, string name, ReadingTrend trend, double left, double width, double top)
         {
             var h = trend.History;
-            bool roomy = ShowsGrid(ActualHeight, Editing);
+            bool roomy = ShowsGrid(ActualHeight);
             string extremes = $"  (min: {Number(trend, h.Min)} - max: {Number(trend, h.Max)})";
             Text(dc, $"{name}: {WithUnit(trend, trend.Value)}{extremes}", left + 8, top + 15, 15, Brushes.White, width - 16, leftAligned: true);
 
@@ -301,7 +289,7 @@ namespace Wv2Overlay.Ui
         private void PinsColumns(DrawingContext dc, double width, double top)
         {
             var pins = Overlay!.Tiles;
-            double bottom = 6;
+            double bottom = 6;                        // clear of the opacity button
             double column = width / 2, step = (CanvasHeight - top - bottom) / 3;
             for (int i = 0; i < pins.Count; i++)
             {
@@ -332,7 +320,7 @@ namespace Wv2Overlay.Ui
                 dc.Pop();
                 var color = pin.Level == TileLevel.Yellow ? Brushes.Black : Brushes.White;
                 Text(dc, pin.PinLabel, x + box / 2, y + height * 0.18, 15, color, box);
-                Text(dc, pin.ValueText, x + box / 2, y + height * 0.54, Editing ? 18 : 24, color, box);
+                Text(dc, pin.ValueText, x + box / 2, y + height * 0.54, 24, color, box);
                 Text(dc, pin.SubText, x + box / 2, y + height * 0.85, 14, color, box);
             }
         }

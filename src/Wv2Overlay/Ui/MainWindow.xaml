@@ -36,26 +36,16 @@
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
                 </Rectangle>
                 <TextBlock x:Name="Pin" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
-                           FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
                 <TextBlock x:Name="Val" Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold"
-                           FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
+                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
                            HorizontalAlignment="Center" VerticalAlignment="Bottom" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
                 </Grid>
             </Grid>
             <DataTemplate.Triggers>
-                <!-- While arranging a Custom layout the S/M/L buttons sit on the top edge, so the title steps down below them. -->
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
-                        <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
-                    </MultiDataTrigger.Conditions>
-                    <Setter TargetName="Pin" Property="Margin" Value="{x:Static ui:EditChrome.LabelMargin}"/>
-                    <!-- and the value steps up above the opacity button in the bottom-left corner -->
-                    <Setter TargetName="Val" Property="Margin" Value="{x:Static ui:EditChrome.ValueMargin}"/>
-                </MultiDataTrigger>
                 <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
                     <Setter TargetName="Bar" Property="Fill" Value="{StaticResource YellowBrush}"/>
                     <Setter TargetName="Pin" Property="Foreground" Value="#1A1A1A"/>
@@ -78,29 +68,19 @@
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
                 </Rectangle>
                 <TextBlock x:Name="MLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
-                           FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
                 <StackPanel x:Name="MBottom" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                             Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}">
                     <TextBlock x:Name="MSub" Text="{Binding SubText}" Foreground="#E6EDF5" HorizontalAlignment="Center" TextWrapping="NoWrap"
-                               FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"/>
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"/>
                     <TextBlock x:Name="MVal" Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="NoWrap"
-                               FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"/>
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"/>
                 </StackPanel>
                 </Grid>
             </Grid>
             <DataTemplate.Triggers>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
-                        <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
-                    </MultiDataTrigger.Conditions>
-                    <Setter TargetName="MLabel" Property="Margin" Value="{x:Static ui:EditChrome.LabelMargin}"/>
-                    <Setter TargetName="MBottom" Property="Margin" Value="{x:Static ui:EditChrome.ValueMargin}"/>
-                    <!-- the small "via ..." line would collide with the title on short boxes, so it rests while editing -->
-                    <Setter TargetName="MSub" Property="Visibility" Value="Collapsed"/>
-                </MultiDataTrigger>
                 <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
                     <Setter TargetName="MBar" Property="Fill" Value="{StaticResource YellowBrush}"/>
                     <Setter TargetName="MLabel" Property="Foreground" Value="#1A1A1A"/>
@@ -125,7 +105,7 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <TextBlock x:Name="DLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
-                               FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                                HorizontalAlignment="Center" TextWrapping="NoWrap"
                                Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,3'}"/>
                     <Viewbox x:Name="DDial" Grid.Row="1" Margin="2,0,2,1">
@@ -139,17 +119,6 @@
                     </Viewbox>
                 </Grid>
             </Grid>
-            <DataTemplate.Triggers>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
-                        <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
-                    </MultiDataTrigger.Conditions>
-                    <Setter TargetName="DLabel" Property="Margin" Value="{x:Static ui:EditChrome.LabelMargin}"/>
-                    <!-- the dial moves right so the opacity button in the bottom-left corner doesn't cover the number -->
-                    <Setter TargetName="DDial" Property="Margin" Value="2,0,2,27"/>
-                </MultiDataTrigger>
-            </DataTemplate.Triggers>
         </DataTemplate>
 
         <DataTemplate x:Key="VuTileTemplate" DataType="{x:Type ui:ClockTileViewModel}">
@@ -164,7 +133,7 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <TextBlock x:Name="DLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
-                               FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                                HorizontalAlignment="Center" TextWrapping="NoWrap"
                                Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,3'}"/>
                     <Viewbox x:Name="DDial" Grid.Row="1" Margin="6,0,6,3">
@@ -178,16 +147,6 @@
                     </Viewbox>
                 </Grid>
             </Grid>
-            <DataTemplate.Triggers>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
-                        <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
-                    </MultiDataTrigger.Conditions>
-                    <Setter TargetName="DLabel" Property="Margin" Value="{x:Static ui:EditChrome.LabelMargin}"/>
-                    <Setter TargetName="DDial" Property="Margin" Value="6,0,6,27"/>
-                </MultiDataTrigger>
-            </DataTemplate.Triggers>
         </DataTemplate>
 
         <DataTemplate x:Key="FaultTemplate" DataType="{x:Type ui:FaultViewModel}">
@@ -304,11 +263,12 @@
                             <!-- medium and large designs and the pin layouts are painted in one element -->
                             <ui:BoxArt x:Name="Art" Visibility="Collapsed" Box="{Binding}" Design="{Binding Design}"
                                        Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
-                                       Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"
-                                       Editing="{Binding DataContext.IsEditing, ElementName=Root}"/>
-                            <Grid IsHitTestVisible="True" Background="#01000000"
+                                       Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"/>
+                            <Grid x:Name="EditLayer" IsHitTestVisible="True" Background="#01000000"
                                   Visibility="{Binding DataContext.IsEditing, ElementName=Root, Converter={StaticResource BoolToVis}}">
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
+                                <!-- the buttons show only while the mouse is over the box, so they never hide the readings -->
+                                <Grid x:Name="EditButtons" Visibility="Hidden">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,6,0,0" Cursor="Hand">
                                     <Button Content="S" Tag="3" Click="OnSizeClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
                                     <Button Content="M" Tag="6" Click="OnSizeClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
@@ -322,9 +282,13 @@
                                         Visibility="Collapsed" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,30,0"/>
                                 <Button Content="&#x2715;" ToolTip="Remove from layout" Click="OnRemoveClick" Padding="5,0" FontSize="10"
                                         Foreground="#FFE06060" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0"/>
+                                </Grid>
                             </Grid>
                         </Grid>
                         <DataTemplate.Triggers>
+                            <Trigger SourceName="EditLayer" Property="IsMouseOver" Value="True">
+                                <Setter TargetName="EditButtons" Property="Visibility" Value="Visible"/>
+                            </Trigger>
                             <DataTrigger Binding="{Binding Tile}" Value="{x:Null}">
                                 <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="PinBlock" Property="Visibility" Value="Visible"/>
