@@ -2,6 +2,8 @@
 
 ## 2026-12-21 (unreleased — clock boxes)
 ### Added
+- Medium and large boxes now show more: highest and lowest, live 1-minute graphs, VU meters, and the Hot Spot gap over GPU Core. The **⇄** button switches design.
+- Pin layouts for each size, including volts per pin. Today's six boxes remain the default.
 - **GPU Core clock** and **GPU Memory clock** boxes for Custom layouts, drawn as shift lights or, via the **⇄** button in edit mode, as a VU meter. Read from the NVIDIA driver, so no other tool is needed. Memory clock matches GPU-Z on GDDR6X and GDDR7 cards.
 
 ## 2026-12-21 (v1.4.2 — edit mode values)

@@ -180,7 +180,7 @@ namespace Wv2Overlay.Ui
         private void Dial(DrawingContext dc, TileViewModel t, ReadingTrend trend, double cx, double top)
         {
             Text(dc, t.PinLabel, cx, top + 12, 14, Brushes.White);
-            double radius = (CanvasHeight - top - 24) / 1.6, cy = top + 24 + radius;
+            double radius = (CanvasHeight - top - 36) / 1.5, cy = top + 30 + radius;
             const int count = ShiftLightArc.Segments;
             Point At(double degrees)
             {
@@ -284,7 +284,8 @@ namespace Wv2Overlay.Ui
         private void PinsColumns(DrawingContext dc, double width, double top)
         {
             var pins = Overlay!.Tiles;
-            double column = width / 2, step = (CanvasHeight - top - 6) / 3;
+            double bottom = Editing ? 28 : 6;                        // clear of the opacity button
+            double column = width / 2, step = (CanvasHeight - top - bottom) / 3;
             for (int i = 0; i < pins.Count; i++)
             {
                 double x = i / 3 * column + 10, y = top + 3 + step * (i % 3) + step / 2, bar = column - 122;

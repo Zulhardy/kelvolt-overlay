@@ -62,6 +62,19 @@ layouts only and come from the NVIDIA driver (NVML), so no other tool has to run
 are for looks, not safety limits. The memory clock matches GPU-Z on GDDR6X and GDDR7 cards; on plain GDDR6 cards it
 reads half of GPU-Z's figure.
 
+### Box sizes, graphs and pin layouts
+
+In a Custom layout, a wider box shows more. The **⇄** button in edit mode switches between the two designs a size offers.
+
+| Box | S | M | L |
+|---|---|---|---|
+| Temperatures, current, power, voltage | value | highest and lowest, or a graph (Hot Spot: gap over GPU Core) | graph, or VU meter |
+| GPU and memory clock | shift lights or VU meter | the same with the highest reading | the same with a graph |
+| Pins 1-6 | six boxes, or compact bars | six boxes, or two columns | six boxes, or boxes with volts per pin |
+
+Graphs show the last minute live, with the highest and lowest readings as dashed lines. Highest and lowest count from
+when the overlay starts; double-click the box to reset them. Nothing is redrawn while the overlay is hidden.
+
 ### Custom layout
 
 Right-click the overlay and choose **Edit layout…**. While the editor is open the overlay is unlocked and every tile
