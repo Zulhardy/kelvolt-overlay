@@ -1,6 +1,8 @@
+using System;
 using System.Globalization;
 using Wv2Overlay.Device;
 using Wv2Overlay.Display;
+using Wv2Overlay.Hardware;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
@@ -17,13 +19,19 @@ namespace Wv2Overlay.Ui
         private SensorFrame? _frame;
         private OverlayLayout _layout = OverlayLayout.Basic;
         private string _totalsText = "";
+        private GpuSensorReading _gpu = GpuSensorReading.Unavailable;
+        private const double MaxGpuTempC = 110;
+        private bool _isEditing;
 
         // Gauge ranges for the non-pin tiles: 600 W cable rating, 600 W / 12 V = 50 A, 14 V, 100 °C.
         private const double MaxCurrentA = 50, MaxPowerW = 600, MaxVoltageV = 14, MaxTempC = 100;
         private static readonly string[] FaultLabels =
             { "Sensor Over-Temp", "Over-Current", "Wire Over-Current", "Over-Power", "Current Imbalance" };
 
-        public OverlayViewModel()
+        public OverlayViewModel(CustomLayoutSettings? custom = null)
+            : this(custom == null ? null : new[] { new NamedCustomLayout("Custom 1", custom) }, 0) { }
+
+        public OverlayViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? customLayouts, int activeCustom)
         {
             var tiles = new TileViewModel[SensorParser.PinCount];
             for (int i = 0; i < tiles.Length; i++) tiles[i] = new TileViewModel($"Pin {i + 1}");
@@ -42,15 +50,81 @@ namespace Wv2Overlay.Ui
                 new TileViewModel("External 1", FaultViewModel.Frozen("#FB8C00")),
                 new TileViewModel("External 2", FaultViewModel.Frozen("#E5483B")),
             };
+            GpuTemps = new[]
+            {
+                new TileViewModel("GPU Core", FaultViewModel.Frozen("#26A69A")),
+                new TileViewModel("Hot Spot", FaultViewModel.Frozen("#EF6C00")) { SubText = "via GPU-Z" },
+                new TileViewModel("Memory", FaultViewModel.Frozen("#AB47BC")),
+            };
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
+            Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile);
+            Custom.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(CustomLayoutViewModel.ShowTotalsLine)) Raise(nameof(ShowTotalsLine));
+                if (e.PropertyName == nameof(CustomLayoutViewModel.ShowFaultLine)) Raise(nameof(ShowFaults));
+            };
+            Custom.Changed += ApplyBoxOpacity;
             Render();
+        }
+
+        private TileViewModel? ResolveTile(string id) => id switch
+        {
+            "totalCurrent" => Metrics[0],
+            "totalPower" => Metrics[1],
+            "avgVoltage" => Metrics[2],
+            "onboardIn" => Temps[0],
+            "onboardOut" => Temps[1],
+            "external1" => Temps[2],
+            "external2" => Temps[3],
+            "gpuCore" => GpuTemps[0],
+            "gpuHotSpot" => GpuTemps[1],
+            "gpuMemory" => GpuTemps[2],
+            _ => null, // pins render from Tiles; info lines are not tiles
+        };
+
+        public CustomLayoutViewModel Custom { get; }
+
+        private double _tileOpacity = 1.0;
+        private bool _fadeContent;
+
+        /// <summary>When on, the box opacity also fades each box's text and fill bar.</summary>
+        public bool FadeBoxContent { get => _fadeContent; set { if (Set(ref _fadeContent, value)) ApplyBoxOpacity(); } }
+
+        /// <summary>Global box-background opacity (the Box opacity menu); Custom boxes may override it individually.</summary>
+        public double TileOpacity
+        {
+            get => _tileOpacity;
+            set { if (Set(ref _tileOpacity, Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, value)))) ApplyBoxOpacity(); }
+        }
+
+        /// <summary>Global value for every tile, then each Custom override on top while the Custom layout is showing.</summary>
+        private void ApplyBoxOpacity()
+        {
+            foreach (var t in Tiles) t.BoxOpacity = _tileOpacity;
+            foreach (var t in Metrics) t.BoxOpacity = _tileOpacity;
+            foreach (var t in Temps) t.BoxOpacity = _tileOpacity;
+            foreach (var t in GpuTemps) t.BoxOpacity = _tileOpacity;
+            if (_layout == OverlayLayout.Custom)
+            {
+                foreach (var item in Custom.Tiles)
+                {
+                    if (item.Opacity is not double o) continue;
+                    if (item.Id == "pins") { foreach (var t in Tiles) t.BoxOpacity = o; }
+                    else if (ResolveTile(item.Id) is { } tile) tile.BoxOpacity = o;
+                }
+            }
+            foreach (var t in Tiles) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            foreach (var t in Metrics) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            foreach (var t in Temps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            foreach (var t in GpuTemps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
         }
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Temps { get; }
+        public System.Collections.Generic.IReadOnlyList<TileViewModel> GpuTemps { get; }
         public System.Collections.Generic.IReadOnlyList<FaultViewModel> Faults { get; }
 
         public OverlayLayout Layout
@@ -59,13 +133,28 @@ namespace Wv2Overlay.Ui
             set
             {
                 if (!Set(ref _layout, value)) return;
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults));
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); ApplyBoxOpacity();
             }
         }
 
-        public bool ShowMetrics => _layout != OverlayLayout.Basic;
+        public bool ShowMetrics => _layout == OverlayLayout.Power || _layout == OverlayLayout.All;
         public bool ShowTemps => _layout == OverlayLayout.All;
-        public bool ShowFaults => _layout == OverlayLayout.All;
+        public bool ShowFaults => _layout == OverlayLayout.All || (_layout == OverlayLayout.Custom && Custom.ShowFaultLine);
+        public bool ShowGpuTemps => _layout == OverlayLayout.All;
+
+        /// <summary>The fixed six-pin row (Basic/Power/All); Custom draws its own.</summary>
+        public bool ShowFixedPins => _layout != OverlayLayout.Custom;
+        public bool ShowCustom => _layout == OverlayLayout.Custom;
+
+        /// <summary>True while the layout editor is open: tiles can be dragged and resized.</summary>
+        /// <summary>True while the overlay is click-through; shown in the header so it is clear why clicks do nothing.</summary>
+        public bool IsLocked { get => _isLocked; set => Set(ref _isLocked, value); }
+        private bool _isLocked;
+
+        public bool IsEditing { get => _isEditing; set => Set(ref _isEditing, value); }
+
+        /// <summary>The "Total I / Total P / Avg V" header text: Basic only (Power and All show the tiles instead).</summary>
+        public bool ShowTotalsLine => _layout == OverlayLayout.Basic || (_layout == OverlayLayout.Custom && Custom.ShowTotalsLine);
 
         /// <summary>"Total I: 5.21 A   Total P: 62.747 W   Avg V: 12.044 V", shown in the header of every layout.</summary>
         public string TotalsText { get => _totalsText; private set => Set(ref _totalsText, value); }
@@ -90,6 +179,21 @@ namespace Wv2Overlay.Ui
         {
             get => _decimals;
             set { if (Set(ref _decimals, System.Math.Min(3, System.Math.Max(1, value)))) Render(); }
+        }
+
+        /// <summary>GPU temperatures arrive independently of the WireView link; NaN shows as a dash.</summary>
+        public void ApplyGpu(GpuSensorReading reading)
+        {
+            _gpu = reading;
+            RenderGpu();
+        }
+
+        private void RenderGpu()
+        {
+            string format = "0." + new string('0', _decimals);
+            Show(GpuTemps[0], _gpu.CoreC, MaxGpuTempC, format, "°C");
+            Show(GpuTemps[1], _gpu.HotSpotC, MaxGpuTempC, format, "°C");
+            Show(GpuTemps[2], _gpu.MemoryC, MaxGpuTempC, format, "°C");
         }
 
         public void Apply(LinkState state, SensorFrame? frame)
@@ -122,6 +226,7 @@ namespace Wv2Overlay.Ui
 
         private void Render()
         {
+            RenderGpu();
             switch (_state)
             {
                 case LinkState.Connected when _frame != null:
@@ -147,7 +252,7 @@ namespace Wv2Overlay.Ui
                     StatusOk = false;
                     foreach (var t in Tiles) { t.ValueText = Dash; t.Level = TileLevel.Blue; t.Fill = 0; }
                     TotalsText = $"Total I: {Dash}   Total P: {Dash}   Avg V: {Dash}";
-                    foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; }
+                    foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; t.SubText = ""; t.Level = TileLevel.Blue; }
                     foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }
                     foreach (var f in Faults) f.Show(null, false);
                     break;

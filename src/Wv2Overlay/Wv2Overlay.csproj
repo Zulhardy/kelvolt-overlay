@@ -9,6 +9,10 @@
     <RootNamespace>Wv2Overlay</RootNamespace>
     <AssemblyName>Wv2Overlay</AssemblyName>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>1.3.0</Version>
+    <Authors>Zulhardy</Authors>
+    <Product>WV2 Overlay</Product>
+    <Copyright>Copyright (c) 2026 Zulhardy</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

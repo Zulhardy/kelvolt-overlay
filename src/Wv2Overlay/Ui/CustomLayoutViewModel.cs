@@ -1,0 +1,221 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using Wv2Overlay.Settings;
+
+namespace Wv2Overlay.Ui
+{
+    public sealed class CustomItemViewModel : ObservableBase
+    {
+        private int _span;
+        private double? _opacity;
+
+        public CustomItemViewModel(string id, string title, int span, TileViewModel? tile, double? opacity = null) { Id = id; Title = title; _span = span; Tile = tile; _opacity = opacity; }
+
+        /// <summary>Box-background override (0..1); null means Auto, i.e. follow the Box opacity menu setting.</summary>
+        public double? Opacity { get => _opacity; set { if (Set(ref _opacity, value)) { Raise(nameof(OpacityTip)); Raise(nameof(OpacityText)); } } }
+
+        /// <summary>Shown on the box's opacity button while editing: "Auto" or the percentage.</summary>
+        public string OpacityText => _opacity is double o ? $"{o:P0}" : "Auto";
+
+        public string OpacityTip => "Box opacity: " + (_opacity is double o ? $"{o:P0}" : "Auto (follows the Box opacity menu)") + " \u2013 click to change";
+        public string Id { get; }
+        public string Title { get; }
+        /// <summary>Null for the pins block, which renders from <see cref="OverlayViewModel.Tiles"/>.</summary>
+        public TileViewModel? Tile { get; }
+        public int Span { get => _span; set => Set(ref _span, value); }
+    }
+
+    /// <summary>The user-arranged layout: ordered tiles plus the two info lines (which keep their original places).</summary>
+    public sealed class CustomLayoutViewModel : ObservableBase
+    {
+        private const string TotalsId = "totalsLine", FaultId = "faultLine";
+        private readonly Func<string, TileViewModel?> _resolve;
+        private bool _showTotals, _showFault;
+        private string _name1 = ComponentCatalog.DefaultExternal1, _name2 = ComponentCatalog.DefaultExternal2;
+
+        private readonly System.Collections.Generic.List<NamedCustomLayout> _saved;
+        private int _active;
+
+        public CustomLayoutViewModel(CustomLayoutSettings initial, Func<string, TileViewModel?> resolveTile)
+            : this(new[] { new NamedCustomLayout("Custom 1", initial) }, 0, resolveTile) { }
+
+        public CustomLayoutViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? layouts, int active, Func<string, TileViewModel?> resolveTile)
+        {
+            _resolve = resolveTile;
+            var (lib, a) = ComponentCatalog.SanitizeLibrary(layouts?.ToArray(), active);
+            _saved = new System.Collections.Generic.List<NamedCustomLayout>(lib ?? new[] { new NamedCustomLayout("Custom 1", ComponentCatalog.Default) });
+            _active = lib == null ? 0 : a;
+            Load(_saved[_active].Layout);
+        }
+
+        // ---- Saved layouts ------------------------------------------------------------------------------
+
+        public System.Collections.Generic.IReadOnlyList<string> LayoutNames => _saved.Select(l => l.Name).ToList();
+        public int ActiveIndex => _active;
+        public string ActiveName => _saved[_active].Name;
+
+        /// <summary>The library with the active layout's current state folded in, plus which one is active.</summary>
+        public (NamedCustomLayout[] Layouts, int Active) ToLibrary() { Commit(); return (_saved.ToArray(), _active); }
+
+        public void SwitchTo(int index)
+        {
+            if (index < 0 || index >= _saved.Count || index == _active) return;
+            Commit();
+            _active = index;
+            Load(_saved[_active].Layout);
+            LibraryTouched();
+        }
+
+        public void New()
+        {
+            Commit();
+            string name = ComponentCatalog.UniqueLayoutName("Custom " + (_saved.Count + 1), _saved.Select(l => l.Name));
+            _saved.Add(new NamedCustomLayout(name, ComponentCatalog.Default));
+            _active = _saved.Count - 1;
+            Load(_saved[_active].Layout);
+            LibraryTouched();
+        }
+
+        public void Duplicate()
+        {
+            Commit();
+            string name = ComponentCatalog.UniqueLayoutName(ActiveName + " copy", _saved.Select(l => l.Name));
+            _saved.Insert(_active + 1, new NamedCustomLayout(name, _saved[_active].Layout));
+            _active++;
+            Load(_saved[_active].Layout);
+            LibraryTouched();
+        }
+
+        public void Rename(string name)
+        {
+            string clean = ComponentCatalog.CleanLayoutName(name, "");
+            if (clean.Length == 0) return;
+            clean = ComponentCatalog.UniqueLayoutName(clean, _saved.Where((_, i) => i != _active).Select(l => l.Name));
+            if (clean == ActiveName) return;
+            _saved[_active] = _saved[_active] with { Name = clean };
+            LibraryTouched();
+        }
+
+        /// <summary>Deletes the active layout and activates its neighbour. The last remaining layout cannot be deleted.</summary>
+        public bool DeleteActive()
+        {
+            if (_saved.Count <= 1) return false;
+            _saved.RemoveAt(_active);
+            _active = Math.Min(_active, _saved.Count - 1);
+            Load(_saved[_active].Layout);
+            LibraryTouched();
+            return true;
+        }
+
+        private void Commit() => _saved[_active] = _saved[_active] with { Layout = ToSettings() };
+
+        private void LibraryTouched()
+        {
+            Raise(nameof(LayoutNames)); Raise(nameof(ActiveIndex)); Raise(nameof(ActiveName));
+            Touched();
+        }
+
+        public ObservableCollection<CustomItemViewModel> Tiles { get; } = new ObservableCollection<CustomItemViewModel>();
+        public event Action? Changed;
+
+        public bool ShowTotalsLine { get => _showTotals; private set => Set(ref _showTotals, value); }
+        public bool ShowFaultLine { get => _showFault; private set => Set(ref _showFault, value); }
+        public int RowCount => SpanLayout.RowCount(Tiles.Select(t => t.Span).ToList());
+
+        public string External1Name { get => _name1; set => SetName(ref _name1, "external1", value, ComponentCatalog.DefaultExternal1); }
+        public string External2Name { get => _name2; set => SetName(ref _name2, "external2", value, ComponentCatalog.DefaultExternal2); }
+
+        public bool IsEnabled(string id) => id == TotalsId ? _showTotals : id == FaultId ? _showFault : Tiles.Any(t => t.Id == id);
+
+        public void SetEnabled(string id, bool on)
+        {
+            var info = ComponentCatalog.Find(id);
+            if (info == null || IsEnabled(id) == on) return;
+            if (id == TotalsId) ShowTotalsLine = on;
+            else if (id == FaultId) ShowFaultLine = on;
+            else if (on) Tiles.Add(NewItem(info, info.DefaultSpan));
+            else Tiles.Remove(Tiles.First(t => t.Id == id));
+            Touched();
+        }
+
+        public void Move(int from, int to)
+        {
+            if (from < 0 || to < 0 || from >= Tiles.Count || to >= Tiles.Count || from == to) return;
+            Tiles.Move(from, to);
+            Touched();
+        }
+
+        public void SetSpan(string id, int span)
+        {
+            var item = Tiles.FirstOrDefault(t => t.Id == id);
+            if (item == null) return;
+            item.Span = Math.Min(ComponentCatalog.Columns, Math.Max(1, span));
+            Touched();
+        }
+
+        private static readonly double?[] OpacityCycle = { null, 0.25, 0.5, 0.75, 1.0 };
+
+        /// <summary>Auto → 25% → 50% → 75% → 100% → Auto.</summary>
+        public void CycleOpacity(string id)
+        {
+            var item = Tiles.FirstOrDefault(t => t.Id == id);
+            if (item == null) return;
+            int at = Array.FindIndex(OpacityCycle, v => v == item.Opacity);
+            SetOpacity(id, OpacityCycle[(at + 1) % OpacityCycle.Length]);
+        }
+
+        public void SetOpacity(string id, double? opacity)
+        {
+            var item = Tiles.FirstOrDefault(t => t.Id == id);
+            if (item == null) return;
+            item.Opacity = opacity is double o ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
+            Touched();
+        }
+
+        public void Reset()
+        {
+            Load(ComponentCatalog.Default);
+            Touched();
+        }
+
+        public CustomLayoutSettings ToSettings()
+        {
+            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity)).ToList();
+            if (_showTotals) items.Add(new LayoutItem(TotalsId, ComponentCatalog.Find(TotalsId)!.DefaultSpan));
+            if (_showFault) items.Add(new LayoutItem(FaultId, ComponentCatalog.Find(FaultId)!.DefaultSpan));
+            return new CustomLayoutSettings(items.ToArray(), _name1, _name2);
+        }
+
+        private void Load(CustomLayoutSettings s)
+        {
+            Tiles.Clear();
+            ShowTotalsLine = false; ShowFaultLine = false;
+            foreach (var item in s.Items)
+            {
+                if (item.Id == TotalsId) ShowTotalsLine = true;
+                else if (item.Id == FaultId) ShowFaultLine = true;
+                else Tiles.Add(NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity));
+            }
+            _name1 = s.External1Name; _name2 = s.External2Name;
+            ApplyName("external1", _name1); ApplyName("external2", _name2);
+            Raise(nameof(External1Name)); Raise(nameof(External2Name));
+        }
+
+        private CustomItemViewModel NewItem(ComponentInfo info, int span, double? opacity = null) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id), opacity);
+
+        private void SetName(ref string field, string tileId, string value, string fallback)
+        {
+            string clean = ComponentCatalog.CleanName(value, fallback);
+            if (field == clean) return;
+            field = clean;
+            ApplyName(tileId, clean);
+            Raise(tileId == "external1" ? nameof(External1Name) : nameof(External2Name));
+            Touched();
+        }
+
+        private void ApplyName(string tileId, string name) { var t = _resolve(tileId); if (t != null) t.PinLabel = name; }
+
+        private void Touched() { Raise(nameof(RowCount)); Changed?.Invoke(); }
+    }
+}

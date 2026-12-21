@@ -1,7 +1,7 @@
 namespace Wv2Overlay.Settings
 {
-    /// <summary>Basic = header + pins; Power adds the total tiles; All adds temperatures and fault statuses.</summary>
-    public enum OverlayLayout { Basic = 0, Power = 1, All = 2 }
+    /// <summary>Basic = header + pins; Power adds the total tiles; All adds temperatures and fault statuses; Custom is user-arranged.</summary>
+    public enum OverlayLayout { Basic = 0, Power = 1, All = 2, Custom = 3 }
 
     public sealed record OverlaySettings(
         double Left,
@@ -12,11 +12,31 @@ namespace Wv2Overlay.Settings
         bool Locked,
         int Decimals,
         bool ShowGpuName,
-        OverlayLayout Layout = OverlayLayout.Basic)
+        OverlayLayout Layout = OverlayLayout.Basic,
+        CustomLayoutSettings? Custom = null,
+        NamedCustomLayout[]? CustomLayouts = null,
+        int ActiveCustom = 0,
+        string? VisibleHotkey = null,
+        string? LockHotkey = null,
+        double TileOpacity = 1.0,
+        bool FadeBoxContent = false)
     {
+        public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L";
+
+        /// <summary>The show/hide hotkey; null means the default and an empty string means disabled.</summary>
+        public string EffectiveVisibleHotkey => VisibleHotkey ?? DefaultVisibleHotkey;
+        public string EffectiveLockHotkey => LockHotkey ?? DefaultLockHotkey;
+
         public const double MinWidth = 180;
         public const double MinHeight = 60;
         public const double MinOpacity = 0.2;
+
+        /// <summary>Lowest box opacity: boxes can be faded but never made invisible.</summary>
+        public const double MinBoxOpacity = 0.25;
+
+        /// <summary>The saved Custom layouts; an old file with only a single <see cref="Custom"/> becomes one layout named "Custom 1".</summary>
+        public NamedCustomLayout[]? Library() =>
+            CustomLayouts ?? (Custom == null ? null : new[] { new NamedCustomLayout("Custom 1", Custom) });
 
         public static OverlaySettings Default { get; } =
             new OverlaySettings(200, 180, 520, 150, 0.72, false, 1, true);

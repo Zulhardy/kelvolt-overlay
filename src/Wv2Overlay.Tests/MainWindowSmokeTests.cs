@@ -1,0 +1,145 @@
+using System;
+using System.Threading;
+using System.Windows.Threading;
+using Wv2Overlay.Device;
+using Wv2Overlay.Settings;
+using Wv2Overlay.Ui;
+using Xunit;
+
+namespace Wv2Overlay.Tests
+{
+    /// <summary>Loads the real window XAML for every layout so template/binding mistakes fail here, not at runtime.</summary>
+    public class MainWindowSmokeTests
+    {
+        private static void RunSta(Action body)
+        {
+            Exception? error = null;
+            var t = new Thread(() => { try { body(); } catch (Exception ex) { error = ex; } });
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+            Assert.True(t.Join(TimeSpan.FromSeconds(30)), "smoke test timed out");
+            if (error != null) throw new Xunit.Sdk.XunitException("Window smoke test failed: " + error);
+        }
+
+        [Fact]
+        public void Window_shows_every_layout_with_data()
+        {
+            RunSta(() =>
+            {
+                var vm = new OverlayViewModel();
+                var window = new MainWindow(vm) { Left = 0, Top = 0, Width = 520, Height = 150 };
+                window.Show();
+                foreach (var id in new[] { "onboardIn", "gpuHotSpot", "external1", "totalsLine", "faultLine" }) vm.Custom.SetEnabled(id, true);
+                var frame = new SensorFrame(new[] { 1.0, 1.1, 1.0, 1.0, 1.1, 1.0 }, new[] { 12.0, 12.0, 11.7, 12.0, 12.0, 12.0 },
+                    6.2, 12.03, 74.8, new[] { 39.0, 46.0, 33.0, 33.0 });
+                foreach (var layout in (OverlayLayout[])Enum.GetValues(typeof(OverlayLayout)))
+                {
+                    vm.Layout = layout;
+                    vm.Apply(LinkState.Connected, frame);
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+                    window.UpdateLayout();
+                }
+                window.Close();
+            });
+        }
+    
+        [Fact]
+        public void Editor_window_and_edit_mode_load()
+        {
+            RunSta(() =>
+            {
+                var vm = new OverlayViewModel { Layout = OverlayLayout.Custom };
+                var window = new MainWindow(vm) { Left = 0, Top = 0, Width = 520, Height = 300 };
+                window.Show();
+                vm.IsEditing = true;
+                var editor = new LayoutEditorWindow(vm.Custom);
+                editor.Show();
+                vm.Custom.SetEnabled("onboardIn", true);   // editor checkboxes must follow VM changes
+                vm.Custom.Reset();
+                vm.Custom.New(); vm.Custom.Rename("Game"); vm.Custom.Duplicate(); vm.Custom.SwitchTo(0); vm.Custom.DeleteActive();   // editor combo must follow
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+                editor.UpdateLayout(); window.UpdateLayout();
+                editor.Close();
+                window.Close();
+            });
+        }
+
+        [Fact]
+        public void Hotkeys_window_loads_and_reports_apply_results()
+        {
+            RunSta(() =>
+            {
+                string? seen = null;
+                var w = new HotkeysWindow("Ctrl+Alt+O", "", (v, l) => { seen = v + "|" + l; return (true, false); });
+                w.Show();
+                w.UpdateLayout();
+                w.Close();
+                Assert.Null(seen);   // nothing is applied until Apply is pressed
+            });
+        }
+
+        [Fact]
+        public void About_window_shows_version_and_author_and_reports_the_update_result()
+        {
+            RunSta(() =>
+            {
+                var w = new AboutWindow(v => System.Threading.Tasks.Task.FromResult(new Wv2Overlay.Updates.UpdateStatus(Wv2Overlay.Updates.UpdateState.Available, "Version 9.9.9 is available.", "https://github.com/Zulhardy/wvp2-overlay/releases")));
+                w.Show(); w.UpdateLayout();
+                Assert.Contains(AboutInfo.Version, ((System.Windows.Controls.TextBlock)w.FindName("VersionText")).Text);
+                Assert.Equal("Zulhardy", ((System.Windows.Controls.TextBlock)w.FindName("AuthorText")).Text);
+                Assert.Equal(System.Windows.Visibility.Collapsed, ((System.Windows.UIElement)w.FindName("DownloadLine")).Visibility);
+                w.RunCheckAsync().GetAwaiter().GetResult();
+                Assert.Contains("9.9.9", ((System.Windows.Controls.TextBlock)w.FindName("StatusText")).Text);
+                Assert.Equal(System.Windows.Visibility.Visible, ((System.Windows.UIElement)w.FindName("DownloadLine")).Visibility);
+                Assert.True(((System.Windows.Controls.Button)w.FindName("CheckButton")).IsEnabled);
+                w.Close();
+            });
+        }
+
+        private static void Click(System.Windows.UIElement element)
+        {
+            element.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = System.Windows.UIElement.MouseLeftButtonDownEvent });
+            element.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = System.Windows.UIElement.MouseLeftButtonUpEvent });
+        }
+
+        [Fact]
+        public void Header_icons_raise_their_requests_and_report_screen_hotspots()
+        {
+            RunSta(() =>
+            {
+                var vm = new OverlayViewModel();
+                var window = new MainWindow(vm) { Left = 0, Top = 0, Width = 520, Height = 150 };
+                int lockClicks = 0, hideClicks = 0;
+                window.LockToggleRequested += () => lockClicks++;
+                window.HideRequested += () => hideClicks++;
+                window.Show();
+                window.UpdateLayout();
+                Click((System.Windows.UIElement)window.FindName("LockIcon"));
+                Click((System.Windows.UIElement)window.FindName("HideIcon"));
+                Assert.Equal(1, lockClicks);
+                Assert.Equal(1, hideClicks);
+                var spots = window.HotspotsOnScreen();
+                Assert.Equal(2, spots.Count);
+                Assert.All(spots, r => Assert.True(r.Width > 4 && r.Height > 4));
+                window.Close();
+            });
+        }
+
+        [Fact]
+        public void Eye_window_raises_Clicked()
+        {
+            RunSta(() =>
+            {
+                var eye = new HiddenEyeWindow();
+                int clicks = 0;
+                eye.Clicked += () => clicks++;
+                eye.Show();
+                Click(eye);
+                Assert.Equal(1, clicks);
+                eye.Close();
+            });
+        }
+}
+}

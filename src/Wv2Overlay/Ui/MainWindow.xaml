@@ -6,7 +6,7 @@
         Title="WV2 Overlay" Width="520" Height="150" MinWidth="180" MinHeight="60"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
-        x:Name="Root">
+        x:Name="Root" AllowDrop="True" Drop="OnWindowDrop">
 
     <Window.Resources>
         <ui:ScaleToDoubleConverter x:Key="Px"/>
@@ -26,9 +26,11 @@
 
         <DataTemplate x:Key="TileTemplate" DataType="{x:Type ui:TileViewModel}">
             <!-- Gauge box: dim track, fill rising from the bottom, pin name on top, amps at the bottom. -->
-            <Grid x:Name="Box" Background="#1E3A4A"
+            <Grid x:Name="Box" Background="Transparent"
                   Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
                   ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
+                <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
+                <Grid Opacity="{Binding ContentOpacity}">
                 <Rectangle x:Name="Bar" Fill="{StaticResource BlueBrush}" RenderTransformOrigin="0,1"
                            ui:GaugeBehavior.Fill="{Binding Fill}">
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
@@ -41,8 +43,17 @@
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
                            HorizontalAlignment="Center" VerticalAlignment="Bottom" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
+                </Grid>
             </Grid>
             <DataTemplate.Triggers>
+                <!-- While arranging a Custom layout the S/M/L buttons sit on the top edge, so the title steps down below them. -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
+                        <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Pin" Property="Margin" Value="0,24,0,0"/>
+                </MultiDataTrigger>
                 <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
                     <Setter TargetName="Bar" Property="Fill" Value="{StaticResource YellowBrush}"/>
                     <Setter TargetName="Pin" Property="Foreground" Value="#1A1A1A"/>
@@ -56,21 +67,45 @@
 
         <DataTemplate x:Key="MetricTileTemplate" DataType="{x:Type ui:TileViewModel}">
             <!-- Same box as a pin tile, but with a fixed accent colour (totals, temperatures). -->
-            <Grid Background="#1E3A4A"
+            <Grid x:Name="MBox" Background="Transparent"
                   Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
                   ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
-                <Rectangle Fill="{Binding Accent}" RenderTransformOrigin="0,1" ui:GaugeBehavior.Fill="{Binding Fill}">
+                <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
+                <Grid Opacity="{Binding ContentOpacity}">
+                <Rectangle x:Name="MBar" Fill="{Binding Accent}" RenderTransformOrigin="0,1" ui:GaugeBehavior.Fill="{Binding Fill}">
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
                 </Rectangle>
-                <TextBlock Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
+                <TextBlock x:Name="MLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
-                <TextBlock Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
-                           HorizontalAlignment="Center" VerticalAlignment="Bottom" TextWrapping="NoWrap"
-                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
+                <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}">
+                    <TextBlock x:Name="MSub" Text="{Binding SubText}" Foreground="#E6EDF5" HorizontalAlignment="Center" TextWrapping="NoWrap"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"/>
+                    <TextBlock x:Name="MVal" Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="NoWrap"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"/>
+                </StackPanel>
+                </Grid>
             </Grid>
+            <DataTemplate.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
+                        <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="MLabel" Property="Margin" Value="0,24,0,0"/>
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
+                    <Setter TargetName="MBar" Property="Fill" Value="{StaticResource YellowBrush}"/>
+                    <Setter TargetName="MLabel" Property="Foreground" Value="#1A1A1A"/>
+                    <Setter TargetName="MVal" Property="Foreground" Value="#1A1A1A"/>
+                    <Setter TargetName="MSub" Property="Foreground" Value="#1A1A1A"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Red}">
+                    <Setter TargetName="MBar" Property="Fill" Value="{StaticResource RedBrush}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
         <DataTemplate x:Key="FaultTemplate" DataType="{x:Type ui:FaultViewModel}">
@@ -95,6 +130,7 @@
                 <RowDefinition x:Name="PinsRow" Height="*"/>
                 <RowDefinition x:Name="MetricsRow" Height="0"/>
                 <RowDefinition x:Name="TempsRow" Height="0"/>
+                <RowDefinition x:Name="GpuRow" Height="0"/>
                 <RowDefinition x:Name="FaultsRow" Height="0"/>
             </Grid.RowDefinitions>
 
@@ -105,7 +141,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="1" Text="{Binding TotalsText}" Foreground="#CFD8E3" Margin="12,0,0,0" TextWrapping="NoWrap"
-                           VerticalAlignment="Center"
+                           VerticalAlignment="Center" Visibility="{Binding ShowTotalsLine, Converter={StaticResource BoolToVis}}"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
                 <TextBlock Grid.Column="0" Text="{Binding GpuName}" Foreground="#CFD8E3" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
@@ -128,14 +164,84 @@
                     </Ellipse>
                     <TextBlock Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
+                    <TextBlock x:Name="HideIcon" Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Margin="10,0,0,0" VerticalAlignment="Center"
+                               Foreground="#7F93A8" Cursor="Hand" ToolTip="Hide the overlay (it becomes a small eye at the top-left of the screen)"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                               MouseLeftButtonDown="OnHideIconDown"/>
+                    <TextBlock x:Name="LockIcon" FontFamily="Segoe MDL2 Assets" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}"
+                               MouseLeftButtonDown="OnLockIconDown">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="&#xE785;"/>
+                                <Setter Property="Foreground" Value="#5F7085"/>
+                                <Setter Property="ToolTip" Value="Lock the overlay (click-through). Unlock: click this icon, or use the hotkey."/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                        <Setter Property="Text" Value="&#xE72E;"/>
+                                        <Setter Property="Foreground" Value="#E0A93B"/>
+                                        <Setter Property="ToolTip" Value="Overlay locked (click-through). Click to unlock."/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
             </Grid>
 
             <ItemsControl Grid.Row="1" ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource TileTemplate}"
+                          Visibility="{Binding ShowFixedPins, Converter={StaticResource BoolToVis}}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <ItemsControl x:Name="CustomItems" Grid.Row="1" ItemsSource="{Binding Custom.Tiles}"
+                          Visibility="{Binding ShowCustom, Converter={StaticResource BoolToVis}}"
+                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><ui:SpanPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="ContentPresenter">
+                        <Setter Property="ui:SpanPanel.Span" Value="{Binding Span}"/>
+                        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnItemMouseDown"/>
+                        <EventSetter Event="PreviewMouseMove" Handler="OnItemMouseMove"/>
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type ui:CustomItemViewModel}">
+                        <Grid>
+                            <ContentPresenter x:Name="OneTile" Content="{Binding Tile}" ContentTemplate="{StaticResource MetricTileTemplate}"/>
+                            <ItemsControl x:Name="PinBlock" Visibility="Collapsed" ItemsSource="{Binding DataContext.Tiles, ElementName=Root}"
+                                          ItemTemplate="{StaticResource TileTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <Grid IsHitTestVisible="True" Background="#01000000"
+                                  Visibility="{Binding DataContext.IsEditing, ElementName=Root, Converter={StaticResource BoolToVis}}">
+                                <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,6,0,0" Cursor="Hand">
+                                    <Button Content="S" Tag="3" Click="OnSizeClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
+                                    <Button Content="M" Tag="6" Click="OnSizeClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
+                                    <Button Content="L" Tag="12" Click="OnSizeClick" Padding="5,0" FontSize="10"/>
+                                </StackPanel>
+                                <Button Content="{Binding OpacityText}" ContentStringFormat="&#x25D0; {0}" ToolTip="{Binding OpacityTip}"
+                                        Click="OnOpacityClick" Padding="5,0" FontSize="10" FontWeight="SemiBold"
+                                        Cursor="Hand" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="5,0,0,5"/>
+                                <Button Content="&#x2715;" ToolTip="Remove from layout" Click="OnRemoveClick" Padding="5,0" FontSize="10"
+                                        Foreground="#FFE06060" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0"/>
+                            </Grid>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tile}" Value="{x:Null}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
             </ItemsControl>
             <ItemsControl Grid.Row="2" ItemsSource="{Binding Metrics}" ItemTemplate="{StaticResource MetricTileTemplate}"
                           Visibility="{Binding ShowMetrics, Converter={StaticResource BoolToVis}}"
@@ -151,7 +257,14 @@
                     <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
-            <ItemsControl Grid.Row="4" ItemsSource="{Binding Faults}" ItemTemplate="{StaticResource FaultTemplate}"
+            <ItemsControl Grid.Row="4" ItemsSource="{Binding GpuTemps}" ItemTemplate="{StaticResource MetricTileTemplate}"
+                          Visibility="{Binding ShowGpuTemps, Converter={StaticResource BoolToVis}}"
+                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <ItemsControl Grid.Row="5" ItemsSource="{Binding Faults}" ItemTemplate="{StaticResource FaultTemplate}"
                           Visibility="{Binding ShowFaults, Converter={StaticResource BoolToVis}}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,4'}">
                 <ItemsControl.ItemsPanel>

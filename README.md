@@ -7,21 +7,57 @@ Thermal Grizzly **WireView Pro II**, the GPU name, the connection status and the
 power and average voltage. It reads the device directly over USB serial, so **WireView2 (WV2)
 does not need to be running** — but the two can run side by side.
 
-Three layouts, picked from the right-click menu:
+Four layouts, picked from the right-click menu:
 
 **Basic** — the six pin currents.
 
 ![Basic layout: GPU name, status, totals and the six per-wire currents](docs/images/overlay-basic.png)
 
-**Power** — adds Total Current, Total Power and Avg Voltage tiles.
+**Power** — adds Total Current, Total Power and Avg Voltage tiles (the header totals line is gone here; the tiles replace it).
 
 ![Power layout: pins plus total current, total power and average voltage](docs/images/overlay-power.png)
 
-**All** — adds the four temperatures (onboard in/out, external 1/2) and the fault statuses.
+**All** — adds the four temperatures (onboard in/out, external 1/2), the GPU temperatures (Core, Hot Spot, Memory) and the fault statuses.
 
 ![All layout: pins, totals, temperatures and fault statuses](docs/images/overlay-all.png)
 
+**Custom** — you choose which components to show, in what order and how wide (see below).
+
+![Custom layout: a user-arranged set of tiles](docs/images/overlay-custom.png)
+
 The pin fill is blue, turns yellow above 9.5 A, and the whole box turns red above 10 A.
+
+### GPU temperatures
+
+| Tile | Source | Needs |
+|---|---|---|
+| GPU Core | NVIDIA driver (NVAPI) | nothing extra |
+| Memory | NVIDIA driver (NVAPI) | nothing extra |
+| Hot Spot | GPU-Z shared memory | **GPU-Z must be running** |
+
+NVIDIA does not expose the hot spot temperature of RTX 50 cards through its public driver API, so the overlay
+reads it from GPU-Z's shared memory. Without GPU-Z the Hot Spot tile shows "—". GPU-Z's shared-memory layout is
+unofficial and may change between GPU-Z versions; the overlay only reads it (read-only, no driver, no admin).
+
+### Custom layout
+
+Right-click the overlay and choose **Edit layout…**. While the editor is open the overlay is unlocked and every tile
+has an outline with **S / M / L** buttons (a quarter, half or full row). Drag a tile onto another to reorder.
+The **◐** button at the bottom-left of a box (it shows the current value) sets that box's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one box). Tick or untick components in the list; **External 1 / 2** can be renamed. The components are grouped by where
+their data comes from:
+
+- *Power connector (WVP2)* — pins, Total Current, Total Power, Average Voltage
+- *Onboard / external temps (WVP2)* — Onboard In/Out, External 1/2
+- *GPU temps (NVIDIA driver)* — GPU Core, GPU Memory
+- *GPU Readings (GPU-Z required)* — GPU Hot Spot
+- *Info lines* — the totals line (header) and the fault status line (bottom), kept in their usual places
+
+You can keep several Custom layouts. The **Saved layout** drop-down at the top of the editor switches between them,
+and **New**, **Duplicate** and **Delete** manage them (the last remaining layout cannot be deleted; the name box renames
+the current one). Each saved layout remembers its own components, order, widths, info lines and External 1/2 names.
+To switch without opening the editor, right-click the overlay or the tray icon and pick one from the **Custom** submenu.
+Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1". **Reset** restores the
+default arrangement of the current layout.
 
 > **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
 > endorsed by, approved by or in any way connected to Thermal Grizzly. "Thermal Grizzly",
@@ -68,11 +104,13 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
-- **Right-click** the overlay or the tray icon for the menu: layout (Basic / Power / All), hide/show,
-  lock (click-through), opacity, decimals (1–3), GPU name on/off, reset position & size, quit.
+- **Right-click** the overlay or the tray icon for the menu: layout (Basic / Power / All / Custom), Edit layout…, hide/show,
+  lock (click-through), panel opacity (the board) and box opacity (the box backgrounds; tick *Also fade text and bars* to fade those too), decimals (1–3), GPU name on/off, reset position & size, About (version, author, *Check for updates* against the GitHub releases), quit.
   Switching layout keeps the text size and changes only the window height.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).
-- **Locked** means mouse clicks pass through the overlay. Unlock it from the **tray icon** menu.
+- **Header icons:** the **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.
+- **Locked** means mouse clicks pass through the overlay. Unlock it with the padlock, the lock hotkey (below) or the **tray icon** menu.
+- **Hotkeys** (work anywhere in Windows, even with a game focused): **Ctrl+Alt+O** shows/hides the overlay and **Ctrl+Alt+L** locks/unlocks it. Change or turn them off under **Hotkeys…** in the menu: click a box and press the new combination (it must include Ctrl, Alt or Win; Backspace clears). If another program already uses a combination, the window says so and keeps your old one.
 - Left-click the tray icon to hide/show.
 - Settings are saved to `%APPDATA%\wv2-overlay\settings.json`. Delete that file to reset everything.
 
@@ -100,7 +138,7 @@ dotnet test
 From the final review (all minor, none affect normal use):
 
 - After swapping to a different GPU of the same vendor, the header may still show the old GPU name (Windows keeps stale driver entries). Hide it from the tray menu if so.
-- If the tray icon is unavailable (hidden, Explorer restarted) while the overlay is **locked**, it cannot be unlocked; delete `%APPDATA%\wv2-overlay\settings.json` to reset.
+- If the tray icon is unavailable (hidden, Explorer restarted) while the overlay is **locked**, use the lock hotkey (Ctrl+Alt+L by default); if that is off too, delete `%APPDATA%\wv2-overlay\settings.json` to reset.
 - A hand-edited `settings.json` with missing fields falls back to tiny/transparent values instead of defaults.
 - At very small window sizes the text can overlap neighbouring tiles.
 - On mixed-DPI multi-monitor setups the overlay is bitmap-scaled on non-primary monitors.

@@ -12,6 +12,7 @@ namespace Wv2Overlay
         private IDisposable? _instanceLock;
         private SerialSensorTransport? _transport;
         private DevicePoller? _poller;
+        private GpuSensorPoller? _gpuPoller;
         private OverlayController? _controller;
 
         protected override void OnStartup(StartupEventArgs e)
@@ -35,7 +36,7 @@ namespace Wv2Overlay
                          SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight)
             });
 
-            var vm = new OverlayViewModel
+            var vm = new OverlayViewModel(settings.Library(), settings.ActiveCustom)
             {
                 GpuName = GpuNameProvider.Detect(),
                 ShowGpuName = settings.ShowGpuName,
@@ -46,7 +47,7 @@ namespace Wv2Overlay
             // A saved height that is far taller than the saved layout needs means the layout was lost
             // (e.g. the file was rewritten by an older build): fall back to that layout's own height.
             double height = settings.Height;
-            double expected = Ui.MainWindow.DesignHeightFor(settings.Layout) * settings.Width / Ui.MainWindow.DesignWidth;
+            double expected = Ui.MainWindow.DesignHeightFor(settings.Layout, vm.Custom.RowCount, vm.Custom.ShowFaultLine) * settings.Width / Ui.MainWindow.DesignWidth;
             if (height > expected * 1.5) height = expected;
 
             var window = new MainWindow(vm)
@@ -61,11 +62,16 @@ namespace Wv2Overlay
             _poller = new DevicePoller(_transport, TimeSpan.FromMilliseconds(500));
             _poller.Updated += (state, frame) => Dispatcher.BeginInvoke(new Action(() => vm.Apply(state, frame)));
             _poller.Start();
+
+            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), new GpuZHotSpotSource() }, TimeSpan.FromSeconds(1));
+            _gpuPoller.Updated += reading => Dispatcher.BeginInvoke(new Action(() => vm.ApplyGpu(reading)));
+            _gpuPoller.Start();
         }
 
         protected override void OnExit(ExitEventArgs e)
         {
             _poller?.Dispose();
+            _gpuPoller?.Dispose();
             _transport?.Dispose();
             _controller?.Dispose();
             _instanceLock?.Dispose();

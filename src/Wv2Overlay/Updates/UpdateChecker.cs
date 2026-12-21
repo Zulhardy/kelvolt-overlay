@@ -1,0 +1,76 @@
+using System;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+namespace Wv2Overlay.Updates
+{
+    public enum UpdateState { Available, UpToDate, Failed }
+
+    public sealed record UpdateStatus(UpdateState State, string Message, string? Url = null);
+
+    public sealed record ReleaseInfo(string Tag, string Url);
+
+    /// <summary>Asks GitHub for the latest release. Runs only when the user clicks "Check for updates"; sends nothing about the user.</summary>
+    public static class UpdateChecker
+    {
+        public const string ReleasesPage = "https://github.com/Zulhardy/wvp2-overlay/releases";
+        private const string Api = "https://api.github.com/repos/Zulhardy/wvp2-overlay/releases/latest";
+
+        public static bool IsNewer(string current, string latestTag)
+        {
+            return TryVersion(current, out var c) && TryVersion(latestTag, out var l) && l > c;
+        }
+
+        private static bool TryVersion(string s, out Version v)
+        {
+            s = (s ?? "").Trim().TrimStart('v', 'V');
+            int cut = s.IndexOfAny(new[] { '-', '+' });
+            if (cut >= 0) s = s.Substring(0, cut);
+            return Version.TryParse(s, out v!);
+        }
+
+        public static ReleaseInfo? Parse(string json)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+                if (!doc.RootElement.TryGetProperty("tag_name", out var tag) || tag.ValueKind != JsonValueKind.String) return null;
+                string url = doc.RootElement.TryGetProperty("html_url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() ?? "" : "";
+                if (!url.StartsWith("https://github.com/", StringComparison.Ordinal)) url = ReleasesPage;   // only ever open a GitHub page
+                return new ReleaseInfo(tag.GetString() ?? "", url);
+            }
+            catch (JsonException) { return null; }
+        }
+
+        public static async Task<UpdateStatus> CheckAsync(string currentVersion, Func<Task<string>> fetch)
+        {
+            try
+            {
+                var release = Parse(await fetch().ConfigureAwait(false));
+                if (release == null || !TryVersion(release.Tag, out _))
+                    return new UpdateStatus(UpdateState.Failed, "Couldn't read the latest release from GitHub.");
+                return IsNewer(currentVersion, release.Tag)
+                    ? new UpdateStatus(UpdateState.Available, "Version " + release.Tag.TrimStart('v', 'V') + " is available.", release.Url)
+                    : new UpdateStatus(UpdateState.UpToDate, "You're up to date.");
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException)
+            {
+                return new UpdateStatus(UpdateState.Failed, "Couldn't reach GitHub. Check your connection and try again.");
+            }
+        }
+
+        private static readonly HttpClient Http = CreateClient();
+
+        private static HttpClient CreateClient()
+        {
+            var c = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("wv2-overlay-update-check");
+            c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+            return c;
+        }
+
+        public static Task<UpdateStatus> CheckAsync(string currentVersion) => CheckAsync(currentVersion, () => Http.GetStringAsync(Api));
+    }
+}

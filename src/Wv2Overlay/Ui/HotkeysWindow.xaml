@@ -1,0 +1,33 @@
+<Window x:Class="Wv2Overlay.Ui.HotkeysWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Hotkeys" Width="420" SizeToContent="Height"
+        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        Background="#161F29" Foreground="#DFE7EF">
+    <StackPanel Margin="16,14">
+        <TextBlock Text="Hotkeys" FontSize="15" FontWeight="SemiBold"/>
+        <TextBlock Foreground="#8FA3B8" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,10"
+                   Text="They work anywhere in Windows, even while a game has focus. Click a box and press the combination (it must include Ctrl, Alt or Win). Backspace or Delete clears a box and turns that hotkey off."/>
+
+        <TextBlock Text="SHOW / HIDE THE OVERLAY" FontSize="10.5" FontWeight="SemiBold" Foreground="#6F8399" Margin="0,0,0,3"/>
+        <DockPanel Margin="0,0,0,10">
+            <Button DockPanel.Dock="Right" Content="Clear" Padding="9,2" Margin="6,0,0,0" Tag="V" Click="OnClear"/>
+            <TextBox x:Name="VisibleBox" IsReadOnly="True" IsReadOnlyCaretVisible="False" Background="#0F141A" Foreground="#DFE7EF"
+                     Padding="4,3" PreviewKeyDown="OnCapture" Cursor="Arrow"/>
+        </DockPanel>
+
+        <TextBlock Text="LOCK / UNLOCK (CLICK-THROUGH)" FontSize="10.5" FontWeight="SemiBold" Foreground="#6F8399" Margin="0,0,0,3"/>
+        <DockPanel Margin="0,0,0,10">
+            <Button DockPanel.Dock="Right" Content="Clear" Padding="9,2" Margin="6,0,0,0" Tag="L" Click="OnClear"/>
+            <TextBox x:Name="LockBox" IsReadOnly="True" IsReadOnlyCaretVisible="False" Background="#0F141A" Foreground="#DFE7EF"
+                     Padding="4,3" PreviewKeyDown="OnCapture" Cursor="Arrow"/>
+        </DockPanel>
+
+        <TextBlock x:Name="StatusText" TextWrapping="Wrap" MinHeight="32" FontSize="11.5" Foreground="#8FA3B8"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+            <Button Content="Defaults" Padding="12,3" Margin="0,0,8,0" Click="OnDefaults"/>
+            <Button Content="Apply" Padding="14,3" Margin="0,0,8,0" IsDefault="True" Click="OnApply"/>
+            <Button Content="Close" Padding="14,3" IsCancel="True" Click="OnClose"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

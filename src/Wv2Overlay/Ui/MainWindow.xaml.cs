@@ -32,6 +32,7 @@ namespace Wv2Overlay.Ui
             {
                 if (e.PropertyName == nameof(OverlayViewModel.Layout)) ShowLayout(viewModel.Layout, resize: true);
             };
+            viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true); };
             SizeChanged += (_, __) => { UpdateScale(); EnforceOnScreen(); };
             LocationChanged += (_, __) => EnforceOnScreen();
             StateChanged += (_, __) => { if (WindowState != WindowState.Normal) WindowState = WindowState.Normal; };
@@ -41,20 +42,23 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Design height (at 520 wide) per layout; the window height follows so tiles keep their proportions.</summary>
-        public static double DesignHeightFor(OverlayLayout layout) => layout switch
+        public static double DesignHeightFor(OverlayLayout layout, int customRows = 0, bool customFaultLine = false) => layout switch
         {
             OverlayLayout.Power => 240,
-            OverlayLayout.All => 360,
+            OverlayLayout.All => 440,
+            OverlayLayout.Custom => System.Math.Max(150, 40 + customRows * 78 + (customFaultLine ? 26 : 0) + 8),
             _ => 150,
         };
 
         private void ShowLayout(OverlayLayout layout, bool resize)
         {
             double keepScale = Scale; // switching layouts must not change the text size, only the height
-            _designHeight = DesignHeightFor(layout);
-            MetricsRow.Height = layout == OverlayLayout.Basic ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            var vm = (OverlayViewModel)DataContext;
+            _designHeight = DesignHeightFor(layout, vm.Custom.RowCount, vm.Custom.ShowFaultLine);
+            MetricsRow.Height = layout == OverlayLayout.Power || layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             TempsRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-            FaultsRow.Height = layout == OverlayLayout.All ? GridLength.Auto : new GridLength(0);
+            GpuRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            FaultsRow.Height = vm.ShowFaults ? GridLength.Auto : new GridLength(0);
             if (resize && ActualWidth > 0)
             {
                 Height = keepScale * _designHeight;
@@ -72,8 +76,36 @@ namespace Wv2Overlay.Ui
 
         public void SetPanelOpacity(double opacity) => PanelBrush.Opacity = opacity;
 
+        /// <summary>Opacity of the box backgrounds only; the board behind them and the text are unaffected.</summary>
+        public void SetTileOpacity(double opacity) => ((OverlayViewModel)DataContext).TileOpacity = opacity;
+        public void SetFadeBoxContent(bool on) => ((OverlayViewModel)DataContext).FadeBoxContent = on;
+        public double TileOpacity => ((OverlayViewModel)DataContext).TileOpacity;
+
         /// <summary>Raised when the user right-clicks the overlay; the controller shows the shared menu.</summary>
         public event Action? MenuRequested;
+        public event Action? LockToggleRequested;
+        public event Action? HideRequested;
+
+        private void OnLockIconDown(object sender, MouseButtonEventArgs e) { LockToggleRequested?.Invoke(); e.Handled = true; }
+        private void OnHideIconDown(object sender, MouseButtonEventArgs e) { HideRequested?.Invoke(); e.Handled = true; }
+
+        /// <summary>Screen rectangles (device pixels, slightly padded) of the header icons; used to make a locked overlay clickable only there.</summary>
+        public IReadOnlyList<Rect> HotspotsOnScreen()
+        {
+            var list = new List<Rect>();
+            var source = PresentationSource.FromVisual(this);
+            if (source?.CompositionTarget == null) return list;
+            var toDevice = source.CompositionTarget.TransformToDevice;
+            foreach (var icon in new FrameworkElement[] { HideIcon, LockIcon })
+            {
+                if (!icon.IsVisible) continue;
+                var topLeft = icon.PointToScreen(new Point(0, 0));
+                var size = toDevice.Transform(new Vector(icon.ActualWidth, icon.ActualHeight));
+                const double pad = 5;
+                list.Add(new Rect(topLeft.X - pad, topLeft.Y - pad, size.X + 2 * pad, size.Y + 2 * pad));
+            }
+            return list;
+        }
 
         private void OnPanelRightUp(object sender, MouseButtonEventArgs e) => MenuRequested?.Invoke();
 
@@ -134,7 +166,126 @@ namespace Wv2Overlay.Ui
 
         // ---- Our own move/resize (Windows' native drag would snap to full screen) --------------
 
-        private void OnPanelMouseDown(object sender, MouseButtonEventArgs e) => BeginDrag(ResizeEdge.Move, (UIElement)sender, e);
+        private void OnPanelMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            // While editing, a press on a Custom tile starts a tile drag (OnItemMouseMove), not a window drag.
+            if (((OverlayViewModel)DataContext).IsEditing && FindItem(e.OriginalSource as DependencyObject) != null) return;
+            BeginDrag(ResizeEdge.Move, (UIElement)sender, e);
+        }
+
+        private static System.Windows.Controls.ContentPresenter? FindContainer(DependencyObject? d)
+        {
+            while (d != null)
+            {
+                if (d is System.Windows.Controls.ContentPresenter cp && cp.DataContext is CustomItemViewModel) return cp;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return null;
+        }
+
+        private static CustomItemViewModel? FindItem(DependencyObject? d)
+        {
+            while (d != null)
+            {
+                if (d is FrameworkElement fe && fe.DataContext is CustomItemViewModel item && d is System.Windows.Controls.ContentPresenter) return item;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return null;
+        }
+
+        private void OnSizeClick(object sender, RoutedEventArgs e)
+        {
+            var button = (System.Windows.Controls.Button)sender;
+            if (button.DataContext is CustomItemViewModel item)
+                ((OverlayViewModel)DataContext).Custom.SetSpan(item.Id, int.Parse((string)button.Tag));
+            e.Handled = true;
+        }
+
+        private void OnOpacityClick(object sender, RoutedEventArgs e)
+        {
+            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
+                ((OverlayViewModel)DataContext).Custom.CycleOpacity(item.Id);
+            e.Handled = true;
+        }
+
+        private void OnRemoveClick(object sender, RoutedEventArgs e)
+        {
+            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
+                ((OverlayViewModel)DataContext).Custom.SetEnabled(item.Id, false);
+            e.Handled = true;
+        }
+
+        private Point _pressPoint;
+
+        private void OnItemMouseDown(object sender, MouseButtonEventArgs e) => _pressPoint = e.GetPosition(this);
+
+        /// <summary>A press only becomes a tile drag after the pointer has moved past the system drag threshold.</summary>
+        public static bool IsDragGesture(Point pressed, Point now) =>
+            Math.Abs(now.X - pressed.X) >= SystemParameters.MinimumHorizontalDragDistance ||
+            Math.Abs(now.Y - pressed.Y) >= SystemParameters.MinimumVerticalDragDistance;
+
+        private static bool IsInsideButton(DependencyObject? d)
+        {
+            while (d != null) { if (d is System.Windows.Controls.Primitives.ButtonBase) return true; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d); }
+            return false;
+        }
+
+        private void OnItemMouseMove(object sender, MouseEventArgs e)
+        {
+            var vm = (OverlayViewModel)DataContext;
+            if (!vm.IsEditing || e.LeftButton != MouseButtonState.Pressed || IsInsideButton(e.OriginalSource as DependencyObject)
+                || !IsDragGesture(_pressPoint, e.GetPosition(this)) || FindItem((DependencyObject)sender) is not { } item) return;
+            var source = (FrameworkElement)sender;
+            var root = (FrameworkElement)Content;
+            var layer = System.Windows.Documents.AdornerLayer.GetAdornerLayer(root);
+            DragGhostAdorner? ghost = null;
+            if (layer != null) { ghost = new DragGhostAdorner(root, source, e.GetPosition(source)); layer.Add(ghost); }
+            DragEventHandler over = (_, args) =>
+            {
+                var p = args.GetPosition(root);
+                var others = OtherTileBounds(item.Id, out int _fromIgnored);
+                ghost?.Update(p, DropPosition.IndicatorRect(others, DropPosition.InsertIndex(others, p), p));
+            };
+            GiveFeedbackEventHandler feedback = (_, args) => { args.UseDefaultCursors = false; Mouse.SetCursor(Cursors.Hand); args.Handled = true; };
+            PreviewDragOver += over;
+            source.GiveFeedback += feedback;
+            source.Opacity = 0.35;
+            try { DragDrop.DoDragDrop(source, new DataObject("wv2-layout-item", item.Id), DragDropEffects.Move); }
+            finally
+            {
+                PreviewDragOver -= over;
+                source.GiveFeedback -= feedback;
+                source.Opacity = 1;
+                if (ghost != null) layer!.Remove(ghost);
+            }
+        }
+
+        /// <summary>Bounds (relative to the window content) of every Custom tile except the dragged one, in list order.</summary>
+        private List<Rect> OtherTileBounds(string movedId, out int movedIndex)
+        {
+            var root = (FrameworkElement)Content;
+            var tiles = ((OverlayViewModel)DataContext).Custom.Tiles;
+            var bounds = new List<Rect>();
+            movedIndex = -1;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                if (tiles[i].Id == movedId) { movedIndex = i; continue; }
+                if (CustomItems.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement c)
+                    bounds.Add(c.TransformToVisual(root).TransformBounds(new Rect(0, 0, c.ActualWidth, c.ActualHeight)));
+            }
+            return bounds;
+        }
+
+        private void OnWindowDrop(object sender, DragEventArgs e)
+        {
+            var vm = (OverlayViewModel)DataContext;
+            if (!e.Data.GetDataPresent("wv2-layout-item")) return;
+            string movedId = (string)e.Data.GetData("wv2-layout-item")!;
+            var others = OtherTileBounds(movedId, out int from);
+            int to = DropPosition.InsertIndex(others, e.GetPosition((FrameworkElement)Content));
+            vm.Custom.Move(from, to);
+            e.Handled = true;
+        }
 
         private void OnHandleDown(object sender, MouseButtonEventArgs e)
         {

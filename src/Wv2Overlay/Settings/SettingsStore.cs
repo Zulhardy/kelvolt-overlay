@@ -57,8 +57,14 @@ namespace Wv2Overlay.Settings
                 top = d.Top;
             }
 
+            var (library, active) = ComponentCatalog.SanitizeLibrary(s.CustomLayouts, s.ActiveCustom);
             return s with
             {
+                TileOpacity = Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, Finite(s.TileOpacity, 1.0))),
+                VisibleHotkey = CleanHotkey(s.VisibleHotkey),
+                LockHotkey = CleanHotkey(s.LockHotkey),
+                CustomLayouts = library,
+                ActiveCustom = active,
                 Left = left,
                 Top = top,
                 Width = width,
@@ -66,8 +72,13 @@ namespace Wv2Overlay.Settings
                 Opacity = Math.Min(1.0, Math.Max(OverlaySettings.MinOpacity, Finite(s.Opacity, d.Opacity))),
                 Decimals = Math.Min(3, Math.Max(1, s.Decimals)),
                 Layout = Enum.IsDefined(typeof(OverlayLayout), s.Layout) ? s.Layout : OverlayLayout.Basic,
+                Custom = s.Custom == null ? null : ComponentCatalog.Sanitize(s.Custom),
             };
         }
+
+        /// <summary>Null stays null (default), empty stays empty (disabled); anything that is not a valid gesture becomes null.</summary>
+        private static string? CleanHotkey(string? text) =>
+            string.IsNullOrEmpty(text) ? text : Input.HotkeyGesture.TryParse(text, out var g) && g.IsValid ? g.ToString() : null;
 
         private static bool IsVisible(Rect window, IReadOnlyList<Rect> screens)
         {

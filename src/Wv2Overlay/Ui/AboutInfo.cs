@@ -1,0 +1,27 @@
+using System.Reflection;
+
+namespace Wv2Overlay.Ui
+{
+    /// <summary>What the About dialog shows: version (from the assembly), author and licence.</summary>
+    public static class AboutInfo
+    {
+        public const string Author = "Zulhardy";
+
+        public static string Version
+        {
+            get
+            {
+                var info = typeof(AboutInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+                if (string.IsNullOrEmpty(info)) return "1.3.0";
+                int plus = info.IndexOf('+');
+                return plus >= 0 ? info.Substring(0, plus) : info;      // drop the source-revision suffix the SDK appends
+            }
+        }
+
+        public static string Text =>
+            "WV2 Overlay " + Version + "\r\n" +
+            "An always-on-top pin overlay for the Thermal Grizzly WireView Pro II.\r\n\r\n" +
+            "Author: " + Author + "\r\n" +
+            "Licence: MIT";
+    }
+}

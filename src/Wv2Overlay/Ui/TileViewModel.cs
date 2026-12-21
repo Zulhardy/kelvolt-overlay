@@ -9,10 +9,13 @@ namespace Wv2Overlay.Ui
         private TileLevel _level = TileLevel.Blue;
 
         private double _fill;
+        private string _subText = "";
+        private string _label;
+        private double _boxOpacity = 1.0, _contentOpacity = 1.0;
 
         public TileViewModel(string pinLabel, Brush? accent = null)
         {
-            PinLabel = pinLabel;
+            _label = pinLabel;
             Accent = accent;
         }
 
@@ -22,7 +25,16 @@ namespace Wv2Overlay.Ui
         /// <summary>Gauge fill, 0 (empty) to 1 (full), filling from the bottom.</summary>
         public double Fill { get => _fill; set => Set(ref _fill, value); }
 
-        public string PinLabel { get; }
+        /// <summary>Small caption above the value (e.g. "worst: Pin 3"); empty for none.</summary>
+        public string SubText { get => _subText; set => Set(ref _subText, value); }
+
+        /// <summary>Opacity of this box's background (the fill bar and text stay solid).</summary>
+        public double BoxOpacity { get => _boxOpacity; set => Set(ref _boxOpacity, value); }
+
+        /// <summary>Opacity of the text and fill bar; follows <see cref="BoxOpacity"/> only when "Also fade text and bars" is on.</summary>
+        public double ContentOpacity { get => _contentOpacity; set => Set(ref _contentOpacity, value); }
+
+        public string PinLabel { get => _label; set => Set(ref _label, value); }
         public string ValueText { get => _valueText; set => Set(ref _valueText, value); }
         public TileLevel Level { get => _level; set => Set(ref _level, value); }
     }
