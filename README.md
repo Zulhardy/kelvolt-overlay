@@ -73,7 +73,7 @@ In a Custom layout, a wider box shows more. The **⇄** button in edit mode swit
 | Pins 1-6 | six boxes, or compact bars | six boxes, or two columns | six boxes, or boxes with volts per pin |
 
 Graphs show the last minute live, with the highest and lowest readings as dashed lines. Highest and lowest count from
-when the overlay starts; double-click the box to reset them. Nothing is redrawn while the overlay is hidden.
+when the overlay starts; double-click the box to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
 
 ### Custom layout
 

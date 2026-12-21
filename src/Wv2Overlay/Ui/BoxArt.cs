@@ -40,6 +40,16 @@ namespace Wv2Overlay.Ui
         public static (double Low, double High) Range(double low, double high, double min, double max) =>
             (min < low ? min : low, max > high ? max : high);
 
+        /// <summary>Grid and scale numbers need height; edit mode gives it to the buttons.</summary>
+        public static bool ShowsGrid(double height, bool editing) => height >= 60 && !editing;
+
+        /// <summary>A reading as the plain boxes write it: clocks whole, volts always to three places.</summary>
+        public static string Format(string unit, int decimals, double v) => double.IsNaN(v) ? "\u2014"
+            : v.ToString(unit == "MHz" ? "0" : "0." + new string('0', unit == "V" ? 3 : decimals), CultureInfo.InvariantCulture);
+
+        /// <summary>The box title, with the source tool where there is one.</summary>
+        public static string Title(TileViewModel t) => string.IsNullOrEmpty(t.SubText) ? t.PinLabel : $"{t.PinLabel} ({t.SubText})";
+
         /// <summary>Double-click starts highest and lowest again; a single click still drags the window.</summary>
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
@@ -88,10 +98,10 @@ namespace Wv2Overlay.Ui
                     Text(dc, "highest " + Signed(gap.Max), width * 0.75, 86, 13, Soft);
                     break;
                 case BoxDesign.Graph:
-                    Graph(dc, t.PinLabel, trend, 0, width, top);
+                    Graph(dc, Title(t), trend, 0, width, top);
                     break;
                 case BoxDesign.VuValue:
-                    Text(dc, t.PinLabel, width / 2, top + 16, 16, Brushes.White);
+                    Text(dc, Title(t), width / 2, top + 16, 16, Brushes.White);
                     Text(dc, t.ValueText, width / 2, top + (Editing ? 36 : 46), Editing ? 22 : 32, Brushes.White);
                     Bars(dc, trend, 16, Editing ? 80 : 68, width - 32, Editing ? 18 : 26);
                     break;
@@ -114,22 +124,19 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        private string Format => "0." + new string('0', Overlay!.Decimals);
-
-        private string Number(ReadingTrend trend, double v) => double.IsNaN(v) ? "\u2014"
-            : v.ToString(trend.Unit == "MHz" ? "0" : trend.Unit == "V" ? "0.00" : Format, CultureInfo.InvariantCulture);
+        private string Number(ReadingTrend trend, double v) => Format(trend.Unit, Overlay!.Decimals, v);
 
         private string WithUnit(ReadingTrend trend, double v) => double.IsNaN(v) ? "\u2014" : Number(trend, v) + " " + trend.Unit;
 
         private string Signed(double v) => double.IsNaN(v) ? "\u2014"
-            : (v < 0 ? "" : "+") + v.ToString(Format, CultureInfo.InvariantCulture) + " \u00B0C";
+            : (v < 0 ? "" : "+") + Format("\u00B0C", Overlay!.Decimals, v) + " \u00B0C";
 
         /// <summary>The familiar fill-bar box, in the left part of the canvas.</summary>
         private void Half(DrawingContext dc, TileViewModel t, double width, double top)
         {
             double fill = Math.Clamp(t.Fill, 0, 1) * CanvasHeight;
             dc.DrawRectangle(t.Accent, null, new Rect(0, CanvasHeight - fill, width, fill));
-            Text(dc, t.PinLabel, width / 2, top + 18, 18, Brushes.White, width - 8);
+            Text(dc, Title(t), width / 2, top + 18, 18, Brushes.White, width - 8);
             Text(dc, t.ValueText, width / 2, 84, 24, Brushes.White, width - 8);
         }
 
@@ -206,11 +213,11 @@ namespace Wv2Overlay.Ui
         private void Graph(DrawingContext dc, string name, ReadingTrend trend, double left, double width, double top)
         {
             var h = trend.History;
-            bool roomy = ActualHeight >= 90 && !Editing;            // grid and scale numbers need height
+            bool roomy = ShowsGrid(ActualHeight, Editing);
             string extremes = $"  (min: {Number(trend, h.Min)} - max: {Number(trend, h.Max)})";
             Text(dc, $"{name}: {WithUnit(trend, trend.Value)}{extremes}", left + 8, top + 15, 15, Brushes.White, width - 16, leftAligned: true);
 
-            double x0 = left + (roomy ? 36 : 8), x1 = left + width - 8, y0 = top + 29, y1 = roomy ? 90 : 97;
+            double x0 = left + (roomy ? 40 : 8), x1 = left + width - 8, y0 = top + 29, y1 = roomy ? 88 : 97;
             if (x1 - x0 < 20 || y1 - y0 < 10) return;
             var (low, high) = Range(trend.Low, trend.High, h.Min, h.Max);
             double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
@@ -221,15 +228,15 @@ namespace Wv2Overlay.Ui
                 {
                     double v = low + (high - low) * k;
                     if (k > 0) dc.DrawLine(gridPen, new Point(x0, Y(v)), new Point(x1, Y(v)));
-                    Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x0 - 16, Y(v), 11, Dim);
+                    Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x0 - 19, Y(v), 13, Dim);
                 }
                 for (int i = 1; i <= 3; i++)
                 {
                     double x = x0 + i * (x1 - x0) / 3;
                     dc.DrawLine(gridPen, new Point(x, y0), new Point(x, y1));
                 }
-                Text(dc, "1 min ago", x0 + 24, 98, 10, Dim);
-                Text(dc, "now", x1 - 12, 98, 10, Dim);
+                Text(dc, "1 min ago", x0 + 30, 97, 12, Dim);
+                Text(dc, "now", x1 - 14, 97, 12, Dim);
             }
             void Dashed(double v, Brush brush)
             {

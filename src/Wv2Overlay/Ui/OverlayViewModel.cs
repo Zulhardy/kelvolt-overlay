@@ -253,6 +253,7 @@ namespace Wv2Overlay.Ui
                     _ => "GPU-Z",
                 };
                 ApplyGpu(_gpu with { HotSpotC = double.NaN });   // don't show the old tool's number under the new name
+                ResetExtremes(GpuTemps[1].Trend!);               // nor its highest and lowest
             }
         }
 
@@ -267,6 +268,8 @@ namespace Wv2Overlay.Ui
             Record(Clocks[0], reading.CoreMHz);
             Record(Clocks[1], reading.MemoryMHz);
             HotSpotGap.Add(Now(), reading.HotSpotC - reading.CoreC);
+            // A lost WireView link is reported only once; keep recording gaps so its graphs keep moving.
+            if (_frame == null) RecordWireView(null);
             Repaint();
         }
 
@@ -291,13 +294,17 @@ namespace Wv2Overlay.Ui
             _state = state;
             _frame = state == LinkState.Connected ? frame : null;
             Render();
-            var f = _frame;
+            RecordWireView(_frame);
+            Repaint();
+        }
+
+        private void RecordWireView(SensorFrame? f)
+        {
             Record(Metrics[0], f?.TotalCurrentA ?? double.NaN);
             Record(Metrics[1], f?.TotalPowerW ?? double.NaN);
             Record(Metrics[2], f?.AvgVoltageV ?? double.NaN);
             for (int i = 0; i < Temps.Count; i++)
                 Record(Temps[i], f?.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN);
-            Repaint();
         }
 
         private static string Num(double v, string format, string unit) =>
