@@ -127,13 +127,13 @@
                     <TextBlock x:Name="DLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                                HorizontalAlignment="Center" TextWrapping="NoWrap"
-                               Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
-                    <Viewbox Grid.Row="1" Margin="4,0,4,4">
+                               Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,3'}"/>
+                    <Viewbox x:Name="DDial" Grid.Row="1" Margin="2,0,2,1">
                         <Grid Width="144" Height="111">
                             <ui:ShiftLightArc Value="{Binding MHz}" Max="{Binding Max}" RedAbove="{Binding RedAbove}" LitBrush="{Binding Accent}"/>
-                            <StackPanel VerticalAlignment="Top" Margin="0,44,0,0">
-                                <TextBlock Text="{Binding ValueText}" Foreground="White" FontWeight="Bold" FontStyle="Italic" FontSize="34" HorizontalAlignment="Center"/>
-                                <TextBlock Text="MHz" Foreground="#B9C9D9" FontSize="12" HorizontalAlignment="Center" Margin="0,-4,0,0"/>
+                            <StackPanel VerticalAlignment="Top" Margin="0,38,0,0">
+                                <TextBlock Text="{Binding ValueText}" Foreground="White" FontWeight="Bold" FontStyle="Italic" FontSize="44" HorizontalAlignment="Center"/>
+                                <TextBlock Text="MHz" Foreground="#B9C9D9" FontSize="17" HorizontalAlignment="Center" Margin="0,-8,0,0"/>
                             </StackPanel>
                         </Grid>
                     </Viewbox>
@@ -146,6 +146,8 @@
                         <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
                     </MultiDataTrigger.Conditions>
                     <Setter TargetName="DLabel" Property="Margin" Value="0,24,0,0"/>
+                    <!-- the dial moves right so the opacity button in the bottom-left corner doesn't cover the number -->
+                    <Setter TargetName="DDial" Property="HorizontalAlignment" Value="Right"/>
                 </MultiDataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
