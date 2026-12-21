@@ -23,6 +23,8 @@ namespace Wv2Overlay.Ui
         private static readonly double[] TileOpacityChoices = { 0.25, 0.5, 0.75, 1.0 };
         private readonly ToolStripMenuItem[] _tileOpacityItems;
         private double _opacity, _tileOpacity;
+        private bool _fadeContent;
+        private readonly ToolStripMenuItem _fadeContentItem;
         private bool _locked;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
         private string _visibleHotkey, _lockHotkey;
@@ -33,6 +35,7 @@ namespace Wv2Overlay.Ui
             _window = window; _vm = vm; _store = store;
             _opacity = initial.Opacity;
             _tileOpacity = initial.TileOpacity;
+            _fadeContent = initial.FadeBoxContent;
             _locked = initial.Locked;
             _vm.IsLocked = _locked;
 
@@ -57,6 +60,9 @@ namespace Wv2Overlay.Ui
                 _tileOpacityItems[i] = new ToolStripMenuItem($"{value:P0}", null, (_, __) => SetTileOpacity(value));
                 tileMenu.DropDownItems.Add(_tileOpacityItems[i]);
             }
+            tileMenu.DropDownItems.Add(new ToolStripSeparator());
+            _fadeContentItem = new ToolStripMenuItem("Also fade text and bars", null, (_, __) => SetFadeContent(!_fadeContent));
+            tileMenu.DropDownItems.Add(_fadeContentItem);
             var decimalsMenu = new ToolStripMenuItem("Decimals");
             _decimalItems = new ToolStripMenuItem[3];
             for (int i = 0; i < 3; i++)
@@ -92,6 +98,7 @@ namespace Wv2Overlay.Ui
 
             _window.SetPanelOpacity(_opacity);
             _window.SetTileOpacity(_tileOpacity);
+            _window.SetFadeBoxContent(_fadeContent);
             ApplyClickThrough();
             _window.MenuRequested += () => _menu.Show(Cursor.Position);
 
@@ -188,7 +195,7 @@ namespace Wv2Overlay.Ui
         }
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); return new OverlaySettings(
-            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity); }
+            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent); }
 
         public void SaveNow()
         {
@@ -228,6 +235,13 @@ namespace Wv2Overlay.Ui
             _locked = locked;
             _vm.IsLocked = locked;
             ApplyClickThrough();
+            SaveNow();
+        }
+
+        private void SetFadeContent(bool on)
+        {
+            _fadeContent = on;
+            _window.SetFadeBoxContent(on);
             SaveNow();
         }
 
@@ -275,6 +289,7 @@ namespace Wv2Overlay.Ui
                 }) { Checked = _vm.Layout == OverlayLayout.Custom && index == _vm.Custom.ActiveIndex });
             }
             for (int i = 0; i < _opacityItems.Length; i++) _opacityItems[i].Checked = Math.Abs(_opacity - OpacityChoices[i]) < 0.01;
+            _fadeContentItem.Checked = _fadeContent;
             for (int i = 0; i < _tileOpacityItems.Length; i++) _tileOpacityItems[i].Checked = Math.Abs(_tileOpacity - TileOpacityChoices[i]) < 0.01;
             for (int i = 0; i < _decimalItems.Length; i++) _decimalItems[i].Checked = _vm.Decimals == i + 1;
         }

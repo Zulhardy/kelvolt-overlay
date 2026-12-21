@@ -155,5 +155,45 @@ namespace Wv2Overlay.Tests
             vm.Custom.SwitchTo(0);
             Assert.Equal(0.3, vm.Metrics[1].BoxOpacity);
         }
-    }
+    
+        [Fact]
+        public void Text_and_bars_stay_solid_by_default()
+        {
+            var vm = new OverlayViewModel { TileOpacity = 0.5 };
+            Assert.False(vm.FadeBoxContent);
+            Assert.All(vm.Metrics, t => Assert.Equal(1.0, t.ContentOpacity));
+            Assert.All(vm.Tiles, t => Assert.Equal(1.0, t.ContentOpacity));
+        }
+
+        [Fact]
+        public void With_the_option_on_text_and_bars_follow_the_box_opacity()
+        {
+            var vm = new OverlayViewModel { TileOpacity = 0.5, FadeBoxContent = true };
+            Assert.All(vm.Metrics, t => Assert.Equal(0.5, t.ContentOpacity));
+            Assert.All(vm.Temps, t => Assert.Equal(0.5, t.ContentOpacity));
+            Assert.All(vm.GpuTemps, t => Assert.Equal(0.5, t.ContentOpacity));
+            Assert.All(vm.Tiles, t => Assert.Equal(0.5, t.ContentOpacity));
+            vm.FadeBoxContent = false;
+            Assert.All(vm.Metrics, t => Assert.Equal(1.0, t.ContentOpacity));
+        }
+
+        [Fact]
+        public void A_per_box_override_fades_that_boxes_content_when_the_option_is_on()
+        {
+            var vm = new OverlayViewModel { TileOpacity = 1.0, FadeBoxContent = true, Layout = OverlayLayout.Custom };
+            vm.Custom.SetOpacity("totalPower", 0.5);
+            Assert.Equal(0.5, vm.Metrics[1].BoxOpacity);
+            Assert.Equal(0.5, vm.Metrics[1].ContentOpacity);
+            Assert.Equal(1.0, vm.Metrics[0].ContentOpacity);
+        }
+
+        [Fact]
+        public void The_option_defaults_off_and_round_trips()
+        {
+            Assert.False(OverlaySettings.Default.FadeBoxContent);
+            var store = new SettingsStore(FilePath);
+            store.Save(OverlaySettings.Default with { FadeBoxContent = true });
+            Assert.True(store.Load(OneScreen).FadeBoxContent);
+        }
+}
 }

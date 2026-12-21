@@ -87,8 +87,12 @@ namespace Wv2Overlay.Ui
         public CustomLayoutViewModel Custom { get; }
 
         private double _tileOpacity = 1.0;
+        private bool _fadeContent;
 
-        /// <summary>Global box opacity (the Box opacity menu); Custom boxes may override it individually.</summary>
+        /// <summary>When on, the box opacity also fades each box's text and fill bar.</summary>
+        public bool FadeBoxContent { get => _fadeContent; set { if (Set(ref _fadeContent, value)) ApplyBoxOpacity(); } }
+
+        /// <summary>Global box-background opacity (the Box opacity menu); Custom boxes may override it individually.</summary>
         public double TileOpacity
         {
             get => _tileOpacity;
@@ -102,13 +106,19 @@ namespace Wv2Overlay.Ui
             foreach (var t in Metrics) t.BoxOpacity = _tileOpacity;
             foreach (var t in Temps) t.BoxOpacity = _tileOpacity;
             foreach (var t in GpuTemps) t.BoxOpacity = _tileOpacity;
-            if (_layout != OverlayLayout.Custom) return;
-            foreach (var item in Custom.Tiles)
+            if (_layout == OverlayLayout.Custom)
             {
-                if (item.Opacity is not double o) continue;
-                if (item.Id == "pins") { foreach (var t in Tiles) t.BoxOpacity = o; }
-                else if (ResolveTile(item.Id) is { } tile) tile.BoxOpacity = o;
+                foreach (var item in Custom.Tiles)
+                {
+                    if (item.Opacity is not double o) continue;
+                    if (item.Id == "pins") { foreach (var t in Tiles) t.BoxOpacity = o; }
+                    else if (ResolveTile(item.Id) is { } tile) tile.BoxOpacity = o;
+                }
             }
+            foreach (var t in Tiles) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            foreach (var t in Metrics) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            foreach (var t in Temps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            foreach (var t in GpuTemps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
         }
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
