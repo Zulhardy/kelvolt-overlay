@@ -47,7 +47,7 @@ reads it from another monitoring tool. Pick one under **Hot Spot source** in the
 
 The tile shows "—" when the chosen tool isn't available. The overlay only reads: no driver, no admin, and the only
 network request is to 127.0.0.1 for LibreHardwareMonitor. The GPU-Z and HWiNFO layouts are unofficial and may change
-between versions. AIDA64 and LibreHardwareMonitor support has not yet been tried against a running copy.
+between versions. LibreHardwareMonitor support has not yet been tried against a running copy.
 HWMonitor is not supported because it offers no documented way to read its values.
 
 ### Custom layout
