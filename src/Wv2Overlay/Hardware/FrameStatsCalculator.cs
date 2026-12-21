@@ -1,0 +1,63 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Wv2Overlay.Hardware
+{
+    /// <summary>FPS, slowest and average frame time (last 1 s) and 1% / 0.1% lows (last 60 s); NaN where unknown.</summary>
+    public readonly record struct FrameStats(double Fps, double WorstFrameMs, double AvgFrameMs, double Low1Fps, double Low01Fps)
+    {
+        public static FrameStats None { get; } = new(double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
+    }
+
+    /// <summary>Turns the present times of one program into frame statistics.</summary>
+    public sealed class FrameStatsCalculator
+    {
+        private const double LowsWindow = 60, FrameWindow = 1, StaleAfter = 2, Rounding = 1e-6;
+        private const int MinFramesFor1Percent = 100, MinFramesFor01Percent = 1000;
+        private readonly List<(double At, double Ms)> _frames = new();
+        private double _last = double.NaN;
+
+        /// <summary>One present, in seconds; times that do not move forward are ignored.</summary>
+        public void Add(double seconds)
+        {
+            if (!double.IsNaN(_last))
+            {
+                if (seconds <= _last) return;
+                _frames.Add((seconds, (seconds - _last) * 1000));
+                int old = 0;
+                while (old < _frames.Count && seconds - _frames[old].At > LowsWindow) old++;
+                if (old > 0) _frames.RemoveRange(0, old);
+            }
+            _last = seconds;
+        }
+
+        public FrameStats Compute(double nowSeconds)
+        {
+            if (double.IsNaN(_last) || nowSeconds - _last > StaleAfter) return FrameStats.None;
+            double worst = double.NaN, sum = 0;
+            int count = 0;
+            foreach (var f in _frames)
+            {
+                if (f.At <= nowSeconds - FrameWindow + Rounding) continue;   // a frame exactly 1 s old belongs to the previous second
+                count++;
+                sum += f.Ms;
+                if (double.IsNaN(worst) || f.Ms > worst) worst = f.Ms;
+            }
+            var times = _frames.Where(f => f.At > nowSeconds - LowsWindow).Select(f => f.Ms).ToList();
+            return new FrameStats(count, worst, count > 0 ? sum / count : double.NaN,
+                Low(times, 0.01, MinFramesFor1Percent), Low(times, 0.001, MinFramesFor01Percent));
+        }
+
+        private static double Low(List<double> times, double share, int minFrames)
+        {
+            if (times.Count < minFrames) return double.NaN;
+            times.Sort();
+            int k = Math.Max(1, (int)Math.Ceiling(times.Count * share));
+            double mean = 0;
+            for (int i = times.Count - k; i < times.Count; i++) mean += times[i];
+            mean /= k;
+            return mean > 0 ? 1000 / mean : double.NaN;
+        }
+    }
+}
