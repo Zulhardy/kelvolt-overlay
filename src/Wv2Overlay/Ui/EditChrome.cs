@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
         public const double LabelPoints = 14, ValuePoints = 18, LineFactor = 1.34, MinFit = 0.35;
 
         /// <summary>Design pixels added to every custom row while editing, so the strips leave room for text.</summary>
-        public const double RowExtra = 40;
+        public const double RowExtra = 60;
 
         public static Thickness LabelMargin => new Thickness(0, TopStrip, 0, 0);
         public static Thickness ValueMargin => new Thickness(0, 0, 0, BottomStrip);

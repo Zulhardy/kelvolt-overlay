@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
     /// </summary>
     public sealed class BoxArt : FrameworkElement
     {
-        private const double CanvasHeight = 104, Corner = 12, ButtonsHeight = 30;
+        private const double CanvasHeight = 104, Corner = 12, ButtonsHeight = 30, MinEditFit = 0.45, Slack = 7;
         private static readonly Brush BoxBrush = FaultViewModel.Frozen("#1E3A4A"), OffBrush = FaultViewModel.Frozen("#0E1B23"),
             Dim = FaultViewModel.Frozen("#8FA3B8"), Soft = FaultViewModel.Frozen("#B9C9D9"), GridBrush = FaultViewModel.Frozen("#2B4051"),
             AxisY = FaultViewModel.Frozen("#E5483B"), AxisX = FaultViewModel.Frozen("#2E9BD6"),
@@ -69,16 +69,26 @@ namespace Wv2Overlay.Ui
             dc.DrawRectangle(BoxBrush, null, new Rect(0, 0, width, CanvasHeight));
             dc.Pop();
             dc.PushOpacity(tile.ContentOpacity);
-            double top = Editing ? ButtonsHeight : 0;               // stay clear of the S / M / L buttons
+            // While editing, the whole design is drawn smaller, between the button strips (top: S / M / L, bottom: opacity).
+            double fit = 1, shift = 0;
+            if (Editing)
+            {
+                shift = (EditChrome.TopStrip + Slack) / scale;
+                fit = Math.Min(1, Math.Max(MinEditFit, (CanvasHeight - shift - (EditChrome.BottomStrip + Slack) / scale) / CanvasHeight));
+                dc.PushTransform(new TranslateTransform(0, shift));
+                dc.PushTransform(new ScaleTransform(fit, fit));
+            }
+            double top = 0, designWidth = width / fit;
             switch (Design)
             {
-                case BoxDesign.PinsBars: PinsBars(dc, width, top); break;
-                case BoxDesign.PinsColumns: PinsColumns(dc, width, top); break;
-                case BoxDesign.PinsVolts: PinsVolts(dc, width, top); break;
+                case BoxDesign.PinsBars: PinsBars(dc, designWidth, top); break;
+                case BoxDesign.PinsColumns: PinsColumns(dc, designWidth, top); break;
+                case BoxDesign.PinsVolts: PinsVolts(dc, designWidth, top); break;
                 default:
-                    if (Box.Tile is { Trend: { } trend } t) Reading(dc, t, trend, width, top);
+                    if (Box.Tile is { Trend: { } trend } t) Reading(dc, t, trend, designWidth, top);
                     break;
             }
+            if (Editing) { dc.Pop(); dc.Pop(); }
             dc.Pop(); dc.Pop(); dc.Pop();
         }
 
@@ -291,7 +301,7 @@ namespace Wv2Overlay.Ui
         private void PinsColumns(DrawingContext dc, double width, double top)
         {
             var pins = Overlay!.Tiles;
-            double bottom = Editing ? 28 : 6;                        // clear of the opacity button
+            double bottom = 6;
             double column = width / 2, step = (CanvasHeight - top - bottom) / 3;
             for (int i = 0; i < pins.Count; i++)
             {
