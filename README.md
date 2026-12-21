@@ -43,7 +43,7 @@ unofficial and may change between GPU-Z versions; the overlay only reads it (rea
 
 Right-click the overlay and choose **Edit layout…**. While the editor is open the overlay is unlocked and every tile
 has an outline with **S / M / L** buttons (a quarter, half or full row). Drag a tile onto another to reorder.
-The **◐** button in the middle of a box (it shows the current value) sets that box's own opacity (Auto, 0%, 25%, 50%, 75%, 100%; the six pins count as one box). Tick or untick components in the list; **External 1 / 2** can be renamed. The components are grouped by where
+The **◐** button at the bottom-left of a box (it shows the current value) sets that box's own opacity (Auto, 0%, 25%, 50%, 75%, 100%; the six pins count as one box). Tick or untick components in the list; **External 1 / 2** can be renamed. The components are grouped by where
 their data comes from:
 
 - *Power connector (WVP2)* — pins, Total Current, Total Power, Average Voltage
