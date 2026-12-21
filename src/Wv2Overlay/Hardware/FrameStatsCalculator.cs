@@ -14,7 +14,9 @@ namespace Wv2Overlay.Hardware
     public sealed class FrameStatsCalculator
     {
         private const double LowsWindow = 60, FrameWindow = 1, StaleAfter = 2, Rounding = 1e-6;
-        private const int MinFramesFor1Percent = 100, MinFramesFor01Percent = 1000;
+        // Both lows need 100 frames. With fewer than 1000 frames in the minute (a game crawling at a few frames a second) the 0.1 % low is the single slowest frame,
+        // which keeps its line unbroken instead of vanishing whenever the frame rate falls.
+        private const int MinFramesFor1Percent = 100, MinFramesFor01Percent = 100;
         private readonly List<(double At, double Ms)> _frames = new();
         private double _last = double.NaN;
 
