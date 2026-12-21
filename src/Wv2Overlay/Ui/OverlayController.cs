@@ -15,26 +15,14 @@ namespace Wv2Overlay.Ui
         private readonly OverlayViewModel _vm;
         private readonly SettingsStore _store;
         private readonly NotifyIcon _tray;
-        private readonly ContextMenuStrip _menu = new ContextMenuStrip();
+        private readonly OverlayMenu _menu;
         private readonly DispatcherTimer _saveTimer;
-        private readonly ToolStripMenuItem _showHide, _lock, _gpu;
-        private readonly ToolStripMenuItem[] _opacityItems, _decimalItems, _layoutItems;
-        private static readonly double[] OpacityChoices = { 0.4, 0.6, 0.8, 1.0 };
-        private static readonly double[] TileOpacityChoices = { 0.25, 0.5, 0.75, 1.0 };
-        private readonly ToolStripMenuItem[] _tileOpacityItems;
         private double _opacity, _tileOpacity;
         private bool _fadeContent;
         private HotSpotProvider _hotSpot;
-        private readonly ToolStripMenuItem[] _hotSpotItems;
-        private static readonly (HotSpotProvider Value, string Text)[] HotSpotChoices =
-        {
-            (HotSpotProvider.GpuZ, "GPU-Z"), (HotSpotProvider.HwInfo, "HWiNFO64 (Shared Memory Support on)"),
-            (HotSpotProvider.Aida64, "AIDA64 (shared memory on)"),
-        };
 
         /// <summary>Raised when the user picks another Hot Spot source.</summary>
         public event Action<HotSpotProvider>? HotSpotChanged;
-        private readonly ToolStripMenuItem _fadeContentItem;
         private bool _locked;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
         private string _visibleHotkey, _lockHotkey;
@@ -52,68 +40,24 @@ namespace Wv2Overlay.Ui
 
             _visibleHotkey = initial.EffectiveVisibleHotkey;
             _lockHotkey = initial.EffectiveLockHotkey;
-            _showHide = new ToolStripMenuItem("Hide overlay", null, (_, __) => ToggleVisible());
-            _lock = new ToolStripMenuItem("Lock position (click-through)", null, (_, __) => SetLocked(!_locked));
-            _gpu = new ToolStripMenuItem("Show GPU name", null, (_, __) => { _vm.ShowGpuName = !_vm.ShowGpuName; SaveNow(); });
-            var opacityMenu = new ToolStripMenuItem("Panel opacity");
-            _opacityItems = new ToolStripMenuItem[OpacityChoices.Length];
-            for (int i = 0; i < OpacityChoices.Length; i++)
-            {
-                double value = OpacityChoices[i];
-                _opacityItems[i] = new ToolStripMenuItem($"{value:P0}", null, (_, __) => SetOpacity(value));
-                opacityMenu.DropDownItems.Add(_opacityItems[i]);
-            }
-            var tileMenu = new ToolStripMenuItem("Box opacity");
-            _tileOpacityItems = new ToolStripMenuItem[TileOpacityChoices.Length];
-            for (int i = 0; i < TileOpacityChoices.Length; i++)
-            {
-                double value = TileOpacityChoices[i];
-                _tileOpacityItems[i] = new ToolStripMenuItem($"{value:P0}", null, (_, __) => SetTileOpacity(value));
-                tileMenu.DropDownItems.Add(_tileOpacityItems[i]);
-            }
-            tileMenu.DropDownItems.Add(new ToolStripSeparator());
-            _fadeContentItem = new ToolStripMenuItem("Also fade text and bars", null, (_, __) => SetFadeContent(!_fadeContent));
-            tileMenu.DropDownItems.Add(_fadeContentItem);
-            var hotSpotMenu = new ToolStripMenuItem("Hot Spot source");
-            _hotSpotItems = new ToolStripMenuItem[HotSpotChoices.Length];
-            for (int i = 0; i < HotSpotChoices.Length; i++)
-            {
-                var value = HotSpotChoices[i].Value;
-                _hotSpotItems[i] = new ToolStripMenuItem(HotSpotChoices[i].Text, null, (_, __) => SetHotSpot(value));
-                hotSpotMenu.DropDownItems.Add(_hotSpotItems[i]);
-            }
-            var decimalsMenu = new ToolStripMenuItem("Decimals");
-            _decimalItems = new ToolStripMenuItem[3];
-            for (int i = 0; i < 3; i++)
-            {
-                int d = i + 1;
-                _decimalItems[i] = new ToolStripMenuItem(d.ToString(), null, (_, __) => { _vm.Decimals = d; SaveNow(); });
-                decimalsMenu.DropDownItems.Add(_decimalItems[i]);
-            }
+            _menu = new OverlayMenu(MenuState, new MenuActions(
+                SetLayout: layout => { _vm.Layout = layout; SaveNow(); },
+                SetCustom: SetCustomLayout,
+                ToggleVisible: ToggleVisible,
+                ToggleLock: () => SetLocked(!_locked),
+                SetOpacity: SetOpacity,
+                SetTileOpacity: SetTileOpacity,
+                ToggleFade: () => SetFadeContent(!_fadeContent),
+                SetHotSpot: SetHotSpot,
+                SetDecimals: d => { _vm.Decimals = d; SaveNow(); },
+                ToggleGpuName: () => { _vm.ShowGpuName = !_vm.ShowGpuName; SaveNow(); },
+                EditLayout: OpenEditor,
+                Hotkeys: OpenHotkeys,
+                ResetPlacement: ResetPlacement,
+                About: OpenAbout,
+                Quit: () => { _vm.Custom.EndEdit(); System.Windows.Application.Current.Shutdown(); }));   // quitting drops unsaved edits
 
-            var layouts = new[] { OverlayLayout.Basic, OverlayLayout.Power, OverlayLayout.All, OverlayLayout.Custom };
-            _layoutItems = new ToolStripMenuItem[layouts.Length];
-            for (int i = 0; i < layouts.Length; i++)
-            {
-                var layout = layouts[i];
-                _layoutItems[i] = new ToolStripMenuItem(layout.ToString(), null, (_, __) => { _vm.Layout = layout; SaveNow(); });
-            }
-
-            _menu.Items.AddRange(_layoutItems);
-            _menu.Items.Add(new ToolStripMenuItem("Edit layout…", null, (_, __) => OpenEditor()));
-            _menu.Items.Add(new ToolStripSeparator());
-            _menu.Items.AddRange(new ToolStripItem[]
-            {
-                _showHide, _lock, opacityMenu, tileMenu, hotSpotMenu, decimalsMenu, _gpu,
-                new ToolStripSeparator(),
-                new ToolStripMenuItem("Hotkeys…", null, (_, __) => OpenHotkeys()),
-                new ToolStripMenuItem("Reset position && size", null, (_, __) => ResetPlacement()),
-                new ToolStripMenuItem("About", null, (_, __) => OpenAbout()),
-                new ToolStripMenuItem("Quit", null, (_, __) => { _vm.Custom.EndEdit(); System.Windows.Application.Current.Shutdown(); }),   // quitting drops unsaved edits
-            });
-            _menu.Opening += (_, __) => RefreshMenu();
-
-            _tray = new NotifyIcon { Icon = MakeIcon(), Text = "WV2 Overlay", Visible = true, ContextMenuStrip = _menu };
+            _tray = new NotifyIcon { Icon = MakeIcon(), Text = "WV2 Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
 
             _window.SetPanelOpacity(_opacity);
@@ -121,7 +65,7 @@ namespace Wv2Overlay.Ui
             _window.SetFadeBoxContent(_fadeContent);
             _vm.HotSpotProvider = _hotSpot;
             ApplyClickThrough();
-            _window.MenuRequested += () => _menu.Show(Cursor.Position);
+            _window.MenuRequested += () => _menu.Strip.Show(Cursor.Position);
 
             _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
             _saveTimer.Tick += (_, __) => { _saveTimer.Stop(); SaveNow(); };
@@ -306,33 +250,20 @@ namespace Wv2Overlay.Ui
             SaveNow();
         }
 
-        private void RefreshMenu()
+        private MenuState MenuState() => new MenuState(_window.IsVisible, _locked, _opacity, _tileOpacity, _fadeContent,
+            _hotSpot, _vm.Decimals, _vm.ShowGpuName, _vm.Layout, _vm.Custom.LayoutNames, _vm.Custom.ActiveIndex,
+            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk);
+
+        private void SetCustomLayout(int index)
         {
-            _showHide.Text = _window.IsVisible ? "Hide overlay" : "Show overlay";
-            _showHide.ShortcutKeyDisplayString = string.IsNullOrEmpty(_visibleHotkey) ? null : _visibleHotkey;
-            _lock.ShortcutKeyDisplayString = string.IsNullOrEmpty(_lockHotkey) ? null : _lockHotkey;
-            _lock.Checked = _locked;
-            _gpu.Checked = _vm.ShowGpuName;
-            for (int i = 0; i < _layoutItems.Length; i++) _layoutItems[i].Checked = _vm.Layout == (OverlayLayout)i;
-            var custom = _layoutItems[(int)OverlayLayout.Custom];
-            custom.DropDownItems.Clear();
-            var names = _vm.Custom.LayoutNames;
-            for (int i = 0; i < names.Count; i++)
+            if (_editor != null)
             {
-                int index = i;
-                custom.DropDownItems.Add(new ToolStripMenuItem(names[i], null, (_, __) =>
-                {
-                    if (_editor != null) _editor.SwitchLayout(index);   // asks about unsaved changes
-                    else _vm.Custom.SwitchTo(index);
-                    _vm.Layout = OverlayLayout.Custom;
-                    SaveNow();
-                }) { Checked = _vm.Layout == OverlayLayout.Custom && index == _vm.Custom.ActiveIndex });
+                if (_vm.Custom.HasUnsavedChanges) _menu.Close();   // the save prompt must not sit under the menu
+                _editor.SwitchLayout(index);
             }
-            for (int i = 0; i < _opacityItems.Length; i++) _opacityItems[i].Checked = Math.Abs(_opacity - OpacityChoices[i]) < 0.01;
-            _fadeContentItem.Checked = _fadeContent;
-            for (int i = 0; i < _hotSpotItems.Length; i++) _hotSpotItems[i].Checked = HotSpotChoices[i].Value == _hotSpot;
-            for (int i = 0; i < _tileOpacityItems.Length; i++) _tileOpacityItems[i].Checked = Math.Abs(_tileOpacity - TileOpacityChoices[i]) < 0.01;
-            for (int i = 0; i < _decimalItems.Length; i++) _decimalItems[i].Checked = _vm.Decimals == i + 1;
+            else _vm.Custom.SwitchTo(index);
+            _vm.Layout = OverlayLayout.Custom;
+            SaveNow();
         }
 
         private static Icon MakeIcon()
