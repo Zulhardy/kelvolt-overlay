@@ -231,7 +231,7 @@ namespace Wv2Overlay.Ui
         private SetupStatus _fpsStatus = SetupStatus.Ready;
 
         /// <summary>Why the FPS boxes are empty, if they are: shown as their small caption and in the editor.</summary>
-        public SetupStatus FpsStatus { get => _fpsStatus; set { if (Set(ref _fpsStatus, value)) RenderGpu(); } }
+        public SetupStatus FpsStatus { get => _fpsStatus; set { if (Set(ref _fpsStatus, value)) RenderFps(); } }
 
         private bool _fpsSetupRequested;
 
@@ -343,11 +343,6 @@ namespace Wv2Overlay.Ui
             Record(Performance[1], reading.VramUsedMiB / 1024);
             Record(Performance[2], reading.CpuLoadPct);
             Record(CpuClock, reading.CpuMHz);
-            Record(Fps[0], reading.Fps);
-            Record(Fps[1], reading.FrameTimeMs);
-            Record(Fps[2], reading.FpsLow1);
-            Record(Fps[3], reading.FpsLow01);
-            FrameAverage.History.Add(Now(), reading.FrameAvgMs);
             HotSpotGap.Add(Now(), reading.HotSpotC - reading.CoreC);
             // A lost WireView link is reported only once; keep recording gaps so its graphs keep moving.
             if (_frame == null) RecordWireView(null);
@@ -366,12 +361,32 @@ namespace Wv2Overlay.Ui
             Show(Performance[2], _gpu.CpuLoadPct, 100, "0", "%");
             ShowVram(Performance[1], _gpu.VramUsedMiB, _gpu.VramTotalMiB, format);
             ShowClock(CpuClock, _gpu.CpuMHz);
+        }
+
+        private GpuSensorReading _fpsReading = GpuSensorReading.Unavailable;
+
+        /// <summary>Frame statistics arrive on their own, faster clock than the other readings (several times a second), so the FPS graphs move smoothly.</summary>
+        public void ApplyFps(GpuSensorReading reading)
+        {
+            _fpsReading = reading;
+            RenderFps();
+            Record(Fps[0], reading.Fps);
+            Record(Fps[1], reading.FrameTimeMs);
+            Record(Fps[2], reading.FpsLow1);
+            Record(Fps[3], reading.FpsLow01);
+            FrameAverage.History.Add(Now(), reading.FrameAvgMs);
+            Repaint();
+        }
+
+        private void RenderFps()
+        {
+            string format = "0." + new string('0', _decimals);
             string why = _fpsStatus switch { SetupStatus.NeedsSetup => "needs setup", SetupStatus.NeedsSignOut => "sign out and in", SetupStatus.Unavailable => "unavailable", _ => "" };
-            Show(Fps[0], _gpu.Fps, 240, "0", "FPS");
-            Show(Fps[1], _gpu.FrameTimeMs, 50, format, "ms");
-            Show(Fps[2], _gpu.FpsLow1, 240, "0", "FPS");
-            Show(Fps[3], _gpu.FpsLow01, 240, "0", "FPS");
-            var fpsValues = new[] { _gpu.Fps, _gpu.FrameTimeMs, _gpu.FpsLow1, _gpu.FpsLow01 };
+            Show(Fps[0], _fpsReading.Fps, 240, "0", "FPS");
+            Show(Fps[1], _fpsReading.FrameTimeMs, 50, format, "ms");
+            Show(Fps[2], _fpsReading.FpsLow1, 240, "0", "FPS");
+            Show(Fps[3], _fpsReading.FpsLow01, 240, "0", "FPS");
+            var fpsValues = new[] { _fpsReading.Fps, _fpsReading.FrameTimeMs, _fpsReading.FpsLow1, _fpsReading.FpsLow01 };
             for (int i = 0; i < Fps.Count; i++)
                 Fps[i].SubText = double.IsNaN(fpsValues[i]) ? why : i == 1 ? "slowest of 1 s" : "";
         }
@@ -434,6 +449,7 @@ namespace Wv2Overlay.Ui
         private void Render()
         {
             RenderGpu();
+            RenderFps();
             switch (_state)
             {
                 case LinkState.Connected when _frame != null:

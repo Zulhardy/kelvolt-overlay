@@ -14,6 +14,7 @@ namespace Wv2Overlay
         private DevicePoller? _poller;
         private GpuSensorPoller? _gpuPoller;
         private FpsMonitor? _fps;
+        private System.Windows.Threading.DispatcherTimer? _fpsTimer;
         private OverlayController? _controller;
 
         protected override void OnStartup(StartupEventArgs e)
@@ -67,15 +68,21 @@ namespace Wv2Overlay
 
             var hotSpot = SelectableHotSpotSource.CreateDefault(settings.HotSpot);
             _controller.HotSpotChanged += value => hotSpot.Selected = value;
-            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), new NvmlUsageSource(), new CpuSensorSource(), _fps, hotSpot }, TimeSpan.FromSeconds(1));
+            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), new NvmlUsageSource(), new CpuSensorSource(), hotSpot }, TimeSpan.FromSeconds(1));
             _gpuPoller.Updated += reading => Dispatcher.BeginInvoke(new Action(() => vm.ApplyGpu(reading)));
             _gpuPoller.Start();
+
+            // Frame statistics refresh four times a second (the other readings once a second) so the FPS graphs do not move in visible steps.
+            _fpsTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            _fpsTimer.Tick += (_, __) => { if (vm.WantsFps) vm.ApplyFps(_fps.Read()); };
+            _fpsTimer.Start();
         }
 
         protected override void OnExit(ExitEventArgs e)
         {
             _poller?.Dispose();
             _gpuPoller?.Dispose();
+            _fpsTimer?.Stop();
             _fps?.Dispose();
             _transport?.Dispose();
             _controller?.Dispose();
