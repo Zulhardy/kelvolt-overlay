@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (v1.4.2)
+### Fixed
+- While editing a Custom layout, the values now sit above the opacity button instead of behind it.
+
 ## 2026-12-21 (v1.4.1 — About window fix)
 ### Fixed
 - The **Close** button in the About window now works.

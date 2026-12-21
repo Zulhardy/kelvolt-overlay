@@ -53,6 +53,8 @@
                         <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
                     </MultiDataTrigger.Conditions>
                     <Setter TargetName="Pin" Property="Margin" Value="0,24,0,0"/>
+                    <!-- and the value steps up above the opacity button in the bottom-left corner -->
+                    <Setter TargetName="Val" Property="Margin" Value="0,0,0,27"/>
                 </MultiDataTrigger>
                 <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
                     <Setter TargetName="Bar" Property="Fill" Value="{StaticResource YellowBrush}"/>
@@ -79,7 +81,7 @@
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
-                <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                <StackPanel x:Name="MBottom" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                             Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}">
                     <TextBlock x:Name="MSub" Text="{Binding SubText}" Foreground="#E6EDF5" HorizontalAlignment="Center" TextWrapping="NoWrap"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"/>
@@ -95,6 +97,9 @@
                         <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
                     </MultiDataTrigger.Conditions>
                     <Setter TargetName="MLabel" Property="Margin" Value="0,24,0,0"/>
+                    <Setter TargetName="MBottom" Property="Margin" Value="0,0,0,27"/>
+                    <!-- the small "via ..." line would collide with the title on short boxes, so it rests while editing -->
+                    <Setter TargetName="MSub" Property="Visibility" Value="Collapsed"/>
                 </MultiDataTrigger>
                 <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
                     <Setter TargetName="MBar" Property="Fill" Value="{StaticResource YellowBrush}"/>
