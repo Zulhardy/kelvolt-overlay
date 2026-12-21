@@ -7,7 +7,12 @@
 - The menu stays open while settings are changed. Edit layout, Hotkeys, About and Quit still close it.
 - The editor's groups are collapsible cards with an "n of m" count, tick boxes look like switches, and Hot Spot sits with the other GPU readings. "Components" is now headed "Edit layout".
 - Purpose: a more professional look. Constraints: saving works as before; About, Hotkeys and message boxes are not restyled.
-- Tests: 331.
+- Tests: 333 with the settings save retry below.
+
+## 2026-12-21 (unreleased — settings save retry)
+### Fixed
+- Settings changes are no longer silently lost when antivirus or a search indexer is briefly holding `settings.json`. Details in `bugfixes.md`.
+- Tests: 310.
 
 ## 2026-12-21 (v1.6.0 — saving in the layout editor)
 ### Added
