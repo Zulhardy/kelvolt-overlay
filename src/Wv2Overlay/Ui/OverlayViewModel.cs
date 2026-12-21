@@ -56,6 +56,11 @@ namespace Wv2Overlay.Ui
                 new TileViewModel("Hot Spot", FaultViewModel.Frozen("#EF6C00")) { SubText = "via GPU-Z" },
                 new TileViewModel("Memory", FaultViewModel.Frozen("#AB47BC")),
             };
+            Clocks = new[]
+            {
+                new ClockTileViewModel("GPU Clock", FaultViewModel.Frozen("#26A69A"), 3500, 3100),
+                new ClockTileViewModel("Memory Clock", FaultViewModel.Frozen("#AB47BC"), 2000, 1800),
+            };
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
@@ -81,6 +86,8 @@ namespace Wv2Overlay.Ui
             "gpuCore" => GpuTemps[0],
             "gpuHotSpot" => GpuTemps[1],
             "gpuMemory" => GpuTemps[2],
+            "gpuCoreClock" => Clocks[0],
+            "gpuMemoryClock" => Clocks[1],
             _ => null, // pins render from Tiles; info lines are not tiles
         };
 
@@ -106,6 +113,7 @@ namespace Wv2Overlay.Ui
             foreach (var t in Metrics) t.BoxOpacity = _tileOpacity;
             foreach (var t in Temps) t.BoxOpacity = _tileOpacity;
             foreach (var t in GpuTemps) t.BoxOpacity = _tileOpacity;
+            foreach (var t in Clocks) t.BoxOpacity = _tileOpacity;
             if (_layout == OverlayLayout.Custom)
             {
                 foreach (var item in Custom.Tiles)
@@ -119,12 +127,14 @@ namespace Wv2Overlay.Ui
             foreach (var t in Metrics) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
             foreach (var t in Temps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
             foreach (var t in GpuTemps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            foreach (var t in Clocks) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
         }
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Temps { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> GpuTemps { get; }
+        public System.Collections.Generic.IReadOnlyList<ClockTileViewModel> Clocks { get; }
         public System.Collections.Generic.IReadOnlyList<FaultViewModel> Faults { get; }
 
         public OverlayLayout Layout
@@ -213,6 +223,14 @@ namespace Wv2Overlay.Ui
             Show(GpuTemps[0], _gpu.CoreC, MaxGpuTempC, format, "°C");
             Show(GpuTemps[1], _gpu.HotSpotC, MaxGpuTempC, format, "°C");
             Show(GpuTemps[2], _gpu.MemoryC, MaxGpuTempC, format, "°C");
+            ShowClock(Clocks[0], _gpu.CoreMHz);
+            ShowClock(Clocks[1], _gpu.MemoryMHz);
+        }
+
+        private static void ShowClock(ClockTileViewModel t, double mhz)
+        {
+            t.MHz = mhz;
+            t.ValueText = double.IsNaN(mhz) ? Dash : mhz.ToString("0", CultureInfo.InvariantCulture);
         }
 
         public void Apply(LinkState state, SensorFrame? frame)

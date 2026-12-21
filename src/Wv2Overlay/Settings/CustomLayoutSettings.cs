@@ -35,6 +35,8 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("external2", "External 2", ComponentGroup.WvpTemps, 3),
             new ComponentInfo("gpuCore", "GPU Core temp", ComponentGroup.GpuTemps, 4),
             new ComponentInfo("gpuMemory", "GPU Memory temp", ComponentGroup.GpuTemps, 4),
+            new ComponentInfo("gpuCoreClock", "GPU Core clock", ComponentGroup.GpuTemps, 4),
+            new ComponentInfo("gpuMemoryClock", "GPU Memory clock", ComponentGroup.GpuTemps, 4),
             new ComponentInfo("gpuHotSpot", "GPU Hot Spot temp", ComponentGroup.GpuZReadings, 4),
             new ComponentInfo("totalsLine", "Totals line (Total I, Total P, Avg V) – in header", ComponentGroup.InfoLines, 12),
             new ComponentInfo("faultLine", "Fault status line (Over-Temp, Over-Current, …) – at bottom", ComponentGroup.InfoLines, 12),
@@ -51,7 +53,7 @@ namespace Wv2Overlay.Settings
         {
             ComponentGroup.WvpPower => "Power connector (WVP2)",
             ComponentGroup.WvpTemps => "Onboard / external temps (WVP2)",
-            ComponentGroup.GpuTemps => "GPU temps (NVIDIA driver)",
+            ComponentGroup.GpuTemps => "GPU temps and clocks (NVIDIA driver)",
             ComponentGroup.GpuZReadings => "GPU Readings (external tool required)",
             _ => "Info lines",
         };
