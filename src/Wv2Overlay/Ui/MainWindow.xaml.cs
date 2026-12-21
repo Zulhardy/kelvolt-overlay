@@ -43,11 +43,11 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Design height (at 520 wide) per layout; the window height follows so tiles keep their proportions.</summary>
-        public static double DesignHeightFor(OverlayLayout layout, int customRows = 0, bool customFaultLine = false) => layout switch
+        public static double DesignHeightFor(OverlayLayout layout, int customRows = 0) => layout switch
         {
             OverlayLayout.Power => 240,
             OverlayLayout.All => 440,
-            OverlayLayout.Custom => System.Math.Max(150, 40 + customRows * 78 + (customFaultLine ? 26 : 0) + 8),
+            OverlayLayout.Custom => System.Math.Max(150, 40 + customRows * 78 + 8),
             _ => 150,
         };
 
@@ -55,7 +55,7 @@ namespace Wv2Overlay.Ui
         {
             double keepScale = Scale; // switching layouts must not change the text size, only the height
             var vm = (OverlayViewModel)DataContext;
-            _designHeight = DesignHeightFor(layout, vm.Custom.RowCount, vm.Custom.ShowFaultLine);
+            _designHeight = DesignHeightFor(layout, vm.Custom.RowCount);
             MetricsRow.Height = layout == OverlayLayout.Power || layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             TempsRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             GpuRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);

@@ -14,14 +14,14 @@ namespace Wv2Overlay.Settings
         public int Chosen => Variant > 0 ? Math.Min(Variant, 2) : Alt ? 1 : 0;
     }
 
-    /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Info lines live here too.</summary>
+    /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Ids no longer in the catalogue (such as the old info lines) are dropped on load.</summary>
     public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name);
 
     /// <summary>One saved Custom layout: a display name plus its arrangement.</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout);
 
     /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Board temps share the power connector's card and Hot Spot the GPU's.</summary>
-    public enum ComponentGroup { WvpPower, WvpTemps, Gpu, GpuZReadings, Cpu, Performance, InfoLines }
+    public enum ComponentGroup { WvpPower, WvpTemps, Gpu, GpuZReadings, Cpu, Performance }
 
     public sealed record ComponentInfo(string Id, string Title, ComponentGroup Group, int DefaultSpan);
 
@@ -55,8 +55,6 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("frameTime", "Frame time", ComponentGroup.Performance, 4),
             new ComponentInfo("fpsLow1", "1% low", ComponentGroup.Performance, 4),
             new ComponentInfo("fpsLow01", "0.1% low", ComponentGroup.Performance, 4),
-            new ComponentInfo("totalsLine", "Totals line (Total I, Total P, Avg V) – in header", ComponentGroup.InfoLines, 12),
-            new ComponentInfo("faultLine", "Fault status line (Over-Temp, Over-Current, …) – at bottom", ComponentGroup.InfoLines, 12),
         };
 
         /// <summary>The catalogue grouped for the editor, in group order.</summary>
@@ -74,8 +72,7 @@ namespace Wv2Overlay.Settings
             ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Power connector",   // board temps are on the same card
             ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "GPU",                // so is Hot Spot, which another tool feeds
             ComponentGroup.Cpu => "CPU",
-            ComponentGroup.Performance => "Game performance",
-            _ => "Info lines",
+            _ => "Game performance",
         };
 
         /// <summary>The group whose editor card shows this group's readings.</summary>
@@ -124,7 +121,7 @@ namespace Wv2Overlay.Settings
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
-                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1 && Find(item.Id)!.Group != ComponentGroup.InfoLines, Find(item.Id)!.Group == ComponentGroup.InfoLines ? 0 : item.Chosen));
+                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen));
             }
             return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2));
         }

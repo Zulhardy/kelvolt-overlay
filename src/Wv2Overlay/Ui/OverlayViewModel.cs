@@ -116,11 +116,6 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile);
-            Custom.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(CustomLayoutViewModel.ShowTotalsLine)) Raise(nameof(ShowTotalsLine));
-                if (e.PropertyName == nameof(CustomLayoutViewModel.ShowFaultLine)) Raise(nameof(ShowFaults));
-            };
             Custom.Changed += ApplyBoxOpacity;
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
@@ -287,7 +282,7 @@ namespace Wv2Overlay.Ui
 
         public bool ShowMetrics => _layout == OverlayLayout.Power || _layout == OverlayLayout.All;
         public bool ShowTemps => _layout == OverlayLayout.All;
-        public bool ShowFaults => _layout == OverlayLayout.All || (_layout == OverlayLayout.Custom && Custom.ShowFaultLine);
+        public bool ShowFaults => _layout == OverlayLayout.All;
         public bool ShowGpuTemps => _layout == OverlayLayout.All;
 
         /// <summary>The fixed six-pin row (Basic/Power/All); Custom draws its own.</summary>
@@ -302,7 +297,7 @@ namespace Wv2Overlay.Ui
         public bool IsEditing { get => _isEditing; set => Set(ref _isEditing, value); }
 
         /// <summary>The "Total I / Total P / Avg V" header text: Basic only (Power and All show the tiles instead).</summary>
-        public bool ShowTotalsLine => _layout == OverlayLayout.Basic || (_layout == OverlayLayout.Custom && Custom.ShowTotalsLine);
+        public bool ShowTotalsLine => _layout == OverlayLayout.Basic;
 
         /// <summary>"Total I: 5.21 A   Total P: 62.747 W   Avg V: 12.044 V", shown in the header of every layout.</summary>
         public string TotalsText { get => _totalsText; private set => Set(ref _totalsText, value); }

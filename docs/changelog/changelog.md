@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 (info lines removed from the custom layout)
+### Removed
+- The two "Info lines" (the Total I / Total P / Avg V line in the header and the Fault status line at the bottom) are no longer options in the custom layout editor, and the editor's "Info lines" card is gone. Saved custom layouts that had them ticked simply load without them. The Basic and All layouts keep their totals and fault lines.
+
 ## 2026-12-22 (readings grouped by device, with names and sources)
 ### Added
 - The layout editor now groups readings by the device they belong to: **Power connector** (pins, totals, board temps), **GPU** (temps, clocks, load, VRAM and Hot Spot), **CPU** (load, clock), **Game performance** (FPS, frame time, lows) and **Info lines**. Each card has a coloured label saying where its readings come from: WireView Pro II, NVIDIA driver or Windows. The GPU and CPU cards also show the full name of the chip.

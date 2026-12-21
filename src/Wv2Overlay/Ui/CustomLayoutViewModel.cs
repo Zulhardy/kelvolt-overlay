@@ -38,12 +38,10 @@ namespace Wv2Overlay.Ui
         public int Span { get => _span; set { if (Set(ref _span, value)) { Raise(nameof(Design)); Raise(nameof(HasChoice)); } } }
     }
 
-    /// <summary>The user-arranged layout: ordered tiles plus the two info lines (which keep their original places).</summary>
+    /// <summary>The user-arranged layout: the ordered tiles.</summary>
     public sealed class CustomLayoutViewModel : ObservableBase
     {
-        private const string TotalsId = "totalsLine", FaultId = "faultLine";
         private readonly Func<string, TileViewModel?> _resolve;
-        private bool _showTotals, _showFault;
         private string _name1 = ComponentCatalog.DefaultExternal1, _name2 = ComponentCatalog.DefaultExternal2;
 
         private readonly System.Collections.Generic.List<NamedCustomLayout> _saved;
@@ -187,22 +185,18 @@ namespace Wv2Overlay.Ui
         public ObservableCollection<CustomItemViewModel> Tiles { get; } = new ObservableCollection<CustomItemViewModel>();
         public event Action? Changed;
 
-        public bool ShowTotalsLine { get => _showTotals; private set => Set(ref _showTotals, value); }
-        public bool ShowFaultLine { get => _showFault; private set => Set(ref _showFault, value); }
         public int RowCount => SpanLayout.RowCount(Tiles.Select(t => t.Span).ToList());
 
         public string External1Name { get => _name1; set => SetName(ref _name1, "external1", value, ComponentCatalog.DefaultExternal1); }
         public string External2Name { get => _name2; set => SetName(ref _name2, "external2", value, ComponentCatalog.DefaultExternal2); }
 
-        public bool IsEnabled(string id) => id == TotalsId ? _showTotals : id == FaultId ? _showFault : Tiles.Any(t => t.Id == id);
+        public bool IsEnabled(string id) => Tiles.Any(t => t.Id == id);
 
         public void SetEnabled(string id, bool on)
         {
             var info = ComponentCatalog.Find(id);
             if (info == null || IsEnabled(id) == on) return;
-            if (id == TotalsId) ShowTotalsLine = on;
-            else if (id == FaultId) ShowFaultLine = on;
-            else if (on) Tiles.Add(NewItem(info, info.DefaultSpan));
+            if (on) Tiles.Add(NewItem(info, info.DefaultSpan));
             else Tiles.Remove(Tiles.First(t => t.Id == id));
             Touched();
         }
@@ -258,22 +252,15 @@ namespace Wv2Overlay.Ui
 
         public CustomLayoutSettings ToSettings()
         {
-            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant)).ToList();
-            if (_showTotals) items.Add(new LayoutItem(TotalsId, ComponentCatalog.Find(TotalsId)!.DefaultSpan));
-            if (_showFault) items.Add(new LayoutItem(FaultId, ComponentCatalog.Find(FaultId)!.DefaultSpan));
-            return new CustomLayoutSettings(items.ToArray(), _name1, _name2);
+            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant)).ToArray();
+            return new CustomLayoutSettings(items, _name1, _name2);
         }
 
         private void Load(CustomLayoutSettings s)
         {
             Tiles.Clear();
-            ShowTotalsLine = false; ShowFaultLine = false;
             foreach (var item in s.Items)
-            {
-                if (item.Id == TotalsId) ShowTotalsLine = true;
-                else if (item.Id == FaultId) ShowFaultLine = true;
-                else Tiles.Add(NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen));
-            }
+                Tiles.Add(NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen));
             _name1 = s.External1Name; _name2 = s.External2Name;
             ApplyName("external1", _name1); ApplyName("external2", _name2);
             Raise(nameof(External1Name)); Raise(nameof(External2Name));
