@@ -29,6 +29,9 @@ namespace Wv2Overlay.Ui
 
         public Brush Line { get; }
 
+        /// <summary>A second reading drawn on the same graph as a thinner dashed line (the 1% low under FPS, the average under the slowest frame); null for none.</summary>
+        public ReadingTrend? Secondary { get; set; }
+
         /// <summary>The newest value; NaN when unavailable.</summary>
         public double Value => History.Samples.Count > 0 ? History.Samples[^1].Value : double.NaN;
     }

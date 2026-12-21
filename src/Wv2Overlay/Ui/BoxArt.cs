@@ -38,6 +38,14 @@ namespace Wv2Overlay.Ui
         public static (double Low, double High) Range(double low, double high, double min, double max) =>
             (min < low ? min : low, max > high ? max : high);
 
+        /// <summary>The graph's vertical scale: the fixed one, widened to hold the data of this reading and of its second line.</summary>
+        public static (double Low, double High) ScaleOf(ReadingTrend trend)
+        {
+            var (low, high) = Range(trend.Low, trend.High, trend.History.Min, trend.History.Max);
+            if (trend.Secondary is { } second) (low, high) = Range(low, high, second.History.Min, second.History.Max);
+            return (low, high);
+        }
+
         /// <summary>Grid and scale numbers need height; edit mode gives it to the buttons.</summary>
         public static bool ShowsGrid(double height) => height >= 60;
 
@@ -217,7 +225,7 @@ namespace Wv2Overlay.Ui
 
             double x0 = left + (roomy ? 40 : 8), x1 = left + width - 8, y0 = top + 29, y1 = roomy ? 88 : 97;
             if (x1 - x0 < 20 || y1 - y0 < 10) return;
-            var (low, high) = Range(trend.Low, trend.High, h.Min, h.Max);
+            var (low, high) = ScaleOf(trend);
             double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
             if (roomy)
             {
@@ -246,19 +254,23 @@ namespace Wv2Overlay.Ui
             if (h.Samples.Count > 0)
             {
                 var now = h.Samples[^1].At;
-                var line = new StreamGeometry();
-                using (var g = line.Open())
+                StreamGeometry Line(ReadingHistory history)
                 {
+                    var line = new StreamGeometry();
+                    using var g = line.Open();
                     bool drawing = false;
-                    foreach (var (at, v) in h.Samples)
+                    foreach (var (at, v) in history.Samples)
                     {
                         if (double.IsNaN(v)) { drawing = false; continue; }
                         var p = new Point(x1 - (now - at).TotalSeconds / ReadingHistory.Window.TotalSeconds * (x1 - x0), Y(v));
                         if (drawing) g.LineTo(p, true, true); else g.BeginFigure(p, false, false);
                         drawing = true;
                     }
+                    return line;
                 }
-                dc.DrawGeometry(null, new Pen(trend.Line, 2), line);
+                if (trend.Secondary is { } second && second.History.Samples.Count > 0)
+                    dc.DrawGeometry(null, new Pen(second.Line, 1.3) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) }, Line(second.History));
+                dc.DrawGeometry(null, new Pen(trend.Line, 2), Line(h));
                 if (!double.IsNaN(trend.Value)) dc.DrawEllipse(trend.Line, null, new Point(x1, Y(trend.Value)), 3, 3);
             }
             dc.DrawLine(new Pen(AxisY, 1.5), new Point(x0, y0 - 3), new Point(x0, y1));

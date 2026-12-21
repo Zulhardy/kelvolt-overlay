@@ -86,6 +86,9 @@ namespace Wv2Overlay.Ui
             Trend(Fps[1], "ms", 0, 50, "#FFB74D");
             Trend(Fps[2], "FPS", 0, 240, "#FFE082");
             Trend(Fps[3], "FPS", 0, 240, "#FFECB3");
+            Fps[0].Trend!.Secondary = Fps[2].Trend;
+            FrameAverage = new ReadingTrend("ms", 0, 50, "#FFE0B2");
+            Fps[1].Trend!.Secondary = FrameAverage;
             Trend(PinMax, "A", 0, 12, "#FFC266");
             Trend(PinImbalance, "A", 0, 3, "#F2709C");
             Trend(Metrics[0], "A", 0, MaxCurrentA, "#35C8F5");
@@ -222,6 +225,9 @@ namespace Wv2Overlay.Ui
         /// <summary>FPS, Frame time (slowest frame of the last second), 1% low and 0.1% low, in that order.</summary>
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Fps { get; }
 
+        /// <summary>The average frame time of the last second, drawn behind the slowest frame on the Frame time graph (not a box of its own).</summary>
+        public ReadingTrend FrameAverage { get; }
+
         private SetupStatus _fpsStatus = SetupStatus.Ready;
 
         /// <summary>Why the FPS boxes are empty, if they are: shown as their small caption and in the editor.</summary>
@@ -336,6 +342,7 @@ namespace Wv2Overlay.Ui
             Record(Fps[1], reading.FrameTimeMs);
             Record(Fps[2], reading.FpsLow1);
             Record(Fps[3], reading.FpsLow01);
+            FrameAverage.History.Add(Now(), reading.FrameAvgMs);
             HotSpotGap.Add(Now(), reading.HotSpotC - reading.CoreC);
             // A lost WireView link is reported only once; keep recording gaps so its graphs keep moving.
             if (_frame == null) RecordWireView(null);
