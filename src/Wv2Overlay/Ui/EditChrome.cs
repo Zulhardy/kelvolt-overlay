@@ -10,7 +10,7 @@ namespace Wv2Overlay.Ui
     public static class EditChrome
     {
         public const double TopStrip = 24, BottomStrip = 27;
-        public const double LabelPoints = 14, ValuePoints = 18, LineFactor = 1.36, MinFit = 0.35;
+        public const double LabelPoints = 14, ValuePoints = 18, LineFactor = 1.34, MinFit = 0.35;
 
         /// <summary>Design pixels added to every custom row while editing, so the strips leave room for text.</summary>
         public const double RowExtra = 40;
@@ -22,7 +22,7 @@ namespace Wv2Overlay.Ui
         public static double FitFactor(double rowHeight, double scale, bool editing)
         {
             if (!editing) return 1;
-            double middle = rowHeight - TopStrip - BottomStrip - 6 * scale;
+            double middle = rowHeight - TopStrip - BottomStrip - 8 * scale;
             double needed = scale * (LabelPoints + ValuePoints) * LineFactor;
             if (needed <= 0 || double.IsNaN(middle)) return MinFit;
             return Math.Min(1, Math.Max(MinFit, middle / needed));

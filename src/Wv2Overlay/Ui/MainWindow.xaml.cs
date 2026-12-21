@@ -17,6 +17,10 @@ namespace Wv2Overlay.Ui
         public static readonly DependencyProperty ScaleProperty =
             DependencyProperty.Register(nameof(Scale), typeof(double), typeof(MainWindow), new PropertyMetadata(1.0));
 
+        /// <summary>Scale for box titles and values: equal to <see cref="Scale"/>, but smaller while editing when the button strips leave little room.</summary>
+        public static readonly DependencyProperty TextScaleProperty =
+            DependencyProperty.Register(nameof(TextScale), typeof(double), typeof(MainWindow), new PropertyMetadata(1.0));
+
         private ResizeEdge _dragEdge = ResizeEdge.None;
         private Rect _dragStartRect;
         private Point _dragStartMouse;
@@ -35,6 +39,7 @@ namespace Wv2Overlay.Ui
             viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true); };
             IsVisibleChanged += (_, __) => viewModel.IsOverlayVisible = IsVisible;
             SizeChanged += (_, __) => { UpdateScale(); EnforceOnScreen(); };
+            CustomItems.SizeChanged += (_, __) => UpdateTextScale();
             LocationChanged += (_, __) => EnforceOnScreen();
             StateChanged += (_, __) => { if (WindowState != WindowState.Normal) WindowState = WindowState.Normal; };
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -113,6 +118,20 @@ namespace Wv2Overlay.Ui
         private void UpdateScale()
         {
             Scale = Math.Max(MinScale, Math.Min(ActualWidth / DesignWidth, ActualHeight / _designHeight));
+            UpdateTextScale();
+        }
+
+        public double TextScale
+        {
+            get => (double)GetValue(TextScaleProperty);
+            private set => SetValue(TextScaleProperty, value);
+        }
+
+        private void UpdateTextScale()
+        {
+            var vm = (OverlayViewModel)DataContext;
+            double row = CustomItems.ActualHeight / Math.Max(1, vm.Custom.RowCount);
+            TextScale = Scale * EditChrome.FitFactor(row, Scale, vm.IsEditing && vm.ShowCustom);
         }
 
         // ---- Keeping the window on a monitor -------------------------------------------------

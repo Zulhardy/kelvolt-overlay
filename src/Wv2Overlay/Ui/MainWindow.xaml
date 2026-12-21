@@ -36,11 +36,11 @@
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
                 </Rectangle>
                 <TextBlock x:Name="Pin" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                           FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
                 <TextBlock x:Name="Val" Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
+                           FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
                            HorizontalAlignment="Center" VerticalAlignment="Bottom" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
                 </Grid>
@@ -52,9 +52,9 @@
                         <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
                         <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
                     </MultiDataTrigger.Conditions>
-                    <Setter TargetName="Pin" Property="Margin" Value="0,24,0,0"/>
+                    <Setter TargetName="Pin" Property="Margin" Value="{x:Static ui:EditChrome.LabelMargin}"/>
                     <!-- and the value steps up above the opacity button in the bottom-left corner -->
-                    <Setter TargetName="Val" Property="Margin" Value="0,0,0,27"/>
+                    <Setter TargetName="Val" Property="Margin" Value="{x:Static ui:EditChrome.ValueMargin}"/>
                 </MultiDataTrigger>
                 <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
                     <Setter TargetName="Bar" Property="Fill" Value="{StaticResource YellowBrush}"/>
@@ -78,15 +78,15 @@
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
                 </Rectangle>
                 <TextBlock x:Name="MLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                           FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
                 <StackPanel x:Name="MBottom" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                             Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}">
                     <TextBlock x:Name="MSub" Text="{Binding SubText}" Foreground="#E6EDF5" HorizontalAlignment="Center" TextWrapping="NoWrap"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"/>
+                               FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"/>
                     <TextBlock x:Name="MVal" Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="NoWrap"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"/>
+                               FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"/>
                 </StackPanel>
                 </Grid>
             </Grid>
@@ -96,8 +96,8 @@
                         <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
                         <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
                     </MultiDataTrigger.Conditions>
-                    <Setter TargetName="MLabel" Property="Margin" Value="0,24,0,0"/>
-                    <Setter TargetName="MBottom" Property="Margin" Value="0,0,0,27"/>
+                    <Setter TargetName="MLabel" Property="Margin" Value="{x:Static ui:EditChrome.LabelMargin}"/>
+                    <Setter TargetName="MBottom" Property="Margin" Value="{x:Static ui:EditChrome.ValueMargin}"/>
                     <!-- the small "via ..." line would collide with the title on short boxes, so it rests while editing -->
                     <Setter TargetName="MSub" Property="Visibility" Value="Collapsed"/>
                 </MultiDataTrigger>
@@ -125,7 +125,7 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <TextBlock x:Name="DLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                               FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                                HorizontalAlignment="Center" TextWrapping="NoWrap"
                                Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,3'}"/>
                     <Viewbox x:Name="DDial" Grid.Row="1" Margin="2,0,2,1">
@@ -145,9 +145,9 @@
                         <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
                         <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
                     </MultiDataTrigger.Conditions>
-                    <Setter TargetName="DLabel" Property="Margin" Value="0,24,0,0"/>
+                    <Setter TargetName="DLabel" Property="Margin" Value="{x:Static ui:EditChrome.LabelMargin}"/>
                     <!-- the dial moves right so the opacity button in the bottom-left corner doesn't cover the number -->
-                    <Setter TargetName="DDial" Property="HorizontalAlignment" Value="Right"/>
+                    <Setter TargetName="DDial" Property="Margin" Value="2,0,2,27"/>
                 </MultiDataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -164,7 +164,7 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <TextBlock x:Name="DLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                               FontSize="{Binding TextScale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                                HorizontalAlignment="Center" TextWrapping="NoWrap"
                                Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,3'}"/>
                     <Viewbox x:Name="DDial" Grid.Row="1" Margin="6,0,6,3">
@@ -184,7 +184,8 @@
                         <Condition Binding="{Binding DataContext.IsEditing, ElementName=Root}" Value="True"/>
                         <Condition Binding="{Binding DataContext.ShowCustom, ElementName=Root}" Value="True"/>
                     </MultiDataTrigger.Conditions>
-                    <Setter TargetName="DLabel" Property="Margin" Value="0,24,0,0"/>
+                    <Setter TargetName="DLabel" Property="Margin" Value="{x:Static ui:EditChrome.LabelMargin}"/>
+                    <Setter TargetName="DDial" Property="Margin" Value="6,0,6,27"/>
                 </MultiDataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
