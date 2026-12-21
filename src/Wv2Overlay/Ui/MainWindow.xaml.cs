@@ -78,6 +78,29 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Raised when the user right-clicks the overlay; the controller shows the shared menu.</summary>
         public event Action? MenuRequested;
+        public event Action? LockToggleRequested;
+        public event Action? HideRequested;
+
+        private void OnLockIconDown(object sender, MouseButtonEventArgs e) { LockToggleRequested?.Invoke(); e.Handled = true; }
+        private void OnHideIconDown(object sender, MouseButtonEventArgs e) { HideRequested?.Invoke(); e.Handled = true; }
+
+        /// <summary>Screen rectangles (device pixels, slightly padded) of the header icons; used to make a locked overlay clickable only there.</summary>
+        public IReadOnlyList<Rect> HotspotsOnScreen()
+        {
+            var list = new List<Rect>();
+            var source = PresentationSource.FromVisual(this);
+            if (source?.CompositionTarget == null) return list;
+            var toDevice = source.CompositionTarget.TransformToDevice;
+            foreach (var icon in new FrameworkElement[] { HideIcon, LockIcon })
+            {
+                if (!icon.IsVisible) continue;
+                var topLeft = icon.PointToScreen(new Point(0, 0));
+                var size = toDevice.Transform(new Vector(icon.ActualWidth, icon.ActualHeight));
+                const double pad = 5;
+                list.Add(new Rect(topLeft.X - pad, topLeft.Y - pad, size.X + 2 * pad, size.Y + 2 * pad));
+            }
+            return list;
+        }
 
         private void OnPanelRightUp(object sender, MouseButtonEventArgs e) => MenuRequested?.Invoke();
 

@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Threading;
 using Wv2Overlay.Input;
@@ -79,7 +80,7 @@ namespace Wv2Overlay.Ui
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
 
             _window.SetPanelOpacity(_opacity);
-            ClickThrough.Set(_window, _locked);
+            ApplyClickThrough();
             _window.MenuRequested += () => _menu.Show(Cursor.Position);
 
             _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -87,6 +88,12 @@ namespace Wv2Overlay.Ui
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
             _vm.Custom.Changed += SaveNow;
+
+            _window.LockToggleRequested += () => SetLocked(!_locked);
+            _window.HideRequested += () => SetOverlayVisible(false);
+            _eye.Clicked += () => SetOverlayVisible(true);
+            _hoverTimer.Tick += (_, __) => HoverTick();
+            _hoverTimer.Start();
 
             _hotkeys.Pressed += id => { if (id == VisibleHotkeyId) ToggleVisible(); else if (id == LockHotkeyId) SetLocked(!_locked); };
             RegisterHotkeys(_visibleHotkey, _lockHotkey);   // a combination another program already owns is simply left inactive
@@ -123,6 +130,43 @@ namespace Wv2Overlay.Ui
 
         private HotkeysWindow? _hotkeysWindow;
 
+        // ---- hide to an eye, and a clickable lock icon even while click-through --------------------------
+
+        private readonly HiddenEyeWindow _eye = new HiddenEyeWindow();
+        private readonly DispatcherTimer _hoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        private bool _hoverInteractive;
+
+        private void SetOverlayVisible(bool show)
+        {
+            if (show == _window.IsVisible) return;
+            if (show) { _eye.Hide(); _window.Show(); return; }
+            double scale = PresentationSource.FromVisual(_window)?.CompositionTarget?.TransformFromDevice.M11 ?? 1.0;
+            var area = Screen.FromRectangle(new Rectangle((int)_window.Left, (int)_window.Top, Math.Max(1, (int)_window.Width), Math.Max(1, (int)_window.Height))).WorkingArea;
+            _window.Hide();
+            _eye.Left = area.Left * scale + 8;
+            _eye.Top = area.Top * scale + 8;
+            _eye.Show();
+        }
+
+        /// <summary>Click-through follows the lock; while locked it is briefly switched off whenever the pointer is over a header icon.</summary>
+        private void ApplyClickThrough()
+        {
+            _hoverInteractive = false;
+            ClickThrough.Set(_window, _locked);
+        }
+
+        private void HoverTick()
+        {
+            if (!_locked || !_window.IsVisible || _vm.IsEditing) return;
+            var p = Cursor.Position;
+            var pt = new System.Windows.Point(p.X, p.Y);
+            bool over = false;
+            foreach (var r in _window.HotspotsOnScreen()) if (r.Contains(pt)) { over = true; break; }
+            if (over == _hoverInteractive) return;
+            _hoverInteractive = over;
+            ClickThrough.Set(_window, !over);
+        }
+
         private void OpenHotkeys()
         {
             if (_hotkeysWindow != null) { _hotkeysWindow.Activate(); return; }
@@ -154,7 +198,7 @@ namespace Wv2Overlay.Ui
             {
                 _editor = null;
                 _vm.IsEditing = false;
-                ClickThrough.Set(_window, _locked);
+                ApplyClickThrough();
                 SaveNow();
             };
             _editor.Show();
@@ -164,14 +208,14 @@ namespace Wv2Overlay.Ui
 
         private void ToggleVisible()
         {
-            if (_window.IsVisible) _window.Hide(); else _window.Show();
+            SetOverlayVisible(!_window.IsVisible);
         }
 
         private void SetLocked(bool locked)
         {
             _locked = locked;
             _vm.IsLocked = locked;
-            ClickThrough.Set(_window, locked);
+            ApplyClickThrough();
             SaveNow();
         }
 
@@ -226,7 +270,9 @@ namespace Wv2Overlay.Ui
         {
             _saveTimer.Stop();
             SaveNow();
+            _hoverTimer.Stop();
             _hotkeys.Dispose();
+            _eye.Close();
             _tray.Visible = false;
             _tray.Dispose();
             _menu.Dispose();

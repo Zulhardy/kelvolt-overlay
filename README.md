@@ -108,7 +108,8 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
   lock (click-through), opacity, decimals (1–3), GPU name on/off, reset position & size, quit.
   Switching layout keeps the text size and changes only the window height.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).
-- **Locked** means mouse clicks pass through the overlay. Unlock it with the lock hotkey (below) or from the **tray icon** menu.
+- **Header icons:** the **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.
+- **Locked** means mouse clicks pass through the overlay. Unlock it with the padlock, the lock hotkey (below) or the **tray icon** menu.
 - **Hotkeys** (work anywhere in Windows, even with a game focused): **Ctrl+Alt+O** shows/hides the overlay and **Ctrl+Alt+L** locks/unlocks it. Change or turn them off under **Hotkeys…** in the menu: click a box and press the new combination (it must include Ctrl, Alt or Win; Backspace clears). If another program already uses a combination, the window says so and keeps your old one.
 - Left-click the tray icon to hide/show.
 - Settings are saved to `%APPDATA%\wv2-overlay\settings.json`. Delete that file to reset everything.

@@ -77,5 +77,51 @@ namespace Wv2Overlay.Tests
                 Assert.Null(seen);   // nothing is applied until Apply is pressed
             });
         }
+
+        private static void Click(System.Windows.UIElement element)
+        {
+            element.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = System.Windows.UIElement.MouseLeftButtonDownEvent });
+            element.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = System.Windows.UIElement.MouseLeftButtonUpEvent });
+        }
+
+        [Fact]
+        public void Header_icons_raise_their_requests_and_report_screen_hotspots()
+        {
+            RunSta(() =>
+            {
+                var vm = new OverlayViewModel();
+                var window = new MainWindow(vm) { Left = 0, Top = 0, Width = 520, Height = 150 };
+                int lockClicks = 0, hideClicks = 0;
+                window.LockToggleRequested += () => lockClicks++;
+                window.HideRequested += () => hideClicks++;
+                window.Show();
+                window.UpdateLayout();
+                Click((System.Windows.UIElement)window.FindName("LockIcon"));
+                Click((System.Windows.UIElement)window.FindName("HideIcon"));
+                Assert.Equal(1, lockClicks);
+                Assert.Equal(1, hideClicks);
+                var spots = window.HotspotsOnScreen();
+                Assert.Equal(2, spots.Count);
+                Assert.All(spots, r => Assert.True(r.Width > 4 && r.Height > 4));
+                window.Close();
+            });
+        }
+
+        [Fact]
+        public void Eye_window_raises_Clicked()
+        {
+            RunSta(() =>
+            {
+                var eye = new HiddenEyeWindow();
+                int clicks = 0;
+                eye.Clicked += () => clicks++;
+                eye.Show();
+                Click(eye);
+                Assert.Equal(1, clicks);
+                eye.Close();
+            });
+        }
 }
 }

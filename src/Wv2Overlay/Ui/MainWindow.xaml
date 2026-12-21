@@ -143,16 +143,23 @@
                     </Ellipse>
                     <TextBlock Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
-                    <TextBlock FontFamily="Segoe MDL2 Assets" Margin="8,0,0,0" VerticalAlignment="Center"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}">
+                    <TextBlock x:Name="HideIcon" Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Margin="10,0,0,0" VerticalAlignment="Center"
+                               Foreground="#7F93A8" Cursor="Hand" ToolTip="Hide the overlay (it becomes a small eye at the top-left of the screen)"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                               MouseLeftButtonDown="OnHideIconDown"/>
+                    <TextBlock x:Name="LockIcon" FontFamily="Segoe MDL2 Assets" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}"
+                               MouseLeftButtonDown="OnLockIconDown">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Text" Value="&#xE785;"/>
                                 <Setter Property="Foreground" Value="#5F7085"/>
+                                <Setter Property="ToolTip" Value="Lock the overlay (click-through). Unlock: click this icon, or use the hotkey."/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsLocked}" Value="True">
                                         <Setter Property="Text" Value="&#xE72E;"/>
                                         <Setter Property="Foreground" Value="#E0A93B"/>
+                                        <Setter Property="ToolTip" Value="Overlay locked (click-through). Click to unlock."/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
