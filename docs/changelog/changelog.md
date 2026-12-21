@@ -2,10 +2,8 @@
 
 ## 2026-12-21 (repository cleanup)
 ### Removed
-- Tests, screenshots, design documents, the mockup and `tools/capture-frame.ps1` are no longer in the repository; they are kept locally and ignored by git. The test project is out of the solution.
-- Purpose: the repository holds what is needed to build and run the app. The changelogs, README and licence stay.
-### Changed
-- The README is shorter and has no screenshots.
+- Tests, design documents, the mockup and `tools/capture-frame.ps1` are no longer in the repository; they are kept locally and ignored by git. The test project is out of the solution.
+- Purpose: the repository holds what is needed to build and run the app. The changelogs, README, its screenshots and the licence stay.
 
 ## 2026-12-21 (documentation — opacity screenshots)
 ### Changed

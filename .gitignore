@@ -66,6 +66,7 @@ Screenshot.docx
 /src/Wv2Overlay.Tests/
 /docs/*
 !/docs/changelog/
+!/docs/images/
 /tools/
 /AGENTS.md
 *.docx
