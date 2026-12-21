@@ -69,12 +69,23 @@ namespace Wv2Overlay.Ui
                 new TileViewModel("CPU Load", FaultViewModel.Frozen("#66BB6A")),
             };
             CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
+            Fps = new[]
+            {
+                new TileViewModel("FPS", FaultViewModel.Frozen("#FFCA28")),
+                new TileViewModel("Frame time", FaultViewModel.Frozen("#FFA000")),
+                new TileViewModel("1% low", FaultViewModel.Frozen("#FFD54F")),
+                new TileViewModel("0.1% low", FaultViewModel.Frozen("#FFE082")),
+            };
             PinMax = new TileViewModel("Pin max", FaultViewModel.Frozen("#FFA726"));
             PinImbalance = new TileViewModel("Imbalance", FaultViewModel.Frozen("#EC407A"));
             Trend(Performance[0], "%", 0, 100, "#5BC8FA");
             Trend(Performance[1], "GB", 0, 16, "#7FD4FB");
             Trend(Performance[2], "%", 0, 100, "#8BD48F");
             Trend(CpuClock, "MHz", 0, 6000, "#8BD48F");
+            Trend(Fps[0], "FPS", 0, 240, "#FFD966");
+            Trend(Fps[1], "ms", 0, 50, "#FFB74D");
+            Trend(Fps[2], "FPS", 0, 240, "#FFE082");
+            Trend(Fps[3], "FPS", 0, 240, "#FFECB3");
             Trend(PinMax, "A", 0, 12, "#FFC266");
             Trend(PinImbalance, "A", 0, 3, "#F2709C");
             Trend(Metrics[0], "A", 0, MaxCurrentA, "#35C8F5");
@@ -99,6 +110,8 @@ namespace Wv2Overlay.Ui
                 if (e.PropertyName == nameof(CustomLayoutViewModel.ShowFaultLine)) Raise(nameof(ShowFaults));
             };
             Custom.Changed += ApplyBoxOpacity;
+            Custom.Changed += UpdateWantsFps;
+            Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
             Render();
         }
 
@@ -152,6 +165,10 @@ namespace Wv2Overlay.Ui
             "vramUsed" => Performance[1],
             "cpuLoad" => Performance[2],
             "cpuClock" => CpuClock,
+            "fps" => Fps[0],
+            "frameTime" => Fps[1],
+            "fpsLow1" => Fps[2],
+            "fpsLow01" => Fps[3],
             "pinMax" => PinMax,
             "pinImbalance" => PinImbalance,
             _ => null, // pins render from Tiles; info lines are not tiles
@@ -190,7 +207,7 @@ namespace Wv2Overlay.Ui
         }
 
         private System.Collections.Generic.IEnumerable<TileViewModel> AllTiles() =>
-            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Append(CpuClock).Append(PinMax).Append(PinImbalance);
+            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(CpuClock).Append(PinMax).Append(PinImbalance);
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
@@ -201,6 +218,27 @@ namespace Wv2Overlay.Ui
         /// <summary>GPU Load, VRAM used and CPU Load, in that order.</summary>
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Performance { get; }
         public ClockTileViewModel CpuClock { get; }
+
+        /// <summary>FPS, Frame time (slowest frame of the last second), 1% low and 0.1% low, in that order.</summary>
+        public System.Collections.Generic.IReadOnlyList<TileViewModel> Fps { get; }
+
+        private SetupStatus _fpsStatus = SetupStatus.Ready;
+
+        /// <summary>Why the FPS boxes are empty, if they are: shown as their small caption and in the editor.</summary>
+        public SetupStatus FpsStatus { get => _fpsStatus; set { if (Set(ref _fpsStatus, value)) RenderGpu(); } }
+
+        private bool _wantsFps;
+
+        /// <summary>True while the Custom layout is showing and has an FPS box: only then does the app listen for frame events.</summary>
+        public bool WantsFps => _wantsFps;
+
+        private static readonly string[] FpsIds = { "fps", "frameTime", "fpsLow1", "fpsLow01" };
+
+        private void UpdateWantsFps()
+        {
+            bool wants = _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => FpsIds.Contains(t.Id));
+            if (wants != _wantsFps) { _wantsFps = wants; Raise(nameof(WantsFps)); }
+        }
         public TileViewModel PinMax { get; }
         public TileViewModel PinImbalance { get; }
         public System.Collections.Generic.IReadOnlyList<FaultViewModel> Faults { get; }
@@ -212,7 +250,7 @@ namespace Wv2Overlay.Ui
             {
                 if (!Set(ref _layout, value)) return;
                 Repaint();
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); ApplyBoxOpacity();
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); ApplyBoxOpacity(); UpdateWantsFps();
             }
         }
 
@@ -294,6 +332,10 @@ namespace Wv2Overlay.Ui
             Record(Performance[1], reading.VramUsedMiB / 1024);
             Record(Performance[2], reading.CpuLoadPct);
             Record(CpuClock, reading.CpuMHz);
+            Record(Fps[0], reading.Fps);
+            Record(Fps[1], reading.FrameTimeMs);
+            Record(Fps[2], reading.FpsLow1);
+            Record(Fps[3], reading.FpsLow01);
             HotSpotGap.Add(Now(), reading.HotSpotC - reading.CoreC);
             // A lost WireView link is reported only once; keep recording gaps so its graphs keep moving.
             if (_frame == null) RecordWireView(null);
@@ -312,6 +354,14 @@ namespace Wv2Overlay.Ui
             Show(Performance[2], _gpu.CpuLoadPct, 100, "0", "%");
             ShowVram(Performance[1], _gpu.VramUsedMiB, _gpu.VramTotalMiB, format);
             ShowClock(CpuClock, _gpu.CpuMHz);
+            string why = _fpsStatus switch { SetupStatus.NeedsSetup => "needs setup", SetupStatus.NeedsSignOut => "sign out and in", SetupStatus.Unavailable => "unavailable", _ => "" };
+            Show(Fps[0], _gpu.Fps, 240, "0", "FPS");
+            Show(Fps[1], _gpu.FrameTimeMs, 50, format, "ms");
+            Show(Fps[2], _gpu.FpsLow1, 240, "0", "FPS");
+            Show(Fps[3], _gpu.FpsLow01, 240, "0", "FPS");
+            var fpsValues = new[] { _gpu.Fps, _gpu.FrameTimeMs, _gpu.FpsLow1, _gpu.FpsLow01 };
+            for (int i = 0; i < Fps.Count; i++)
+                Fps[i].SubText = double.IsNaN(fpsValues[i]) ? why : i == 1 ? "slowest of 1 s" : "";
         }
 
         private static void ShowVram(TileViewModel t, double usedMiB, double totalMiB, string format)

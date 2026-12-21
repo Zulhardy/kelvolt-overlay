@@ -44,6 +44,10 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("vramUsed", "VRAM used", ComponentGroup.Performance, 4),
             new ComponentInfo("cpuLoad", "CPU Load", ComponentGroup.Performance, 4),
             new ComponentInfo("cpuClock", "CPU Clock", ComponentGroup.Performance, 4),
+            new ComponentInfo("fps", "FPS", ComponentGroup.Performance, 4),
+            new ComponentInfo("frameTime", "Frame time", ComponentGroup.Performance, 4),
+            new ComponentInfo("fpsLow1", "1% low", ComponentGroup.Performance, 4),
+            new ComponentInfo("fpsLow01", "0.1% low", ComponentGroup.Performance, 4),
             new ComponentInfo("totalsLine", "Totals line (Total I, Total P, Avg V) – in header", ComponentGroup.InfoLines, 12),
             new ComponentInfo("faultLine", "Fault status line (Over-Temp, Over-Current, …) – at bottom", ComponentGroup.InfoLines, 12),
         };
@@ -73,7 +77,7 @@ namespace Wv2Overlay.Settings
         {
             ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "WireView Pro II (WVP2)",
             ComponentGroup.GpuTemps => "Read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
-            ComponentGroup.Performance => "GPU load and VRAM come from the NVIDIA driver; CPU load and clock from Windows. No extra software needed.",
+            ComponentGroup.Performance => "GPU load and VRAM come from the NVIDIA driver; CPU load, clock and FPS from Windows. No extra software needed. FPS needs a one-time permission.",
             _ => null,
         };
 
