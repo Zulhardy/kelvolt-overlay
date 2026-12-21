@@ -5,9 +5,9 @@
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" WindowStartupLocation="Manual"
         Background="#161F29" Foreground="#DFE7EF">
     <DockPanel Margin="14,12">
-        <TextBlock DockPanel.Dock="Top" Text="Components" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,2"/>
+        <TextBlock DockPanel.Dock="Top" Text="Edit layout" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,2"/>
         <TextBlock DockPanel.Dock="Top" Foreground="#8FA3B8" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"
-                   Text="Tick to show. Drag tiles on the overlay to reorder; S / M / L set the width."/>
+                   Text="Drag tiles to reorder. S / M / L set the width."/>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,4">
             <TextBlock Text="SAVED LAYOUT" FontSize="10.5" FontWeight="SemiBold" Foreground="#6F8399" Margin="0,0,0,3"/>
             <ComboBox x:Name="LayoutBox" Foreground="Black" SelectionChanged="OnLayoutSelected"/>

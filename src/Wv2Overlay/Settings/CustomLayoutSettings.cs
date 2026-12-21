@@ -54,11 +54,19 @@ namespace Wv2Overlay.Settings
 
         public static string GroupTitle(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower => "Power connector (WVP2)",
-            ComponentGroup.WvpTemps => "Onboard / external temps (WVP2)",
-            ComponentGroup.GpuTemps => "GPU temps and clocks (NVIDIA driver)",
-            ComponentGroup.GpuZReadings => "GPU Readings (external tool required)",
+            ComponentGroup.WvpPower => "Power connector",
+            ComponentGroup.WvpTemps => "Board temps",
+            ComponentGroup.GpuTemps => "GPU temps and clocks",
+            ComponentGroup.GpuZReadings => "GPU temps and clocks",   // shown on the same card
             _ => "Info lines",
+        };
+
+        /// <summary>Where a group's readings come from, shown as its header's tooltip.</summary>
+        public static string? GroupNote(ComponentGroup g) => g switch
+        {
+            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "WireView Pro II (WVP2)",
+            ComponentGroup.GpuTemps => "Read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
+            _ => null,
         };
 
         public static CustomLayoutSettings Default => new CustomLayoutSettings(

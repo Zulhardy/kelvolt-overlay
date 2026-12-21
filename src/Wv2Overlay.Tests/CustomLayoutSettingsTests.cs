@@ -23,10 +23,10 @@ namespace Wv2Overlay.Tests
         {
             Assert.Equal(15, ComponentCatalog.All.Count);
             Assert.Equal(15, ComponentCatalog.All.Select(c => c.Id).Distinct().Count());
-            Assert.Equal("Power connector (WVP2)", ComponentCatalog.GroupTitle(ComponentGroup.WvpPower));
-            Assert.Equal("Onboard / external temps (WVP2)", ComponentCatalog.GroupTitle(ComponentGroup.WvpTemps));
-            Assert.Equal("GPU temps and clocks (NVIDIA driver)", ComponentCatalog.GroupTitle(ComponentGroup.GpuTemps));
-            Assert.Equal("GPU Readings (external tool required)", ComponentCatalog.GroupTitle(ComponentGroup.GpuZReadings));
+            Assert.Equal("Power connector", ComponentCatalog.GroupTitle(ComponentGroup.WvpPower));
+            Assert.Equal("Board temps", ComponentCatalog.GroupTitle(ComponentGroup.WvpTemps));
+            Assert.Equal("GPU temps and clocks", ComponentCatalog.GroupTitle(ComponentGroup.GpuTemps));
+            Assert.Equal("GPU temps and clocks", ComponentCatalog.GroupTitle(ComponentGroup.GpuZReadings));
             Assert.Equal("Info lines", ComponentCatalog.GroupTitle(ComponentGroup.InfoLines));
             Assert.Equal(new[] { "gpuHotSpot" }, ComponentCatalog.All.Where(c => c.Group == ComponentGroup.GpuZReadings).Select(c => c.Id));
             Assert.Equal(12, ComponentCatalog.Find("pins")!.DefaultSpan);
