@@ -88,7 +88,7 @@ namespace Wv2Overlay.Ui
 
         private double _tileOpacity = 1.0;
 
-        /// <summary>Global box-background opacity (the Box opacity menu); Custom boxes may override it individually.</summary>
+        /// <summary>Global box opacity (the Box opacity menu); Custom boxes may override it individually.</summary>
         public double TileOpacity
         {
             get => _tileOpacity;

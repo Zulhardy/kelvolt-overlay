@@ -76,7 +76,7 @@ namespace Wv2Overlay.Ui
 
         public void SetPanelOpacity(double opacity) => PanelBrush.Opacity = opacity;
 
-        /// <summary>Opacity of the box backgrounds only; the board behind them and the text are unaffected.</summary>
+        /// <summary>Opacity of the boxes (background, fill and text); the board behind them has its own setting.</summary>
         public void SetTileOpacity(double opacity) => ((OverlayViewModel)DataContext).TileOpacity = opacity;
         public double TileOpacity => ((OverlayViewModel)DataContext).TileOpacity;
 

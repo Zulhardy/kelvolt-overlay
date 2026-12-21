@@ -26,10 +26,10 @@
 
         <DataTemplate x:Key="TileTemplate" DataType="{x:Type ui:TileViewModel}">
             <!-- Gauge box: dim track, fill rising from the bottom, pin name on top, amps at the bottom. -->
-            <Grid x:Name="Box" Background="Transparent"
+            <Grid x:Name="Box" Background="Transparent" Opacity="{Binding BoxOpacity}"
                   Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
                   ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
-                <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
+                <Rectangle Fill="#1E3A4A" IsHitTestVisible="False"/>
                 <Rectangle x:Name="Bar" Fill="{StaticResource BlueBrush}" RenderTransformOrigin="0,1"
                            ui:GaugeBehavior.Fill="{Binding Fill}">
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
@@ -65,10 +65,10 @@
 
         <DataTemplate x:Key="MetricTileTemplate" DataType="{x:Type ui:TileViewModel}">
             <!-- Same box as a pin tile, but with a fixed accent colour (totals, temperatures). -->
-            <Grid x:Name="MBox" Background="Transparent"
+            <Grid x:Name="MBox" Background="Transparent" Opacity="{Binding BoxOpacity}"
                   Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
                   ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
-                <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
+                <Rectangle Fill="#1E3A4A" IsHitTestVisible="False"/>
                 <Rectangle x:Name="MBar" Fill="{Binding Accent}" RenderTransformOrigin="0,1" ui:GaugeBehavior.Fill="{Binding Fill}">
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
                 </Rectangle>
