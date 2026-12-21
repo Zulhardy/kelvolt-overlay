@@ -156,9 +156,9 @@ namespace Wv2Overlay.Tests
             var groups = ComponentCatalog.Groups();
             Assert.Equal(new[] { ComponentGroup.WvpPower, ComponentGroup.WvpTemps, ComponentGroup.GpuTemps, ComponentGroup.GpuZReadings, ComponentGroup.InfoLines },
                 groups.Select(g => g.Group));
-            Assert.Equal(new[] { "gpuCore", "gpuMemory" }, groups[2].Items.Select(i => i.Id));
+            Assert.Equal(new[] { "gpuCore", "gpuMemory", "gpuCoreClock", "gpuMemoryClock" }, groups[2].Items.Select(i => i.Id));
             Assert.Equal(new[] { "gpuHotSpot" }, groups[3].Items.Select(i => i.Id));
-            Assert.Equal(13, groups.Sum(g => g.Items.Count));
+            Assert.Equal(15, groups.Sum(g => g.Items.Count));
         }
 }
 }
