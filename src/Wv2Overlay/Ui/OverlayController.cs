@@ -30,6 +30,7 @@ namespace Wv2Overlay.Ui
             _window = window; _vm = vm; _store = store;
             _opacity = initial.Opacity;
             _locked = initial.Locked;
+            _vm.IsLocked = _locked;
 
             _visibleHotkey = initial.EffectiveVisibleHotkey;
             _lockHotkey = initial.EffectiveLockHotkey;
@@ -169,6 +170,7 @@ namespace Wv2Overlay.Ui
         private void SetLocked(bool locked)
         {
             _locked = locked;
+            _vm.IsLocked = locked;
             ClickThrough.Set(_window, locked);
             SaveNow();
         }

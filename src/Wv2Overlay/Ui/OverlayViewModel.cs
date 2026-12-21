@@ -110,6 +110,10 @@ namespace Wv2Overlay.Ui
         public bool ShowCustom => _layout == OverlayLayout.Custom;
 
         /// <summary>True while the layout editor is open: tiles can be dragged and resized.</summary>
+        /// <summary>True while the overlay is click-through; shown in the header so it is clear why clicks do nothing.</summary>
+        public bool IsLocked { get => _isLocked; set => Set(ref _isLocked, value); }
+        private bool _isLocked;
+
         public bool IsEditing { get => _isEditing; set => Set(ref _isEditing, value); }
 
         /// <summary>The "Total I / Total P / Avg V" header text: Basic only (Power and All show the tiles instead).</summary>

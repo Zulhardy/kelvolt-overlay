@@ -187,5 +187,17 @@ namespace Wv2Overlay.Tests
             Assert.False(vm.ShowFaults);
             Assert.True(vm.ShowFixedPins);
         }
+
+        [Fact]
+        public void IsLocked_defaults_to_false_and_notifies()
+        {
+            var vm = new OverlayViewModel();
+            var seen = new System.Collections.Generic.List<string?>();
+            vm.PropertyChanged += (_, e) => seen.Add(e.PropertyName);
+            Assert.False(vm.IsLocked);
+            vm.IsLocked = true;
+            Assert.True(vm.IsLocked);
+            Assert.Contains(nameof(OverlayViewModel.IsLocked), seen);
+        }
 }
 }
