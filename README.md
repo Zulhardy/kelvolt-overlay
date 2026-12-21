@@ -75,6 +75,12 @@ In a Custom layout, a wider box shows more. The **⇄** button in edit mode swit
 Graphs show the last minute live, with the highest and lowest readings as dashed lines. Highest and lowest count from
 when the overlay starts; double-click the box to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
 
+![Medium boxes: highest and lowest, a power graph, the Hot Spot gap, clocks with their highest, and pins in two columns](docs/images/overlay-designs.png)
+
+![Large boxes: volts per pin, live graphs and a VU meter](docs/images/overlay-graphs.png)
+
+![Small boxes: compact pin bars, shift lights, a VU meter and a plain temperature box](docs/images/overlay-compact.png)
+
 ### Custom layout
 
 Right-click the overlay and choose **Edit layout…**. While the editor is open the overlay is unlocked and every tile
