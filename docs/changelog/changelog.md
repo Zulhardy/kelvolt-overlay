@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (v1.4.1)
+## 2026-12-21 (v1.4.1 — About window fix)
 ### Fixed
 - The **Close** button in the About window now works.
 
