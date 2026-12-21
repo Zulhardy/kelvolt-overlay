@@ -35,17 +35,21 @@ namespace Wv2Overlay.Hardware
         public FrameStats Compute(double nowSeconds)
         {
             if (double.IsNaN(_last) || nowSeconds - _last > StaleAfter) return FrameStats.None;
+            // The last second is measured up to the newest frame we have (not up to the clock), so frames still on their way
+            // from Windows do not make the frame rate look lower than it is.
+            double asOf = Math.Min(nowSeconds, _last);
             double worst = double.NaN, sum = 0;
             int count = 0;
             foreach (var f in _frames)
             {
-                if (f.At <= nowSeconds - FrameWindow + Rounding || f.At > nowSeconds + Rounding) continue;   // a frame exactly 1 s old belongs to the previous second
+                if (f.At <= asOf - FrameWindow + Rounding || f.At > asOf + Rounding) continue;   // a frame exactly 1 s old belongs to the previous second
                 count++;
                 sum += f.Ms;
                 if (double.IsNaN(worst) || f.Ms > worst) worst = f.Ms;
             }
             var times = _frames.Where(f => f.At > nowSeconds - LowsWindow).Select(f => f.Ms).ToList();
-            return new FrameStats(count, worst, count > 0 ? sum / count : double.NaN,
+            double avg = count > 0 ? sum / count : double.NaN;
+            return new FrameStats(count > 0 ? 1000 / avg : 0, worst, avg,
                 Low(times, 0.01, MinFramesFor1Percent), Low(times, 0.001, MinFramesFor01Percent));
         }
 

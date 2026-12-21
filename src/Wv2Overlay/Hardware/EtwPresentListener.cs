@@ -274,6 +274,23 @@ namespace Wv2Overlay.Hardware
             catch (Exception ex) { System.Diagnostics.Trace.TraceError("FPS event failed: " + ex); }
         }
 
+        /// <summary>Events the session dropped because we were too slow (events, real-time buffers); null when not running. Lost events would make frames look longer than they were.</summary>
+        public (uint Events, uint Buffers)? Lost()
+        {
+            lock (_gate)
+            {
+                if (_thread == null || _session == 0) return null;
+                IntPtr props = NewProperties();
+                try
+                {
+                    if (ControlTraceW(_session, SessionName, props, 0) != 0) return null;   // 0 = query
+                    var p = Marshal.PtrToStructure<EventTraceProperties>(props);
+                    return (p.EventsLost, p.RealTimeBuffersLost);
+                }
+                finally { Marshal.FreeHGlobal(props); }
+            }
+        }
+
         public void Stop()
         {
             Thread? thread;

@@ -1,5 +1,11 @@
 # Bug fixes
 
+## 2026-12-22 — FPS read lower than the real frame rate, and Frame time looked inconsistent
+- **Problem:** in a game running at about 60 FPS the FPS box showed 53 while Frame time (slowest frame of the last second) showed 17.4 ms; the slowest frame cannot be shorter than the average (1000 / 53 = 18.9 ms).
+- **Root cause:** Windows hands frame events to the app in batches, a little after each frame. The last second was measured up to the clock, so the newest, not yet delivered frames were missing and the count came out low.
+- **Fix:** `FrameStatsCalculator` now measures the last second up to the newest frame it has, and FPS is 1000 divided by the average frame time of that second, so the two always agree. Tests: `Frames_still_on_their_way_do_not_pull_the_frame_rate_down`, `The_slowest_frame_is_never_shorter_than_the_average_and_fps_matches_the_average`.
+- **Regression risk:** FPS can stay at its last value for up to 2 seconds after a game stops presenting, before the box shows a dash.
+
 ## 2026-12-22 — edit-mode buttons covered box text
 - **Problem:** in the layout editor the S / M / L and opacity buttons overlapped the title and value of boxes (Total Current, Total Power, Avg Voltage, Hot Spot, and the half-width and graph designs).
 - **Root cause:** each box had five buttons drawn over it permanently, along its top and bottom, while its text and drawings used the whole box. A default custom row is 78 px tall at scale 1 and the text needs about 43 px, so the buttons (about 51 px of strips) collided with it.
