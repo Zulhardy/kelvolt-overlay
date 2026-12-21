@@ -15,10 +15,10 @@ namespace Wv2Overlay.Hardware
     {
         // Windows delivers events once a second and each batch is one to three seconds old, so "is it still drawing" is judged by
         // when events last arrived (picker: 2 s), never by the age of the frames themselves.
-        private const double ForgetAfter = 60, RecentWindow = 2;
+        private const double ForgetAfter = 10, RecentWindow = 2;
 
-        // A game in front that goes silent for up to a minute is frozen (compiling shaders, loading): it reads 0 FPS, like in other overlays.
-        // After a minute it is taken to have quit or been put away.
+        // A game in front that goes silent for up to ten seconds is frozen (compiling shaders, loading): it reads 0 FPS, like in other overlays.
+        // Longer than that it is taken to have quit, crashed or been put away, and the boxes go blank (a frame time climbing for minutes is no use).
 
         private sealed class Track
         {
