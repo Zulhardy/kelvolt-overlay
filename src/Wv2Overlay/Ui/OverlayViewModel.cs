@@ -86,6 +86,8 @@ namespace Wv2Overlay.Ui
             Trend(Fps[1], "ms", 0, 50, "#FFB74D");
             Trend(Fps[2], "FPS", 0, 240, "#FFE082");
             Trend(Fps[3], "FPS", 0, 240, "#FFECB3");
+            foreach (var f in Fps) f.Trend!.AutoScale = true;   // 20-40 FPS on a 0-240 axis is a flat line
+            Fps[1].Trend!.ZeroFloor = true;
             Fps[0].Trend!.Secondary = Fps[2].Trend;
             FrameAverage = new ReadingTrend("ms", 0, 50, "#FFE0B2");
             Fps[1].Trend!.Secondary = FrameAverage;
@@ -375,6 +377,7 @@ namespace Wv2Overlay.Ui
             Record(Fps[2], reading.FpsLow1);
             Record(Fps[3], reading.FpsLow01);
             FrameAverage.History.Add(Now(), reading.FrameAvgMs);
+            foreach (var f in Fps) f.Trend!.UpdateScale(Now().TotalSeconds);
             Repaint();
         }
 

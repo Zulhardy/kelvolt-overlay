@@ -41,6 +41,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The graph's vertical scale: the fixed one, widened to hold the data of this reading and of its second line.</summary>
         public static (double Low, double High) ScaleOf(ReadingTrend trend)
         {
+            if (trend.AutoScale && trend.FittedScale is { } fitted) return fitted;   // eased by ReadingTrend.UpdateScale
             var (low, high) = Range(trend.Low, trend.High, trend.History.Min, trend.History.Max);
             if (trend.Secondary is { } second) (low, high) = Range(low, high, second.History.Min, second.History.Max);
             return (low, high);
@@ -246,7 +247,7 @@ namespace Wv2Overlay.Ui
             }
             void Dashed(double v, Brush brush)
             {
-                if (!double.IsNaN(v)) dc.DrawLine(new Pen(brush, 1.2) { DashStyle = new DashStyle(new double[] { 5, 4 }, 0) }, new Point(x0, Y(v)), new Point(x1, Y(v)));
+                if (!double.IsNaN(v) && v >= low && v <= high) dc.DrawLine(new Pen(brush, 1.2) { DashStyle = new DashStyle(new double[] { 5, 4 }, 0) }, new Point(x0, Y(v)), new Point(x1, Y(v)));
             }
             Dashed(h.Max, HighBrush);
             Dashed(h.Min, LowBrush);
