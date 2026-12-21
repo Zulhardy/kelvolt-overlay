@@ -45,7 +45,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>A reading as the plain boxes write it: clocks whole, volts always to three places.</summary>
         public static string Format(string unit, int decimals, double v) => double.IsNaN(v) ? "\u2014"
-            : v.ToString(unit == "MHz" ? "0" : "0." + new string('0', unit == "V" ? 3 : decimals), CultureInfo.InvariantCulture);
+            : v.ToString(unit == "MHz" || unit == "%" ? "0" : "0." + new string('0', unit == "V" ? 3 : decimals), CultureInfo.InvariantCulture);
 
         /// <summary>The box title, with the source tool where there is one.</summary>
         public static string Title(TileViewModel t) => string.IsNullOrEmpty(t.SubText) ? t.PinLabel : $"{t.PinLabel} ({t.SubText})";

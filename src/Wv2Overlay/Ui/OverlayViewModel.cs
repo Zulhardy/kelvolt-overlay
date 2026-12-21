@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using Wv2Overlay.Device;
 using Wv2Overlay.Display;
 using Wv2Overlay.Hardware;
@@ -61,6 +62,21 @@ namespace Wv2Overlay.Ui
                 new ClockTileViewModel("GPU Clock", FaultViewModel.Frozen("#26A69A"), 3500, 3100),
                 new ClockTileViewModel("Memory Clock", FaultViewModel.Frozen("#AB47BC"), 2000, 1800),
             };
+            Performance = new[]
+            {
+                new TileViewModel("GPU Load", FaultViewModel.Frozen("#29B6F6")),
+                new TileViewModel("VRAM used", FaultViewModel.Frozen("#4FC3F7")),
+                new TileViewModel("CPU Load", FaultViewModel.Frozen("#66BB6A")),
+            };
+            CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
+            PinMax = new TileViewModel("Pin max", FaultViewModel.Frozen("#FFA726"));
+            PinImbalance = new TileViewModel("Imbalance", FaultViewModel.Frozen("#EC407A"));
+            Trend(Performance[0], "%", 0, 100, "#5BC8FA");
+            Trend(Performance[1], "GB", 0, 16, "#7FD4FB");
+            Trend(Performance[2], "%", 0, 100, "#8BD48F");
+            Trend(CpuClock, "MHz", 0, 6000, "#8BD48F");
+            Trend(PinMax, "A", 0, 12, "#FFC266");
+            Trend(PinImbalance, "A", 0, 3, "#F2709C");
             Trend(Metrics[0], "A", 0, MaxCurrentA, "#35C8F5");
             Trend(Metrics[1], "W", 0, MaxPowerW, "#B58CFF");
             Trend(Metrics[2], "V", 11.6, 12.2, "#FFD84D", 11.4, 12.6);
@@ -132,6 +148,12 @@ namespace Wv2Overlay.Ui
             "gpuMemory" => GpuTemps[2],
             "gpuCoreClock" => Clocks[0],
             "gpuMemoryClock" => Clocks[1],
+            "gpuLoad" => Performance[0],
+            "vramUsed" => Performance[1],
+            "cpuLoad" => Performance[2],
+            "cpuClock" => CpuClock,
+            "pinMax" => PinMax,
+            "pinImbalance" => PinImbalance,
             _ => null, // pins render from Tiles; info lines are not tiles
         };
 
@@ -153,11 +175,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Global value for every tile, then each Custom override on top while the Custom layout is showing.</summary>
         private void ApplyBoxOpacity()
         {
-            foreach (var t in Tiles) t.BoxOpacity = _tileOpacity;
-            foreach (var t in Metrics) t.BoxOpacity = _tileOpacity;
-            foreach (var t in Temps) t.BoxOpacity = _tileOpacity;
-            foreach (var t in GpuTemps) t.BoxOpacity = _tileOpacity;
-            foreach (var t in Clocks) t.BoxOpacity = _tileOpacity;
+            foreach (var t in AllTiles()) t.BoxOpacity = _tileOpacity;
             if (_layout == OverlayLayout.Custom)
             {
                 foreach (var item in Custom.Tiles)
@@ -167,19 +185,24 @@ namespace Wv2Overlay.Ui
                     else if (ResolveTile(item.Id) is { } tile) tile.BoxOpacity = o;
                 }
             }
-            foreach (var t in Tiles) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
-            foreach (var t in Metrics) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
-            foreach (var t in Temps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
-            foreach (var t in GpuTemps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
-            foreach (var t in Clocks) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            foreach (var t in AllTiles()) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
             Repaint();
         }
+
+        private System.Collections.Generic.IEnumerable<TileViewModel> AllTiles() =>
+            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Append(CpuClock).Append(PinMax).Append(PinImbalance);
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Temps { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> GpuTemps { get; }
         public System.Collections.Generic.IReadOnlyList<ClockTileViewModel> Clocks { get; }
+
+        /// <summary>GPU Load, VRAM used and CPU Load, in that order.</summary>
+        public System.Collections.Generic.IReadOnlyList<TileViewModel> Performance { get; }
+        public ClockTileViewModel CpuClock { get; }
+        public TileViewModel PinMax { get; }
+        public TileViewModel PinImbalance { get; }
         public System.Collections.Generic.IReadOnlyList<FaultViewModel> Faults { get; }
 
         public OverlayLayout Layout
@@ -267,6 +290,10 @@ namespace Wv2Overlay.Ui
             Record(GpuTemps[2], reading.MemoryC);
             Record(Clocks[0], reading.CoreMHz);
             Record(Clocks[1], reading.MemoryMHz);
+            Record(Performance[0], reading.GpuLoadPct);
+            Record(Performance[1], reading.VramUsedMiB / 1024);
+            Record(Performance[2], reading.CpuLoadPct);
+            Record(CpuClock, reading.CpuMHz);
             HotSpotGap.Add(Now(), reading.HotSpotC - reading.CoreC);
             // A lost WireView link is reported only once; keep recording gaps so its graphs keep moving.
             if (_frame == null) RecordWireView(null);
@@ -281,6 +308,17 @@ namespace Wv2Overlay.Ui
             Show(GpuTemps[2], _gpu.MemoryC, MaxGpuTempC, format, "°C");
             ShowClock(Clocks[0], _gpu.CoreMHz);
             ShowClock(Clocks[1], _gpu.MemoryMHz);
+            Show(Performance[0], _gpu.GpuLoadPct, 100, "0", "%");
+            Show(Performance[2], _gpu.CpuLoadPct, 100, "0", "%");
+            ShowVram(Performance[1], _gpu.VramUsedMiB, _gpu.VramTotalMiB, format);
+            ShowClock(CpuClock, _gpu.CpuMHz);
+        }
+
+        private static void ShowVram(TileViewModel t, double usedMiB, double totalMiB, string format)
+        {
+            t.ValueText = Num(usedMiB / 1024, format, "GB");
+            t.SubText = double.IsNaN(totalMiB) || totalMiB <= 0 ? "" : "of " + Num(totalMiB / 1024, format, "GB");
+            t.Fill = double.IsNaN(usedMiB) || double.IsNaN(totalMiB) || usedMiB <= 0 || totalMiB <= 0 ? 0 : System.Math.Min(1, usedMiB / totalMiB);
         }
 
         private static void ShowClock(ClockTileViewModel t, double mhz)
@@ -303,6 +341,9 @@ namespace Wv2Overlay.Ui
             Record(Metrics[0], f?.TotalCurrentA ?? double.NaN);
             Record(Metrics[1], f?.TotalPowerW ?? double.NaN);
             Record(Metrics[2], f?.AvgVoltageV ?? double.NaN);
+            var pins = f == null ? new PinStats(-1, double.NaN, -1, double.NaN) : PinStats.Of(f.PinCurrentA);
+            Record(PinMax, pins.MaxA);
+            Record(PinImbalance, pins.ImbalanceA);
             for (int i = 0; i < Temps.Count; i++)
                 Record(Temps[i], f?.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN);
         }
@@ -347,6 +388,13 @@ namespace Wv2Overlay.Ui
                         double v = i < _frame.PinVoltageV.Length ? _frame.PinVoltageV[i] : double.NaN;
                         Tiles[i].SubText = Num(v, "0.00", "V");
                     }
+                    var stats = PinStats.Of(_frame.PinCurrentA);
+                    PinMax.ValueText = Num(stats.MaxA, format, "A");
+                    PinMax.SubText = stats.MaxIndex < 0 ? "" : $"Pin {stats.MaxIndex + 1}";
+                    PinMax.Fill = TileClassifier.Fraction(stats.MaxA);
+                    PinImbalance.ValueText = Num(stats.ImbalanceA, format, "A");
+                    PinImbalance.SubText = stats.MaxIndex < 0 ? "" : $"Pin {stats.MaxIndex + 1} vs Pin {stats.MinIndex + 1}";
+                    PinImbalance.Fill = double.IsNaN(stats.ImbalanceA) ? 0 : System.Math.Min(1, stats.ImbalanceA / 3);
                     RenderTotals(_frame, format);
                     break;
                 default:
@@ -361,6 +409,7 @@ namespace Wv2Overlay.Ui
                     TotalsText = $"Total I: {Dash}   Total P: {Dash}   Avg V: {Dash}";
                     foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; t.SubText = ""; t.Level = TileLevel.Blue; }
                     foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }
+                    foreach (var t in new[] { PinMax, PinImbalance }) { t.ValueText = Dash; t.SubText = ""; t.Fill = 0; }
                     foreach (var f in Faults) f.Show(null, false);
                     break;
             }

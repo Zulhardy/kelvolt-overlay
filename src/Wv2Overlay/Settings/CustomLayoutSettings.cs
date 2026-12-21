@@ -14,7 +14,7 @@ namespace Wv2Overlay.Settings
     /// <summary>One saved Custom layout: a display name plus its arrangement.</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout);
 
-    public enum ComponentGroup { WvpPower, WvpTemps, GpuTemps, GpuZReadings, InfoLines }
+    public enum ComponentGroup { WvpPower, WvpTemps, GpuTemps, GpuZReadings, Performance, InfoLines }
 
     public sealed record ComponentInfo(string Id, string Title, ComponentGroup Group, int DefaultSpan);
 
@@ -29,6 +29,8 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("totalCurrent", "Total Current", ComponentGroup.WvpPower, 4),
             new ComponentInfo("totalPower", "Total Power", ComponentGroup.WvpPower, 4),
             new ComponentInfo("avgVoltage", "Average Voltage", ComponentGroup.WvpPower, 4),
+            new ComponentInfo("pinMax", "Pin max (highest pin)", ComponentGroup.WvpPower, 4),
+            new ComponentInfo("pinImbalance", "Pin imbalance (highest minus lowest)", ComponentGroup.WvpPower, 4),
             new ComponentInfo("onboardIn", "Onboard In temp", ComponentGroup.WvpTemps, 3),
             new ComponentInfo("onboardOut", "Onboard Out temp", ComponentGroup.WvpTemps, 3),
             new ComponentInfo("external1", "External 1", ComponentGroup.WvpTemps, 3),
@@ -38,6 +40,10 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("gpuCoreClock", "GPU Core clock", ComponentGroup.GpuTemps, 4),
             new ComponentInfo("gpuMemoryClock", "GPU Memory clock", ComponentGroup.GpuTemps, 4),
             new ComponentInfo("gpuHotSpot", "GPU Hot Spot temp", ComponentGroup.GpuZReadings, 4),
+            new ComponentInfo("gpuLoad", "GPU Load", ComponentGroup.Performance, 4),
+            new ComponentInfo("vramUsed", "VRAM used", ComponentGroup.Performance, 4),
+            new ComponentInfo("cpuLoad", "CPU Load", ComponentGroup.Performance, 4),
+            new ComponentInfo("cpuClock", "CPU Clock", ComponentGroup.Performance, 4),
             new ComponentInfo("totalsLine", "Totals line (Total I, Total P, Avg V) – in header", ComponentGroup.InfoLines, 12),
             new ComponentInfo("faultLine", "Fault status line (Over-Temp, Over-Current, …) – at bottom", ComponentGroup.InfoLines, 12),
         };
@@ -48,7 +54,7 @@ namespace Wv2Overlay.Settings
                 .Select(g => (g, (IReadOnlyList<ComponentInfo>)All.Where(c => c.Group == g).ToList())).ToList();
 
         /// <summary>The boxes drawn as shift lights or a VU meter rather than a fill bar.</summary>
-        public static bool IsClock(string id) => id == "gpuCoreClock" || id == "gpuMemoryClock";
+        public static bool IsClock(string id) => id == "gpuCoreClock" || id == "gpuMemoryClock" || id == "cpuClock";
 
         public static ComponentInfo? Find(string id) => All.FirstOrDefault(c => c.Id == id);
 
@@ -58,6 +64,7 @@ namespace Wv2Overlay.Settings
             ComponentGroup.WvpTemps => "Board temps",
             ComponentGroup.GpuTemps => "GPU temps and clocks",
             ComponentGroup.GpuZReadings => "GPU temps and clocks",   // shown on the same card
+            ComponentGroup.Performance => "Performance",
             _ => "Info lines",
         };
 
@@ -66,6 +73,7 @@ namespace Wv2Overlay.Settings
         {
             ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "WireView Pro II (WVP2)",
             ComponentGroup.GpuTemps => "Read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
+            ComponentGroup.Performance => "GPU load and VRAM come from the NVIDIA driver; CPU load and clock from Windows. No extra software needed.",
             _ => null,
         };
 
