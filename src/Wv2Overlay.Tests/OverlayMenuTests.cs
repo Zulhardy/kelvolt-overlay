@@ -151,5 +151,36 @@ namespace Wv2Overlay.Tests
             Assert.Equal("Show overlay", h.Item("showHide").Text);
             Assert.Null(h.Item("lock").ShortcutKeyDisplayString);
         });
+
+        private static IEnumerable<ToolStripDropDown> DropDowns(ToolStripDropDown root)
+        {
+            yield return root;
+            foreach (var item in root.Items.OfType<ToolStripMenuItem>().Where(i => i.HasDropDownItems))
+                foreach (var d in DropDowns(item.DropDown)) yield return d;
+        }
+
+        [Fact]
+        public void Every_drop_down_uses_the_dark_renderer_and_background() => With(h =>
+        {
+            var all = DropDowns(h.Menu.Strip).ToList();
+            Assert.Equal(8, all.Count);   // root, custom, appearance, two opacities, decimals, hot spot, settings
+            foreach (var d in all)
+            {
+                Assert.IsType<DarkMenuRenderer>(d.Renderer);
+                Assert.Equal(System.Drawing.ColorTranslator.FromHtml("#161F29").ToArgb(), d.BackColor.ToArgb());
+            }
+        });
+
+        [Theory]
+        [InlineData("USB lock blocked (WireView2 runs as another user?)", "A")]
+        [InlineData("Connected", "WWWWWWWWWWWWWWWWWWWWWWWW")]
+        public void Long_names_and_status_widen_the_menu(string status, string layoutName) => With(h =>
+        {
+            h.State = h.State with { StatusText = status, CustomNames = new[] { layoutName } };
+            h.Menu.Refresh();
+            foreach (var v in DropDowns(h.Menu.Strip).SelectMany(d => d.Items.OfType<ValueMenuItem>()))
+                Assert.True(v.Owner!.MinimumSize.Width >=
+                    TextRenderer.MeasureText(v.Text, v.Font).Width + TextRenderer.MeasureText(v.Value, v.Font).Width + 48, v.Name);
+        });
     }
 }

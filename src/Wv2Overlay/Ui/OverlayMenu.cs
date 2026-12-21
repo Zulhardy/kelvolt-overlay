@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using Wv2Overlay.Settings;
@@ -22,9 +23,18 @@ namespace Wv2Overlay.Ui
     public sealed class ValueMenuItem : ToolStripMenuItem
     {
         private string _value = "";
+        private const int ArrowSpace = 24;
         public ValueMenuItem(string text) : base(text) { }
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string Value { get => _value; set { _value = value; Invalidate(); } }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            int right = ArrowSpace * (Owner?.DeviceDpi ?? 96) / 96;
+            TextRenderer.DrawText(e.Graphics, _value, Font, new Rectangle(0, 0, Width - right, Height), DarkMenuRenderer.Secondary,
+                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+        }
     }
 
     /// <summary>
@@ -45,6 +55,9 @@ namespace Wv2Overlay.Ui
         private readonly Func<MenuState> _state;
         private readonly MenuActions _actions;
         private readonly List<Action<MenuState>> _updates = new List<Action<MenuState>>();
+        private readonly List<ToolStripDropDown> _dropDowns = new List<ToolStripDropDown>();
+        private readonly DarkMenuRenderer _renderer = new DarkMenuRenderer();
+        private readonly Bitmap _okDot = Dot(DarkMenuRenderer.Ok), _offDot = Dot(DarkMenuRenderer.Secondary);
 
         public ContextMenuStrip Strip { get; } = new ContextMenuStrip();
 
@@ -52,10 +65,10 @@ namespace Wv2Overlay.Ui
         {
             _state = state;
             _actions = actions;
-            KeepOpen(Strip);
+            Prepare(Strip);
 
             var status = Value("status", "WV2 Overlay");
-            _updates.Add(s => status.Value = s.StatusText);
+            _updates.Add(s => { status.Value = s.StatusText; status.Image = s.StatusOk ? _okDot : _offDot; });
             Strip.Items.Add(status);
             Strip.Items.Add(new ToolStripSeparator());
             Strip.Items.Add(new ToolStripMenuItem("Layout") { Name = "layoutHeader" });
@@ -68,7 +81,7 @@ namespace Wv2Overlay.Ui
                 Strip.Items.Add(item);
                 if (item is ValueMenuItem custom)
                 {
-                    KeepOpen(custom.DropDown);
+                    Prepare(custom.DropDown);
                     _updates.Add(s => UpdateSavedLayouts(custom, s));
                 }
             }
@@ -124,18 +137,56 @@ namespace Wv2Overlay.Ui
         {
             var state = _state();
             foreach (var update in _updates) update(state);
+            foreach (var dropDown in _dropDowns) Fit(dropDown);
         }
 
         public void Close() => Strip.Close();
 
-        public void Dispose() => Strip.Dispose();
+        public void Dispose()
+        {
+            Strip.Dispose();
+            _okDot.Dispose();
+            _offDot.Dispose();
+        }
 
         private static string Percent(double value) => $"{value:P0}".Replace(" ", "");
 
         private static ValueMenuItem Value(string name, string text) => new ValueMenuItem(text) { Name = name };
 
-        private static void KeepOpen(ToolStripDropDown dropDown) =>
+        /// <summary>Dark colours, and clicking an item no longer dismisses the drop-down.</summary>
+        private void Prepare(ToolStripDropDown dropDown)
+        {
+            dropDown.Renderer = _renderer;
+            dropDown.BackColor = DarkMenuRenderer.Background;
+            dropDown.ForeColor = DarkMenuRenderer.TextColor;
             dropDown.Closing += (_, e) => { if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked) e.Cancel = true; };
+            _dropDowns.Add(dropDown);
+        }
+
+        /// <summary>Roomier rows, and wide enough that a label never runs into its value.</summary>
+        private static void Fit(ToolStripDropDown dropDown)
+        {
+            int width = 260 * dropDown.DeviceDpi / 96;
+            foreach (ToolStripItem item in dropDown.Items)
+            {
+                if (item is not ToolStripMenuItem menuItem) continue;
+                menuItem.Padding = new Padding(0, 3, 0, 3);
+                if (menuItem is not ValueMenuItem value) continue;
+                width = Math.Max(width, TextRenderer.MeasureText(value.Text, value.Font).Width
+                                        + TextRenderer.MeasureText(value.Value, value.Font).Width + 72 * dropDown.DeviceDpi / 96);
+            }
+            dropDown.MinimumSize = new Size(width, 0);
+        }
+
+        private static Bitmap Dot(Color color)
+        {
+            var bitmap = new Bitmap(16, 16);
+            using var g = Graphics.FromImage(bitmap);
+            using var brush = new SolidBrush(color);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.FillEllipse(brush, 4, 4, 8, 8);
+            return bitmap;
+        }
 
         private void OnClick(ToolStripMenuItem item, Action action) => item.Click += (_, __) => { action(); Refresh(); };
 
@@ -154,10 +205,10 @@ namespace Wv2Overlay.Ui
             return item;
         }
 
-        private static ToolStripMenuItem Submenu(string name, string text)
+        private ToolStripMenuItem Submenu(string name, string text)
         {
             var item = new ToolStripMenuItem(text) { Name = name };
-            KeepOpen(item.DropDown);
+            Prepare(item.DropDown);
             return item;
         }
 
@@ -165,7 +216,7 @@ namespace Wv2Overlay.Ui
             Func<T, string> shortText, Action<T> set, Func<MenuState, T> current) where T : notnull
         {
             var parent = Value(name, text);
-            KeepOpen(parent.DropDown);
+            Prepare(parent.DropDown);
             foreach (var value in values)
             {
                 var item = Command(itemName(value), itemText(value), () => set(value));
