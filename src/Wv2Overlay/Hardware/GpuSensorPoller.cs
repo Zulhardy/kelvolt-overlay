@@ -26,6 +26,7 @@ namespace Wv2Overlay.Hardware
         {
             double core = double.NaN, hot = double.NaN, mem = double.NaN, coreMHz = double.NaN, memMHz = double.NaN;
             double vramUsed = double.NaN, vramTotal = double.NaN, gpuLoad = double.NaN, cpuLoad = double.NaN, cpuMHz = double.NaN;
+            double fps = double.NaN, frameMs = double.NaN, frameAvg = double.NaN, low1 = double.NaN, low01 = double.NaN;
             foreach (var r in readings)
             {
                 if (double.IsNaN(core)) core = r.CoreC;
@@ -38,8 +39,13 @@ namespace Wv2Overlay.Hardware
                 if (double.IsNaN(gpuLoad)) gpuLoad = r.GpuLoadPct;
                 if (double.IsNaN(cpuLoad)) cpuLoad = r.CpuLoadPct;
                 if (double.IsNaN(cpuMHz)) cpuMHz = r.CpuMHz;
+                if (double.IsNaN(fps)) fps = r.Fps;
+                if (double.IsNaN(frameMs)) frameMs = r.FrameTimeMs;
+                if (double.IsNaN(frameAvg)) frameAvg = r.FrameAvgMs;
+                if (double.IsNaN(low1)) low1 = r.FpsLow1;
+                if (double.IsNaN(low01)) low01 = r.FpsLow01;
             }
-            return new GpuSensorReading(core, hot, mem, coreMHz, memMHz, vramUsed, vramTotal, gpuLoad, cpuLoad, cpuMHz);
+            return new GpuSensorReading(core, hot, mem, coreMHz, memMHz, vramUsed, vramTotal, gpuLoad, cpuLoad, cpuMHz, fps, frameMs, frameAvg, low1, low01);
         }
 
         public void PollOnce()
