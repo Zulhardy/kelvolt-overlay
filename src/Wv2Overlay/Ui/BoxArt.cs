@@ -34,6 +34,14 @@ namespace Wv2Overlay.Ui
         public static readonly DependencyProperty RevisionProperty = Register(nameof(Revision), 0);
         public static readonly DependencyProperty DesignProperty = Register(nameof(Design), BoxDesign.Standard);
 
+        /// <summary>Changes on every glide frame (the display's refresh rate); only a box that shows a graph redraws on it, the others stand still.</summary>
+        public static readonly DependencyProperty GlideRevisionProperty = DependencyProperty.Register(
+            nameof(GlideRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt art && art.RedrawsOnGlide) art.InvalidateVisual(); }));
+        public int GlideRevision { get => (int)GetValue(GlideRevisionProperty); set => SetValue(GlideRevisionProperty, value); }
+
+        /// <summary>True when this box's design draws a graph, which has to redraw on every glide frame.</summary>
+        public bool RedrawsOnGlide => BoxDesigns.ShowsGraph(Design);
+
         public CustomItemViewModel? Box { get => (CustomItemViewModel?)GetValue(BoxProperty); set => SetValue(BoxProperty, value); }
         public OverlayViewModel? Overlay { get => (OverlayViewModel?)GetValue(OverlayProperty); set => SetValue(OverlayProperty, value); }
         public int Revision { get => (int)GetValue(RevisionProperty); set => SetValue(RevisionProperty, value); }
@@ -666,9 +674,18 @@ namespace Wv2Overlay.Ui
         {
             if (string.IsNullOrEmpty(text) || size <= 0) return;
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            var f = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, brush, dpi);
-            if (maxWidth > 0 && f.Width > maxWidth) f.SetFontSize(size * maxWidth / f.Width);
+            var key = (text, size, brush, dpi, maxWidth);
+            if (!_textCache.TryGetValue(key, out var f))
+            {
+                f = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, brush, dpi);
+                if (maxWidth > 0 && f.Width > maxWidth) f.SetFontSize(size * maxWidth / f.Width);
+                if (_textCache.Count >= 600) _textCache.Clear();   // values change as readings move; start again rather than grow
+                _textCache[key] = f;
+            }
             dc.DrawText(f, new Point(leftAligned ? x : x - f.Width / 2, y - f.Height / 2));
         }
+
+        /// <summary>Laying text out is the costly part of a redraw, and a graph redraws every display frame while most of its labels never change, so each laid-out label is kept.</summary>
+        private readonly Dictionary<(string, double, Brush, double, double), FormattedText> _textCache = new();
     }
 }

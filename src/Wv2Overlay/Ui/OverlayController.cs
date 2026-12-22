@@ -18,7 +18,7 @@ namespace Wv2Overlay.Ui
         private readonly NotifyIcon _tray;
         private readonly OverlayMenu _menu;
         private readonly DispatcherTimer _saveTimer;
-        private readonly DispatcherTimer _glideTimer;   // redraws the graphs about fifteen times a second so their lines glide between readings
+        private TimeSpan _lastGlideFrame = TimeSpan.MinValue;   // the graphs redraw once per display frame so their lines glide between readings
         private double _opacity, _tileOpacity;
         private bool _fadeContent;
         private HotSpotProvider _hotSpot;
@@ -78,9 +78,7 @@ namespace Wv2Overlay.Ui
 
             _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
             _saveTimer.Tick += (_, __) => { _saveTimer.Stop(); SaveNow(); };
-            _glideTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(66) };
-            _glideTimer.Tick += (_, __) => _vm.Glide();
-            _glideTimer.Start();
+            System.Windows.Media.CompositionTarget.Rendering += OnGlideFrame;
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
             _vm.Custom.Changed += SaveNow;
@@ -333,10 +331,26 @@ namespace Wv2Overlay.Ui
             return new Icon(stream, SystemInformation.SmallIconSize);
         }
 
+        /// <summary>
+        /// Runs on display frames, up to about 60 a second: a faster screen does not need more, and WPF can raise the event twice for one frame, so frames
+        /// closer together than this are skipped.
+        /// </summary>
+        private static readonly TimeSpan MinGlideGap = TimeSpan.FromMilliseconds(14);
+
+        private void OnGlideFrame(object? sender, EventArgs e)
+        {
+            if (e is System.Windows.Media.RenderingEventArgs r)
+            {
+                if (_lastGlideFrame != TimeSpan.MinValue && r.RenderingTime - _lastGlideFrame < MinGlideGap) return;
+                _lastGlideFrame = r.RenderingTime;
+            }
+            _vm.Glide();
+        }
+
         public void Dispose()
         {
             _saveTimer.Stop();
-            _glideTimer.Stop();
+            System.Windows.Media.CompositionTarget.Rendering -= OnGlideFrame;
             SaveNow();
             _hoverTimer.Stop();
             _hotkeys.Dispose();

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 (graphs redraw at the screen's refresh rate)
+
+### Changed
+- The graph lines now redraw once per display frame (up to about 60 a second) instead of about 15 a second, so a fast-moving line looks continuous and no longer stutters. Only boxes that show a graph redraw on these frames.
+- Laid-out label text is cached between redraws, which cut the cost of drawing all twelve Large graphs from about 5.5 ms to about 2 ms a frame.
+
 ## 2026-12-22 (faster graphs)
 
 ### Changed

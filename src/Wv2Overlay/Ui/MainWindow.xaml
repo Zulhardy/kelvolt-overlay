@@ -274,7 +274,8 @@
                             <!-- medium and large designs and the pin layouts are painted in one element -->
                             <ui:BoxArt x:Name="Art" Visibility="Collapsed" Box="{Binding}" Design="{Binding Design}"
                                        Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
-                                       Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"/>
+                                       Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"
+                                       GlideRevision="{Binding DataContext.GlideRevision, ElementName=Root}"/>
                             <Grid x:Name="EditLayer" IsHitTestVisible="True" Background="#01000000"
                                   Visibility="{Binding DataContext.IsEditing, ElementName=Root, Converter={StaticResource BoolToVis}}">
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
