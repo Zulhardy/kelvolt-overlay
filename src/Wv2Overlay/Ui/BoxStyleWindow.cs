@@ -39,7 +39,7 @@ namespace Wv2Overlay.Ui
             Topmost = true; ShowInTaskbar = false; ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.Manual;
             Background = Frozen("#161F29"); Foreground = Frozen("#DFE7EF");
-            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Wv2Overlay;component/Ui/DarkTheme.xaml", UriKind.Relative) });
+            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/KelVolt;component/Ui/DarkTheme.xaml", UriKind.Relative) });
 
             var root = new StackPanel { Margin = new Thickness(14, 12, 14, 12) };
             root.Children.Add(new TextBlock { Text = _editor.Title, FontSize = 15, FontWeight = FontWeights.SemiBold });

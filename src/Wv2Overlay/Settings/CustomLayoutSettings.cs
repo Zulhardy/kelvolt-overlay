@@ -52,7 +52,7 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("totalCurrent", "Total Current", ComponentGroup.WvpPower, Small),
             new ComponentInfo("totalPower", "Total Power", ComponentGroup.WvpPower, Small),
             new ComponentInfo("avgVoltage", "Avg Voltage", ComponentGroup.WvpPower, Small, "Average voltage of the pins"),
-            new ComponentInfo("pinMax", "Pin max", ComponentGroup.WvpPower, Small, "The highest pin"),
+            new ComponentInfo("pinMax", "Pin Max", ComponentGroup.WvpPower, Small, "The highest pin"),
             new ComponentInfo("pinImbalance", "Imbalance", ComponentGroup.WvpPower, Small, "The highest pin minus the lowest"),
             new ComponentInfo("onboardIn", "Onboard In Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, input side"),
             new ComponentInfo("onboardOut", "Onboard Out Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, output side"),
@@ -64,15 +64,15 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("gpuMemoryClock", "GPU RAM Clock", ComponentGroup.Gpu, Small, "GPU memory clock speed"),
             new ComponentInfo("gpuHotSpot", "Hot Spot Temp", ComponentGroup.GpuZReadings, Small, "The hottest point of the GPU"),
             new ComponentInfo("gpuLoad", "GPU Load", ComponentGroup.Gpu, Small),
-            new ComponentInfo("vramUsed", "VRAM used", ComponentGroup.Gpu, Small),
+            new ComponentInfo("vramUsed", "GPU RAM Used", ComponentGroup.Gpu, Small),
             new ComponentInfo("cpuLoad", "CPU Load", ComponentGroup.Cpu, Small),
             new ComponentInfo("cpuClock", "CPU Clock", ComponentGroup.Cpu, Small),
             new ComponentInfo("ramUsed", "System RAM", ComponentGroup.Cpu, Small, "Memory in use on this PC"),
             new ComponentInfo("ramClock", "System RAM Clock", ComponentGroup.Cpu, Small, "The speed your memory is set to. It stays the same until you change it in the BIOS."),
             new ComponentInfo("fps", "FPS", ComponentGroup.Performance, Small),
-            new ComponentInfo("frameTime", "Frame time", ComponentGroup.Performance, Small),
-            new ComponentInfo("fpsLow1", "1% low", ComponentGroup.Performance, Small),
-            new ComponentInfo("fpsLow01", "0.1% low", ComponentGroup.Performance, Small),
+            new ComponentInfo("frameTime", "Frame Time", ComponentGroup.Performance, Small),
+            new ComponentInfo("fpsLow1", "1% Low", ComponentGroup.Performance, Small),
+            new ComponentInfo("fpsLow01", "0.1% Low", ComponentGroup.Performance, Small),
         };
 
         /// <summary>The catalogue grouped for the editor, in group order.</summary>
@@ -114,7 +114,7 @@ namespace Wv2Overlay.Settings
         public static string? GroupNote(ComponentGroup g) => g switch
         {
             ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Read from the WireView Pro II (WVP2) over USB.",
-            ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Temperatures, clocks, load and VRAM are read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
+            ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Temperatures, clocks, load and GPU RAM are read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
             ComponentGroup.Cpu => "CPU load and clock, and system RAM, are read from Windows. No extra software needed.",
             ComponentGroup.Performance => "FPS, frame time and the lows are read from Windows. No extra software needed; FPS needs a one-time permission.",
             _ => null,

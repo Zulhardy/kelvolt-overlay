@@ -7,11 +7,11 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <RootNamespace>Wv2Overlay</RootNamespace>
-    <AssemblyName>Wv2Overlay</AssemblyName>
+    <AssemblyName>KelVolt</AssemblyName>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Version>1.8.0</Version>
     <Authors>Zulhardy Rahim</Authors>
-    <Product>WV2 Overlay</Product>
+    <Product>KelVolt Overlay</Product>
     <Copyright>Copyright (c) 2026 Zulhardy Rahim</Copyright>
   </PropertyGroup>
 

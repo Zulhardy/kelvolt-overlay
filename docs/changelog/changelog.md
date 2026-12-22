@@ -4,10 +4,41 @@
 
 Version 1.8.0 holds everything below, down to v1.7.0. The main points:
 
+- **Renamed:** the app is now called **KelVolt Overlay**.
 - **Added:** alert mode, the Settings window, a Help page, new layout shapes and Text line, colours and limits for each reading, and readings for FPS, CPU, GPU load, VRAM and system RAM.
 - **Changed:** the overlay is drawn on the processor, which frees the GPU. Readings have the same name everywhere.
 - **Removed:** the two Info lines in custom layouts. Layouts that had them load without them.
 - Settings and layouts from v1.7.0 still load.
+
+## 2026-12-23 (new name: KelVolt Overlay)
+
+### Added
+- **This app is using**, at the bottom left of Settings: the overlay's own processor and memory use, updated every 2 seconds. Processor is a share of the whole processor, as in Task Manager.
+
+### Changed
+- The app is now called **KelVolt Overlay** instead of **WV2 Overlay**: on the About page, the tray icon, its notifications and the window titles.
+- The program file is now `KelVolt.exe` instead of `Wv2Overlay.exe`. A shortcut to the old file has to be made again.
+- The project on GitHub is now `Zulhardy/kelvolt-overlay`. The About page and **Check for updates** use the new address; GitHub sends the old one on to it.
+- Settings and layouts carry over: they stay in `%APPDATA%\wv2-overlay`. The old and the new app still cannot run at the same time.
+
+## 2026-12-23 (less processor use, and fixes from a check of the running app)
+
+### Added
+- **Graph motion** on the **Appearance** page: **Smooth** moves the graph lines about 60 times a second, **Balanced** (the default) about 30, and **Off** only when a new reading arrives.
+- A Help topic, **The overlay uses a lot of my processor**.
+- Screen readers now see the buttons at the top of the overlay as buttons, with a name and what a click does.
+
+### Changed
+- The overlay uses far less processor time when it shows graphs. Only the moving lines are drawn again between readings, not the whole tile, and they move about 30 times a second instead of up to 60. In a test with 18 graphs, it went from about 105% of one processor core to about 21% (53% with **Smooth**).
+- **VRAM used** is now **GPU RAM Used**. **Pin max**, **Frame time**, **1% low** and **0.1% low** are now **Pin Max**, **Frame Time**, **1% Low** and **0.1% Low**.
+- A Large **System RAM Clock** tile starts as a plain number, because that speed does not change while the PC runs. The graph designs are still there under ◀ ▶.
+- **Help** and **About** show one **Close** button when nothing is being edited, instead of **Cancel** and **Done**.
+- **Quit** in the right-click menu asks about unsaved layout changes when Settings is open, as the **X** already did.
+
+### Fixed
+- The app no longer crashes when you quit it, or sign out of Windows, while Settings is open.
+- Text on a light fill can be read: it is now dark on every light colour, such as the yellow of **FPS**, **Frame Time** and **1% Low** and the light blue of **GPU RAM Used**. In a tile with a graph beside it, only the part of the text over the fill turns dark.
+- One very long frame no longer flattens the **Frame Time** graph. The spike runs off the top, and the title still gives the highest value.
 
 ## 2026-12-23 (alert timing and even text sizes)
 

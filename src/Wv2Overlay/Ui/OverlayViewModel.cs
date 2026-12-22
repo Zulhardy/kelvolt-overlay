@@ -71,7 +71,7 @@ namespace Wv2Overlay.Ui
             Performance = new[]
             {
                 new TileViewModel("GPU Load", FaultViewModel.Frozen("#29B6F6")),
-                new TileViewModel("VRAM used", FaultViewModel.Frozen("#4FC3F7")),
+                new TileViewModel("GPU RAM Used", FaultViewModel.Frozen("#4FC3F7")),
                 new TileViewModel("CPU Load", FaultViewModel.Frozen("#66BB6A")),
             };
             CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
@@ -80,11 +80,11 @@ namespace Wv2Overlay.Ui
             Fps = new[]
             {
                 new TileViewModel("FPS", FaultViewModel.Frozen("#FFCA28")),
-                new TileViewModel("Frame time", FaultViewModel.Frozen("#FFA000")),
-                new TileViewModel("1% low", FaultViewModel.Frozen("#FFD54F")),
-                new TileViewModel("0.1% low", FaultViewModel.Frozen("#FFE082")),
+                new TileViewModel("Frame Time", FaultViewModel.Frozen("#FFA000")),
+                new TileViewModel("1% Low", FaultViewModel.Frozen("#FFD54F")),
+                new TileViewModel("0.1% Low", FaultViewModel.Frozen("#FFE082")),
             };
-            PinMax = new TileViewModel("Pin max", FaultViewModel.Frozen("#FFA726"));
+            PinMax = new TileViewModel("Pin Max", FaultViewModel.Frozen("#FFA726"));
             PinImbalance = new TileViewModel("Imbalance", FaultViewModel.Frozen("#EC407A"));
             Trend(Performance[0], "%", 0, 100, "#5BC8FA");
             Trend(Performance[1], "GB", 0, 16, "#7FD4FB");
@@ -98,6 +98,7 @@ namespace Wv2Overlay.Ui
             Trend(Fps[3], "FPS", 0, 240, "#FFECB3");
             foreach (var f in Fps) f.Trend!.AutoScale = true;   // 20-40 FPS on a 0-240 axis is a flat line
             Fps[1].Trend!.ZeroFloor = true;
+            Fps[1].Trend!.SpikeFloor = 50;
             Fps[0].Trend!.Secondary = Fps[2].Trend;
             FrameAverage = new ReadingTrend("ms", 0, 50, "#FFE0B2");
             Fps[1].Trend!.Secondary = FrameAverage;
@@ -409,12 +410,12 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        /// <summary>Text on a fill: white, unless the fill is light. A Warning or Critical fill turns the text dark sooner, so a yellow fill reads.</summary>
-        private static Brush TextOn(string hex, BoxLevel level)
+        /// <summary>Text on a fill: dark when the fill is light (yellow, amber, light blue), white otherwise.</summary>
+        private static Brush TextOn(string hex)
         {
             int Channel(int at) => int.Parse(hex.Substring(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
             double luminance = 0.299 * Channel(1) + 0.587 * Channel(3) + 0.114 * Channel(5);
-            return luminance > (level == BoxLevel.Normal ? 205 : 150) ? DarkText : Brushes.White;
+            return luminance > 150 ? DarkText : Brushes.White;
         }
 
         /// <summary>How far the fill must rise for it to be behind the value text, which sits at the bottom of the box.</summary>
@@ -427,7 +428,7 @@ namespace Wv2Overlay.Ui
             string hex = tile.ColourByLevel ? BoxStyles.ColorFor(style, level) : style.Normal;
             tile.Level = level;
             tile.Accent = Solid(hex);
-            tile.OnAccent = TextOn(hex, tile.ColourByLevel ? level : BoxLevel.Normal);
+            tile.OnAccent = TextOn(hex);
             tile.LabelBrush = tile.Fill >= 0.9 ? tile.OnAccent : Brushes.White;
             tile.ValueBrush = tile.Fill >= ValueReach ? tile.OnAccent : Brushes.White;
             if (tile.Trend is { } trend)                   // a box in its own colour keeps its built-in line colour; any other colour gets a lighter line

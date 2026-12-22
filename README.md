@@ -1,6 +1,6 @@
-# wvp2-overlay
+# KelVolt Overlay
 
-A standalone pin overlay for Wireview Pro 2.
+**Heat, volts and frames, in game.** A standalone overlay for the Thermal Grizzly WireView Pro II, called WV2 Overlay up to version 1.7.0.
 
 A small always-on-top window that shows the six per-wire currents (Pin 1 – Pin 6) of a
 Thermal Grizzly **WireView Pro II**, the GPU name, the connection status and the total current,
@@ -78,7 +78,7 @@ In a Custom layout, a wider tile shows more. The **◀ ▶** buttons in edit mod
 | Tile | S | M | L |
 |---|---|---|---|
 | Temperatures, current, power, voltage | value | highest and lowest, or a graph (Hot Spot: gap over GPU Core) | graph, or VU meter |
-| GPU and memory clock | shift lights or VU meter | the same with the highest reading | the same with a graph |
+| Clocks | shift lights or VU meter | the same with the highest reading | the same with a graph (System RAM Clock: a plain number, because it does not change) |
 | Pins 1-6 | six tiles, or compact bars | six tiles, or two columns | six tiles, or tiles with volts per pin |
 
 Graphs move live and cover the last 5 to 60 seconds, depending on how often the reading updates, with the highest and lowest readings as dashed lines. Highest and lowest count from
@@ -96,10 +96,10 @@ Right-click the overlay and choose **Edit layout…**, which opens the settings 
 has an outline. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
 The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
-- *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp and Probe 2 Temp
-- *GPU* (NVIDIA driver) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, VRAM used, and Hot Spot Temp (needs an external tool)
+- *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin Max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp and Probe 2 Temp
+- *GPU* (NVIDIA driver) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, and Hot Spot Temp (needs an external tool)
 - *CPU and RAM* (Windows) — CPU Load, CPU Clock, System RAM (in use) and System RAM Clock (the speed the memory is set to, in MT/s as in Task Manager; it does not change while the PC runs)
-- *Game performance* (Windows) — FPS, Frame time, 1% low and 0.1% low
+- *Game performance* (Windows) — FPS, Frame Time, 1% Low and 0.1% Low
 
 You can keep several Custom layouts. The **Saved layout** drop-down on the **Layout** page switches between them,
 and **New**, **Duplicate** and **Delete** manage them (the last remaining layout cannot be deleted; the name box renames
@@ -116,6 +116,12 @@ applies immediately.
 
 ![The Settings window on its Readings page, beside an overlay in edit mode with the size, opacity, design and remove buttons showing on the FPS tile](docs/images/layout-editor.png)
 
+### Graph motion
+
+**Graph motion** on the **Appearance** page sets how often graph lines move. **Balanced** (the default) moves them about 30 times a second, and **Smooth** about 60, which uses more of your processor. **Off** moves them only when a new reading arrives.
+
+**This app is using**, at the bottom left of Settings, shows the overlay's own processor and memory use, updated every 2 seconds and counted the way Task Manager does.
+
 ### Alerts
 
 On the **Alerts** page, **Hide until something needs attention** keeps the overlay hidden until a watched reading reaches its Warning number. You choose
@@ -130,7 +136,7 @@ which readings to watch, what appears and where, how long to wait first and how 
 
 ## Download and run
 
-Download `Wv2Overlay.exe` from the repository's **Releases** page and run it.
+Download `KelVolt.exe` from the repository's **Releases** page and run it.
 It is a tiny (under 1 MB) single file and needs the **.NET 10 Desktop Runtime** (64-bit Windows 10/11).
 If it is missing, Windows shows "You must install .NET Desktop Runtime to run this application"
 with a **Download it now** button — install it once and launch the overlay again.
@@ -138,6 +144,7 @@ with a **Download it now** button — install it once and launch the overlay aga
 - The exe is not code-signed, so AV programs may trigger and Windows SmartScreen may warn about an unknown publisher.
 - A tray icon appears; right-click it (or the overlay) for the menu.
 - Position, size, opacity and the other options are remembered in `%APPDATA%\wv2-overlay\settings.json`.
+- **Coming from WV2 Overlay?** Quit the old app, run `KelVolt.exe` and delete `Wv2Overlay.exe`. Your settings and layouts carry over, because the settings folder keeps its old name.
 
 ## Limitations
 

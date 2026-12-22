@@ -103,6 +103,12 @@ namespace Wv2Overlay.Ui
                     "It is locked, so clicks pass through it to your game.",
                     "Click the amber padlock at the top of the overlay, or press {lock}.",
                 }),
+                new HelpTopic("The overlay uses a lot of my processor", new[]
+                {
+                    "Look at **This app is using** on the left of this window. It shows the processor and memory use right now.",
+                    "Open the **Appearance** page and set **Graph motion** to **Balanced** or **Off**. Moving graphs are most of the work.",
+                    "Show fewer graphs: open the **Layout** page and click ◀ or ▶ on a tile to pick a design without one.",
+                }, "With **Off**, the graphs still update each time a new reading arrives.", SettingsPage.Appearance),
                 new HelpTopic("The FPS readings are empty", new[]
                 {
                     "Open the **Readings** page and click **Game performance**.",

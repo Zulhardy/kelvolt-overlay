@@ -14,7 +14,7 @@ namespace Wv2Overlay.Ui
 
         public static HiddenEyeWindow ForAlert()
         {
-            var mark = new HiddenEyeWindow { Title = "WV2 Overlay (waiting)" };
+            var mark = new HiddenEyeWindow { Title = "KelVolt Overlay (waiting)" };
             mark.Glyph.Visibility = Visibility.Collapsed;
             mark.Bell.Visibility = Visibility.Visible;
             mark.SetPeek(Settings.AlertSettings.DefaultPeek);

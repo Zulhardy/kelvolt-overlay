@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows.Media;
 using Wv2Overlay.Display;
 
@@ -55,6 +56,23 @@ namespace Wv2Overlay.Ui
         /// <summary>With <see cref="AutoScale"/>: keep zero at the bottom (frame times, power).</summary>
         public bool ZeroFloor { get; set; }
 
+        /// <summary>
+        /// Set for a reading that can jump to many times its usual value for a moment (a frame that takes seconds while a game loads): the graph's top then
+        /// stays within five times the usual value, or this if that is more, and the spike runs off the top instead of flattening everything else.
+        /// </summary>
+        public double? SpikeFloor { get; set; }
+
+        /// <summary>This value, or the most a graph with a <see cref="SpikeFloor"/> makes room for.</summary>
+        public double WithoutSpike(double value)
+        {
+            if (SpikeFloor is not { } floor || !(value > floor)) return value;
+            var samples = History.Samples;
+            if (samples.Count == 0) return value;
+            var cutoff = samples[^1].At - Span;
+            var shown = samples.Where(s => s.At >= cutoff && !double.IsNaN(s.Value)).Select(s => s.Value).OrderBy(v => v).ToArray();
+            return shown.Length == 0 ? value : Math.Min(value, Math.Max(floor, 5 * shown[shown.Length / 2]));
+        }
+
         /// <summary>Seconds between looks at the last minute to refit an <see cref="AutoScale"/> graph; the scale eases to each new fit over a few seconds.</summary>
         public const double FitEvery = 15;
         private const double EaseSeconds = 1.5;
@@ -81,7 +99,7 @@ namespace Wv2Overlay.Ui
                 if (FitTarget() is { } t)
                 {
                     (_targetLow, _targetHigh) = t;
-                    if (!_fitted) { (_shownLow, _shownHigh) = BoxArt.Range(Low, High, History.Min, History.Max); _fitted = true; }
+                    if (!_fitted) { (_shownLow, _shownHigh) = BoxArt.Range(Low, High, History.Min, WithoutSpike(History.Max)); _fitted = true; }
                 }
                 _nextCheck = now + FitEvery;
             }
@@ -104,7 +122,7 @@ namespace Wv2Overlay.Ui
                 if (double.IsNaN(lo) || v < lo) lo = v;
                 if (double.IsNaN(hi) || v > hi) hi = v;
             }
-            return double.IsNaN(lo) ? null : (lo, hi);
+            return double.IsNaN(lo) ? null : (lo, WithoutSpike(hi));
         }
 
         /// <summary>The scale that suits the last minute (of both lines): padded and rounded outwards to round numbers with an even number of steps; null with no data.</summary>
@@ -124,6 +142,7 @@ namespace Wv2Overlay.Ui
                 }
             }
             if (double.IsNaN(min)) return null;
+            max = Math.Max(min, WithoutSpike(max));
             double low = ZeroFloor ? 0 : min, high = max;
             double minSpan = MinSpan ?? Math.Max(high * 0.3, 5);                         // a flat line still gets room above and below it
             if (high - low < minSpan) { double mid = (high + low) / 2; low = ZeroFloor ? 0 : mid - minSpan / 2; high = low + minSpan; }

@@ -36,13 +36,47 @@ namespace Wv2Overlay.Ui
         public static readonly DependencyProperty RevisionProperty = Register(nameof(Revision), 0);
         public static readonly DependencyProperty DesignProperty = Register(nameof(Design), BoxDesign.Standard);
 
-        /// <summary>Changes on every glide frame (the display's refresh rate); only a box that shows a graph redraws on it, the others stand still.</summary>
+        /// <summary>Changes on every glide frame; only a box that shows a graph follows it, and of that box only the moving lines are drawn again.</summary>
         public static readonly DependencyProperty GlideRevisionProperty = DependencyProperty.Register(
-            nameof(GlideRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt art && art.RedrawsOnGlide) art.InvalidateVisual(); }));
+            nameof(GlideRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt art && art.RedrawsOnGlide) art.DrawMoving(); }));
         public int GlideRevision { get => (int)GetValue(GlideRevisionProperty); set => SetValue(GlideRevisionProperty, value); }
 
-        /// <summary>True when this box's design draws a graph, which has to redraw on every glide frame.</summary>
+        /// <summary>True when this box's design draws a graph, whose lines move on every glide frame.</summary>
         public bool RedrawsOnGlide => BoxDesigns.ShowsGraph(Design);
+
+        /// <summary>
+        /// The lines that glide have a layer of their own on top of the box. Everything else (background, title, numbers, grid) is drawn only when a reading
+        /// changes: drawing all of it again on every frame was most of the overlay's processor use.
+        /// </summary>
+        private readonly DrawingVisual _moving = new();
+        private readonly List<Action<DrawingContext>> _movingParts = new();
+
+        public BoxArt() => AddVisualChild(_moving);
+
+        protected override int VisualChildrenCount => 1;
+        protected override Visual GetVisualChild(int index) => index == 0 ? _moving : throw new ArgumentOutOfRangeException(nameof(index));
+
+        /// <summary>Draws the moving lines where they are now; what they need was worked out by the last full drawing of the box.</summary>
+        private void DrawMoving()
+        {
+            using var dc = _moving.RenderOpen();
+            if (_movingParts.Count == 0 || Box == null || Overlay == null || ActualHeight <= 0) return;
+            Begin(dc);
+            dc.PushOpacity((Box.Tile ?? Overlay.Tiles[0]).ContentOpacity);
+            foreach (var part in _movingParts) part(dc);
+            dc.Pop(); dc.Pop(); dc.Pop();
+        }
+
+        /// <summary>Scales to the canvas and rounds the corners; returns the canvas width. Ends with two pops.</summary>
+        private double Begin(DrawingContext dc)
+        {
+            double scale = ActualHeight / CanvasHeight, width = ActualWidth / scale;
+            dc.PushTransform(new ScaleTransform(scale, scale));
+            dc.PushClip(new RectangleGeometry(new Rect(0, 0, width, CanvasHeight), Corner, Corner));
+            return width;
+        }
+
+        private static Pen Fixed(Pen pen) { pen.Freeze(); return pen; }
 
         public CustomItemViewModel? Box { get => (CustomItemViewModel?)GetValue(BoxProperty); set => SetValue(BoxProperty, value); }
         public OverlayViewModel? Overlay { get => (OverlayViewModel?)GetValue(OverlayProperty); set => SetValue(OverlayProperty, value); }
@@ -57,7 +91,7 @@ namespace Wv2Overlay.Ui
         public static (double Low, double High) ScaleOf(ReadingTrend trend)
         {
             if (trend.AutoScale && trend.FittedScale is { } fitted) return fitted;   // eased by ReadingTrend.UpdateScale
-            var (low, high) = Range(trend.Low, trend.High, trend.History.Min, trend.History.Max);
+            var (low, high) = Range(trend.Low, trend.High, trend.History.Min, trend.WithoutSpike(trend.History.Max));
             if (trend.Secondary is { } second) (low, high) = Range(low, high, second.History.Min, second.History.Max);
             return (low, high);
         }
@@ -82,11 +116,16 @@ namespace Wv2Overlay.Ui
 
         protected override void OnRender(DrawingContext dc)
         {
+            _movingParts.Clear();
+            Paint(dc);
+            DrawMoving();
+        }
+
+        private void Paint(DrawingContext dc)
+        {
             if (Box == null || Overlay == null || ActualWidth <= 0 || ActualHeight <= 0) return;
             var tile = Box.Tile ?? Overlay.Tiles[0];                 // the pin block follows the pin boxes' opacity
-            double scale = ActualHeight / CanvasHeight, width = ActualWidth / scale;
-            dc.PushTransform(new ScaleTransform(scale, scale));
-            dc.PushClip(new RectangleGeometry(new Rect(0, 0, width, CanvasHeight), Corner, Corner));
+            double width = Begin(dc);
             dc.PushOpacity(tile.BoxOpacity);
             dc.DrawRectangle(BoxBrush, null, new Rect(0, 0, width, CanvasHeight));
             dc.Pop();
@@ -230,9 +269,21 @@ namespace Wv2Overlay.Ui
             double fill = Math.Clamp(level, 0, 1) * CanvasHeight;
             dc.DrawRectangle(t.Accent, null, new Rect(x, CanvasHeight - fill, width, fill));
             bool named = !string.IsNullOrEmpty(t.SubText);              // on a line of its own, so a long one does not shrink the title
-            Text(dc, t.PinLabel, x + width / 2, top + (named ? 14 : 18), BoxText.Title, Brushes.White, width - 8);
-            if (named) Text(dc, t.SubText, x + width / 2, top + 31, BoxText.Caption, Brushes.White, width - 8);
-            Text(dc, value, x + width / 2, 84, BoxText.Value, Brushes.White, width - 8);
+            var above = new Rect(x, 0, width, CanvasHeight - fill);
+            var over = new Rect(x, CanvasHeight - fill, width, fill);
+            void Write(string text, double y, double size)              // white on the dark box; where the fill has risen behind it, the colour that reads on the fill
+            {
+                if (t.OnAccent == Brushes.White || fill <= 0) { Text(dc, text, x + width / 2, y, size, Brushes.White, width - 8); return; }
+                foreach (var (area, brush) in new[] { (above, (Brush)Brushes.White), (over, t.OnAccent) })
+                {
+                    dc.PushClip(new RectangleGeometry(area));
+                    Text(dc, text, x + width / 2, y, size, brush, width - 8);
+                    dc.Pop();
+                }
+            }
+            Write(t.PinLabel, top + (named ? 14 : 18), BoxText.Title);
+            if (named) Write(t.SubText, top + 31, BoxText.Caption);
+            Write(value, 84, BoxText.Value);
         }
 
         private void Extremes(DrawingContext dc, ReadingTrend trend, double x, double top)
@@ -400,9 +451,8 @@ namespace Wv2Overlay.Ui
                     Text(dc, Ago(span), x0 + 30, timeline ? 98 : 97, 12, Dim);
                     Text(dc, "now", x1 - 14, timeline ? 98 : 97, 12, Dim);
                 }
-                if (timeline) Timeline(dc, h, extras!, GraphTime.DisplayTime(h, Overlay!.Now()), span, x0, x1, y1 + 2.5);
+                if (timeline) _movingParts.Add(d => Timeline(d, h, extras!, GraphTime.DisplayTime(h, Overlay!.Now()), span, x0, x1, y1 + 2.5));
             }
-            var now = GraphTime.DisplayTime(h, Overlay!.Now());
             if (extras is { LimitLines: true } && roomy) LimitLines(dc, extras, low, high, x0, x1, y0, y1);
             void Dashed(double v, Brush brush)
             {
@@ -414,17 +464,23 @@ namespace Wv2Overlay.Ui
             dc.DrawLine(new Pen(AxisY, 1.5), new Point(x1, y0 - 3), new Point(x1, y1));
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
 
-            if (h.Samples.Count > 0)
+            if (h.Samples.Count == 0) return;
+            var plot = new RectangleGeometry(new Rect(x0, y0 - 2, x1 - x0 + 4, y1 - y0 + 4));   // the glide draws a sample or two past the left edge
+            plot.Freeze();
+            var pen = Fixed(new Pen(trend.Line, 2));
+            var second = trend.Secondary;
+            var secondPen = second == null ? null : Fixed(new Pen(second.Line, 1.3) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) });
+            _movingParts.Add(d =>
             {
-                dc.PushClip(new RectangleGeometry(new Rect(x0, y0 - 2, x1 - x0 + 4, y1 - y0 + 4)));   // the glide draws a sample or two past the left edge
-                StreamGeometry Line(IReadOnlyList<(TimeSpan At, double Value)> points) => PolyLine(points, now, span, x0, x1, Y);
-                if (trend.Secondary is { } second && second.History.Samples.Count > 0)
-                    dc.DrawGeometry(null, new Pen(second.Line, 1.3) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) }, Line(GraphTime.Visible(second.History, now, span)));
+                var now = GraphTime.DisplayTime(h, Overlay!.Now());
+                d.PushClip(plot);
+                if (second != null && second.History.Samples.Count > 0)
+                    d.DrawGeometry(null, secondPen, PolyLine(GraphTime.Visible(second.History, now, span), now, span, x0, x1, Y));
                 var shown = GraphTime.Visible(h, now, span);
-                dc.DrawGeometry(null, new Pen(trend.Line, 2), Line(shown));
-                if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) dc.DrawEllipse(trend.Line, null, XOf(shown[^1].At, now, span, x0, x1, shown[^1].Value, Y), 3, 3);
-                dc.Pop();
-            }
+                d.DrawGeometry(null, pen, PolyLine(shown, now, span, x0, x1, Y));
+                if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) d.DrawEllipse(pen.Brush, null, XOf(shown[^1].At, now, span, x0, x1, shown[^1].Value, Y), 3, 3);
+                d.Pop();
+            });
         }
 
         /// <summary>Where a sample sits on a graph that shows the minute ending at <paramref name="now"/>.</summary>
@@ -438,15 +494,18 @@ namespace Wv2Overlay.Ui
         private static StreamGeometry PolyLine(IReadOnlyList<(TimeSpan At, double Value)> points, TimeSpan now, TimeSpan span, double x0, double x1, Func<double, double> y)
         {
             var line = new StreamGeometry();
-            using var g = line.Open();
-            bool drawing = false;
-            foreach (var (at, v) in points)
+            using (var g = line.Open())
             {
-                if (double.IsNaN(v)) { drawing = false; continue; }
-                var p = XOf(at, now, span, x0, x1, v, y);
-                if (drawing) g.LineTo(p, true, true); else g.BeginFigure(p, false, false);
-                drawing = true;
+                bool drawing = false;
+                foreach (var (at, v) in points)
+                {
+                    if (double.IsNaN(v)) { drawing = false; continue; }
+                    var p = XOf(at, now, span, x0, x1, v, y);
+                    if (drawing) g.LineTo(p, true, true); else g.BeginFigure(p, false, false);
+                    drawing = true;
+                }
             }
+            line.Freeze();
             return line;
         }
 
@@ -515,7 +574,7 @@ namespace Wv2Overlay.Ui
             var chosen = trends.Select((t, i) => (Name: $"Pin {i + 1}", Trend: t)).ToList();
             string? note = drift is { } d ? $"Pin {d.Index + 1} drifting: {d.Amps.ToString("0.0", CultureInfo.InvariantCulture)} A" : null;
             dc.PushTransform(new TranslateTransform(left, 0));
-            Lines(dc, graphWidth, top, chosen, i => drift?.Index == i ? 3.6 : 1.8, note, drift is { } n ? trends[n.Index].Line : null);
+            Lines(dc, graphWidth, top, chosen, i => drift?.Index == i ? 3.6 : 1.8, note, drift is { } n ? trends[n.Index].Line : null, left);
             dc.Pop();
         }
 
@@ -524,7 +583,7 @@ namespace Wv2Overlay.Ui
             slot >= 90 ? $"{name}: {value} {unit}" : slot >= 50 ? $"{index + 1}: {value}" : $"{index + 1}";
 
         /// <summary>The graph behind Pin lines: a legend of dot, name and live value, then one line per reading drawn over the last minute.</summary>
-        private void Lines(DrawingContext dc, double width, double top, List<(string Name, ReadingTrend Trend)> chosen, Func<int, double> thickness, string? note, Brush? noteBrush)
+        private void Lines(DrawingContext dc, double width, double top, List<(string Name, ReadingTrend Trend)> chosen, Func<int, double> thickness, string? note, Brush? noteBrush, double left)
         {
             bool roomy = ShowsGrid(ActualHeight);
             double slot = (width - 16) / Math.Max(1, chosen.Count);
@@ -561,23 +620,26 @@ namespace Wv2Overlay.Ui
             }
             dc.DrawLine(new Pen(AxisY, 1.5), new Point(x1, y0 - 3), new Point(x1, y1));
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
-            var withSamples = chosen.Where(c => c.Trend.History.Samples.Count > 0).ToList();
-            if (withSamples.Count > 0)
+            var lines = chosen.Select((c, i) => (c.Trend.History, Pen: Fixed(new Pen(c.Trend.Line, thickness(i))))).Where(l => l.History.Samples.Count > 0).ToList();
+            if (lines.Count > 0)
             {
-                var clock = Overlay.Now();
                 var span = withSpan;                                                // the slowest reading decides how much time the graph covers
-                var now = withSamples.Min(c => GraphTime.DisplayTime(c.Trend.History, clock));   // the slowest reading sets the pace, so none runs out of data
-                dc.PushClip(new RectangleGeometry(new Rect(x0, y0 - 2, x1 - x0 + 4, y1 - y0 + 4)));
-                for (int i = 0; i < chosen.Count; i++)
+                var plot = new RectangleGeometry(new Rect(x0, y0 - 2, x1 - x0 + 4, y1 - y0 + 4));
+                plot.Freeze();
+                _movingParts.Add(d =>
                 {
-                    var trend = chosen[i].Trend;
-                    if (trend.History.Samples.Count == 0) continue;
-                    var shown = GraphTime.Visible(trend.History, now, span);
-                    var pen = new Pen(trend.Line, thickness(i));
-                    dc.DrawGeometry(null, pen, PolyLine(shown, now, span, x0, x1, Y));
-                    if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) dc.DrawEllipse(trend.Line, null, XOf(shown[^1].At, now, span, x0, x1, shown[^1].Value, Y), 3, 3);
-                }
-                dc.Pop();
+                    var clock = Overlay!.Now();
+                    var now = lines.Min(l => GraphTime.DisplayTime(l.History, clock));   // the slowest reading sets the pace, so none runs out of data
+                    d.PushTransform(new TranslateTransform(left, 0));
+                    d.PushClip(plot);
+                    foreach (var (history, pen) in lines)
+                    {
+                        var shown = GraphTime.Visible(history, now, span);
+                        d.DrawGeometry(null, pen, PolyLine(shown, now, span, x0, x1, Y));
+                        if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) d.DrawEllipse(pen.Brush, null, XOf(shown[^1].At, now, span, x0, x1, shown[^1].Value, Y), 3, 3);
+                    }
+                    d.Pop(); d.Pop();
+                });
             }
             if (note != null) Text(dc, note, (x0 + x1) / 2, roomy ? 95 : 100, 12, noteBrush ?? Brushes.White);
         }
@@ -602,7 +664,7 @@ namespace Wv2Overlay.Ui
         private static void Timeline(DrawingContext dc, ReadingHistory history, BoxStyle style, TimeSpan now, TimeSpan span, double x0, double x1, double y)
         {
             foreach (var (from, to, level) in GraphTime.Bands(history, style, now, span))
-                dc.DrawRectangle(FaultViewModel.Frozen(BoxStyles.ColorFor(style, level)), null, new Rect(x0 + from * (x1 - x0), y, Math.Max(0.5, (to - from) * (x1 - x0)), 4));
+                dc.DrawRectangle(Cached(BoxStyles.ColorFor(style, level)), null, new Rect(x0 + from * (x1 - x0), y, Math.Max(0.5, (to - from) * (x1 - x0)), 4));
         }
 
         /// <summary>"now 52.1 · avg 50.4 · high 58.0 · low 45.2", and the seconds over Warning when that level is on.</summary>

@@ -40,7 +40,7 @@ namespace Wv2Overlay.Ui
             Topmost = true; ShowInTaskbar = false; ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = FaultViewModel.Frozen("#161F29"); Foreground = FaultViewModel.Frozen("#DFE7EF");
-            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Wv2Overlay;component/Ui/DarkTheme.xaml", UriKind.Relative) });
+            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/KelVolt;component/Ui/DarkTheme.xaml", UriKind.Relative) });
             var grey = FaultViewModel.Frozen("#8FA3B8");
 
             var root = new StackPanel { Margin = new Thickness(14, 12, 14, 12) };

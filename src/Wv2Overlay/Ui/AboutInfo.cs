@@ -19,7 +19,7 @@ namespace Wv2Overlay.Ui
         }
 
         public static string Text =>
-            "WV2 Overlay " + Version + "\r\n" +
+            "KelVolt Overlay " + Version + "\r\n" +
             "An always-on-top pin overlay for the Thermal Grizzly WireView Pro II.\r\n\r\n" +
             "Author: " + Author + "\r\n" +
             "Licence: MIT";

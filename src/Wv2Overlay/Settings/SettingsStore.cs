@@ -105,6 +105,7 @@ namespace Wv2Overlay.Settings
                 Alerts = s.Alerts?.Clean(),
                 CloseWaitSeconds = Math.Clamp(s.CloseWaitSeconds, OverlaySettings.MinCloseWait, OverlaySettings.MaxCloseWait),
                 LockWhenDone = Enum.IsDefined(typeof(LockWhenDone), s.LockWhenDone) ? s.LockWhenDone : LockWhenDone.Ask,
+                GraphMotion = Enum.IsDefined(typeof(GraphMotion), s.GraphMotion) ? s.GraphMotion : GraphMotion.Balanced,
             };
         }
 

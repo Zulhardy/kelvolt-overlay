@@ -5,7 +5,7 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Wv2Overlay;component/Ui/DarkTheme.xaml"/>
+                <ResourceDictionary Source="/KelVolt;component/Ui/DarkTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -18,7 +18,7 @@
                     <DockPanel>
                         <Button x:Name="CheckButton" DockPanel.Dock="Right" Content="Check for updates" Padding="14,5" VerticalAlignment="Center" Click="OnCheckClick"/>
                         <StackPanel>
-                            <TextBlock Text="WV2 Overlay" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock Text="KelVolt Overlay" FontSize="16" FontWeight="SemiBold"/>
                             <TextBlock x:Name="VersionText" Foreground="{StaticResource Secondary}" Margin="0,2,0,0"/>
                         </StackPanel>
                     </DockPanel>
@@ -46,7 +46,7 @@
                 <Border Style="{StaticResource Line}">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
-                            <Hyperlink x:Name="RepoLink" Foreground="#5DADE2" Click="OnRepoClick">github.com/Zulhardy/wvp2-overlay</Hyperlink>
+                            <Hyperlink x:Name="RepoLink" Foreground="#5DADE2" Click="OnRepoClick">github.com/Zulhardy/kelvolt-overlay</Hyperlink>
                         </TextBlock>
                         <TextBlock Text="Source" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
                     </DockPanel>

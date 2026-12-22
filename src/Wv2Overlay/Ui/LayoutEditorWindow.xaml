@@ -8,7 +8,7 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Wv2Overlay;component/Ui/DarkTheme.xaml"/>
+                <ResourceDictionary Source="/KelVolt;component/Ui/DarkTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Window.Resources>
@@ -47,6 +47,24 @@
                     <RadioButton x:Name="NavLock" x:FieldModifier="public" Style="{StaticResource NavItem}" GroupName="Pages" Visibility="Collapsed"
                                  Content="Lock and hotkeys" Tag="{x:Static ui:IconArt.Lock}" Checked="OnNav"/>
                 </StackPanel>
+                <!-- Last, so a short window cuts this off before any page button. -->
+                <Border x:Name="UsageCard" DockPanel.Dock="Bottom" Background="#1C2731" CornerRadius="5" Padding="10,8" Margin="0,8,0,10"
+                        ToolTip="What the overlay uses right now, counted the way Task Manager does: processor as a share of the whole processor, and memory. It is a little higher while Settings is open. To lower it, see Graph motion under Appearance.">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock Text="This app is using" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                            <ui:InfoTip Of="{Binding ElementName=UsageCard}"/>
+                        </StackPanel>
+                        <DockPanel>
+                            <TextBlock x:Name="UsageProcessor" x:FieldModifier="public" DockPanel.Dock="Right" Text="&#x2026;" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock Text="Processor" FontSize="12"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,3,0,0">
+                            <TextBlock x:Name="UsageMemory" x:FieldModifier="public" DockPanel.Dock="Right" Text="&#x2026;" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock Text="Memory" FontSize="12"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
             </DockPanel>
         </Border>
 
@@ -225,6 +243,24 @@
                                         </UniformGrid>
                                     </Border>
                                     <TextBlock Text="Decimals" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Line}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                        <UniformGrid x:Name="MotionChoices" Columns="3" Width="250" ToolTip="Smooth moves the lines about 60 times a second. Balanced moves them half as often and uses less of your processor. Off moves them only when a new reading arrives.">
+                                            <Button x:Name="MotionSmooth" x:FieldModifier="public" Content="Smooth" Tag="1" Click="OnMotion"/>
+                                            <Button x:Name="MotionBalanced" x:FieldModifier="public" Content="Balanced" Tag="0" Click="OnMotion"/>
+                                            <Button x:Name="MotionOff" x:FieldModifier="public" Content="Off" Tag="2" Click="OnMotion"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Graph motion"/>
+                                            <ui:InfoTip Of="{Binding ElementName=MotionChoices}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Less motion uses less of your processor" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
                                 </DockPanel>
                             </Border>
                             <Border Style="{StaticResource Line}">

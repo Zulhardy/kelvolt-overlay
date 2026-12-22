@@ -16,7 +16,7 @@ namespace Wv2Overlay.Ui
 
         public AlertSpotWindow()
         {
-            Title = "WV2 Overlay (alert spot)";
+            Title = "KelVolt Overlay (alert spot)";
             Width = 230; Height = 84;
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
             Topmost = true; ShowInTaskbar = false; ShowActivated = false; Cursor = Cursors.SizeAll;

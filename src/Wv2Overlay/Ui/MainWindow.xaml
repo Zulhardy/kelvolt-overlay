@@ -3,13 +3,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:Wv2Overlay.Ui"
         xmlns:disp="clr-namespace:Wv2Overlay.Display"
-        Title="WV2 Overlay" Width="520" Height="150" MinWidth="180" MinHeight="60"
+        Title="KelVolt Overlay" Width="520" Height="150" MinWidth="180" MinHeight="60"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize"
         x:Name="Root" AllowDrop="True" Drop="OnWindowDrop">
 
     <Window.Resources>
-        <ResourceDictionary Source="/Wv2Overlay;component/Ui/BoxTemplates.xaml"/>
+        <ResourceDictionary Source="/KelVolt;component/Ui/BoxTemplates.xaml"/>
     </Window.Resources>
 
     <Grid>
@@ -33,7 +33,7 @@
                 <!-- never wider than the header: in a narrow layout the buttons shrink rather than fall off the edge -->
                 <Viewbox x:Name="HeaderButtons" DockPanel.Dock="Right" StretchDirection="DownOnly" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='2,0'}">
-                    <Border x:Name="CloseIcon" Margin="0,0,10,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1"
+                    <ui:IconButton x:Name="CloseIcon" AutomationProperties.Name="Close KelVolt Overlay" Margin="0,0,10,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1"
                             Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             MouseLeftButtonDown="OnCloseIconDown">
@@ -41,19 +41,19 @@
                             <Style TargetType="Border">
                                 <Setter Property="BorderBrush" Value="#17A9E1"/>
                                 <Setter Property="Background" Value="#1475AD"/>
-                                <Setter Property="ToolTip" Value="Close WV2 Overlay (click twice)"/>
+                                <Setter Property="ToolTip" Value="Close KelVolt Overlay (click twice)"/>
                                 <Style.Triggers>
                                     <Trigger Property="Tag" Value="Ready">
                                         <Setter Property="BorderBrush" Value="#E5483B"/>
                                         <Setter Property="Background" Value="#C0392B"/>
-                                        <Setter Property="ToolTip" Value="Click again to close WV2 Overlay"/>
+                                        <Setter Property="ToolTip" Value="Click again to close KelVolt Overlay"/>
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
                         <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
                                    FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=11}"/>
-                    </Border>
+                    </ui:IconButton>
                     <Ellipse x:Name="Dot" VerticalAlignment="Center" ToolTip="{Binding StatusText}"
                              Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=9}"
                              Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=9}">
@@ -70,14 +70,14 @@
                     </Ellipse>
                     <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap" VerticalAlignment="Center"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
-                    <Border x:Name="EditIcon" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#7F93A8"
+                    <ui:IconButton x:Name="EditIcon" AutomationProperties.Name="Settings" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#7F93A8"
                             Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             MouseLeftButtonDown="OnEditIconDown" ToolTip="Edit layout">
                         <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
                                    FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}"/>
-                    </Border>
-                    <Border x:Name="AlertIcon" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
+                    </ui:IconButton>
+                    <ui:IconButton x:Name="AlertIcon" AutomationProperties.Name="Alert mode" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
                             Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             MouseLeftButtonDown="OnAlertIconDown">
@@ -145,8 +145,8 @@
                                 </TextBlock>
                             </Canvas>
                         </Viewbox>
-                    </Border>
-                    <Border x:Name="HideIcon" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
+                    </ui:IconButton>
+                    <ui:IconButton x:Name="HideIcon" AutomationProperties.Name="Hide the overlay" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
                             Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             MouseLeftButtonDown="OnHideIconDown">
@@ -158,8 +158,8 @@
                         </Border.Style>
                         <TextBlock Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
                                    FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}"/>
-                    </Border>
-                    <Border x:Name="LockIcon" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
+                    </ui:IconButton>
+                    <ui:IconButton x:Name="LockIcon" AutomationProperties.Name="Lock or unlock the overlay" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
                             Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             MouseLeftButtonDown="OnLockIconDown">
@@ -190,7 +190,7 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                    </Border>
+                    </ui:IconButton>
                 </StackPanel>
                 </Viewbox>
                 <!-- long totals (a heavy load) shrink to the room the buttons leave -->

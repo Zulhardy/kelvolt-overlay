@@ -19,7 +19,6 @@ namespace Wv2Overlay.Ui
         private readonly NotifyIcon _tray;
         private readonly OverlayMenu _menu;
         private readonly DispatcherTimer _saveTimer;
-        private TimeSpan _lastGlideFrame = TimeSpan.MinValue;   // the graphs redraw once per display frame so their lines glide between readings
         private double _opacity, _tileOpacity;
         private bool _fadeContent;
         private HotSpotProvider _hotSpot;
@@ -74,7 +73,7 @@ namespace Wv2Overlay.Ui
                 ToggleAlerts: ToggleAlerts,
                 Help: () => OpenSettings(SettingsPage.Help)));
 
-            _tray = new NotifyIcon { Icon = MakeIcon(), Text = "WV2 Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
+            _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
 
             _window.SetPanelOpacity(_opacity);
@@ -87,7 +86,8 @@ namespace Wv2Overlay.Ui
 
             _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
             _saveTimer.Tick += (_, __) => { _saveTimer.Stop(); SaveNow(); };
-            System.Windows.Media.CompositionTarget.Rendering += OnGlideFrame;
+            _glideTimer.Tick += (_, __) => _vm.Glide();
+            SetGraphMotion(initial.GraphMotion);
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
             _vm.Custom.Changed += SaveNow;
@@ -103,7 +103,8 @@ namespace Wv2Overlay.Ui
             _window.LockToggleRequested += () => SetLocked(!_locked);
             _window.AlertToggleRequested += ToggleAlerts;
             _window.EditRequested += OpenEditor;
-            _window.CloseRequested += () => { _editor?.Close(); Quit(); };   // an open editor asks about unsaved changes first
+            _window.Closed += (_, __) => _ended = true;
+            _window.CloseRequested += Quit;
             _window.HideRequested += () => Choose(AlertVisibility.Toggle(true, _vm.AlertActive, _vm.AlertShowing));
             _eye.Clicked += ShowFromCorner;
             _alertMark.Clicked += ShowFromCorner;
@@ -163,11 +164,12 @@ namespace Wv2Overlay.Ui
         private readonly WindowFade _fade;
         private readonly AlertStripWindow _strip;
         private readonly WindowFade _stripFade;
-        private bool _alertsWereOn, _announceWaiting;
+        private bool _alertsWereOn, _announceWaiting, _ended;
 
-        /// <summary>Ends the app, dropping unsaved edits.</summary>
+        /// <summary>Ends the app; open settings close first and ask about unsaved changes.</summary>
         private void Quit()
         {
+            _editor?.Close();   // asks about unsaved changes first; the windows it shows again must still be there
             _vm.Custom.EndEdit();
             System.Windows.Application.Current.Shutdown();
         }
@@ -210,8 +212,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Shows or hides the overlay as the user's last choice and alert mode ask. Hidden by the user leaves the eye; waiting for an alert leaves nothing.</summary>
         private void ApplyVisibility()
         {
+            if (_ended) return;   // Windows is closing the app (signing out, say): a closed window cannot be shown again
             bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing);
-            _tray.Text = _vm.AlertActive ? "WV2 Overlay \u2013 alert mode" : "WV2 Overlay";
+            _tray.Text = _vm.AlertActive ? "KelVolt Overlay \u2013 alert mode" : "KelVolt Overlay";
             if (show && _choice == VisibleChoice.Auto && _vm.AlertBoxesOnly)   // the alert's boxes at their own place, without the overlay
             {
                 _eye.Hide();
@@ -241,7 +244,7 @@ namespace Wv2Overlay.Ui
                 if (_announceWaiting)
                 {
                     _announceWaiting = false;
-                    _tray.ShowBalloonTip(5000, "WV2 Overlay", "Alert mode: the overlay is hidden until a watched reading needs attention."
+                    _tray.ShowBalloonTip(5000, "KelVolt Overlay", "Alert mode: the overlay is hidden until a watched reading needs attention."
                         + $" The bell in the corner shows it for {_vm.Alerts.PeekSeconds} seconds"
                         + (string.IsNullOrEmpty(_visibleHotkey) ? "." : $"; {_visibleHotkey} keeps it up."), ToolTipIcon.None);
                 }
@@ -298,7 +301,7 @@ namespace Wv2Overlay.Ui
             _vm.OverlayName,
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
             (int)_window.CloseWait.TotalSeconds,
-            LockWhenDone: _lockWhenDone); }
+            LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion); }
 
         public void SaveNow()
         {
@@ -453,6 +456,16 @@ namespace Wv2Overlay.Ui
                 OptionsChanged?.Invoke();
             }
         }
+        GraphMotion IOverlayOptions.GraphMotion
+        {
+            get => _graphMotion;
+            set
+            {
+                SetGraphMotion(value);
+                ScheduleSave();
+                OptionsChanged?.Invoke();
+            }
+        }
         string IOverlayOptions.VisibleHotkey => _visibleHotkey;
         string IOverlayOptions.LockHotkey => _lockHotkey;
         void IOverlayOptions.OpenHotkeys() => OpenHotkeys();
@@ -531,31 +544,31 @@ namespace Wv2Overlay.Ui
 
         private static Icon MakeIcon()
         {
-            var info = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Wv2Overlay;component/Assets/app.ico"));
+            var info = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/KelVolt;component/Assets/app.ico"));
             using var stream = info.Stream;
             return new Icon(stream, SystemInformation.SmallIconSize);
         }
 
-        /// <summary>
-        /// Runs on display frames, up to about 60 a second: a faster screen does not need more, and WPF can raise the event twice for one frame, so frames
-        /// closer together than this are skipped.
-        /// </summary>
-        private static readonly TimeSpan MinGlideGap = TimeSpan.FromMilliseconds(14);
+        private readonly DispatcherTimer _glideTimer = new DispatcherTimer(DispatcherPriority.Render);
+        private GraphMotion _graphMotion;
 
-        private void OnGlideFrame(object? sender, EventArgs e)
+        /// <summary>
+        /// Sets how often the graph lines move. A timer, because following the display's frames makes WPF work at the screen's full rate (240 times a second on
+        /// a 240 Hz screen) however few of them are used. Windows timers tick every 15.6 ms, so these give about 32 and 64 moves a second.
+        /// </summary>
+        private void SetGraphMotion(GraphMotion motion)
         {
-            if (e is System.Windows.Media.RenderingEventArgs r)
-            {
-                if (_lastGlideFrame != TimeSpan.MinValue && r.RenderingTime - _lastGlideFrame < MinGlideGap) return;
-                _lastGlideFrame = r.RenderingTime;
-            }
-            _vm.Glide();
+            _graphMotion = motion;
+            _glideTimer.Stop();
+            if (motion == GraphMotion.Off) return;   // the lines still move on with every new reading
+            _glideTimer.Interval = TimeSpan.FromMilliseconds(motion == GraphMotion.Smooth ? 15 : 30);
+            _glideTimer.Start();
         }
 
         public void Dispose()
         {
             _saveTimer.Stop();
-            System.Windows.Media.CompositionTarget.Rendering -= OnGlideFrame;
+            _glideTimer.Stop();
             SaveNow();
             _hoverTimer.Stop();
             _countdown.Stop();

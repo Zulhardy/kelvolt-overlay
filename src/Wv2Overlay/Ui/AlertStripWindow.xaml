@@ -2,14 +2,14 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:Wv2Overlay.Ui"
-        Title="WV2 Overlay (alert)" Width="130" Height="78"
+        Title="KelVolt Overlay (alert)" Width="130" Height="78"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" IsHitTestVisible="False"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize"
         x:Name="Root">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Wv2Overlay;component/Ui/BoxTemplates.xaml"/>
+                <ResourceDictionary Source="/KelVolt;component/Ui/BoxTemplates.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <!-- an alert is drawn as its box, or written as text -->
             <DataTemplate x:Key="TextTemplate">

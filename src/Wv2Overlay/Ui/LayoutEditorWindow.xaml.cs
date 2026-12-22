@@ -113,7 +113,24 @@ namespace Wv2Overlay.Ui
                 _overlay.PropertyChanged += OnOverlayChanged;
                 Closed += (_, __) => _overlay.PropertyChanged -= OnOverlayChanged;
             }
+            ShowUsage();
             ShowPage(page);
+        }
+
+        /// <summary>Keeps the sidebar's processor and memory numbers current while the window is open.</summary>
+        private void ShowUsage()
+        {
+            var usage = new AppUsage();
+            UsageMemory.Text = AppUsage.MemoryText(AppUsage.MemoryMB());
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            timer.Tick += (_, __) =>
+            {
+                timer.Interval = TimeSpan.FromSeconds(2);   // the first number comes sooner
+                UsageProcessor.Text = AppUsage.PercentText(usage.ProcessorPercent());
+                UsageMemory.Text = AppUsage.MemoryText(AppUsage.MemoryMB());
+            };
+            timer.Start();
+            Closed += (_, __) => timer.Stop();
         }
 
         /// <summary>The page on show.</summary>
@@ -159,7 +176,8 @@ namespace Wv2Overlay.Ui
                 EditingStarted = true;
                 EditingBegan?.Invoke();
             }
-            EditingStatus.Visibility = EditingStarted ? Visibility.Visible : Visibility.Collapsed;
+            EditingStatus.Visibility = CancelButton.Visibility = EditingStarted ? Visibility.Visible : Visibility.Collapsed;
+            DoneButton.Content = EditingStarted ? "Done" : "Close";   // nothing to cancel or finish while only Help or About was read
         }
 
         /// <summary>Marks the chosen one of a few options.</summary>
@@ -181,6 +199,8 @@ namespace Wv2Overlay.Ui
             OverlayNameBox.Text = o.OverlayName;
             foreach (var button in new[] { Decimals1, Decimals2, Decimals3 })
                 Choose(button, int.Parse((string)button.Tag) == o.Decimals);
+            foreach (var button in new[] { MotionSmooth, MotionBalanced, MotionOff })
+                Choose(button, int.Parse((string)button.Tag) == (int)o.GraphMotion);
             foreach (var button in new[] { DoneAsks, DoneLocks, DoneLeaves })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
             string Keys(string text) => string.IsNullOrEmpty(text) ? "off" : text;
@@ -232,6 +252,12 @@ namespace Wv2Overlay.Ui
         private void OnLockWhenDone(object sender, RoutedEventArgs e)
         {
             _options!.LockWhenDone = (Settings.LockWhenDone)int.Parse((string)((Button)sender).Tag);
+            SyncOptions();
+        }
+
+        private void OnMotion(object sender, RoutedEventArgs e)
+        {
+            _options!.GraphMotion = (Settings.GraphMotion)int.Parse((string)((Button)sender).Tag);
             SyncOptions();
         }
 

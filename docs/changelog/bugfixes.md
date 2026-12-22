@@ -1,5 +1,26 @@
 # Bug fixes
 
+## 2026-12-23 — Crash when quitting with Settings open
+
+- Problem: **Quit** in the right-click menu, or signing out of Windows, crashed the app while Settings was open ("Cannot set Visibility or call Show ... after a Window has closed").
+- Root cause: the app closed the overlay's windows first. Settings closed after them, and closing it shows the overlay or its corner button again.
+- Fix: `Quit` closes Settings first, which also asks about unsaved changes, and `ApplyVisibility` does nothing once the overlay's window has closed. Tests: `QuitTests`.
+- Regression risk: low; quitting with Settings closed works as before.
+
+## 2026-12-23 — High processor use with graphs
+
+- Problem: a layout with 18 graphs used about 85% of one processor core all the time.
+- Root cause: every graph tile was drawn in full (background, title, numbers, grid and lines) on each step of the movement, and following the screen's frames made WPF run at the screen's full rate.
+- Fix: `BoxArt` draws the lines on a layer of their own and the rest only when a reading changes. A timer moves the lines, about 30 times a second, or as **Graph motion** says.
+- Regression risk: medium; it changes how every graph is drawn. Covered by `Only_the_lines_are_drawn_again_on_a_glide` and by looking at pictures of the designs.
+
+## 2026-12-23 — One long frame flattened the Frame Time graph
+
+- Problem: a pause of 2,497 ms stretched the graph's scale, so normal frame times looked like a flat line at the bottom.
+- Root cause: the scale always made room for the highest value.
+- Fix: the top stays within five times the usual frame time, or 50 ms if that is more. Frames that stay slow still fit.
+- Regression risk: low; only Frame Time uses it.
+
 ## 2026-12-23 — Padlock cut off in Basic under a heavy load
 
 - Problem: in Basic at its default size, totals such as "Total P: 342.742 W" pushed the padlock partly off the overlay's edge.

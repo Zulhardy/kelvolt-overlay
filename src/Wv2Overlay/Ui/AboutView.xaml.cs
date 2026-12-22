@@ -46,7 +46,7 @@ namespace Wv2Overlay.Ui
         }
 
         private async void OnCheckClick(object sender, RoutedEventArgs e) => await RunCheckAsync();
-        private void OnRepoClick(object sender, RoutedEventArgs e) => Open("https://github.com/Zulhardy/wvp2-overlay");
+        private void OnRepoClick(object sender, RoutedEventArgs e) => Open("https://github.com/Zulhardy/kelvolt-overlay");
         private void OnDownloadClick(object sender, RoutedEventArgs e) { if (_downloadUrl != null) Open(_downloadUrl); }
 
         private static void Open(string url)
