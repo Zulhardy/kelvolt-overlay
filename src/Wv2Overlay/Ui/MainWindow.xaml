@@ -39,7 +39,7 @@
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
-                <TextBlock x:Name="Val" Text="{Binding ValueText}" Foreground="{Binding OnAccent}" FontWeight="SemiBold"
+                <TextBlock x:Name="Val" Text="{Binding ValueText}" Foreground="{Binding ValueBrush}" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
                            HorizontalAlignment="Center" VerticalAlignment="Bottom" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
@@ -63,9 +63,9 @@
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
                 <StackPanel x:Name="MBottom" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                             Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}">
-                    <TextBlock x:Name="MSub" Text="{Binding SubText}" Foreground="{Binding OnAccent}" HorizontalAlignment="Center" TextWrapping="NoWrap"
+                    <TextBlock x:Name="MSub" Text="{Binding SubText}" Foreground="{Binding ValueBrush}" HorizontalAlignment="Center" TextWrapping="NoWrap"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"/>
-                    <TextBlock x:Name="MVal" Text="{Binding ValueText}" Foreground="{Binding OnAccent}" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="NoWrap"
+                    <TextBlock x:Name="MVal" Text="{Binding ValueText}" Foreground="{Binding ValueBrush}" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="NoWrap"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"/>
                 </StackPanel>
                 </Grid>

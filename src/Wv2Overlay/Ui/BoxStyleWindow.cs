@@ -280,7 +280,7 @@ namespace Wv2Overlay.Ui
                     bool isChosen = chosen.Contains(id);
                     string? note = isChosen ? (chosen.Length == 1 ? "Keep at least one reading." : null) : _editor.ReadingNote(id);
                     tick.IsChecked = isChosen;
-                    tick.IsEnabled = note == null;
+                    tick.IsEnabled = _editor.CanSelect(id);
                     tick.ToolTip = note ?? tick.Tag;
                 }
             }

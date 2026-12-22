@@ -1,5 +1,11 @@
 # Bug fixes
 
+## 2026-12-22 — value text unreadable on a light fill bar that was nearly empty
+- **Problem:** the value of a fill-bar box such as 0.1% low (light yellow) showed as dark text on the dark box, which was hard to read, when the reading was low and the fill a thin strip at the bottom.
+- **Root cause:** the text colour was chosen from the fill colour alone (dark text on a light fill), assuming the fill sits behind the text. The fill rises from the bottom, so a low reading leaves the text over the dark box.
+- **Fix:** a new `ValueBrush` is the dark colour only once the fill has risen to the value text (45 % of the box), and white otherwise. The pin bars design applies the same rule to each of its three lines. Test: `The_value_text_turns_dark_only_when_the_fill_reaches_it`.
+- **Regression risk:** while the fill is rising through the text, part of the value can sit on the fill in white; a very light fill colour there has weaker contrast for a moment.
+
 ## 2026-12-22 — FPS blanked to a dash every few seconds and its graph broke into pieces
 - **Problem:** during a game the FPS boxes showed "—" for a moment every few seconds, and their graph lines were broken into short dashes.
 - **Root cause:** Windows hands frame events to the app once a second, and each batch holds frames one to three seconds old (measured: 1.75 s on average, 2.9 s at most). The monitor decided "this program stopped drawing" from the age of the newest frame, with a 2 second limit, so late batches looked like a stopped game.

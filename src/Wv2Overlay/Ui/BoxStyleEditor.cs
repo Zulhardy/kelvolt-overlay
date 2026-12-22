@@ -48,15 +48,33 @@ namespace Wv2Overlay.Ui
                 .Select(g => (g.Key, (IReadOnlyList<(string Id, string Title)>)g.SelectMany(x => x.Items).ToList()))
                 .ToList();
 
-        /// <summary>Why this reading cannot be added to the current choice (null when it can, or is already chosen).</summary>
-        public string? ReadingNote(string id) => Readings.Contains(id) ? null : MultiReadings.WhyNot(Readings, id);
+        public const string SwitchNote = "Different unit: switches the graph to it and takes the others off.";
 
-        /// <summary>Adds the reading when allowed, or takes it out; the last reading cannot be removed.</summary>
+        /// <summary>What happens when this reading is ticked, for a tooltip: null when it is simply added (or already chosen).</summary>
+        public string? ReadingNote(string id)
+        {
+            if (Readings.Contains(id)) return null;
+            var why = MultiReadings.WhyNot(Readings, id);
+            return why != null && why.StartsWith("A different unit") ? SwitchNote : why;
+        }
+
+        /// <summary>True unless the graph is full or the reading is the last one chosen.</summary>
+        public bool CanSelect(string id) => Readings.Contains(id) ? Readings.Length > 1 : ReadingNote(id) is null or SwitchNote;
+
+        /// <summary>
+        /// Adds the reading when allowed; one in another unit starts a new graph with only that reading (so the picker never leaves a reading stuck);
+        /// off takes it out, but the last reading cannot be removed.
+        /// </summary>
         public void SetReading(string id, bool on)
         {
             var now = Readings.ToList();
-            if (on) { if (MultiReadings.WhyNot(now, id) == null) now.Add(id); }
-            else if (now.Count > 1) now.Remove(id);
+            if (on && !now.Contains(id))
+            {
+                var note = ReadingNote(id);
+                if (note == null) now.Add(id);
+                else if (note == SwitchNote) now = new System.Collections.Generic.List<string> { id };
+            }
+            else if (!on && now.Count > 1) now.Remove(id);
             _overlay.SetReadings(_id, now);
         }
 

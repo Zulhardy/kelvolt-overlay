@@ -49,8 +49,12 @@ namespace Wv2Overlay.Settings
         {
             if (!Known(id)) return "Not available";
             if (current.Contains(id)) return "Already chosen";
-            if (current.Count >= Max) return "At most 4 readings";
-            return Clean(current.Append(id)).Contains(id) ? null : "A different unit, so it cannot share this graph's scale.";
+            if (!SharesScale(current, id)) return "A different unit, so it cannot share this graph's scale.";
+            return current.Count >= Max ? "At most 4 readings" : null;
         }
+
+        /// <summary>True when the reading can be drawn on the scale of the current choice: the same unit, or FPS joining frame time (or the reverse).</summary>
+        private static bool SharesScale(IReadOnlyList<string> current, string id) =>
+            current.Count == 0 || (!IsDual(current) && (BoxStyles.UnitOf(id) == BoxStyles.UnitOf(current[0]) || (current.Count == 1 && IsPair(current[0], id))));
     }
 }

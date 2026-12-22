@@ -280,6 +280,9 @@ namespace Wv2Overlay.Ui
             return luminance > (level == BoxLevel.Normal ? 205 : 150) ? DarkText : Brushes.White;
         }
 
+        /// <summary>How far the fill must rise for it to be behind the value text, which sits at the bottom of the box.</summary>
+        private const double ValueReach = 0.45;
+
         private void Paint(string id, TileViewModel tile, BoxStyle style, double value)
         {
             var level = BoxStyles.Classify(style, value);
@@ -288,6 +291,7 @@ namespace Wv2Overlay.Ui
             tile.Accent = Solid(hex);
             tile.OnAccent = TextOn(hex, tile.ColourByLevel ? level : BoxLevel.Normal);
             tile.LabelBrush = tile.Fill >= 0.9 ? tile.OnAccent : Brushes.White;
+            tile.ValueBrush = tile.Fill >= ValueReach ? tile.OnAccent : Brushes.White;
             if (tile.Trend is { } trend)                   // a box in its own colour keeps its built-in line colour; any other colour gets a lighter line
             {
                 string line = style.Normal == BoxStyles.Default(id).Normal ? trend.DefaultLineColor : BoxStyles.Lighten(style.Normal);

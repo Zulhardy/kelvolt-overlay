@@ -471,7 +471,9 @@ namespace Wv2Overlay.Ui
                 double x = 8 + i * slot;
                 dc.DrawEllipse(trend.Line, null, new Point(x + 5, top + 15), 4, 4);
                 string name = string.IsNullOrEmpty(tile.PinLabel) ? Title(tile) : tile.PinLabel;
-                Text(dc, $"{name}: {WithUnit(trend, trend.Value)}", x + 14, top + 15, 14, trend.Line, slot - 20, leftAligned: true);
+                string shown = $"{name}: {WithUnit(trend, trend.Value)}";
+                if (dual) shown = i == 0 ? "\u2190 " + shown : shown + " \u2192";   // arrows point at the left or right scale
+                Text(dc, shown, x + 14, top + 15, 14, trend.Line, slot - 20, leftAligned: true);
             }
 
             double x0 = roomy ? 40 : 8, x1 = width - (dual && roomy ? 44 : 8), y0 = top + 29, y1 = roomy ? 88 : 97;
@@ -512,7 +514,9 @@ namespace Wv2Overlay.Ui
                     if (trend.History.Samples.Count == 0) continue;
                     var y = Mapper(i);
                     var shown = GraphTime.Visible(trend.History, now);
-                    dc.DrawGeometry(null, new Pen(trend.Line, i == 0 ? 3.6 : Math.Max(1.5, 2.2 - 0.2 * i)), PolyLine(shown, now, x0, x1, y));
+                    var pen = new Pen(trend.Line, i == 0 ? 3.6 : Math.Max(1.5, 2.2 - 0.2 * i));
+                    if (dual && i == 1) pen.DashStyle = new DashStyle(new double[] { 4, 2 }, 0);   // the right-hand scale's line is dashed, as its colour may be close
+                    dc.DrawGeometry(null, pen, PolyLine(shown, now, x0, x1, y));
                     if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) dc.DrawEllipse(trend.Line, null, XOf(shown[^1].At, now, x0, x1, shown[^1].Value, y), 3, 3);
                 }
                 dc.Pop();
@@ -606,10 +610,11 @@ namespace Wv2Overlay.Ui
                 dc.PushClip(background);
                 dc.DrawRectangle(PinBrush(pin), null, new Rect(x, y + height - fill, box, fill));
                 dc.Pop();
-                var color = pin.OnAccent;
-                Text(dc, pin.PinLabel, x + box / 2, y + height * 0.18, 15, color, box);
-                Text(dc, pin.ValueText, x + box / 2, y + height * 0.54, 24, color, box);
-                Text(dc, pin.SubText, x + box / 2, y + height * 0.85, 14, color, box);
+                // each line is dark only if the fill has risen to it
+                Brush On(double reach) => pin.Fill >= reach ? pin.OnAccent : Brushes.White;
+                Text(dc, pin.PinLabel, x + box / 2, y + height * 0.18, 15, On(0.85), box);
+                Text(dc, pin.ValueText, x + box / 2, y + height * 0.54, 24, On(0.5), box);
+                Text(dc, pin.SubText, x + box / 2, y + height * 0.85, 14, On(0.2), box);
             }
         }
 
