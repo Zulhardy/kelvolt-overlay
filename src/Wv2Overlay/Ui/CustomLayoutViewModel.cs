@@ -298,6 +298,25 @@ namespace Wv2Overlay.Ui
 
         public void ResizeBox(string id, Rect start, ResizeEdge edge, Vector delta) => SetBox(id, FreeLayout.Resize(start, edge, delta, _canvas, _snap));
 
+        /// <summary>A box was let go (after a move or a resize): it must not be left covering another.</summary>
+        public void Settle(string id, ResizeEdge edge)
+        {
+            var item = Tiles.FirstOrDefault(t => t.Id == id);
+            if (item == null || !IsFree) return;
+            var before = item.Box;
+            var canvas = _canvas;
+            PartFromOthers(item, edge);
+            if (item.Box != before || _canvas != canvas) Touched();
+        }
+
+        private void PartFromOthers(CustomItemViewModel item, ResizeEdge edge)
+        {
+            var others = Tiles.Where(t => t != item && t.Free != null).Select(t => t.Box).ToList();
+            var box = edge == ResizeEdge.Move ? item.Box : FreeLayout.StopAt(item.Box, others, edge);
+            (var spot, _canvas) = FreeLayout.Settle(box, others, _canvas);
+            item.Free = spot;
+        }
+
         private void SetBox(string id, Rect box)
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);
@@ -343,6 +362,7 @@ namespace Wv2Overlay.Ui
             double w = span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, h = ShapeLayout.RoomyRow;
             _canvas = new Size(Math.Max(_canvas.Width, w), Math.Max(_canvas.Height, box.Y + h));
             item.Free = new Rect(Math.Min(box.X, _canvas.Width - w), box.Y, w, h);
+            PartFromOthers(item, ResizeEdge.Move);
         }
 
         /// <summary>How many readings the ticked boxes make as text: the pin box is one for each pin.</summary>

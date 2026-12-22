@@ -275,17 +275,25 @@ namespace Wv2Overlay.Ui
             var from = e.GetPosition(CustomItems);
             double sx = custom.CanvasSize.Width / CustomItems.ActualWidth, sy = custom.CanvasSize.Height / CustomItems.ActualHeight;
 
+            bool dragged = false;
             void Drag(object s, MouseEventArgs args)
             {
                 var now = args.GetPosition(CustomItems);
                 var delta = new Vector((now.X - from.X) * sx, (now.Y - from.Y) * sy);
                 if (delta.Length == 0) return;
+                dragged = true;
                 if (edge == ResizeEdge.Move) custom.MoveBox(item.Id, start, delta);
                 else custom.ResizeBox(item.Id, start, edge, delta);
             }
             void Up(object s, MouseButtonEventArgs args) => source.ReleaseMouseCapture();
-            void Lost(object s, MouseEventArgs args) { source.MouseMove -= Drag; source.MouseLeftButtonUp -= Up; source.LostMouseCapture -= Lost; }
+            void Lost(object s, MouseEventArgs args)
+            {
+                source.MouseMove -= Drag; source.MouseLeftButtonUp -= Up; source.LostMouseCapture -= Lost;
+                System.Windows.Controls.Panel.SetZIndex(source, 0);
+                if (dragged) custom.Settle(item.Id, edge);   // only now: while dragging it may pass over other boxes
+            }
 
+            System.Windows.Controls.Panel.SetZIndex(source, 1);   // the box in hand is drawn over the others
             source.CaptureMouse();
             source.MouseMove += Drag;
             source.MouseLeftButtonUp += Up;

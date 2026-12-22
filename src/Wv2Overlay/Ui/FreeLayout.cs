@@ -88,6 +88,46 @@ namespace Wv2Overlay.Ui
             return (boxes, new Size(boxes.Max(b => b.Right), boxes.Max(b => b.Bottom)));
         }
 
+        /// <summary>
+        /// Where a box that was let go on top of others ends up: the closest spot to where it is that lines up with a side of a box or of the
+        /// area and covers nothing. With no such spot it goes underneath everything and the area grows.
+        /// </summary>
+        public static (Rect Box, Size Canvas) Settle(Rect box, IReadOnlyList<Rect> others, Size canvas)
+        {
+            if (!others.Any(o => Overlaps(o, box))) return (box, canvas);
+            double maxX = canvas.Width - box.Width, maxY = canvas.Height - box.Height;
+            var xs = others.SelectMany(o => new[] { o.Left - box.Width, o.Right }).Concat(new[] { box.X, 0, maxX }).Where(x => x >= -0.01 && x <= maxX + 0.01).Distinct().ToList();
+            var ys = others.SelectMany(o => new[] { o.Top - box.Height, o.Bottom }).Concat(new[] { box.Y, 0, maxY }).Where(y => y >= -0.01 && y <= maxY + 0.01).Distinct().ToList();
+
+            Rect? best = null;
+            double nearest = double.MaxValue;
+            foreach (var x in xs)
+                foreach (var y in ys)
+                {
+                    var spot = new Rect(Math.Max(0, x), Math.Max(0, y), box.Width, box.Height);
+                    double distance = (spot.Location - box.Location).LengthSquared;
+                    if (distance < nearest && !others.Any(o => Overlaps(o, spot))) { best = spot; nearest = distance; }
+                }
+            if (best is Rect found) return (found, canvas);
+
+            double below = others.Max(o => o.Bottom), width = Math.Max(canvas.Width, box.Width);
+            return (new Rect(Math.Min(box.X, width - box.Width), below, box.Width, box.Height), new Size(width, Math.Max(canvas.Height, below + box.Height)));
+        }
+
+        /// <summary>A box whose right or bottom side was dragged into another stops at that box's side; of the two ways, the one keeping more of it.</summary>
+        public static Rect StopAt(Rect box, IReadOnlyList<Rect> others, ResizeEdge edge)
+        {
+            foreach (var other in others)
+            {
+                if (!Overlaps(other, box)) continue;
+                Rect? narrower = (edge & ResizeEdge.Right) != 0 && other.Left - box.X >= MinWidth ? new Rect(box.X, box.Y, other.Left - box.X, box.Height) : null;
+                Rect? shorter = (edge & ResizeEdge.Bottom) != 0 && other.Top - box.Y >= MinHeight ? new Rect(box.X, box.Y, box.Width, other.Top - box.Y) : null;
+                if (narrower is Rect n && (shorter is not Rect s || n.Width * n.Height >= s.Width * s.Height)) box = n;
+                else if (shorter is Rect s2) box = s2;
+            }
+            return box;
+        }
+
         private static double Snap(double v, double step) => Math.Round(v / step) * step;
 
         private static bool Overlaps(Rect a, Rect b) =>

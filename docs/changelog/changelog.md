@@ -1,9 +1,14 @@
 # Changelog
 
+## 2026-12-22 (Free boxes snap clear of each other)
+
+### Changed
+- In the Free shape a box no longer stays on top of another. It can pass over others while being dragged; on release it snaps to the nearest free spot beside a box or an edge. A box resized into its neighbour stops at the neighbour's side, and a size-button change that would cover a neighbour moves the box clear. When there is no room, the box goes underneath and the overlay grows.
+
 ## 2026-12-22 (Free placement)
 
 ### Added
-- A fourth layout shape, **Free**: put every box anywhere, at any size, even overlapping. Switching to Free starts with the boxes exactly where they were. In the editor, drag a box to move it and drag its right side, bottom or corner to resize it; drag the overlay's edge for more room.
+- A fourth layout shape, **Free**: put every box anywhere, at any size. Switching to Free starts with the boxes exactly where they were. In the editor, drag a box to move it and drag its right side, bottom or corner to resize it; drag the overlay's edge for more room.
 - **Snap to grid** (on by default) and **Start from a shape**: Triangle, Diagonal steps, Top row or Left column.
 - Outside the editor a Free layout has no panel behind the boxes, and clicks in the gaps go through to what is underneath. The header keeps its own background so the lock and hide icons stay visible.
 - A box offers the Small, Medium or Large designs according to its width. Text line and Compact boxes do not apply to Free.
