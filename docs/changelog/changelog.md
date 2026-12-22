@@ -1,5 +1,48 @@
 # Changelog
 
+## 2026-12-22 (graph numbers, limits on by default)
+
+### Changed
+- **Warning** and **Critical** are now switched on for every box by default, at the numbers already filled in. Boxes you have changed keep your settings.
+
+### Fixed
+- Short graphs, such as Medium boxes with compact boxes on, had no numbers on the Y axis. They now show the bottom and top of the scale.
+
+## 2026-12-22 (gear button)
+
+### Added
+- A gear button in the overlay header, between **Connected** and **!**, opens the Edit layout window. It also works while the overlay is locked.
+
+## 2026-12-22 (Done asks to lock)
+
+### Added
+- Clicking **Done** in the Edit layout window now asks whether to lock the overlay (Yes/No), after any question about unsaved changes. It does not ask when the overlay is already locked.
+
+## 2026-12-22 (Free layout background)
+
+### Fixed
+- A **Free** layout now has the same panel behind its boxes as the other layouts, at your panel opacity. Before, it had none outside the editor, so the window edges could not be seen to resize it. While unlocked, the gaps between boxes now move the overlay instead of letting clicks through; lock it to click through.
+
+## 2026-12-22 (Reset undoes unsaved changes)
+
+### Fixed
+- **Reset** in the Edit layout window put the starter boxes in place of your layout. It now undoes the changes made since you last saved, and is greyed out when there is nothing to undo.
+
+## 2026-12-22 (layout buttons moved up)
+
+### Changed
+- In the Edit layout window, **New**, **Duplicate**, **Delete**, **Reset** and **Save** now sit directly under the layout name, above **Shape**.
+
+## 2026-12-22 (header buttons)
+
+### Changed
+- The alert **!**, hide and lock icons in the overlay header are now matching buttons with a solid dark background and a coloured border: **!** yellow while alert mode is on, lock blue when unlocked and amber when locked. They stay clear when the panel or box opacity is turned down.
+
+## 2026-12-22 (why to lock)
+
+### Added
+- The **Lock and hotkeys** card in the Edit layout window and the tooltip on the header lock icon now say why to lock: so the overlay is not clicked or dragged by accident while gaming.
+
 ## 2026-12-22 (alerts fade)
 
 ### Changed

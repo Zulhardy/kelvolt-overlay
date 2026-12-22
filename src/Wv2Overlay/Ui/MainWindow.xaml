@@ -215,46 +215,90 @@
                             </Style>
                         </Ellipse.Style>
                     </Ellipse>
-                    <TextBlock Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap"
+                    <TextBlock Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap" VerticalAlignment="Center"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
-                    <TextBlock x:Name="AlertIcon" Text="!" FontFamily="Segoe UI" FontWeight="Bold" Padding="3,0" Margin="8,0,0,0" VerticalAlignment="Center"
-                               Cursor="Hand" Background="Transparent" MouseLeftButtonDown="OnAlertIconDown"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=15}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#5F7085"/>
+                    <Border x:Name="EditIcon" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#7F93A8"
+                            Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            MouseLeftButtonDown="OnEditIconDown" ToolTip="Edit layout">
+                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}"/>
+                    </Border>
+                    <Border x:Name="AlertIcon" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
+                            Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            MouseLeftButtonDown="OnAlertIconDown">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="#5F7085"/>
                                 <Setter Property="ToolTip" Value="Alert mode is off. Click to hide the overlay until something needs attention."/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding AlertsOn}" Value="True">
-                                        <Setter Property="Foreground" Value="#F2C200"/>
+                                        <Setter Property="BorderBrush" Value="#F2C200"/>
                                         <Setter Property="ToolTip" Value="Alert mode is on. Click to turn it off."/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <TextBlock x:Name="HideIcon" Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Margin="10,0,0,0" VerticalAlignment="Center"
-                               Foreground="#7F93A8" Cursor="Hand" ToolTip="Hide the overlay (it becomes a small eye at the top-left of the screen)"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
-                               MouseLeftButtonDown="OnHideIconDown"/>
-                    <TextBlock x:Name="LockIcon" FontFamily="Segoe MDL2 Assets" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}"
-                               MouseLeftButtonDown="OnLockIconDown">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Text" Value="&#xE785;"/>
-                                <Setter Property="Foreground" Value="#5F7085"/>
-                                <Setter Property="ToolTip" Value="Lock the overlay (click-through). Unlock: click this icon, or use the hotkey."/>
+                        </Border.Style>
+                        <TextBlock x:Name="AlertGlyph" Text="!" FontFamily="Segoe UI" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="#7F93A8"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding AlertsOn}" Value="True">
+                                        <Setter Property="Foreground" Value="#F2C200"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
+                    <Border x:Name="HideIcon" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
+                            Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            MouseLeftButtonDown="OnHideIconDown">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="#7F93A8"/>
+                                <Setter Property="ToolTip" Value="Hide the overlay (it becomes a small eye at the top-left of the screen)"/>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}"/>
+                    </Border>
+                    <Border x:Name="LockIcon" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
+                            Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            MouseLeftButtonDown="OnLockIconDown">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="#4AA3FF"/>
+                                <Setter Property="ToolTip" Value="Lock the overlay so you don't click or drag it by accident while gaming. Unlock: click this icon again, or use the hotkey."/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsLocked}" Value="True">
-                                        <Setter Property="Text" Value="&#xE72E;"/>
-                                        <Setter Property="Foreground" Value="#E0A93B"/>
+                                        <Setter Property="BorderBrush" Value="#E0A93B"/>
                                         <Setter Property="ToolTip" Value="Overlay locked (click-through). Click to unlock."/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                        </Border.Style>
+                        <TextBlock FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="&#xE785;"/>
+                                    <Setter Property="Foreground" Value="#4AA3FF"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                        <Setter Property="Text" Value="&#xE72E;"/>
+                                        <Setter Property="Foreground" Value="#E0A93B"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
                 </StackPanel>
             </Grid>
             </Border>

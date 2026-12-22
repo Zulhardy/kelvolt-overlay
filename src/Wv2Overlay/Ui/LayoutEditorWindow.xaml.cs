@@ -40,6 +40,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Yes/No question before unsaved changes would be lost; true means save them.</summary>
         public Func<string, bool> AskSave { get; set; }
 
+        /// <summary>Yes/No question asked by Done; true means lock the overlay.</summary>
+        public Func<bool> AskLock { get; set; }
+
         /// <summary>The note at the top of the Performance card while FPS cannot read frames yet; null when the editor has no overlay.</summary>
         public Border? FpsBanner { get; private set; }
         public TextBlock? FpsBannerText { get; private set; }
@@ -54,6 +57,9 @@ namespace Wv2Overlay.Ui
             _overlay = overlay;
             _chooseHotSpot = chooseHotSpot;
             AskSave = question => MessageBox.Show(this, question, "Save layout", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+            AskLock = () => MessageBox.Show(this,
+                "Do you want to lock the overlay?\n\nLocked, you can't click or drag it by accident while gaming. To unlock, click the lock icon or use the hotkey.",
+                "Lock overlay", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             InitializeComponent();
             MaxHeight = Math.Min(MaxHeight, SystemParameters.WorkArea.Height - 24);   // as tall as the screen allows
             _vm.BeginEdit();
@@ -397,6 +403,7 @@ namespace Wv2Overlay.Ui
             HintText.Text = (_vm.IsFree ? "Drag boxes anywhere." : "Drag tiles to reorder.") + " The size button steps Small, Medium, Large.";
             bool unsaved = _vm.HasUnsavedChanges;
             SaveButton.IsEnabled = unsaved;
+            ResetButton.IsEnabled = unsaved;
             SaveButton.Style = (Style)FindResource(unsaved ? "PrimaryButton" : (object)typeof(Button));
             UnsavedText.Visibility = unsaved ? Visibility.Visible : Visibility.Hidden;
             _syncing = false;
@@ -480,6 +487,15 @@ namespace Wv2Overlay.Ui
         private void OnStartFrom(object sender, RoutedEventArgs e) => _vm.StartFrom(Enum.Parse<FreeStart>((string)((Button)sender).Tag));
 
         private void OnReset(object sender, RoutedEventArgs e) => _vm.Reset();
-        private void OnDone(object sender, RoutedEventArgs e) => Close();
+
+        /// <summary>Settles unsaved changes, then offers to lock an unlocked overlay.</summary>
+        private void OnDone(object sender, RoutedEventArgs e)
+        {
+            CommitNames();
+            SaveOrDiscard("Do you want to save your layout?");
+            bool locking = _options is { Locked: false } && AskLock();
+            Close();
+            if (locking) _options!.Locked = true;
+        }
     }
 }

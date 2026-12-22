@@ -350,8 +350,10 @@ namespace Wv2Overlay.Ui
         /// Where a graph's plot starts and ends. The Y axis and its numbers are on the right, beside the newest reading; with two scales the second one's
         /// numbers take the left.
         /// </summary>
-        public static (double X0, double X1) PlotEdges(double left, double width, bool roomy) =>
-            (left + 8, left + width - (roomy ? 40 : 8));
+        public static (double X0, double X1) PlotEdges(double left, double width) => (left + 8, left + width - 40);
+
+        /// <summary>Where up the Y axis a number is written, 0 the bottom and 1 the top; a short graph has room for those two only.</summary>
+        public static double[] AxisSteps(bool roomy) => roomy ? new[] { 0.0, 0.5, 1.0 } : new[] { 0.0, 1.0 };
 
         /// <summary>Axes, grid, highest and lowest as dashed lines and the last minute as a line, newest at the right.</summary>
         private void Graph(DrawingContext dc, string name, ReadingTrend trend, double left, double width, double top, bool compact = false, BoxStyle? extras = null)
@@ -368,20 +370,20 @@ namespace Wv2Overlay.Ui
             }
 
             bool timeline = extras is { Timeline: true } && roomy && !compact, strip = extras is { StatsStrip: true } && roomy && !compact;
-            var (x0, x1) = PlotEdges(left, width, roomy);
+            var (x0, x1) = PlotEdges(left, width);
             double y0 = top + 29, y1 = roomy ? (timeline ? 84 : 88) : 97;
             if (x1 - x0 < 20 || y1 - y0 < 10) return;
             var (low, high) = ScaleOf(trend);
             double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
+            foreach (double k in AxisSteps(roomy))
+            {
+                double v = low + (high - low) * k;
+                if (roomy && k > 0) dc.DrawLine(new Pen(GridBrush, 1), new Point(x0, Y(v)), new Point(x1, Y(v)));
+                Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 20, Math.Min(Y(v), CanvasHeight - 12), roomy ? 13 : 17, Dim);   // the bottom number stays inside the box
+            }
             if (roomy)
             {
                 var gridPen = new Pen(GridBrush, 1);
-                foreach (double k in new[] { 0.0, 0.5, 1.0 })
-                {
-                    double v = low + (high - low) * k;
-                    if (k > 0) dc.DrawLine(gridPen, new Point(x0, Y(v)), new Point(x1, Y(v)));
-                    Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 20, Y(v), 13, Dim);
-                }
                 for (int i = 1; i <= 3; i++)
                 {
                     double x = x0 + i * (x1 - x0) / 3;
@@ -526,21 +528,21 @@ namespace Wv2Overlay.Ui
                 Text(dc, shown, x + 14, top + 15, 14, trend.Line, slot - 20, leftAligned: true);
             }
 
-            var (x0, x1) = PlotEdges(0, width, roomy);
+            var (x0, x1) = PlotEdges(0, width);
             double y0 = top + 29, y1 = roomy ? 88 : 97;
             if (x1 - x0 < 20 || y1 - y0 < 10) return;
             var withSpan = chosen.Where(c => c.Trend.History.Samples.Count > 0).Select(c => c.Trend.Span).DefaultIfEmpty(TimeSpan.FromSeconds(15)).Max();
             var (low, high) = SharedScale(chosen.Select(c => c.Trend));
             double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
+            foreach (double k in AxisSteps(roomy))
+            {
+                double v = low + (high - low) * k, y = Y(v);
+                if (roomy && k > 0) dc.DrawLine(new Pen(GridBrush, 1), new Point(x0, y), new Point(x1, y));
+                Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 20, Math.Min(y, CanvasHeight - 12), roomy ? 13 : 17, Dim);
+            }
             if (roomy)
             {
                 var gridPen = new Pen(GridBrush, 1);
-                foreach (double k in new[] { 0.0, 0.5, 1.0 })
-                {
-                    double v = low + (high - low) * k, y = Y(v);
-                    if (k > 0) dc.DrawLine(gridPen, new Point(x0, y), new Point(x1, y));
-                    Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 20, y, 13, Dim);
-                }
                 for (int i = 1; i <= 3; i++) dc.DrawLine(gridPen, new Point(x0 + i * (x1 - x0) / 3, y0), new Point(x0 + i * (x1 - x0) / 3, y1));
                 Text(dc, Ago(withSpan), x0 + 30, 97, 12, Dim);
                 Text(dc, "now", x1 - 14, 97, 12, Dim);

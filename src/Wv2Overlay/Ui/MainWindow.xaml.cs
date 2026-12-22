@@ -90,16 +90,14 @@ namespace Wv2Overlay.Ui
 
         private bool IsFreeLayout => DataContext is OverlayViewModel { Layout: OverlayLayout.Custom } vm && vm.Custom.IsFree;
 
-        /// <summary>A Free layout has no panel behind its boxes (the gaps let clicks through), except while editing; the header keeps its own.
-        /// While an alert shows only some boxes there is no panel or header at all.</summary>
+        /// <summary>The panel sits behind every layout at the chosen opacity, except while an alert shows only some boxes:
+        /// then there is no panel or header at all.</summary>
         private void UpdateBackdrop()
         {
-            bool bare = IsFreeLayout && !((OverlayViewModel)DataContext).IsEditing;
             bool focus = DataContext is OverlayViewModel { AlertFocus: true };
             HeaderBack.Visibility = focus ? Visibility.Hidden : Visibility.Visible;
-            Panel.Background = bare || focus ? null : PanelBrush;
-            Panel.BorderBrush = bare || focus ? null : new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
-            HeaderBack.Background = bare ? PanelBrush : null;
+            Panel.Background = focus ? null : PanelBrush;
+            Panel.BorderBrush = focus ? null : new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
         }
 
         /// <summary>Puts a starting shape in its corner or on its edge of the current screen, shrunk in proportion if it is too big for it.</summary>
@@ -134,6 +132,9 @@ namespace Wv2Overlay.Ui
         public event Action? LockToggleRequested;
         public event Action? HideRequested;
         public event Action? AlertToggleRequested;
+        public event Action? EditRequested;
+
+        private void OnEditIconDown(object sender, MouseButtonEventArgs e) { EditRequested?.Invoke(); e.Handled = true; }
 
         private void OnAlertIconDown(object sender, MouseButtonEventArgs e) { AlertToggleRequested?.Invoke(); e.Handled = true; }
 
@@ -147,7 +148,7 @@ namespace Wv2Overlay.Ui
             var source = PresentationSource.FromVisual(this);
             if (source?.CompositionTarget == null) return list;
             var toDevice = source.CompositionTarget.TransformToDevice;
-            foreach (var icon in new FrameworkElement[] { AlertIcon, HideIcon, LockIcon })
+            foreach (var icon in new FrameworkElement[] { EditIcon, AlertIcon, HideIcon, LockIcon })
             {
                 if (!icon.IsVisible) continue;
                 var topLeft = icon.PointToScreen(new Point(0, 0));

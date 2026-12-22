@@ -23,7 +23,7 @@ namespace Wv2Overlay.Settings
     {
         private const string WarningColour = "#F2C200", CriticalColour = "#E5483B", PinBlue = "#0FA0D8";
 
-        private sealed record Entry(string Normal, double Warning, double Critical, string Unit, bool HigherIsWorse = true, bool On = false);
+        private sealed record Entry(string Normal, double Warning, double Critical, string Unit, bool HigherIsWorse = true, bool On = true);
 
         private static readonly Dictionary<string, Entry> Table = new Dictionary<string, Entry>
         {
@@ -53,7 +53,7 @@ namespace Wv2Overlay.Settings
             ["frameTime"] = new Entry("#FFA000", 25, 40, "ms"),
         };
 
-        private static readonly Entry Fallback = new Entry(PinBlue, 0, 0, "");
+        private static readonly Entry Fallback = new Entry(PinBlue, 0, 0, "", On: false);   // not a box: no limits
 
         private static readonly HashSet<string> Temperatures = new HashSet<string>
             { "onboardIn", "onboardOut", "external1", "external2", "gpuCore", "gpuHotSpot", "gpuMemory" };
@@ -71,7 +71,7 @@ namespace Wv2Overlay.Settings
 
         public static string UnitOf(string id) => Table.TryGetValue(id, out var e) ? e.Unit : "";
 
-        /// <summary>The style a box starts with: its colour today, and limits that match today's behaviour (pins and clock zones on, everything else off with a prefilled number).</summary>
+        /// <summary>The style a box starts with: its colour, and Warning and Critical switched on at a prefilled number.</summary>
         public static BoxStyle Default(string id)
         {
             var e = Table.TryGetValue(id, out var found) ? found : Fallback;

@@ -97,6 +97,7 @@ namespace Wv2Overlay.Ui
 
             _window.LockToggleRequested += () => SetLocked(!_locked);
             _window.AlertToggleRequested += ToggleAlerts;
+            _window.EditRequested += OpenEditor;
             _window.HideRequested += () => Choose(AlertVisibility.Toggle(true, _vm.AlertActive, _vm.AlertShowing));
             _eye.Clicked += () => Choose(VisibleChoice.Shown);
             _alertMark.Clicked += () => Choose(VisibleChoice.Shown);

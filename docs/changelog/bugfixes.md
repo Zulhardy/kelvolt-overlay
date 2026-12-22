@@ -1,5 +1,19 @@
 # Bug fixes
 
+## 2026-12-22 — Free layout had no background and could not be resized
+
+- Problem: a Free layout showed no panel even at 100% opacity, and its window could not be resized.
+- Root cause: `MainWindow.UpdateBackdrop` removed the panel for Free layouts outside the editor by design, which also left the resize strips at the window edges invisible.
+- Fix: Free layouts keep the panel. Test: `A_free_overlay_keeps_the_panel_behind_it_at_the_chosen_opacity`.
+- Regression risk: low; while unlocked the gaps no longer pass clicks through.
+
+## 2026-12-22 — Reset replaced the layout with the starter boxes
+
+- Problem: pressing Reset while editing showed data boxes the user had not chosen.
+- Root cause: `CustomLayoutViewModel.Reset` loaded `ComponentCatalog.Default` instead of the last saved layout.
+- Fix: Reset discards the unsaved changes. Test: `Reset_undoes_the_unsaved_changes`.
+- Regression risk: low; no button loads the starter boxes any more.
+
 ## 2026-12-22 — A narrow Column layout reopened much too short
 
 - Problem: after restarting the app, a Column layout narrower than the normal 520 width opened with a fraction of its height.
