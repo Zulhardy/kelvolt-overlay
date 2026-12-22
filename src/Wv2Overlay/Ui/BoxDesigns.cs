@@ -4,7 +4,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>How a Custom box is drawn. Standard is the fill-bar box (or the six tall pin boxes).</summary>
-    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts, GraphVu, Several, Headline, PinLines }
+    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts, GraphVu, Several, Headline, PinLines, PinBarsGraphRight, PinBarsGraphLeft }
 
     /// <summary>The box width picks a pair of designs (S under 6 columns, M 6 to 11, L 12); the switch button picks one of the pair.</summary>
     public static class BoxDesigns
@@ -19,7 +19,7 @@ namespace Wv2Overlay.Ui
         {
             int size = span >= ComponentCatalog.Columns ? 2 : span >= 6 ? 1 : 0;
             if (id == "pins")
-                return size == 2 ? new[] { BoxDesign.Standard, BoxDesign.PinsVolts, BoxDesign.PinsColumns, BoxDesign.PinsBars, BoxDesign.PinLines }
+                return size == 2 ? new[] { BoxDesign.Standard, BoxDesign.PinsVolts, BoxDesign.PinsColumns, BoxDesign.PinsBars, BoxDesign.PinLines, BoxDesign.PinBarsGraphRight, BoxDesign.PinBarsGraphLeft }
                     : new[] { BoxDesign.Standard, size == 1 ? BoxDesign.PinsColumns : BoxDesign.PinsBars };
             if (ComponentCatalog.IsClock(id))
                 return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph, BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.GraphDial, BoxDesign.GraphVu, BoxDesign.Dial, BoxDesign.Vu, BoxDesign.Several, BoxDesign.Headline }
@@ -44,7 +44,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>True for the designs that draw a graph, which the overlay redraws many times a second so the line glides.</summary>
         public static bool ShowsGraph(BoxDesign design) => design is BoxDesign.Graph or BoxDesign.DialGraph or BoxDesign.VuGraph or BoxDesign.GraphDial
-            or BoxDesign.GraphVu or BoxDesign.HalfGraphRight or BoxDesign.HalfGraphLeft or BoxDesign.Several or BoxDesign.PinLines;
+            or BoxDesign.GraphVu or BoxDesign.HalfGraphRight or BoxDesign.HalfGraphLeft or BoxDesign.Several or BoxDesign.PinLines or BoxDesign.PinBarsGraphRight or BoxDesign.PinBarsGraphLeft;
 
         public static int Count(string id, int span) => Options(id, span).Length;
 

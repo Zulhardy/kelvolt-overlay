@@ -85,7 +85,23 @@ namespace Wv2Overlay.Ui
             switch (Design)
             {
                 case BoxDesign.PinsBars: PinsBars(dc, width, top); break;
-                case BoxDesign.PinLines: PinLines(dc, width, top); break;
+                case BoxDesign.PinLines: PinLines(dc, width, top, 0, width); break;
+                case BoxDesign.PinBarsGraphRight:
+                {
+                    double panel = PanelWidth(true, width);
+                    PinsBars(dc, panel, top);
+                    PinLines(dc, width, top, panel, width - panel);
+                    break;
+                }
+                case BoxDesign.PinBarsGraphLeft:
+                {
+                    double panel = PanelWidth(true, width), graph = width - panel;
+                    PinLines(dc, width, top, 0, graph);
+                    dc.PushTransform(new TranslateTransform(graph, 0));
+                    PinsBars(dc, panel, top);
+                    dc.Pop();
+                    break;
+                }
                 case BoxDesign.PinsColumns: PinsColumns(dc, width, top); break;
                 case BoxDesign.PinsVolts: PinsVolts(dc, width, top); break;
                 default:
@@ -469,13 +485,15 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>All six pin currents as six lines; the pin carrying clearly more than the rest is drawn thicker and named under the graph.</summary>
-        private void PinLines(DrawingContext dc, double width, double top)
+        private void PinLines(DrawingContext dc, double width, double top, double left, double graphWidth)
         {
             var trends = Overlay!.PinTrends;
             var drift = PinDrift.Of(trends.Select(t => t.Value).ToArray());
             var chosen = trends.Select((t, i) => (Name: $"Pin {i + 1}", Trend: t)).ToList();
             string? note = drift is { } d ? $"Pin {d.Index + 1} drifting: {d.Amps.ToString("0.0", CultureInfo.InvariantCulture)} A" : null;
-            Lines(dc, width, top, chosen, false, i => drift?.Index == i ? 3.6 : 1.8, note, drift is { } n ? trends[n.Index].Line : null);
+            dc.PushTransform(new TranslateTransform(left, 0));
+            Lines(dc, graphWidth, top, chosen, false, i => drift?.Index == i ? 3.6 : 1.8, note, drift is { } n ? trends[n.Index].Line : null);
+            dc.Pop();
         }
 
         /// <summary>The graph behind Several readings and Pin lines: a legend of dot, name and live value, then one line per reading drawn over the last minute.</summary>
