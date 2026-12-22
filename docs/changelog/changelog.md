@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-22 (Several readings, big headline number and smooth graphs)
+### Added
+- **Several readings** on every Large box except the pin block (press the box's ⇄ button): one graph with up to four lines, each in its reading's own colour, and a legend of coloured names with their live values. Readings that share a unit share a scale. Purpose: compare readings (for example the GPU Core, Hot Spot and Memory temperatures) on one graph instead of three boxes.
+- **FPS + frame time** is drawn on two scales, FPS on the left and frame time on the right, each in its own colour. It is the one mixed-unit set allowed. A Several readings box that includes FPS readings also turns on the frame monitor, as an FPS box does.
+- **Choosing the readings:** a collapsed **Several readings** section in the **Colours and limits** window (the coloured button on each layout-editor row) has four presets (GPU temperatures, GPU + Memory clock, CPU + GPU load, FPS + frame time) and a tick for every reading, grouped by device. Up to four; readings with another unit are greyed out with the reason in their tooltip, and the last reading cannot be removed. The choice is saved per box and shared by all saved layouts; the default is the GPU temperatures. An "all six pins" preset comes with the pin lines (L3), because pins keep no history yet.
+- **Big headline number** on every Large box except the pin block: one large value, readable from across the room, with a faint graph of the last minute behind it and the highest and lowest below. Both designs are added at the end of each Large list, so saved layouts keep the design they had.
+### Changed
+- **Graph lines now glide.** Readings arrive about once a second, so a graph used to step left once a second. The graphs now redraw about 15 times a second from a point just behind the newest reading (about 1.4 sample intervals), so the line slides continuously and its newest point is worked out between two real readings. Only the Custom layout redraws this way, and only while a box shows a graph and the overlay is visible. The cost is that a graph shows the data about a second late; a reading that stops arriving holds the graph still.
+- The status timeline under a Large graph now uses the same one-minute axis as the graph above it, so the two line up and slide together. Before, it stretched the readings it had over the full width, so it did not line up until a full minute had passed.
+
 ## 2026-12-22 (every small and medium design on Large boxes)
 ### Added
 - A Large box now offers all the designs its smaller sizes have, after its own, on the same ⇄ button: the fill-bar box, the reading with highest and lowest, the reading with a graph on the right and on the left, and Hot Spot's gap over GPU Core. Large clocks (GPU Clock, Memory Clock, CPU Clock) also offer the dial with highest and lowest, the VU meter with highest and lowest, and the graph with the dial or VU meter on either side, plus the small dial and VU meter. The Large pin block also offers the column and bar layouts.
