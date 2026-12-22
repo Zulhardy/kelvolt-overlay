@@ -136,7 +136,7 @@ namespace Wv2Overlay.Ui
         {
             Commit();
             string name = ComponentCatalog.UniqueLayoutName("Custom " + (_saved.Count + 1), _saved.Select(l => l.Name));
-            _saved.Add(new NamedCustomLayout(name, ComponentCatalog.Default));
+            _saved.Add(new NamedCustomLayout(name, ComponentCatalog.Blank));
             _active = _saved.Count - 1;
             Load(_saved[_active].Layout);
             LibraryTouched();

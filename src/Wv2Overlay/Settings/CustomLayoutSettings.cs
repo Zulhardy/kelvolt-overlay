@@ -107,6 +107,9 @@ namespace Wv2Overlay.Settings
                 .Select(id => new LayoutItem(id, Find(id)!.DefaultSpan)).ToArray(),
             DefaultExternal1, DefaultExternal2);
 
+        /// <summary>A layout with no boxes, for the editor's New button.</summary>
+        public static CustomLayoutSettings Blank => new CustomLayoutSettings(Array.Empty<LayoutItem>(), DefaultExternal1, DefaultExternal2);
+
         /// <summary>Drops unknown/duplicate ids, clamps spans to 1..12 and repairs names; null or a missing list gives the default.</summary>
         public static CustomLayoutSettings Sanitize(CustomLayoutSettings? s)
         {

@@ -139,9 +139,19 @@ namespace Wv2Overlay.Ui
                     Half(dc, t, width / 2, top, width / 2);
                     break;
                 case BoxDesign.VuGraph:
-                    VuSmall(dc, t, trend, 200, top);
-                    Graph(dc, t.PinLabel, trend, 206, width - 206, top);
+                {
+                    double meter = VuWidth(width);
+                    VuSmall(dc, t, trend, meter, top);
+                    Graph(dc, t.PinLabel, trend, meter + 6, width - meter - 6, top, compact: width - meter - 6 < CompactBelow);
                     break;
+                }
+                case BoxDesign.GraphVu:
+                {
+                    double meter = VuWidth(width);
+                    Graph(dc, t.PinLabel, trend, 0, width - meter - 6, top, compact: width - meter - 6 < CompactBelow);
+                    VuSmall(dc, t, trend, meter, top, width - meter);
+                    break;
+                }
             }
         }
 
@@ -198,13 +208,17 @@ namespace Wv2Overlay.Ui
                 dc.DrawRoundedRectangle(SegmentBrush(trend, i, count), null, new Rect(x + i * pitch, y, Math.Max(1, pitch - 2.5), height), 1.5, 1.5);
         }
 
-        private void VuSmall(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
+        /// <summary>The VU meter beside a graph is at most 200 wide, and shrinks in a narrow box so the graph keeps some room.</summary>
+        private static double VuWidth(double boxWidth) => Math.Min(200, boxWidth * 0.42);
+
+        /// <summary>Title, value and segment bar in a column <paramref name="width"/> wide that starts at <paramref name="x"/>.</summary>
+        private void VuSmall(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top, double x = 0)
         {
             bool named = !string.IsNullOrEmpty(t.SubText);              // the chip's name goes under the title, squeezing the value a little
-            Text(dc, t.PinLabel, width / 2, top + (named ? 12 : 16), named ? 15 : 16, Brushes.White, width - 8);
-            if (named) Text(dc, t.SubText, width / 2, top + 26, 10, Dim, width - 8);
-            Text(dc, WithUnit(trend, trend.Value), width / 2, top + (named ? 49 : 48), named ? 26 : 28, Brushes.White, width - 8);
-            Bars(dc, trend, 10, 68, width - 20, 28);
+            Text(dc, t.PinLabel, x + width / 2, top + (named ? 12 : 16), named ? 15 : 16, Brushes.White, width - 8);
+            if (named) Text(dc, t.SubText, x + width / 2, top + 26, 10, Dim, width - 8);
+            Text(dc, WithUnit(trend, trend.Value), x + width / 2, top + (named ? 49 : 48), named ? 26 : 28, Brushes.White, width - 8);
+            Bars(dc, trend, x + 10, 68, width - 20, 28);
         }
 
         private void Dial(DrawingContext dc, TileViewModel t, ReadingTrend trend, double cx, double top)

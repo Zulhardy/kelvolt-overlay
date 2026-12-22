@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 (VU meter beside the graph on medium clocks, and a blank New layout)
+### Added
+- Medium GPU Clock, Memory Clock and CPU Clock boxes have two more designs, after the existing ones: the **VU meter with the graph on the right**, and the **graph on the left with the VU meter on the right**. They sit beside the dial-and-graph designs, so a clock can use either a speedometer or a VU meter next to its graph. The designs are added at the end of each clock's list, so choices already saved in layouts do not change.
+- Purpose: the dial had a graph beside it but the VU meter did not. Constraints: in a narrow box the VU meter shrinks so the graph keeps some room.
+### Changed
+- **New** in the layout editor now starts with an empty layout (no boxes) instead of a copy of the default arrangement, so you tick only what you want. **Reset** still restores the default arrangement.
+- Purpose: starting from the default meant unticking boxes first. Constraints: an empty layout shows only the header until a box is ticked; saved layouts are unaffected.
+
 ## 2026-12-22 (medium boxes: graph on the right or the left)
 ### Added
 - Medium boxes have two more designs, reached with the existing switch-design button after the current ones: the reading with a small graph **on the right**, and the same with the graph **on the left** (handy when the overlay sits at the right edge of the screen). The graph keeps the dashed highest and lowest lines and shows "max" and "min" above it. Clock boxes keep their dial beside the graph; every other box keeps its fill bar and value.
