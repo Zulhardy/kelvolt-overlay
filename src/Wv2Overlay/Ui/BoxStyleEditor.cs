@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Wv2Overlay.Display;
@@ -34,6 +35,38 @@ namespace Wv2Overlay.Ui
         public void SetLimitLines(bool on) => Change(s => s with { LimitLines = on });
         public void SetStatsStrip(bool on) => Change(s => s with { StatsStrip = on });
         public void SetTimeline(bool on) => Change(s => s with { Timeline = on });
+
+        /// <summary>The readings this box draws when its design is Several readings.</summary>
+        public string[] Readings => _overlay.ReadingsOf(_id);
+
+        /// <summary>Every reading that can be added, grouped as the layout editor groups its boxes; the pin block is left out.</summary>
+        public IReadOnlyList<(string Group, IReadOnlyList<(string Id, string Title)> Items)> ReadingChoices { get; } =
+            ComponentCatalog.Groups()
+                .Select(g => (Group: ComponentCatalog.GroupTitle(g.Group), Items: g.Items.Where(c => c.Id != "pins").Select(c => (c.Id, c.Title)).ToList()))
+                .Where(g => g.Items.Count > 0)
+                .GroupBy(g => g.Group)
+                .Select(g => (g.Key, (IReadOnlyList<(string Id, string Title)>)g.SelectMany(x => x.Items).ToList()))
+                .ToList();
+
+        /// <summary>Why this reading cannot be added to the current choice (null when it can, or is already chosen).</summary>
+        public string? ReadingNote(string id) => Readings.Contains(id) ? null : MultiReadings.WhyNot(Readings, id);
+
+        /// <summary>Adds the reading when allowed, or takes it out; the last reading cannot be removed.</summary>
+        public void SetReading(string id, bool on)
+        {
+            var now = Readings.ToList();
+            if (on) { if (MultiReadings.WhyNot(now, id) == null) now.Add(id); }
+            else if (now.Count > 1) now.Remove(id);
+            _overlay.SetReadings(_id, now);
+        }
+
+        public void ToggleReading(string id) => SetReading(id, !Readings.Contains(id));
+
+        public void ApplyReadingsPreset(string name)
+        {
+            foreach (var (presetName, ids) in MultiReadings.Presets)
+                if (presetName == name) _overlay.SetReadings(_id, ids);
+        }
 
         /// <summary>True when both levels are on and the first one reached is not Warning (a Warning at or past Critical).</summary>
         public bool LimitsOutOfOrder
