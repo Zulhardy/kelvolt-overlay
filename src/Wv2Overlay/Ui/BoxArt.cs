@@ -85,6 +85,7 @@ namespace Wv2Overlay.Ui
             switch (Design)
             {
                 case BoxDesign.PinsBars: PinsBars(dc, width, top); break;
+                case BoxDesign.PinLines: PinLines(dc, width, top); break;
                 case BoxDesign.PinsColumns: PinsColumns(dc, width, top); break;
                 case BoxDesign.PinsVolts: PinsVolts(dc, width, top); break;
                 default:
@@ -459,18 +460,34 @@ namespace Wv2Overlay.Ui
         /// </summary>
         private void Several(DrawingContext dc, double width, double top)
         {
-            var chosen = Overlay!.ReadingsOf(Box!.Id)
+            var ids = Overlay!.ReadingsOf(Box!.Id);
+            var chosen = ids
                 .Select(id => (Tile: Overlay.TileOf(id), Trend: Overlay.TrendOf(id)))
-                .Where(c => c.Tile != null && c.Trend != null).Select(c => (Tile: c.Tile!, Trend: c.Trend!)).ToList();
-            bool dual = MultiReadings.IsDual(Overlay.ReadingsOf(Box.Id));
+                .Where(c => c.Tile != null && c.Trend != null)
+                .Select(c => (Name: string.IsNullOrEmpty(c.Tile!.PinLabel) ? Title(c.Tile) : c.Tile.PinLabel, Trend: c.Trend!)).ToList();
+            Lines(dc, width, top, chosen, MultiReadings.IsDual(ids), i => i == 0 ? 3.6 : Math.Max(1.5, 2.2 - 0.2 * i), null, null);
+        }
+
+        /// <summary>All six pin currents as six lines; the pin carrying clearly more than the rest is drawn thicker and named under the graph.</summary>
+        private void PinLines(DrawingContext dc, double width, double top)
+        {
+            var trends = Overlay!.PinTrends;
+            var drift = PinDrift.Of(trends.Select(t => t.Value).ToArray());
+            var chosen = trends.Select((t, i) => (Name: $"Pin {i + 1}", Trend: t)).ToList();
+            string? note = drift is { } d ? $"Pin {d.Index + 1} drifting: {d.Amps.ToString("0.0", CultureInfo.InvariantCulture)} A" : null;
+            Lines(dc, width, top, chosen, false, i => drift?.Index == i ? 3.6 : 1.8, note, drift is { } n ? trends[n.Index].Line : null);
+        }
+
+        /// <summary>The graph behind Several readings and Pin lines: a legend of dot, name and live value, then one line per reading drawn over the last minute.</summary>
+        private void Lines(DrawingContext dc, double width, double top, List<(string Name, ReadingTrend Trend)> chosen, bool dual, Func<int, double> thickness, string? note, Brush? noteBrush)
+        {
             bool roomy = ShowsGrid(ActualHeight);
             double slot = (width - 16) / Math.Max(1, chosen.Count);
             for (int i = 0; i < chosen.Count; i++)
             {
-                var (tile, trend) = chosen[i];
+                var (name, trend) = chosen[i];
                 double x = 8 + i * slot;
                 dc.DrawEllipse(trend.Line, null, new Point(x + 5, top + 15), 4, 4);
-                string name = string.IsNullOrEmpty(tile.PinLabel) ? Title(tile) : tile.PinLabel;
                 string shown = $"{name}: {WithUnit(trend, trend.Value)}";
                 if (dual) shown = i == 0 ? "\u2190 " + shown : shown + " \u2192";   // arrows point at the left or right scale
                 Text(dc, shown, x + 14, top + 15, 14, trend.Line, slot - 20, leftAligned: true);
@@ -514,7 +531,7 @@ namespace Wv2Overlay.Ui
                     if (trend.History.Samples.Count == 0) continue;
                     var y = Mapper(i);
                     var shown = GraphTime.Visible(trend.History, now);
-                    var pen = new Pen(trend.Line, i == 0 ? 3.6 : Math.Max(1.5, 2.2 - 0.2 * i));
+                    var pen = new Pen(trend.Line, thickness(i));
                     if (dual && i == 1) pen.DashStyle = new DashStyle(new double[] { 4, 2 }, 0);   // the right-hand scale's line is dashed, as its colour may be close
                     dc.DrawGeometry(null, pen, PolyLine(shown, now, x0, x1, y));
                     if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) dc.DrawEllipse(trend.Line, null, XOf(shown[^1].At, now, x0, x1, shown[^1].Value, y), 3, 3);
@@ -523,6 +540,7 @@ namespace Wv2Overlay.Ui
             }
             dc.DrawLine(new Pen(AxisY, 1.5), new Point(x0, y0 - 3), new Point(x0, y1));
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
+            if (note != null) Text(dc, note, (x0 + x1) / 2, roomy ? 95 : 100, 12, noteBrush ?? Brushes.White);
         }
 
         /// <summary>Warning and Critical as dashed lines in their colours, with the zone beyond each tinted; only levels that are switched on and fall inside the graph's scale.</summary>

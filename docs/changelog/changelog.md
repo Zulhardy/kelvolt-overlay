@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-22 (Pin lines design)
+
+### Added
+- **Pin lines**, a new last design for the Large pin block: all six pin currents as six lines over the last minute, each in its own colour, with the live value of every pin in the legend above. When one pin carries clearly more than the rest (at least 1.5 A over the average of the others, with at least three pins reading), its line is drawn thicker and named under the graph, for example "Pin 3 drifting: 9.3 A". The graph scale fits the data and starts at zero.
+- Every pin now keeps a one-minute history of its own, so the lines are drawn from the moment the overlay starts. A lost device leaves a gap in all six lines.
+
+### Not built
+- The 5 and 15 minute graph windows and the "All six pins" preset of Several readings were planned for this step and left out for now.
+
 ## 2026-12-22 (Several readings, big headline number and smooth graphs)
 ### Added
 - **Several readings** on every Large box except the pin block (press the box's ⇄ button): one graph with up to four lines, each in its reading's own colour, and a legend of coloured names with their live values. Readings that share a unit share a scale. Purpose: compare readings (for example the GPU Core, Hot Spot and Memory temperatures) on one graph instead of three boxes.

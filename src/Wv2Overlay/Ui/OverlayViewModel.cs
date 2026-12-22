@@ -139,6 +139,10 @@ namespace Wv2Overlay.Ui
             tile.Trend.ZeroFloor = zeroFloor;
         }
 
+        /// <summary>One history per connector pin (current in amps), so the Pin lines design can draw how each pin moved over the last minute.</summary>
+        public IReadOnlyList<ReadingTrend> PinTrends { get; } = new[] { "#4FC3F7", "#81C784", "#FFB74D", "#BA68C8", "#F06292", "#FFF176" }
+            .Select(color => new ReadingTrend("A", 0, 12, color) { AutoScale = true, ZeroFloor = true, MinSpan = 4 }).ToArray();
+
         private static void Trend(TileViewModel tile, string unit, double low, double high, string color, double? meterLow = null, double? meterHigh = null)
             => tile.Trend = new ReadingTrend(unit, low, high, color, meterLow, meterHigh);
 
@@ -591,6 +595,11 @@ namespace Wv2Overlay.Ui
             var pins = f == null ? new PinStats(-1, double.NaN, -1, double.NaN) : PinStats.Of(f.PinCurrentA);
             Record(PinMax, pins.MaxA);
             Record(PinImbalance, pins.ImbalanceA);
+            for (int i = 0; i < PinTrends.Count; i++)
+            {
+                PinTrends[i].History.Add(Now(), f != null && i < f.PinCurrentA.Length ? f.PinCurrentA[i] : double.NaN);
+                PinTrends[i].UpdateScale(Now().TotalSeconds);
+            }
             for (int i = 0; i < Temps.Count; i++)
                 Record(Temps[i], f?.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN);
         }
