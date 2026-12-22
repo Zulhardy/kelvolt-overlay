@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (Done asks to lock)
+
+### Added
+- Clicking **Done** in the Edit layout window now asks whether to lock the overlay (Yes/No), after any question about unsaved changes. It does not ask when the overlay is already locked.
+
 ## 2026-12-22 (Free layout background)
 
 ### Fixed
