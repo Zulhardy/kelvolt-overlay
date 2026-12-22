@@ -211,8 +211,9 @@ namespace Wv2Overlay.Ui
 
         private void OnStyleClick(object sender, RoutedEventArgs e)
         {
-            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.ToggleStyle(item.Id);
+            var button = (System.Windows.Controls.Button)sender;
+            if (button.DataContext is CustomItemViewModel item)
+                ((OverlayViewModel)DataContext).Custom.ToggleStyle(item.Id, int.Parse((string)button.Tag));
             e.Handled = true;
         }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (back and forward arrows for the box design)
+
+### Changed
+- In the layout editor, the single design-switch button (⇄) on each box is now a pair of arrows: ◀ goes to the previous design and ▶ to the next, wrapping round at either end. With so many designs, a user who steps past one they liked can go straight back instead of cycling through the whole list. The hint in the box style window now points to the arrows.
+
 ## 2026-12-22 (narrow solid bar beside the graph on Medium boxes)
 
 ### Added

@@ -289,9 +289,12 @@
                                 <Button Content="{Binding OpacityText}" ContentStringFormat="&#x25D0; {0}" ToolTip="{Binding OpacityTip}"
                                         Click="OnOpacityClick" Padding="5,0" FontSize="10" FontWeight="SemiBold"
                                         Cursor="Hand" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="5,0,0,5"/>
-                                <!-- switches between the two designs the box's size offers -->
-                                <Button x:Name="StyleButton" Content="&#x21C4;" ToolTip="Switch design" Click="OnStyleClick" Padding="4,0" FontSize="10"
-                                        Visibility="Collapsed" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,30,0"/>
+                                <!-- steps back and forward through the designs the box's size offers, so one that was skipped past is a click away -->
+                                <StackPanel x:Name="StyleButtons" Orientation="Horizontal" Visibility="Collapsed" Cursor="Hand"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,30,0">
+                                    <Button Content="&#x25C0;" Tag="-1" ToolTip="Previous design" Click="OnStyleClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
+                                    <Button Content="&#x25B6;" Tag="1" ToolTip="Next design" Click="OnStyleClick" Padding="5,0" FontSize="10"/>
+                                </StackPanel>
                                 <Button Content="&#x2715;" ToolTip="Remove from layout" Click="OnRemoveClick" Padding="5,0" FontSize="10"
                                         Foreground="#FFE06060" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0"/>
                                 </Grid>
@@ -312,7 +315,7 @@
                                 <Setter TargetName="OneTile" Property="ContentTemplate" Value="{StaticResource VuTileTemplate}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding HasChoice}" Value="True">
-                                <Setter TargetName="StyleButton" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="StyleButtons" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.HighLow}">
                                 <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>

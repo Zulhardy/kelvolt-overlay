@@ -129,7 +129,7 @@ namespace Wv2Overlay.Ui
             var stack = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
             stack.Children.Add(new TextBlock
             {
-                Text = "Used by the Several readings design: press \u21C4 on a Large box until you see it. Up to four readings that share a unit.",
+                Text = "Used by the Several readings design: step through a Large box's designs with the \u25C0 \u25B6 arrows until you see it. Up to four readings that share a unit.",
                 Foreground = Frozen("#8FA3B8"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4),
             });
             var presets = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };

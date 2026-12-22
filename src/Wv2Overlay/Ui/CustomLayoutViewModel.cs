@@ -235,12 +235,13 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
-        public void ToggleStyle(string id)
+        /// <summary>Moves the box to its next design (<paramref name="step"/> 1) or its previous one (-1), wrapping round at either end.</summary>
+        public void ToggleStyle(string id, int step = 1)
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);
             if (item == null || !item.HasChoice) return;
             int count = BoxDesigns.Count(item.Id, item.Span);
-            item.Variant = (Math.Min(item.Variant, count - 1) + 1) % count;
+            item.Variant = ((Math.Min(item.Variant, count - 1) + step) % count + count) % count;
             Touched();
         }
 
