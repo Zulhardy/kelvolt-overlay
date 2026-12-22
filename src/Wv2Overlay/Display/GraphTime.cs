@@ -61,7 +61,10 @@ namespace Wv2Overlay.Display
         {
             var shown = new List<(TimeSpan At, double Value)>();
             var samples = history.Samples;
-            for (int i = 0; i < samples.Count; i++)
+            var left = at - (span ?? ReadingHistory.Window);
+            int first = samples.Count;                       // start one sample before the left edge: anything older would only be cut off again
+            while (first > 0 && samples[first - 1].At >= left) first--;
+            for (int i = Math.Max(0, first - 1); i < samples.Count; i++)
             {
                 if (samples[i].At <= at) { shown.Add(samples[i]); continue; }
                 if (shown.Count > 0 && shown[^1].At < at && !double.IsNaN(shown[^1].Value) && !double.IsNaN(samples[i].Value))

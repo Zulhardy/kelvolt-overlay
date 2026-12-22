@@ -38,6 +38,9 @@ namespace Wv2Overlay.Ui
         /// <summary><see cref="Free"/> for binding.</summary>
         public Rect Box => _free ?? new Rect();
 
+        /// <summary>True for an alert that is written as plain text, as a layout set to "Text line" is.</summary>
+        public bool IsText { get; init; }
+
         private bool _sizedByBox;
 
         /// <summary>True in the Free layout, where the S/M/L button reads the box's width rather than its grid size.</summary>
@@ -47,11 +50,6 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The size the box is laid out and drawn at: the one the layout placed it at, else its own.</summary>
         public int Shown => _placed ?? _span;
-
-        private bool _alertHidden;
-
-        /// <summary>True while an alert leaves this box off the screen (it keeps its place).</summary>
-        public bool AlertHidden { get => _alertHidden; set => Set(ref _alertHidden, value); }
 
         /// <summary>Box-background override (0..1); null means Auto, i.e. follow the Box opacity menu setting.</summary>
         public double? Opacity { get => _opacity; set { if (Set(ref _opacity, value)) { Raise(nameof(OpacityTip)); Raise(nameof(OpacityText)); } } }
@@ -64,9 +62,9 @@ namespace Wv2Overlay.Ui
 
         private int SizeClass => _sizedByBox ? Shown : _span;
 
-        public string SizeTip => "Box size: " + (SizeText == "L" ? "Large" : SizeText == "M" ? "Medium" : "Small") + " \u2013 click to change";
+        public string SizeTip => "Tile size: " + (SizeText == "L" ? "Large" : SizeText == "M" ? "Medium" : "Small") + " \u2013 click to change";
 
-        public string OpacityTip => "Box opacity: " + (_opacity is double o ? $"{o:P0}" : "Auto (follows the Box opacity menu)") + " \u2013 click to change";
+        public string OpacityTip => "Tile opacity: " + (_opacity is double o ? $"{o:P0}" : "Auto (follows the Tile opacity menu)") + " \u2013 click to change";
         public string Id { get; }
         public string Title { get; }
         /// <summary>Null for the pins block, which renders from <see cref="OverlayViewModel.Tiles"/>.</summary>
@@ -436,7 +434,7 @@ namespace Wv2Overlay.Ui
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);
             if (item == null) return;
-            SetSpan(id, item.SizeText == "S" ? 6 : item.SizeText == "M" ? ComponentCatalog.Columns : 3);
+            SetSpan(id, item.SizeText == "S" ? 6 : item.SizeText == "M" ? ComponentCatalog.Columns : ComponentCatalog.Small);
         }
 
         private static readonly double?[] OpacityCycle = { null, 0.25, 0.5, 0.75, 1.0 };

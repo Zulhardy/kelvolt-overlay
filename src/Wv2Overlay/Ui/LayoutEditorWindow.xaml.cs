@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -9,7 +10,10 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>Checklist of every component, grouped by source, plus rename boxes for the two external sensors.</summary>
+    /// <summary>The pages in the settings window's sidebar.</summary>
+    public enum SettingsPage { Layout, Boxes, Appearance, Alerts, Lock, Help, About }
+
+    /// <summary>The settings window: the layout being edited, its boxes, the overlay's own options, Help and About.</summary>
     public partial class LayoutEditorWindow : Window
     {
         private readonly CustomLayoutViewModel _vm;
@@ -40,8 +44,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Yes/No question before unsaved changes would be lost; true means save them.</summary>
         public Func<string, bool> AskSave { get; set; }
 
-        /// <summary>Yes/No question asked by Done; true means lock the overlay.</summary>
-        public Func<bool> AskLock { get; set; }
+        /// <summary>Yes/No question asked by Done: lock the overlay, and do the same from now on?</summary>
+        public Func<LockAnswer> AskLock { get; set; }
 
         /// <summary>The note at the top of the Performance card while FPS cannot read frames yet; null when the editor has no overlay.</summary>
         public Border? FpsBanner { get; private set; }
@@ -50,18 +54,23 @@ namespace Wv2Overlay.Ui
         public Button? FpsUndoButton { get; private set; }
 
         public LayoutEditorWindow(CustomLayoutViewModel vm, OverlayViewModel? overlay = null, Action<HotSpotProvider>? chooseHotSpot = null,
-            Action? setUpFps = null, Action? undoFpsSetup = null, IOverlayOptions? options = null)
+            Action? setUpFps = null, Action? undoFpsSetup = null, IOverlayOptions? options = null,
+            SettingsPage page = SettingsPage.Layout)
         {
             _options = options;
             _vm = vm;
             _overlay = overlay;
             _chooseHotSpot = chooseHotSpot;
             AskSave = question => MessageBox.Show(this, question, "Save layout", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
-            AskLock = () => MessageBox.Show(this,
-                "Do you want to lock the overlay?\n\nLocked, you can't click or drag it by accident while gaming. To unlock, click the lock icon or use the hotkey.",
-                "Lock overlay", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+            AskLock = () =>
+            {
+                var prompt = new LockPromptWindow { Owner = this };
+                prompt.ShowDialog();
+                return prompt.Answer;
+            };
             InitializeComponent();
-            MaxHeight = Math.Min(MaxHeight, SystemParameters.WorkArea.Height - 24);   // as tall as the screen allows
+            Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
+            PageHelp.PageWanted += ShowPage;
             _vm.BeginEdit();
             foreach (var (group, items) in ComponentCatalog.Groups())
             {
@@ -83,15 +92,16 @@ namespace Wv2Overlay.Ui
             _vm.Changed += Sync;
             if (_overlay != null)
             {
-                AlertCard.Visibility = Visibility.Visible;
+                NavAlerts.Visibility = Visibility.Visible;
                 SyncAlerts();
                 _overlay.AlertSettingsChanged += SyncAlerts;
                 _vm.Changed += SyncAlerts;   // ticking a box changes how many are watched
+                IsVisibleChanged += (_, __) => SyncSpot();
                 Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _vm.Changed -= SyncAlerts; _alertWindow?.Close(); };
             }
             if (_options != null)
             {
-                OptionCards.Visibility = Visibility.Visible;
+                NavAppearance.Visibility = NavLock.Visibility = Visibility.Visible;
                 SyncOptions();
                 _options.Changed += SyncOptions;
                 Closed += (_, __) => _options.Changed -= SyncOptions;
@@ -103,7 +113,75 @@ namespace Wv2Overlay.Ui
                 _overlay.PropertyChanged += OnOverlayChanged;
                 Closed += (_, __) => _overlay.PropertyChanged -= OnOverlayChanged;
             }
+            ShowUsage();
+            ShowPage(page);
         }
+
+        /// <summary>Keeps the sidebar's processor and memory numbers current while the window is open.</summary>
+        private void ShowUsage()
+        {
+            var usage = new AppUsage();
+            UsageMemory.Text = AppUsage.MemoryText(AppUsage.MemoryMB());
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            timer.Tick += (_, __) =>
+            {
+                timer.Interval = TimeSpan.FromSeconds(2);   // the first number comes sooner
+                UsageProcessor.Text = AppUsage.PercentText(usage.ProcessorPercent());
+                UsageMemory.Text = AppUsage.MemoryText(AppUsage.MemoryMB());
+            };
+            timer.Start();
+            Closed += (_, __) => timer.Stop();
+        }
+
+        /// <summary>The page on show.</summary>
+        public SettingsPage Page { get; private set; }
+
+        /// <summary>True once a page other than Help and About was shown. Reading those must not touch the overlay, so editing waits for this.</summary>
+        public bool EditingStarted { get; private set; }
+
+        /// <summary>The first page other than Help and About was opened, after the window itself was.</summary>
+        public event Action? EditingBegan;
+
+        /// <summary>Help and About: nothing to edit there.</summary>
+        public static bool OnlyRead(SettingsPage page) => page is SettingsPage.Help or SettingsPage.About;
+
+        private RadioButton NavFor(SettingsPage page) => page switch
+        {
+            SettingsPage.Boxes => NavBoxes,
+            SettingsPage.Appearance => NavAppearance,
+            SettingsPage.Alerts => NavAlerts,
+            SettingsPage.Lock => NavLock,
+            SettingsPage.Help => NavHelp,
+            SettingsPage.About => NavAbout,
+            _ => NavLayout,
+        };
+
+        public void ShowPage(SettingsPage page) => NavFor(page).IsChecked = true;   // OnNav does the rest
+
+        private void OnNav(object sender, RoutedEventArgs e)
+        {
+            CommitNames();   // a name still being typed counts, as it does when the window closes
+            foreach (var (page, body) in new (SettingsPage, FrameworkElement)[]
+                { (SettingsPage.Layout, PageLayout), (SettingsPage.Boxes, PageBoxes), (SettingsPage.Appearance, PageAppearance),
+                  (SettingsPage.Alerts, PageAlerts), (SettingsPage.Lock, PageLock), (SettingsPage.Help, PageHelp), (SettingsPage.About, PageAbout) })
+            {
+                bool shown = NavFor(page) == sender;
+                body.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+                if (shown) Page = page;
+            }
+            PageScroll.ScrollToTop();
+            SyncSpot();
+            if (!OnlyRead(Page) && !EditingStarted)
+            {
+                EditingStarted = true;
+                EditingBegan?.Invoke();
+            }
+            EditingStatus.Visibility = CancelButton.Visibility = EditingStarted ? Visibility.Visible : Visibility.Collapsed;
+            DoneButton.Content = EditingStarted ? "Done" : "Close";   // nothing to cancel or finish while only Help or About was read
+        }
+
+        /// <summary>Marks the chosen one of a few options.</summary>
+        private void Choose(Button button, bool on) => button.Style = (Style)FindResource(on ? "SegmentOn" : "Segment");
 
         private readonly IOverlayOptions? _options;
         private bool _showingOptions = true;   // building the sliders moves them to their minimum, which is not a choice
@@ -115,13 +193,21 @@ namespace Wv2Overlay.Ui
             _showingOptions = true;   // showing a value must not set it again
             PanelSlider.Value = o.Opacity;
             BoxSlider.Value = o.BoxOpacity;
+            CloseWaitSlider.Value = o.CloseWaitSeconds;
             FadeBox.IsChecked = o.FadeBoxContent;
             PcNameBox.IsChecked = o.ShowPcName;
             OverlayNameBox.Text = o.OverlayName;
             foreach (var button in new[] { Decimals1, Decimals2, Decimals3 })
-                button.Style = (Style)FindResource(int.Parse((string)button.Tag) == o.Decimals ? "PrimaryButton" : (object)typeof(Button));
+                Choose(button, int.Parse((string)button.Tag) == o.Decimals);
+            foreach (var button in new[] { MotionSmooth, MotionBalanced, MotionOff })
+                Choose(button, int.Parse((string)button.Tag) == (int)o.GraphMotion);
+            foreach (var button in new[] { DoneAsks, DoneLocks, DoneLeaves })
+                Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
             string Keys(string text) => string.IsNullOrEmpty(text) ? "off" : text;
-            HotkeyText.Text = $"Show or hide: {Keys(o.VisibleHotkey)}\nLock or unlock: {Keys(o.LockHotkey)}";
+            ShowKeyText.Text = Keys(o.VisibleHotkey);
+            LockKeyText.Text = Keys(o.LockHotkey);
+            PageHelp.SetHotkeys(o.VisibleHotkey ?? "", o.LockHotkey ?? "");
+            SyncGuide();
             _showingOptions = false;
         }
 
@@ -133,6 +219,11 @@ namespace Wv2Overlay.Ui
         private void OnBoxOpacity(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (!_showingOptions && _options != null) _options.BoxOpacity = e.NewValue;
+        }
+
+        private void OnCloseWait(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!_showingOptions && _options != null) _options.CloseWaitSeconds = (int)Math.Round(e.NewValue);
         }
 
         private void OnFade(object sender, RoutedEventArgs e) => _options!.FadeBoxContent = FadeBox.IsChecked == true;
@@ -158,6 +249,18 @@ namespace Wv2Overlay.Ui
             SyncOptions();   // shows the cleaned name, or the PC name again
         }
 
+        private void OnLockWhenDone(object sender, RoutedEventArgs e)
+        {
+            _options!.LockWhenDone = (Settings.LockWhenDone)int.Parse((string)((Button)sender).Tag);
+            SyncOptions();
+        }
+
+        private void OnMotion(object sender, RoutedEventArgs e)
+        {
+            _options!.GraphMotion = (Settings.GraphMotion)int.Parse((string)((Button)sender).Tag);
+            SyncOptions();
+        }
+
         private void OnChangeHotkeys(object sender, RoutedEventArgs e) => _options!.OpenHotkeys();
 
         /// <summary>Editing needs the mouse, so the editor closes first (asking about unsaved changes) and then the overlay locks.</summary>
@@ -172,19 +275,83 @@ namespace Wv2Overlay.Ui
         private void SyncAlerts()
         {
             var alerts = _overlay!.Alerts;
+            SyncGuide();
             AlertBox.IsChecked = alerts.On;
             AlertOptions.Visibility = alerts.On ? Visibility.Visible : Visibility.Collapsed;
             foreach (var button in new[] { AlertEverything, AlertTripped, AlertChosen })
-                button.Style = (Style)FindResource(int.Parse((string)button.Tag) == (int)alerts.Show ? "PrimaryButton" : (object)typeof(Button));
+                Choose(button, int.Parse((string)button.Tag) == (int)alerts.Show);
+            foreach (var button in new[] { PlaceLeft, PlaceCenter, PlaceRight, PlaceOwn })
+                Choose(button, int.Parse((string)button.Tag) == (int)alerts.Place);
+            AlertPlaceRow.Visibility = alerts.Show == Settings.AlertShow.Everything ? Visibility.Collapsed : Visibility.Visible;   // the whole overlay has its own place
+            AlertTextRow.Visibility = AlertPlaceRow.Visibility;            // and its own "Show as"
+            AlertTextBox.IsChecked = _overlay.AlertsAsText;
+            PlaceNote.Visibility = alerts.Place == Settings.AlertPlace.Own ? Visibility.Visible : Visibility.Collapsed;
+            SyncSpot();
+            PeekSlider.Value = alerts.PeekSeconds;
+            DelaySlider.Value = alerts.DelaySeconds;
+            StaySlider.Value = alerts.StaySeconds;
             int watched = _overlay.WatchedOnScreen;
             AlertNote.Text = watched == 0 ? "Nothing in this layout is watched, so the overlay stays visible."
-                : $"Watching {watched} {(watched == 1 ? "box" : "boxes")} in this layout.";
+                : $"Watching {watched} {(watched == 1 ? "reading" : "readings")} in this layout.";
+        }
+
+        /// <summary>The guide's last step names the show/hide keys, when there are any; it and the Help page name the times as they are set now.</summary>
+        private void SyncGuide()
+        {
+            var alerts = _overlay?.Alerts ?? new Settings.AlertSettings();
+            PageHelp.SetTimes(new HelpTimes(_options?.CloseWaitSeconds ?? Settings.OverlaySettings.DefaultCloseWait, alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds));
+            string keys = _options?.VisibleHotkey ?? "";
+            GuideDoneText.Text = "The overlay hides and a small bell waits at the top left of your screen. Click the bell"
+                + $" to see the overlay for {_overlay?.Alerts.PeekSeconds ?? Settings.AlertSettings.DefaultPeek} seconds" + (keys.Length > 0 ? $", or press {keys} to keep it up." : ".");
         }
 
         private void OnAlertMode(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts with { On = AlertBox.IsChecked == true };
 
         private void OnAlertShow(object sender, RoutedEventArgs e) =>
             _overlay!.Alerts = _overlay.Alerts with { Show = (Settings.AlertShow)int.Parse((string)((Button)sender).Tag) };
+
+        private void OnAlertText(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts with { AsText = AlertTextBox.IsChecked == true };
+
+        private void OnAlertPlace(object sender, RoutedEventArgs e) =>
+            _overlay!.Alerts = _overlay.Alerts with { Place = (Settings.AlertPlace)int.Parse((string)((Button)sender).Tag) };
+
+        /// <summary>The marker to drag; on screen only while the Alerts page is open with "My spot" chosen.</summary>
+        public AlertSpotWindow? SpotMarker { get; private set; }
+
+        private void SyncSpot()
+        {
+            bool wanted = IsVisible && Page == SettingsPage.Alerts && _overlay is { Alerts: { On: true, Place: Settings.AlertPlace.Own } a } && a.Show != Settings.AlertShow.Everything;
+            if (!wanted) { SpotMarker?.Close(); SpotMarker = null; return; }
+            if (SpotMarker != null) return;
+            var marker = SpotMarker = new AlertSpotWindow { Owner = this };   // stays in front of this window
+            var area = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), MainWindow.WorkAreasDip());
+            var at = _overlay!.Alerts.OwnSpot ?? new Point(area.Left + (area.Width - marker.Width) / 2, area.Top + area.Height / 4);
+            marker.Left = at.X; marker.Top = at.Y;
+            marker.Moved += p =>
+            {
+                if (_overlay.Alerts.OwnSpot != p) _overlay.Alerts = _overlay.Alerts with { SpotX = p.X, SpotY = p.Y };
+            };
+            marker.Show();
+            marker.Settle();   // the starting place counts until it is moved
+        }
+
+        private void OnPeek(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            int seconds = (int)Math.Round(e.NewValue);
+            if (IsInitialized && _overlay != null && seconds != _overlay.Alerts.PeekSeconds) _overlay.Alerts = _overlay.Alerts with { PeekSeconds = seconds };
+        }
+
+        private void OnAlertDelay(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            int seconds = (int)Math.Round(e.NewValue);
+            if (IsInitialized && _overlay != null && seconds != _overlay.Alerts.DelaySeconds) _overlay.Alerts = _overlay.Alerts with { DelaySeconds = seconds };
+        }
+
+        private void OnAlertStay(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            int seconds = (int)Math.Round(e.NewValue);
+            if (IsInitialized && _overlay != null && seconds != _overlay.Alerts.StaySeconds) _overlay.Alerts = _overlay.Alerts with { StaySeconds = seconds };
+        }
 
         private void OnChooseAlerts(object sender, RoutedEventArgs e)
         {
@@ -302,7 +469,7 @@ namespace Wv2Overlay.Ui
                 name.ToolTip = "Rename this sensor";
                 box.Content = name;
             }
-            else box.Content = new TextBlock { Text = info.Title, TextWrapping = TextWrapping.Wrap, MaxWidth = 290 };
+            else box.Content = new TextBlock { Text = info.Title, ToolTip = info.Tip, TextWrapping = TextWrapping.Wrap, MaxWidth = 290 };
             box.Checked += OnToggle; box.Unchecked += OnToggle;
             _boxes[info.Id] = box;
             if (_overlay == null) return box;
@@ -318,7 +485,7 @@ namespace Wv2Overlay.Ui
                 Margin = new Thickness(0, 0, 76, 0),   // clear of the colour button and the switch underneath
                 ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" },
                 SelectedIndex = (int)_overlay.HotSpotProvider,
-                ToolTip = "Where Hot Spot comes from. GPU-Z: keep it running. HWiNFO64: Shared Memory Support on. "
+                ToolTip = info.Tip + ". Choose the program it comes from. GPU-Z: keep it running. HWiNFO64: Shared Memory Support on. "
                           + "AIDA64: shared memory on.",
             };
             HotSpotBox.SelectionChanged += (_, __) =>
@@ -336,10 +503,10 @@ namespace Wv2Overlay.Ui
 
         private UIElement MakeColourButton(ComponentInfo info)
         {
-            var swatch = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1), BorderBrush = FaultViewModel.Frozen("#8FA3B8") };
+            var swatch = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3) };
             var button = new Button
             {
-                Content = swatch, Width = 26, Height = 22, Padding = new Thickness(0),
+                Content = swatch, Width = 26, Height = 22, Padding = new Thickness(0), BorderBrush = Brushes.Transparent,
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 44, 0),   // clear of the switch underneath
                 ToolTip = "Colours and limits", Tag = info.Id,
@@ -391,21 +558,22 @@ namespace Wv2Overlay.Ui
             LayoutBox.ItemsSource = _vm.LayoutNames;
             LayoutBox.SelectedIndex = _vm.ActiveIndex;
             NameBox.Text = _vm.ActiveName;
+            EditingText.Text = $"Editing: {_vm.ActiveName}";
             DeleteButton.IsEnabled = _vm.LayoutNames.Count > 1;
             foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column), (ShapeFree, LayoutShape.Free) })
-                button.Style = (Style)FindResource(_vm.Shape == shape ? "PrimaryButton" : (object)typeof(Button));
-            ShowTiles.Style = (Style)FindResource(_vm.TextLine ? (object)typeof(Button) : "PrimaryButton");
-            ShowText.Style = (Style)FindResource(_vm.TextLine ? "PrimaryButton" : (object)typeof(Button));
+                Choose(button, _vm.Shape == shape);
+            Choose(ShowTiles, !_vm.TextLine);
+            Choose(ShowText, _vm.TextLine);
             CompactBox.IsChecked = !_vm.Roomy;
             FreeTools.Visibility = _vm.IsFree ? Visibility.Visible : Visibility.Collapsed;
             TileTools.Visibility = _vm.IsFree ? Visibility.Collapsed : Visibility.Visible;
             SnapBox.IsChecked = _vm.SnapToGrid;
-            HintText.Text = (_vm.IsFree ? "Drag boxes anywhere." : "Drag tiles to reorder.") + " The size button steps Small, Medium, Large.";
+            HintText.Text = (_vm.IsFree ? "Drag tiles anywhere." : "Drag tiles to reorder.") + " The size button steps Small, Medium, Large.";
             bool unsaved = _vm.HasUnsavedChanges;
             SaveButton.IsEnabled = unsaved;
             ResetButton.IsEnabled = unsaved;
             SaveButton.Style = (Style)FindResource(unsaved ? "PrimaryButton" : (object)typeof(Button));
-            UnsavedText.Visibility = unsaved ? Visibility.Visible : Visibility.Hidden;
+            UnsavedTools.Visibility = unsaved ? Visibility.Visible : Visibility.Collapsed;
             _syncing = false;
         }
 
@@ -488,14 +656,22 @@ namespace Wv2Overlay.Ui
 
         private void OnReset(object sender, RoutedEventArgs e) => _vm.Reset();
 
-        /// <summary>Settles unsaved changes, then offers to lock an unlocked overlay.</summary>
+        /// <summary>Settles unsaved changes, then locks an unlocked overlay if the user wants that: now, or by an earlier "Do not ask again".</summary>
         private void OnDone(object sender, RoutedEventArgs e)
         {
             CommitNames();
             SaveOrDiscard("Do you want to save your layout?");
-            bool locking = _options is { Locked: false } && AskLock();
+            bool locking = EditingStarted && _options is { Locked: false } && LockNow(_options);
             Close();
             if (locking) _options!.Locked = true;
+        }
+
+        private bool LockNow(IOverlayOptions options)
+        {
+            if (options.LockWhenDone != Settings.LockWhenDone.Ask) return options.LockWhenDone == Settings.LockWhenDone.Lock;
+            var answer = AskLock();
+            if (answer.DontAskAgain) options.LockWhenDone = answer.Lock ? Settings.LockWhenDone.Lock : Settings.LockWhenDone.LeaveUnlocked;
+            return answer.Lock;
         }
     }
 }

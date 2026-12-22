@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using Wv2Overlay.Display;
@@ -25,6 +26,14 @@ namespace Wv2Overlay.Ui
 
         public OverlayViewModel? Overlay { get => (OverlayViewModel?)GetValue(OverlayProperty); set => SetValue(OverlayProperty, value); }
 
+        public static readonly DependencyProperty BoxProperty = DependencyProperty.Register(
+            nameof(Box), typeof(CustomItemViewModel), typeof(TextLineArt), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        /// <summary>The box of an alert to write, on a dark panel of its own; null writes the whole layout.</summary>
+        public CustomItemViewModel? Box { get => (CustomItemViewModel?)GetValue(BoxProperty); set => SetValue(BoxProperty, value); }
+
+        private static readonly Brush PanelBrush = Frozen("#0B131B");
+
         /// <summary>Changes whenever a reading does, so the text is drawn again.</summary>
         public int Revision { get => (int)GetValue(RevisionProperty); set => SetValue(RevisionProperty, value); }
 
@@ -34,6 +43,7 @@ namespace Wv2Overlay.Ui
         {
             var vm = Overlay;
             if (vm == null || ActualWidth <= 0) return;
+            if (Box != null) { DrawAlert(dc, vm, Box); return; }
             var custom = vm.Custom;
             var readings = TextReadings.Build(vm);
             double design = TextLineLayout.DesignWidth(custom.Shape, readings.Count) - TextLineLayout.SidePadding;
@@ -46,6 +56,28 @@ namespace Wv2Overlay.Ui
                 var valueBrush = r.Level != BoxLevel.Normal && r.Accent != null ? r.Accent : White;
                 DrawCell(dc, cell, r.Label, r.Value, valueBrush);
             }
+            dc.Pop();
+        }
+
+        private void DrawAlert(DrawingContext dc, OverlayViewModel vm, CustomItemViewModel box)
+        {
+            if (box.Box.Width <= 0) return;
+            double s = ActualWidth / box.Box.Width;
+            dc.PushTransform(new ScaleTransform(s, s));
+            var tile = box.Tile ?? vm.Tiles[0];                            // the pin block follows the pins' opacity
+            dc.PushOpacity(tile.BoxOpacity);
+            dc.DrawRoundedRectangle(PanelBrush, null, new Rect(1, 1, box.Box.Width - 2, box.Box.Height - 2), 6, 6);
+            dc.Pop();
+            dc.PushOpacity(tile.ContentOpacity);
+            var readings = TextReadings.Of(vm, box).ToList();
+            double line = box.Box.Height / Math.Max(1, (readings.Count + TextLineLayout.AlertPerLine - 1) / TextLineLayout.AlertPerLine);
+            for (int i = 0; i < readings.Count; i++)
+            {
+                var r = readings[i];
+                var cell = new Rect(i % TextLineLayout.AlertPerLine * TextLineLayout.AlertCellWidth + 2, i / TextLineLayout.AlertPerLine * line, TextLineLayout.AlertCellWidth - 4, line);
+                DrawCell(dc, cell, r.Label, r.Value, r.Level != BoxLevel.Normal && r.Accent != null ? r.Accent : White);
+            }
+            dc.Pop();
             dc.Pop();
         }
 

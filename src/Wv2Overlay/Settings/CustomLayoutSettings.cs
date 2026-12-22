@@ -35,38 +35,44 @@ namespace Wv2Overlay.Settings
     /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Board temps share the power connector's card and Hot Spot the GPU's.</summary>
     public enum ComponentGroup { WvpPower, WvpTemps, Gpu, GpuZReadings, Cpu, Performance }
 
-    public sealed record ComponentInfo(string Id, string Title, ComponentGroup Group, int DefaultSpan);
+    /// <summary>Title is the name the box itself shows, so menus and overlay always agree; Tip says more where that name is short.</summary>
+    public sealed record ComponentInfo(string Id, string Title, ComponentGroup Group, int DefaultSpan, string? Tip = null);
 
     public static class ComponentCatalog
     {
         public const int Columns = 12, MaxNameLength = 16;
-        public const string DefaultExternal1 = "External 1", DefaultExternal2 = "External 2";
+
+        /// <summary>The columns an S box takes. New boxes start here, so they match what the size button calls Small.</summary>
+        public const int Small = 3;
+        public const string DefaultExternal1 = "Probe 1 Temp", DefaultExternal2 = "Probe 2 Temp";
 
         public static IReadOnlyList<ComponentInfo> All { get; } = new[]
         {
-            new ComponentInfo("pins", "6-pin rating (Pin 1–6)", ComponentGroup.WvpPower, 12),
-            new ComponentInfo("totalCurrent", "Total Current", ComponentGroup.WvpPower, 4),
-            new ComponentInfo("totalPower", "Total Power", ComponentGroup.WvpPower, 4),
-            new ComponentInfo("avgVoltage", "Average Voltage", ComponentGroup.WvpPower, 4),
-            new ComponentInfo("pinMax", "Pin max (highest pin)", ComponentGroup.WvpPower, 4),
-            new ComponentInfo("pinImbalance", "Pin imbalance (highest minus lowest)", ComponentGroup.WvpPower, 4),
-            new ComponentInfo("onboardIn", "Onboard In temp", ComponentGroup.WvpTemps, 3),
-            new ComponentInfo("onboardOut", "Onboard Out temp", ComponentGroup.WvpTemps, 3),
-            new ComponentInfo("external1", "External 1", ComponentGroup.WvpTemps, 3),
-            new ComponentInfo("external2", "External 2", ComponentGroup.WvpTemps, 3),
-            new ComponentInfo("gpuCore", "GPU Core temp", ComponentGroup.Gpu, 4),
-            new ComponentInfo("gpuMemory", "GPU Memory temp", ComponentGroup.Gpu, 4),
-            new ComponentInfo("gpuCoreClock", "GPU Core clock", ComponentGroup.Gpu, 4),
-            new ComponentInfo("gpuMemoryClock", "GPU Memory clock", ComponentGroup.Gpu, 4),
-            new ComponentInfo("gpuHotSpot", "GPU Hot Spot temp", ComponentGroup.GpuZReadings, 4),
-            new ComponentInfo("gpuLoad", "GPU Load", ComponentGroup.Gpu, 4),
-            new ComponentInfo("vramUsed", "VRAM used", ComponentGroup.Gpu, 4),
-            new ComponentInfo("cpuLoad", "CPU Load", ComponentGroup.Cpu, 4),
-            new ComponentInfo("cpuClock", "CPU Clock", ComponentGroup.Cpu, 4),
-            new ComponentInfo("fps", "FPS", ComponentGroup.Performance, 4),
-            new ComponentInfo("frameTime", "Frame time", ComponentGroup.Performance, 4),
-            new ComponentInfo("fpsLow1", "1% low", ComponentGroup.Performance, 4),
-            new ComponentInfo("fpsLow01", "0.1% low", ComponentGroup.Performance, 4),
+            new ComponentInfo("pins", "Pins", ComponentGroup.WvpPower, 12, "The current through each of the six pins"),
+            new ComponentInfo("totalCurrent", "Total Current", ComponentGroup.WvpPower, Small),
+            new ComponentInfo("totalPower", "Total Power", ComponentGroup.WvpPower, Small),
+            new ComponentInfo("avgVoltage", "Avg Voltage", ComponentGroup.WvpPower, Small, "Average voltage of the pins"),
+            new ComponentInfo("pinMax", "Pin Max", ComponentGroup.WvpPower, Small, "The highest pin"),
+            new ComponentInfo("pinImbalance", "Imbalance", ComponentGroup.WvpPower, Small, "The highest pin minus the lowest"),
+            new ComponentInfo("onboardIn", "Onboard In Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, input side"),
+            new ComponentInfo("onboardOut", "Onboard Out Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, output side"),
+            new ComponentInfo("external1", DefaultExternal1, ComponentGroup.WvpTemps, Small),
+            new ComponentInfo("external2", DefaultExternal2, ComponentGroup.WvpTemps, Small),
+            new ComponentInfo("gpuCore", "GPU Core Temp", ComponentGroup.Gpu, Small, "GPU core temperature"),
+            new ComponentInfo("gpuMemory", "GPU RAM Temp", ComponentGroup.Gpu, Small, "GPU memory temperature"),
+            new ComponentInfo("gpuCoreClock", "GPU Clock", ComponentGroup.Gpu, Small, "GPU core clock speed"),
+            new ComponentInfo("gpuMemoryClock", "GPU RAM Clock", ComponentGroup.Gpu, Small, "GPU memory clock speed"),
+            new ComponentInfo("gpuHotSpot", "Hot Spot Temp", ComponentGroup.GpuZReadings, Small, "The hottest point of the GPU"),
+            new ComponentInfo("gpuLoad", "GPU Load", ComponentGroup.Gpu, Small),
+            new ComponentInfo("vramUsed", "GPU RAM Used", ComponentGroup.Gpu, Small),
+            new ComponentInfo("cpuLoad", "CPU Load", ComponentGroup.Cpu, Small),
+            new ComponentInfo("cpuClock", "CPU Clock", ComponentGroup.Cpu, Small),
+            new ComponentInfo("ramUsed", "System RAM", ComponentGroup.Cpu, Small, "Memory in use on this PC"),
+            new ComponentInfo("ramClock", "System RAM Clock", ComponentGroup.Cpu, Small, "The speed your memory is set to. It stays the same until you change it in the BIOS."),
+            new ComponentInfo("fps", "FPS", ComponentGroup.Performance, Small),
+            new ComponentInfo("frameTime", "Frame Time", ComponentGroup.Performance, Small),
+            new ComponentInfo("fpsLow1", "1% Low", ComponentGroup.Performance, Small),
+            new ComponentInfo("fpsLow01", "0.1% Low", ComponentGroup.Performance, Small),
         };
 
         /// <summary>The catalogue grouped for the editor, in group order.</summary>
@@ -75,15 +81,15 @@ namespace Wv2Overlay.Settings
                 .Select(g => (g, (IReadOnlyList<ComponentInfo>)All.Where(c => c.Group == g).ToList())).ToList();
 
         /// <summary>The boxes drawn as shift lights or a VU meter rather than a fill bar.</summary>
-        public static bool IsClock(string id) => id == "gpuCoreClock" || id == "gpuMemoryClock" || id == "cpuClock";
+        public static bool IsClock(string id) => id == "gpuCoreClock" || id == "gpuMemoryClock" || id == "cpuClock" || id == "ramClock";
 
         public static ComponentInfo? Find(string id) => All.FirstOrDefault(c => c.Id == id);
 
         public static string GroupTitle(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Power connector",   // board temps are on the same card
+            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Connector readings",   // board temps are on the same card
             ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "GPU",                // so is Hot Spot, which another tool feeds
-            ComponentGroup.Cpu => "CPU",
+            ComponentGroup.Cpu => "CPU and RAM",
             _ => "Game performance",
         };
 
@@ -108,8 +114,8 @@ namespace Wv2Overlay.Settings
         public static string? GroupNote(ComponentGroup g) => g switch
         {
             ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Read from the WireView Pro II (WVP2) over USB.",
-            ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Temperatures, clocks, load and VRAM are read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
-            ComponentGroup.Cpu => "CPU load and clock are read from Windows. No extra software needed.",
+            ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Temperatures, clocks, load and GPU RAM are read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
+            ComponentGroup.Cpu => "CPU load and clock, and system RAM, are read from Windows. No extra software needed.",
             ComponentGroup.Performance => "FPS, frame time and the lows are read from Windows. No extra software needed; FPS needs a one-time permission.",
             _ => null,
         };
@@ -190,11 +196,12 @@ namespace Wv2Overlay.Settings
             return (result.ToArray(), Math.Min(result.Count - 1, Math.Max(0, active)));
         }
 
+        /// <summary>A trimmed probe name of a sensible length. "External 1" and "External 2" are the names older layouts saved for probes nobody renamed.</summary>
         public static string CleanName(string? name, string fallback)
         {
             string n = (name ?? "").Trim();
             if (n.Length > MaxNameLength) n = n.Substring(0, MaxNameLength).TrimEnd();
-            return n.Length == 0 ? fallback : n;
+            return n.Length == 0 || n is "External 1" or "External 2" ? fallback : n;
         }
     }
 }

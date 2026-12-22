@@ -2,19 +2,21 @@ using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using Wv2Overlay.Updates;
 
 namespace Wv2Overlay.Ui
 {
-    public partial class AboutWindow : Window
+    /// <summary>The About page of the settings window: version, author, licence and the update check.</summary>
+    public partial class AboutView : UserControl
     {
         private readonly Func<string, Task<UpdateStatus>> _check;
         private string? _downloadUrl;
 
-        public AboutWindow() : this(UpdateChecker.CheckAsync) { }
+        public AboutView() : this(UpdateChecker.CheckAsync) { }
 
-        public AboutWindow(Func<string, Task<UpdateStatus>> check)
+        public AboutView(Func<string, Task<UpdateStatus>> check)
         {
             InitializeComponent();
             _check = check;
@@ -26,6 +28,7 @@ namespace Wv2Overlay.Ui
         public async Task RunCheckAsync()
         {
             CheckButton.IsEnabled = false;
+            StatusLine.Visibility = Visibility.Visible;
             StatusText.Foreground = Brushes.LightGray;
             StatusText.Text = "Checking…";
             DownloadLine.Visibility = Visibility.Collapsed;
@@ -42,11 +45,8 @@ namespace Wv2Overlay.Ui
             CheckButton.IsEnabled = true;
         }
 
-        // IsCancel only closes a window opened with ShowDialog; this one is opened with Show.
-        private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
-
         private async void OnCheckClick(object sender, RoutedEventArgs e) => await RunCheckAsync();
-        private void OnRepoClick(object sender, RoutedEventArgs e) => Open("https://github.com/Zulhardy/wvp2-overlay");
+        private void OnRepoClick(object sender, RoutedEventArgs e) => Open("https://github.com/Zulhardy/kelvolt-overlay");
         private void OnDownloadClick(object sender, RoutedEventArgs e) { if (_downloadUrl != null) Open(_downloadUrl); }
 
         private static void Open(string url)

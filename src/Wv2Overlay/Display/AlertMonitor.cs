@@ -8,20 +8,26 @@ namespace Wv2Overlay.Display
     public sealed record AlertReading(string Id, double Value, double Limit, bool HigherIsWorse, string Unit);
 
     /// <summary>
-    /// Which watched readings are past their limit. A reading clears only once it is a little inside the limit again, and an alert
-    /// stays up at least <see cref="MinShown"/>, so the overlay does not flicker.
+    /// Which watched readings are alerting. A reading alerts once it has been past its limit for <see cref="Delay"/> without a break. It is back to normal
+    /// only when a little inside the limit again, and its alert stays up for <see cref="Stay"/> after that, so the overlay does not flicker.
     /// </summary>
     public sealed class AlertMonitor
     {
-        public static readonly TimeSpan MinShown = TimeSpan.FromSeconds(5);
+        /// <summary>How long a reading must stay past its limit before it alerts; zero alerts at once.</summary>
+        public TimeSpan Delay { get; set; } = TimeSpan.FromSeconds(Settings.AlertSettings.DefaultDelay);
 
-        private readonly HashSet<string> _tripped = new HashSet<string>();
+        /// <summary>How long an alert stays up after its reading was last past the limit.</summary>
+        public TimeSpan Stay { get; set; } = TimeSpan.FromSeconds(Settings.AlertSettings.DefaultStay);
+
+        /// <summary>When each reading that is past its limit, but not alerting yet, went past it.</summary>
+        private readonly Dictionary<string, TimeSpan> _waiting = new Dictionary<string, TimeSpan>();
+        /// <summary>When each alerting reading was last past its limit.</summary>
+        private readonly Dictionary<string, TimeSpan> _lastOver = new Dictionary<string, TimeSpan>();
         private string[] _ids = Array.Empty<string>();
-        private TimeSpan _since;
 
-        public bool Showing { get; private set; }
+        public bool Showing => _ids.Length > 0;
 
-        /// <summary>The readings that are tripped; while an alert is only being held up, the last ones that were.</summary>
+        /// <summary>The readings that are alerting, in the order they went off.</summary>
         public IReadOnlyList<string> Ids => _ids;
 
         /// <summary>How far inside its limit a reading must be to clear.</summary>
@@ -33,7 +39,7 @@ namespace Wv2Overlay.Display
             "W" => 20,
             "V" => 0.1,
             "GB" => 0.5,
-            "MHz" => 100,
+            "MHz" or "MT/s" => 100,
             "FPS" => 5,
             "ms" => 2,
             _ => 0,
@@ -42,40 +48,44 @@ namespace Wv2Overlay.Display
         /// <summary>Takes the latest readings; true when what is showing changed.</summary>
         public bool Update(IEnumerable<AlertReading> readings, TimeSpan now)
         {
-            var still = new HashSet<string>();
+            var watched = new HashSet<string>();
+            var started = new List<string>();
             foreach (var r in readings)
             {
-                if (double.IsNaN(r.Value)) continue;
-                double limit = _tripped.Contains(r.Id) ? r.Limit + (r.HigherIsWorse ? -Margin(r.Unit) : Margin(r.Unit)) : r.Limit;
-                if (r.HigherIsWorse ? r.Value > limit : r.Value < limit) still.Add(r.Id);
+                watched.Add(r.Id);
+                bool up = _lastOver.ContainsKey(r.Id);
+                double limit = up ? r.Limit + (r.HigherIsWorse ? -Margin(r.Unit) : Margin(r.Unit)) : r.Limit;
+                bool over = r.HigherIsWorse ? r.Value > limit : r.Value < limit;      // never for a missing reading (NaN)
+                if (up)
+                {
+                    if (over) _lastOver[r.Id] = now;
+                    else if (now - _lastOver[r.Id] >= Stay) _lastOver.Remove(r.Id);
+                }
+                else if (!over) _waiting.Remove(r.Id);
+                else
+                {
+                    if (!_waiting.TryGetValue(r.Id, out var since)) _waiting[r.Id] = since = now;
+                    if (now - since < Delay) continue;
+                    _waiting.Remove(r.Id);
+                    _lastOver[r.Id] = now;
+                    started.Add(r.Id);
+                }
             }
-            _tripped.Clear();
-            _tripped.UnionWith(still);
+            // a box that is no longer watched, or no longer in the layout, has nothing to show
+            foreach (var id in _lastOver.Keys.Where(i => !watched.Contains(i)).ToList()) _lastOver.Remove(id);
+            foreach (var id in _waiting.Keys.Where(i => !watched.Contains(i)).ToList()) _waiting.Remove(id);
 
-            bool showing = Showing;
-            var ids = _ids;
-            if (still.Count > 0)
-            {
-                if (!showing) _since = now;
-                showing = true;
-                ids = still.OrderBy(i => i, StringComparer.Ordinal).ToArray();
-            }
-            else if (showing && now - _since >= MinShown)
-            {
-                showing = false;
-                ids = Array.Empty<string>();
-            }
-            bool changed = showing != Showing || !ids.SequenceEqual(_ids);
-            Showing = showing;
+            var ids = _ids.Where(i => _lastOver.ContainsKey(i) && !started.Contains(i)).Concat(started).ToArray();
+            bool changed = !ids.SequenceEqual(_ids);
             _ids = ids;
             return changed;
         }
 
         public void Reset()
         {
-            _tripped.Clear();
+            _waiting.Clear();
+            _lastOver.Clear();
             _ids = Array.Empty<string>();
-            Showing = false;
         }
     }
 

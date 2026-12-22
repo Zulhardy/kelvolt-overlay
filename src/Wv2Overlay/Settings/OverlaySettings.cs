@@ -3,6 +3,12 @@ namespace Wv2Overlay.Settings
     /// <summary>Basic = header + pins; Power adds the total tiles; All adds temperatures and fault statuses; Custom is user-arranged.</summary>
     public enum OverlayLayout { Basic = 0, Power = 1, All = 2, Custom = 3 }
 
+    /// <summary>What Done in Settings does while the overlay is unlocked.</summary>
+    public enum LockWhenDone { Ask = 0, Lock = 1, LeaveUnlocked = 2 }
+
+    /// <summary>How often the graph lines move between readings: about 30 times a second, about 60, or only when a reading arrives.</summary>
+    public enum GraphMotion { Balanced = 0, Smooth = 1, Off = 2 }
+
     public sealed record OverlaySettings(
         double Left,
         double Top,
@@ -11,7 +17,7 @@ namespace Wv2Overlay.Settings
         double Opacity,
         bool Locked,
         int Decimals,
-        bool ShowGpuName,   // now the "Show PC name" menu setting; the field keeps its name so saved settings still load
+        bool ShowGpuName,   // now the "Show overlay name" menu setting; the field keeps its name so saved settings still load
         OverlayLayout Layout = OverlayLayout.Basic,
         CustomLayoutSettings? Custom = null,
         NamedCustomLayout[]? CustomLayouts = null,
@@ -25,9 +31,14 @@ namespace Wv2Overlay.Settings
         System.Collections.Generic.Dictionary<string, BoxStyle>? BoxStyles = null,   // only the boxes whose colours or limits the user changed
         string? OverlayName = null,   // the user's own name for the overlay; absent means the header shows the PC name
         AlertSettings? Alerts = null,   // alert mode; absent means off
-        int DesignList = 0)   // which list of box designs the saved positions count in; 0 is a file from before Several readings was removed
+        int CloseWaitSeconds = OverlaySettings.DefaultCloseWait,   // how long the header's X waits for its second click
+        int DesignList = 0,   // which list of box designs the saved positions count in; 0 is a file from before Several readings was removed
+        LockWhenDone LockWhenDone = LockWhenDone.Ask,
+        GraphMotion GraphMotion = GraphMotion.Balanced)
     {
         public const int CurrentDesignList = 1;
+
+        public const int DefaultCloseWait = 2, MinCloseWait = 1, MaxCloseWait = 10;
 
         public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L";
 

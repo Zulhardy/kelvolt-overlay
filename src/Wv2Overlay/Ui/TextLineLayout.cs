@@ -5,12 +5,19 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>
-    /// Sizes and cells for a layout shown as a text line: every reading is one fixed-width cell ("GPU Core   58.1 °C"). A Grid flows the cells
+    /// Sizes and cells for a layout shown as a text line: every reading is one fixed-width cell ("GPU Core Temp   58.1 °C"). A Grid flows the cells
     /// three to a line, a Row puts them all on one line and a Column puts one on each line. Fixed cells keep the window from changing size as values change.
     /// </summary>
     public static class TextLineLayout
     {
         public const double CellWidth = 150, GridWidth = 520, ColumnWidth = 220, SidePadding = 12, HeaderAndPadding = 48;
+
+        /// <summary>One reading of an alert written as text; the pins go three to a line.</summary>
+        public const double AlertCellWidth = 170;
+        public const int AlertPerLine = 3;
+
+        public static Size AlertSize(int count, bool roomy) =>
+            new Size(Math.Min(count, AlertPerLine) * AlertCellWidth, (count + AlertPerLine - 1) / AlertPerLine * LineHeight(roomy));
 
         public static double LineHeight(bool roomy) => roomy ? 28 : 22;
 

@@ -16,6 +16,9 @@ namespace Wv2Overlay.Ui
             _yellowAbove = SegmentMeter.DefaultYellowFraction * max;
         }
 
+        /// <summary>What the number is in; <see cref="MHz"/> holds it whatever the unit.</summary>
+        public string Unit { get; init; } = "MHz";
+
         public override bool IsDial => true;
 
         public override bool ColourByLevel => false;

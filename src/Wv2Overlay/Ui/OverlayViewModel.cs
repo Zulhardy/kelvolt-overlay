@@ -52,48 +52,53 @@ namespace Wv2Overlay.Ui
             };
             Temps = new[]
             {
-                new TileViewModel("Onboard In", FaultViewModel.Frozen("#2196F3")),
-                new TileViewModel("Onboard Out", FaultViewModel.Frozen("#43A047")),
-                new TileViewModel("External 1", FaultViewModel.Frozen("#FB8C00")),
-                new TileViewModel("External 2", FaultViewModel.Frozen("#E5483B")),
+                new TileViewModel("Onboard In Temp", FaultViewModel.Frozen("#2196F3")),
+                new TileViewModel("Onboard Out Temp", FaultViewModel.Frozen("#43A047")),
+                new TileViewModel(ComponentCatalog.DefaultExternal1, FaultViewModel.Frozen("#FB8C00")),
+                new TileViewModel(ComponentCatalog.DefaultExternal2, FaultViewModel.Frozen("#E5483B")),
             };
             GpuTemps = new[]
             {
-                new TileViewModel("GPU Core", FaultViewModel.Frozen("#26A69A")),
-                new TileViewModel("Hot Spot", FaultViewModel.Frozen("#EF6C00")) { SubText = "via GPU-Z" },
-                new TileViewModel("Memory", FaultViewModel.Frozen("#AB47BC")),
+                new TileViewModel("GPU Core Temp", FaultViewModel.Frozen("#26A69A")),
+                new TileViewModel("Hot Spot Temp", FaultViewModel.Frozen("#EF6C00")) { SubText = "via GPU-Z" },
+                new TileViewModel("GPU RAM Temp", FaultViewModel.Frozen("#AB47BC")),
             };
             Clocks = new[]
             {
                 new ClockTileViewModel("GPU Clock", FaultViewModel.Frozen("#26A69A"), 3500, 3100),
-                new ClockTileViewModel("Memory Clock", FaultViewModel.Frozen("#AB47BC"), 2000, 1800),
+                new ClockTileViewModel("GPU RAM Clock", FaultViewModel.Frozen("#AB47BC"), 2000, 1800),
             };
             Performance = new[]
             {
                 new TileViewModel("GPU Load", FaultViewModel.Frozen("#29B6F6")),
-                new TileViewModel("VRAM used", FaultViewModel.Frozen("#4FC3F7")),
+                new TileViewModel("GPU RAM Used", FaultViewModel.Frozen("#4FC3F7")),
                 new TileViewModel("CPU Load", FaultViewModel.Frozen("#66BB6A")),
             };
             CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
+            RamUsed = new TileViewModel("System RAM", FaultViewModel.Frozen("#5C9DED"));
+            RamClock = new ClockTileViewModel("System RAM Clock", FaultViewModel.Frozen("#5C9DED"), 10000, 9000) { Unit = "MT/s" };
             Fps = new[]
             {
                 new TileViewModel("FPS", FaultViewModel.Frozen("#FFCA28")),
-                new TileViewModel("Frame time", FaultViewModel.Frozen("#FFA000")),
-                new TileViewModel("1% low", FaultViewModel.Frozen("#FFD54F")),
-                new TileViewModel("0.1% low", FaultViewModel.Frozen("#FFE082")),
+                new TileViewModel("Frame Time", FaultViewModel.Frozen("#FFA000")),
+                new TileViewModel("1% Low", FaultViewModel.Frozen("#FFD54F")),
+                new TileViewModel("0.1% Low", FaultViewModel.Frozen("#FFE082")),
             };
-            PinMax = new TileViewModel("Pin max", FaultViewModel.Frozen("#FFA726"));
+            PinMax = new TileViewModel("Pin Max", FaultViewModel.Frozen("#FFA726"));
             PinImbalance = new TileViewModel("Imbalance", FaultViewModel.Frozen("#EC407A"));
             Trend(Performance[0], "%", 0, 100, "#5BC8FA");
             Trend(Performance[1], "GB", 0, 16, "#7FD4FB");
             Trend(Performance[2], "%", 0, 100, "#8BD48F");
             Trend(CpuClock, "MHz", 0, 6000, "#8BD48F");
+            Trend(RamUsed, "GB", 0, 32, "#8DBBF5");
+            Trend(RamClock, "MT/s", 0, 10000, "#8DBBF5");
             Trend(Fps[0], "FPS", 0, 240, "#FFD966");
             Trend(Fps[1], "ms", 0, 50, "#FFB74D");
             Trend(Fps[2], "FPS", 0, 240, "#FFE082");
             Trend(Fps[3], "FPS", 0, 240, "#FFECB3");
             foreach (var f in Fps) f.Trend!.AutoScale = true;   // 20-40 FPS on a 0-240 axis is a flat line
             Fps[1].Trend!.ZeroFloor = true;
+            Fps[1].Trend!.SpikeFloor = 50;
             Fps[0].Trend!.Secondary = Fps[2].Trend;
             FrameAverage = new ReadingTrend("ms", 0, 50, "#FFE0B2");
             Fps[1].Trend!.Secondary = FrameAverage;
@@ -113,7 +118,7 @@ namespace Wv2Overlay.Ui
             Trend(Clocks[1], "MHz", 0, 2000, "#D97BEA");
             // Readings that sit in a narrow band of a wide fixed scale draw as a flat line; these fit their scale to the last minute too.
             // MinSpan keeps small wobbles from looking like swings. Percentages, voltage, VRAM and the pin readings keep fixed scales: their limits matter.
-            FitToData(Clocks[0], 200); FitToData(Clocks[1], 200); FitToData(CpuClock, 400);
+            FitToData(Clocks[0], 200); FitToData(Clocks[1], 200); FitToData(CpuClock, 400); FitToData(RamClock, 400);
             foreach (var t in GpuTemps) FitToData(t, 15);
             foreach (var t in Temps) FitToData(t, 10);
             FitToData(Metrics[0], 5, zeroFloor: true);       // total current, A
@@ -145,6 +150,8 @@ namespace Wv2Overlay.Ui
             {
                 var clean = (value ?? new AlertSettings()).Clean();
                 _alerts = clean;
+                _monitor.Delay = TimeSpan.FromSeconds(clean.DelaySeconds);
+                _monitor.Stay = TimeSpan.FromSeconds(clean.StaySeconds);
                 if (!clean.On) _monitor.Reset();
                 UpdateWantsFps();
                 UpdateAlerts();
@@ -156,6 +163,20 @@ namespace Wv2Overlay.Ui
         }
 
         public bool AlertsOn => _alerts.On;
+
+        /// <summary>Alerts are written as text: the user's own choice, or, until they make one, whatever the layout is shown as.</summary>
+        public bool AlertsAsText => _alerts.AsText ?? ShowCustomText;
+
+        private int _hideIn;
+
+        /// <summary>Seconds until the overlay hides again, shown in the header's bell; 0 when it is not counting.</summary>
+        public int HideIn
+        {
+            get => _hideIn;
+            set { if (_hideIn == value) return; _hideIn = value; Raise(nameof(HideIn)); Raise(nameof(HidingSoon)); }
+        }
+
+        public bool HidingSoon => _hideIn > 0;
 
         /// <summary>The user changed an alert setting.</summary>
         public event Action? AlertSettingsChanged;
@@ -197,14 +218,42 @@ namespace Wv2Overlay.Ui
 
         public bool AlertShowing => AlertActive && _monitor.Showing;
 
-        /// <summary>True while an alert leaves only some boxes on screen.</summary>
-        public bool AlertFocus => _focus;
+        /// <summary>True while an alert shows only its own boxes, apart from the overlay's layout.</summary>
+        public bool AlertBoxesOnly => AlertShowing && !_isEditing && _alerts.Show != AlertShow.Everything;
 
-        private bool _focus, _holdAlertLayout;
+        /// <summary>The boxes of the alert: the ones that tripped, in that order, then the chosen ones. They stay after the alert clears, so they
+        /// can fade away as they were.</summary>
+        public System.Collections.ObjectModel.ObservableCollection<CustomItemViewModel> AlertBoxes { get; } = new();
 
-        /// <summary>Set while nobody has asked for the overlay: once an alert clears, its cards stay as they were, so the other boxes do not
-        /// pop back while it fades away.</summary>
-        public bool HoldAlertLayout { get => _holdAlertLayout; set { if (_holdAlertLayout != value) { _holdAlertLayout = value; UpdateAlerts(); } } }
+        private string _alertBoxesKey = "";
+
+        private void FillAlertBoxes()
+        {
+            var onScreen = BoxesOnScreen();
+            var ids = _monitor.Ids.Where(onScreen.Contains).ToList();
+            if (_alerts.Show == AlertShow.TrippedAndChosen) ids.AddRange(onScreen.Where(i => (_alerts.Extra?.Contains(i) ?? false) && !ids.Contains(i)));
+            static string Key(CustomItemViewModel b) => $"{b.Id} {b.Span} {b.Variant} {b.Opacity} {b.Box.Width:0.#}x{b.Box.Height:0.#} {b.IsText}";
+            // a box that is already up stays the same object, so only the others fade in or out
+            var boxes = ids.Select(AlertBox).Select(b => AlertBoxes.FirstOrDefault(up => Key(up) == Key(b)) ?? b).ToList();
+            string key = string.Join("|", boxes.Select(Key));
+            if (key == _alertBoxesKey) return;
+            _alertBoxesKey = key;
+            AlertBoxes.Clear();
+            foreach (var box in boxes) AlertBoxes.Add(box);
+        }
+
+        /// <summary>A box as the Custom layout draws it; the fixed layouts have no boxes of their own, so theirs get the starting size.</summary>
+        private CustomItemViewModel AlertBox(string id)
+        {
+            var info = ComponentCatalog.Find(id)!;
+            var own = _layout == OverlayLayout.Custom ? Custom.Tiles.FirstOrDefault(t => t.Id == id) : null;
+            int span = own?.Shown ?? info.DefaultSpan;
+            var size = new System.Windows.Size(span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow);
+            if (own != null && Custom.IsFree && own.Free is System.Windows.Rect free) size = free.Size;
+            else if (own != null && !Custom.TextLine) size.Height = (Custom.DesignHeight - ShapeLayout.HeaderAndPadding) / Math.Max(1, Custom.RowCount);
+            if (AlertsAsText) size = TextLineLayout.AlertSize(TextReadings.Count(new[] { id }), Custom.Roomy);
+            return new CustomItemViewModel(id, info.Title, span, ResolveTile(id), own?.Opacity, own?.Variant ?? 0) { IsText = AlertsAsText, Free = new System.Windows.Rect(size) };
+        }
 
         private System.Collections.Generic.IEnumerable<AlertReading> WatchedReadings()
         {
@@ -221,18 +270,10 @@ namespace Wv2Overlay.Ui
         private void UpdateAlerts()
         {
             if (_alerts.On) _monitor.Update(WatchedReadings().ToList(), Now());
-            bool canFocus = !_isEditing && _alerts.Show != AlertShow.Everything && _layout == OverlayLayout.Custom && !Custom.TextLine;
-            bool holding = _holdAlertLayout && _focus && canFocus && AlertActive && !AlertShowing;
-            bool focus = holding || (canFocus && AlertShowing);
-            _focus = focus;
-            if (!holding)
-                foreach (var item in Custom.Tiles)
-                    item.AlertHidden = focus && !_monitor.Ids.Contains(item.Id)
-                        && !(_alerts.Show == AlertShow.TrippedAndChosen && (_alerts.Extra?.Contains(item.Id) ?? false));
-            string state = $"{AlertActive} {AlertShowing} {focus}";
+            if (AlertBoxesOnly) FillAlertBoxes();
+            string state = $"{AlertActive} {AlertShowing} {AlertBoxesOnly} {_alertBoxesKey}";
             if (state == _alertState) return;
             _alertState = state;
-            Raise(nameof(AlertFocus));
             AlertStateChanged?.Invoke();
         }
 
@@ -267,10 +308,16 @@ namespace Wv2Overlay.Ui
 
         public bool IsOverlayVisible { get => _visible; set { if (Set(ref _visible, value) && value) Repaint(); } }
 
-        private void Repaint() { if (_visible) Revision++; }
+        private bool _stripVisible;
 
-        /// <summary>True while a box shows a graph that should glide: the Custom layout is showing and the overlay is visible.</summary>
-        public bool NeedsGlide => _visible && _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => BoxDesigns.ShowsGraph(t.Design));
+        /// <summary>True while the alert's own boxes are on screen; they are painted like the overlay's.</summary>
+        public bool IsAlertStripVisible { get => _stripVisible; set { if (Set(ref _stripVisible, value) && value) Repaint(); } }
+
+        private void Repaint() { if (_visible || _stripVisible) Revision++; }
+
+        /// <summary>True while a box on screen shows a graph that should glide: in the Custom layout or in an alert.</summary>
+        public bool NeedsGlide => (_visible && _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => BoxDesigns.ShowsGraph(t.Design)))
+            || (_stripVisible && AlertBoxes.Any(t => !t.IsText && BoxDesigns.ShowsGraph(t.Design)));
 
         /// <summary>Counts glide frames; only the boxes that show a graph redraw on it (see <see cref="BoxArt.GlideRevision"/>).</summary>
         public int GlideRevision { get => _glideRevision; private set => Set(ref _glideRevision, value); }
@@ -311,6 +358,8 @@ namespace Wv2Overlay.Ui
             "vramUsed" => Performance[1],
             "cpuLoad" => Performance[2],
             "cpuClock" => CpuClock,
+            "ramUsed" => RamUsed,
+            "ramClock" => RamClock,
             "fps" => Fps[0],
             "frameTime" => Fps[1],
             "fpsLow1" => Fps[2],
@@ -361,12 +410,12 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        /// <summary>Text on a fill: white, unless the fill is light. A Warning or Critical fill turns the text dark sooner, so a yellow fill reads.</summary>
-        private static Brush TextOn(string hex, BoxLevel level)
+        /// <summary>Text on a fill: dark when the fill is light (yellow, amber, light blue), white otherwise.</summary>
+        private static Brush TextOn(string hex)
         {
             int Channel(int at) => int.Parse(hex.Substring(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
             double luminance = 0.299 * Channel(1) + 0.587 * Channel(3) + 0.114 * Channel(5);
-            return luminance > (level == BoxLevel.Normal ? 205 : 150) ? DarkText : Brushes.White;
+            return luminance > 150 ? DarkText : Brushes.White;
         }
 
         /// <summary>How far the fill must rise for it to be behind the value text, which sits at the bottom of the box.</summary>
@@ -379,7 +428,7 @@ namespace Wv2Overlay.Ui
             string hex = tile.ColourByLevel ? BoxStyles.ColorFor(style, level) : style.Normal;
             tile.Level = level;
             tile.Accent = Solid(hex);
-            tile.OnAccent = TextOn(hex, tile.ColourByLevel ? level : BoxLevel.Normal);
+            tile.OnAccent = TextOn(hex);
             tile.LabelBrush = tile.Fill >= 0.9 ? tile.OnAccent : Brushes.White;
             tile.ValueBrush = tile.Fill >= ValueReach ? tile.OnAccent : Brushes.White;
             if (tile.Trend is { } trend)                   // a box in its own colour keeps its built-in line colour; any other colour gets a lighter line
@@ -442,7 +491,7 @@ namespace Wv2Overlay.Ui
         }
 
         private System.Collections.Generic.IEnumerable<TileViewModel> AllTiles() =>
-            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(CpuClock).Append(PinMax).Append(PinImbalance);
+            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(CpuClock).Append(RamUsed).Append(RamClock).Append(PinMax).Append(PinImbalance);
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
@@ -453,6 +502,11 @@ namespace Wv2Overlay.Ui
         /// <summary>GPU Load, VRAM used and CPU Load, in that order.</summary>
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Performance { get; }
         public ClockTileViewModel CpuClock { get; }
+        public TileViewModel RamUsed { get; }
+        public ClockTileViewModel RamClock { get; }
+
+        /// <summary>The kind of memory ("DDR5"), the caption of the RAM clock.</summary>
+        public string RamKind { get => RamClock.SubText; set => RamClock.SubText = value; }
 
         /// <summary>FPS, Frame time (slowest frame of the last second), 1% low and 0.1% low, in that order.</summary>
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Fps { get; }
@@ -558,7 +612,7 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        /// <summary>The "Show PC name" menu setting (saved as ShowGpuName, the name the setting had when it showed the graphics card).</summary>
+        /// <summary>The "Show overlay name" menu setting (saved as ShowGpuName, the name the setting had when it showed the graphics card).</summary>
         public bool ShowPcName
         {
             get => _showPcName;
@@ -620,6 +674,9 @@ namespace Wv2Overlay.Ui
             Record(Performance[1], reading.VramUsedMiB / 1024);
             Record(Performance[2], reading.CpuLoadPct);
             Record(CpuClock, reading.CpuMHz);
+            if (reading.RamTotalMiB > 0) RamUsed.Trend!.SetTop(reading.RamTotalMiB / 1024);
+            Record(RamUsed, reading.RamUsedMiB / 1024);
+            Record(RamClock, reading.RamSpeedMTs);
             HotSpotGap.Add(Now(), reading.HotSpotC - reading.CoreC);
             // A lost WireView link is reported only once; keep recording gaps so its graphs keep moving.
             if (_frame == null) RecordWireView(null);
@@ -638,8 +695,10 @@ namespace Wv2Overlay.Ui
             ShowClock(Clocks[1], _gpu.MemoryMHz);
             Show(Performance[0], _gpu.GpuLoadPct, 100, "0", "%");
             Show(Performance[2], _gpu.CpuLoadPct, 100, "0", "%");
-            ShowVram(Performance[1], _gpu.VramUsedMiB, _gpu.VramTotalMiB, format);
+            ShowUsed(Performance[1], _gpu.VramUsedMiB, _gpu.VramTotalMiB, format);
             ShowClock(CpuClock, _gpu.CpuMHz);
+            ShowUsed(RamUsed, _gpu.RamUsedMiB, _gpu.RamTotalMiB, format);
+            ShowClock(RamClock, _gpu.RamSpeedMTs);
         }
 
         private GpuSensorReading _fpsReading = GpuSensorReading.Unavailable;
@@ -673,7 +732,7 @@ namespace Wv2Overlay.Ui
                 Fps[i].SubText = double.IsNaN(fpsValues[i]) ? why : i == 1 ? "slowest of 1 s" : "";
         }
 
-        private static void ShowVram(TileViewModel t, double usedMiB, double totalMiB, string format)
+        private static void ShowUsed(TileViewModel t, double usedMiB, double totalMiB, string format)
         {
             t.ValueText = Num(usedMiB / 1024, format, "GB");
             t.SubText = double.IsNaN(totalMiB) || totalMiB <= 0 ? "" : "of " + Num(totalMiB / 1024, format, "GB");

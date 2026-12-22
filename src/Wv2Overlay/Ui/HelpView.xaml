@@ -1,0 +1,17 @@
+<UserControl x:Class="Wv2Overlay.Ui.HelpView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="#DFE7EF">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/KelVolt;component/Ui/DarkTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <StackPanel>
+        <TextBlock Text="Help" Style="{StaticResource PageTitle}"/>
+        <TextBlock Text="Click a topic to see the steps." Style="{StaticResource PageNote}"/>
+        <StackPanel x:Name="Host"/>
+    </StackPanel>
+</UserControl>

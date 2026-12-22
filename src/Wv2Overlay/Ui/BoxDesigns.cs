@@ -19,6 +19,8 @@ namespace Wv2Overlay.Ui
         public static BoxDesign[] Options(string id, int span)
         {
             int size = span >= ComponentCatalog.Columns ? 2 : span >= 6 ? 1 : 0;
+            if (id == "ramClock" && size == 2)      // its speed never changes while the PC runs, so a plain number comes before the graphs
+                return new[] { BoxDesign.Solid, BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.DialGraph, BoxDesign.VuGraph, BoxDesign.Graph, BoxDesign.GraphDial, BoxDesign.GraphVu, BoxDesign.Dial, BoxDesign.Vu, BoxDesign.Headline, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft };
             var own = OwnOptions(id, size);
             if (size != 1) return own;
             var large = OwnOptions(id, 2);          // a medium box also offers every design a large box has, after its own so saved choices keep their place

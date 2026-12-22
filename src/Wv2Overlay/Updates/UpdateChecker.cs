@@ -14,8 +14,8 @@ namespace Wv2Overlay.Updates
     /// <summary>Asks GitHub for the latest release. Runs only when the user clicks "Check for updates"; sends nothing about the user.</summary>
     public static class UpdateChecker
     {
-        public const string ReleasesPage = "https://github.com/Zulhardy/wvp2-overlay/releases";
-        private const string Api = "https://api.github.com/repos/Zulhardy/wvp2-overlay/releases/latest";
+        public const string ReleasesPage = "https://github.com/Zulhardy/kelvolt-overlay/releases";
+        private const string Api = "https://api.github.com/repos/Zulhardy/kelvolt-overlay/releases/latest";
 
         public static bool IsNewer(string current, string latestTag)
         {
@@ -66,7 +66,7 @@ namespace Wv2Overlay.Updates
         private static HttpClient CreateClient()
         {
             var c = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-            c.DefaultRequestHeaders.UserAgent.ParseAdd("wv2-overlay-update-check");
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("kelvolt-overlay-update-check");
             c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             return c;
         }

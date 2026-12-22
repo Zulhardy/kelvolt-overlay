@@ -50,6 +50,7 @@ namespace Wv2Overlay
             {
                 GpuName = GpuNameProvider.Detect(),
                 CpuName = CpuNameProvider.Detect(),
+                RamKind = SystemMemory.Modules.Kind,
                 PcName = DeviceNames.PcName(),
                 ShowPcName = settings.ShowGpuName,   // the saved setting keeps its old name
                 OverlayName = settings.OverlayName,   // after PcName, which it is compared with
@@ -81,7 +82,7 @@ namespace Wv2Overlay
 
             var hotSpot = SelectableHotSpotSource.CreateDefault(settings.HotSpot);
             _controller.HotSpotChanged += value => hotSpot.Selected = value;
-            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), new NvmlUsageSource(), new CpuSensorSource(), hotSpot }, TimeSpan.FromSeconds(1));
+            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), new NvmlUsageSource(), new CpuSensorSource(), new SystemMemorySource(), hotSpot }, TimeSpan.FromSeconds(1));
             _gpuPoller.Updated += reading => Dispatcher.BeginInvoke(new Action(() => vm.ApplyGpu(reading)));
             _gpuPoller.Start();
 

@@ -12,7 +12,13 @@ namespace Wv2Overlay.Ui
         bool ShowPcName { get; set; }
         /// <summary>The name in the header: the user's own, else the PC name. Set it blank to go back to the PC name.</summary>
         string OverlayName { get; set; }
+        /// <summary>Seconds the header's X waits for the second click that closes the app.</summary>
+        int CloseWaitSeconds { get; set; }
+        /// <summary>How often the graph lines move; fewer moves use less processor time.</summary>
+        Settings.GraphMotion GraphMotion { get; set; }
         bool Locked { get; set; }
+        /// <summary>Whether Done asks to lock the overlay, or does the same thing each time without asking.</summary>
+        Settings.LockWhenDone LockWhenDone { get; set; }
         /// <summary>Empty means the hotkey is switched off.</summary>
         string VisibleHotkey { get; }
         string LockHotkey { get; }

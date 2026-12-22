@@ -19,7 +19,6 @@ namespace Wv2Overlay.Ui
         private readonly NotifyIcon _tray;
         private readonly OverlayMenu _menu;
         private readonly DispatcherTimer _saveTimer;
-        private TimeSpan _lastGlideFrame = TimeSpan.MinValue;   // the graphs redraw once per display frame so their lines glide between readings
         private double _opacity, _tileOpacity;
         private bool _fadeContent;
         private HotSpotProvider _hotSpot;
@@ -32,6 +31,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Raised when the user picks another Hot Spot source.</summary>
         public event Action<HotSpotProvider>? HotSpotChanged;
         private bool _locked;
+        private LockWhenDone _lockWhenDone;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
         private string _visibleHotkey, _lockHotkey;
         private const int VisibleHotkeyId = 1, LockHotkeyId = 2;
@@ -46,10 +46,14 @@ namespace Wv2Overlay.Ui
             _fadeContent = initial.FadeBoxContent;
             _hotSpot = initial.HotSpot;
             _locked = initial.Locked;
+            _lockWhenDone = initial.LockWhenDone;
             _vm.IsLocked = _locked;
 
             _visibleHotkey = initial.EffectiveVisibleHotkey;
             _lockHotkey = initial.EffectiveLockHotkey;
+            _fade = new WindowFade(_window);
+            _strip = new AlertStripWindow(_vm);
+            _stripFade = new WindowFade(_strip);
             _menu = new OverlayMenu(MenuState, new MenuActions(
                 SetLayout: layout => { _vm.Layout = layout; SaveNow(); },
                 SetCustom: SetCustomLayout,
@@ -64,25 +68,26 @@ namespace Wv2Overlay.Ui
                 EditLayout: OpenEditor,
                 Hotkeys: OpenHotkeys,
                 ResetPlacement: ResetPlacement,
-                About: OpenAbout,
-                Quit: () => { _vm.Custom.EndEdit(); System.Windows.Application.Current.Shutdown(); },   // quitting drops unsaved edits
-                ToggleAlerts: ToggleAlerts));
+                About: () => OpenSettings(SettingsPage.About),
+                Quit: Quit,
+                ToggleAlerts: ToggleAlerts,
+                Help: () => OpenSettings(SettingsPage.Help)));
 
-            _tray = new NotifyIcon { Icon = MakeIcon(), Text = "WV2 Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
+            _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
 
-            _fade = new WindowFade(_window);
-            _vm.HoldAlertLayout = true;
             _window.SetPanelOpacity(_opacity);
             _window.SetTileOpacity(_tileOpacity);
             _window.SetFadeBoxContent(_fadeContent);
+            _window.CloseWait = TimeSpan.FromSeconds(initial.CloseWaitSeconds);
             _vm.HotSpotProvider = _hotSpot;
             ApplyClickThrough();
             _window.MenuRequested += () => _menu.Strip.Show(Cursor.Position);
 
             _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
             _saveTimer.Tick += (_, __) => { _saveTimer.Stop(); SaveNow(); };
-            System.Windows.Media.CompositionTarget.Rendering += OnGlideFrame;
+            _glideTimer.Tick += (_, __) => _vm.Glide();
+            SetGraphMotion(initial.GraphMotion);
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
             _vm.Custom.Changed += SaveNow;
@@ -98,9 +103,13 @@ namespace Wv2Overlay.Ui
             _window.LockToggleRequested += () => SetLocked(!_locked);
             _window.AlertToggleRequested += ToggleAlerts;
             _window.EditRequested += OpenEditor;
+            _window.Closed += (_, __) => _ended = true;
+            _window.CloseRequested += Quit;
             _window.HideRequested += () => Choose(AlertVisibility.Toggle(true, _vm.AlertActive, _vm.AlertShowing));
-            _eye.Clicked += () => Choose(VisibleChoice.Shown);
-            _alertMark.Clicked += () => Choose(VisibleChoice.Shown);
+            _eye.Clicked += ShowFromCorner;
+            _alertMark.Clicked += ShowFromCorner;
+            _countdown.Changed += () => _vm.HideIn = _countdown.Left;
+            _countdown.Ended += () => Choose(VisibleChoice.Auto);   // back to waiting; an alert that came meanwhile stays up
             _alertsWereOn = _vm.Alerts.On;
             _vm.AlertSettingsChanged += OnAlertSettings;
             _vm.AlertStateChanged += ApplyVisibility;
@@ -153,14 +162,38 @@ namespace Wv2Overlay.Ui
 
         private VisibleChoice _choice = VisibleChoice.Auto;
         private readonly WindowFade _fade;
-        private bool _alertsWereOn, _announceWaiting;
+        private readonly AlertStripWindow _strip;
+        private readonly WindowFade _stripFade;
+        private bool _alertsWereOn, _announceWaiting, _ended;
+
+        /// <summary>Ends the app; open settings close first and ask about unsaved changes.</summary>
+        private void Quit()
+        {
+            _editor?.Close();   // asks about unsaved changes first; the windows it shows again must still be there
+            _vm.Custom.EndEdit();
+            System.Windows.Application.Current.Shutdown();
+        }
 
         private void ToggleAlerts() => _vm.Alerts = _vm.Alerts with { On = !_vm.Alerts.On };
 
+        private readonly HideCountdown _countdown = new HideCountdown();
+
+        public AlertStripWindow AlertStrip => _strip;
+        public HiddenEyeWindow AlertMark => _alertMark;
+        public HiddenEyeWindow HiddenEye => _eye;
+        public HideCountdown Countdown => _countdown;
+
+        /// <summary>A click on the corner button. In alert mode it is a short look: the overlay hides again after the countdown in its bell.</summary>
+        public void ShowFromCorner()
+        {
+            Choose(VisibleChoice.Shown);
+            if (_vm.AlertActive) _countdown.Start(_vm.Alerts.PeekSeconds);
+        }
+
         private void Choose(VisibleChoice choice)
         {
+            _countdown.Stop();
             _choice = choice;
-            _vm.HoldAlertLayout = choice == VisibleChoice.Auto;   // asked for or put away by hand: every box again
             ApplyVisibility();
         }
 
@@ -168,9 +201,9 @@ namespace Wv2Overlay.Ui
         {
             if (_vm.Alerts.On != _alertsWereOn)
             {
+                _countdown.Stop();
                 _alertsWereOn = _announceWaiting = _vm.Alerts.On;
                 _choice = VisibleChoice.Auto;   // switching alert mode starts afresh
-                _vm.HoldAlertLayout = true;
             }
             ScheduleSave();
             ApplyVisibility();
@@ -179,8 +212,20 @@ namespace Wv2Overlay.Ui
         /// <summary>Shows or hides the overlay as the user's last choice and alert mode ask. Hidden by the user leaves the eye; waiting for an alert leaves nothing.</summary>
         private void ApplyVisibility()
         {
+            if (_ended) return;   // Windows is closing the app (signing out, say): a closed window cannot be shown again
             bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing);
-            _tray.Text = _vm.AlertActive ? "WV2 Overlay \u2013 alert mode" : "WV2 Overlay";
+            _tray.Text = _vm.AlertActive ? "KelVolt Overlay \u2013 alert mode" : "KelVolt Overlay";
+            if (show && _choice == VisibleChoice.Auto && _vm.AlertBoxesOnly)   // the alert's boxes at their own place, without the overlay
+            {
+                _eye.Hide();
+                ShowBell();   // still there to bring up the whole overlay
+                _fade.Hide(fade: true);
+                _strip.Place(_window.Scale, new System.Windows.Rect(_window.Left, _window.Top, _window.Width, _window.Height),
+                    new System.Windows.Rect(_alertMark.Left, _alertMark.Top, _alertMark.Width, _alertMark.Height), MainWindow.WorkAreasDip());
+                _stripFade.Show(fade: true);
+                return;
+            }
+            _stripFade.Hide(fade: _choice != VisibleChoice.Hidden);   // putting it away by hand is immediate
             if (show)
             {
                 _eye.Hide();
@@ -195,16 +240,23 @@ namespace Wv2Overlay.Ui
             if (mark == CornerMark.None) return;
             if (mark == CornerMark.Alert)
             {
-                ShowInCorner(_alertMark);
+                ShowBell();
                 if (_announceWaiting)
                 {
                     _announceWaiting = false;
-                    _tray.ShowBalloonTip(5000, "WV2 Overlay", "Alert mode: the overlay is hidden until a watched box needs attention."
-                        + (string.IsNullOrEmpty(_visibleHotkey) ? "" : $" The ! in the corner or {_visibleHotkey} shows it."), ToolTipIcon.None);
+                    _tray.ShowBalloonTip(5000, "KelVolt Overlay", "Alert mode: the overlay is hidden until a watched reading needs attention."
+                        + $" The bell in the corner shows it for {_vm.Alerts.PeekSeconds} seconds"
+                        + (string.IsNullOrEmpty(_visibleHotkey) ? "." : $"; {_visibleHotkey} keeps it up."), ToolTipIcon.None);
                 }
                 return;
             }
             ShowInCorner(_eye);
+        }
+
+        private void ShowBell()
+        {
+            _alertMark.SetPeek(_vm.Alerts.PeekSeconds);
+            ShowInCorner(_alertMark);
         }
 
         private void ShowInCorner(HiddenEyeWindow button)
@@ -235,16 +287,6 @@ namespace Wv2Overlay.Ui
             ClickThrough.Set(_window, !over);
         }
 
-        private AboutWindow? _aboutWindow;
-
-        private void OpenAbout()
-        {
-            if (_aboutWindow != null) { _aboutWindow.Activate(); return; }
-            _aboutWindow = new AboutWindow();
-            _aboutWindow.Closed += (_, __) => _aboutWindow = null;
-            _aboutWindow.Show();
-        }
-
         private void OpenHotkeys()
         {
             if (_hotkeysWindow != null) { _hotkeysWindow.Activate(); return; }
@@ -257,7 +299,9 @@ namespace Wv2Overlay.Ui
             _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
             _vm.StyleOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, BoxStyle>(_vm.StyleOverrides),
             _vm.OverlayName,
-            _vm.Alerts == new AlertSettings() ? null : _vm.Alerts); }
+            _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
+            (int)_window.CloseWait.TotalSeconds,
+            LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion); }
 
         public void SaveNow()
         {
@@ -267,22 +311,28 @@ namespace Wv2Overlay.Ui
 
         private LayoutEditorWindow? _editor;
 
-        /// <summary>Switches to Custom, unlocks while editing, and opens the component picker.</summary>
-        private void OpenEditor()
+        private void OpenEditor() => OpenSettings(SettingsPage.Layout);
+
+        /// <summary>Opens the settings window on a page. Editing starts with it, except on Help and About, which leave the overlay as it is.</summary>
+        private void OpenSettings(SettingsPage page)
         {
-            if (_editor != null) { PlaceEditor(); _editor.Activate(); return; }
-            _vm.Layout = OverlayLayout.Custom;
-            _vm.IsEditing = true;
-            ApplyVisibility();   // every box must be there to edit, waiting for an alert or not
-            ClickThrough.Set(_window, false);
-            _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this);
+            if (_editor != null)
+            {
+                if (LayoutEditorWindow.OnlyRead(page) || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
+                PlaceEditor();
+                _editor.Activate();
+                return;
+            }
+            if (!LayoutEditorWindow.OnlyRead(page)) BeginEditing();
+            var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this, page);
+            editor.EditingBegan += BeginEditing;
             PlaceEditor();
             _editor.Closed += (_, __) =>
             {
                 _editor = null;
+                if (!editor.EditingStarted) return;   // only Help or About was read
                 _vm.IsEditing = false;
                 _choice = AlertVisibility.AfterEditor(_choice, _vm.Alerts.On);
-                _vm.HoldAlertLayout = _choice == VisibleChoice.Auto;
                 ApplyClickThrough();
                 ApplyVisibility();
                 SaveNow();
@@ -290,18 +340,32 @@ namespace Wv2Overlay.Ui
             _editor.Show();
         }
 
+        /// <summary>Switches to Custom and unlocks while editing.</summary>
+        private void BeginEditing()
+        {
+            _countdown.Stop();
+            _vm.Layout = OverlayLayout.Custom;
+            _vm.IsEditing = true;
+            ApplyVisibility();   // every box must be there to edit, waiting for an alert or not
+            ClickThrough.Set(_window, false);
+        }
+
         /// <summary>Puts the editor where all of it can be seen, whatever shape or size the overlay has; asking for it again also brings a lost editor back.</summary>
         private void PlaceEditor()
         {
             if (_editor == null) return;
             var spot = PlacementMath.EditorSpot(new System.Windows.Rect(_window.Left, _window.Top, _window.Width, _window.Height),
-                new System.Windows.Size(_editor.Width, double.IsNaN(_editor.ActualHeight) || _editor.ActualHeight < 1 ? _editor.MaxHeight : _editor.ActualHeight), MainWindow.WorkAreasDip());
+                new System.Windows.Size(_editor.Width, _editor.Height), MainWindow.WorkAreasDip());
             _editor.Left = spot.X; _editor.Top = spot.Y;
         }
 
         private void ScheduleSave() { _saveTimer.Stop(); _saveTimer.Start(); }
 
-        private void ToggleVisible() => Choose(AlertVisibility.Toggle(_window.IsVisible && !_fade.Leaving, _vm.AlertActive, _vm.AlertShowing));
+        /// <summary>The overlay or an alert's boxes are up and not on their way out.</summary>
+        private bool OnScreen => (_window.IsVisible && !_fade.Leaving) || (_strip.IsVisible && !_stripFade.Leaving);
+
+        /// <summary>What the show/hide hotkey and a click on the tray icon do.</summary>
+        public void ToggleVisible() => Choose(AlertVisibility.Toggle(OnScreen, _vm.AlertActive, _vm.AlertShowing));
 
         private void SetLocked(bool locked)
         {
@@ -371,7 +435,37 @@ namespace Wv2Overlay.Ui
                 OptionsChanged?.Invoke();
             }
         }
+        int IOverlayOptions.CloseWaitSeconds
+        {
+            get => (int)_window.CloseWait.TotalSeconds;
+            set
+            {
+                _window.CloseWait = TimeSpan.FromSeconds(value);
+                ScheduleSave();
+                OptionsChanged?.Invoke();
+            }
+        }
         bool IOverlayOptions.Locked { get => _locked; set => SetLocked(value); }
+        LockWhenDone IOverlayOptions.LockWhenDone
+        {
+            get => _lockWhenDone;
+            set
+            {
+                _lockWhenDone = value;
+                ScheduleSave();
+                OptionsChanged?.Invoke();
+            }
+        }
+        GraphMotion IOverlayOptions.GraphMotion
+        {
+            get => _graphMotion;
+            set
+            {
+                SetGraphMotion(value);
+                ScheduleSave();
+                OptionsChanged?.Invoke();
+            }
+        }
         string IOverlayOptions.VisibleHotkey => _visibleHotkey;
         string IOverlayOptions.LockHotkey => _lockHotkey;
         void IOverlayOptions.OpenHotkeys() => OpenHotkeys();
@@ -432,7 +526,7 @@ namespace Wv2Overlay.Ui
             SaveNow();
         }
 
-        private MenuState MenuState() => new MenuState(_window.IsVisible, _locked, _opacity, _tileOpacity, _fadeContent,
+        private MenuState MenuState() => new MenuState(OnScreen, _locked, _opacity, _tileOpacity, _fadeContent,
             _hotSpot, _vm.Decimals, _vm.ShowPcName, _vm.Layout, _vm.Custom.LayoutNames, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On);
 
@@ -450,36 +544,38 @@ namespace Wv2Overlay.Ui
 
         private static Icon MakeIcon()
         {
-            var info = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"));
+            var info = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/KelVolt;component/Assets/app.ico"));
             using var stream = info.Stream;
             return new Icon(stream, SystemInformation.SmallIconSize);
         }
 
-        /// <summary>
-        /// Runs on display frames, up to about 60 a second: a faster screen does not need more, and WPF can raise the event twice for one frame, so frames
-        /// closer together than this are skipped.
-        /// </summary>
-        private static readonly TimeSpan MinGlideGap = TimeSpan.FromMilliseconds(14);
+        private readonly DispatcherTimer _glideTimer = new DispatcherTimer(DispatcherPriority.Render);
+        private GraphMotion _graphMotion;
 
-        private void OnGlideFrame(object? sender, EventArgs e)
+        /// <summary>
+        /// Sets how often the graph lines move. A timer, because following the display's frames makes WPF work at the screen's full rate (240 times a second on
+        /// a 240 Hz screen) however few of them are used. Windows timers tick every 15.6 ms, so these give about 32 and 64 moves a second.
+        /// </summary>
+        private void SetGraphMotion(GraphMotion motion)
         {
-            if (e is System.Windows.Media.RenderingEventArgs r)
-            {
-                if (_lastGlideFrame != TimeSpan.MinValue && r.RenderingTime - _lastGlideFrame < MinGlideGap) return;
-                _lastGlideFrame = r.RenderingTime;
-            }
-            _vm.Glide();
+            _graphMotion = motion;
+            _glideTimer.Stop();
+            if (motion == GraphMotion.Off) return;   // the lines still move on with every new reading
+            _glideTimer.Interval = TimeSpan.FromMilliseconds(motion == GraphMotion.Smooth ? 15 : 30);
+            _glideTimer.Start();
         }
 
         public void Dispose()
         {
             _saveTimer.Stop();
-            System.Windows.Media.CompositionTarget.Rendering -= OnGlideFrame;
+            _glideTimer.Stop();
             SaveNow();
             _hoverTimer.Stop();
+            _countdown.Stop();
             _hotkeys.Dispose();
             _eye.Close();
             _alertMark.Close();
+            _strip.Close();
             _tray.Visible = false;
             _tray.Dispose();
             _menu.Dispose();
