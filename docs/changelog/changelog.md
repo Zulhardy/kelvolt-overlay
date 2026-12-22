@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (graph scale on the right)
+
+### Changed
+- Graphs have the Y axis and its numbers on the right, beside the newest reading. On a graph with two scales (FPS with frame time) the first reading's scale is on the right and the second's on the left.
+
 ## 2026-12-22 (alert mode)
 
 ### Added
