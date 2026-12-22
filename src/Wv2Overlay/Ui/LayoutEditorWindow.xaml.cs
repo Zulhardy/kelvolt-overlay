@@ -244,7 +244,11 @@ namespace Wv2Overlay.Ui
         private void OpenStyleWindow(string id)
         {
             _styleWindow?.Close();
-            var window = new BoxStyleWindow(_overlay!, id) { Left = Left + Width + 12, Top = Top };
+            var window = new BoxStyleWindow(_overlay!, id);
+            // beside the editor when there is room, else wherever all of it can be seen
+            var spot = PlacementMath.EditorSpot(new Rect(Left, Top, ActualWidth, ActualHeight),
+                new Size(double.IsNaN(window.Width) ? 320 : window.Width, double.IsNaN(window.Height) ? window.MaxHeight : window.Height), MainWindow.WorkAreasDip());
+            window.Left = spot.X; window.Top = spot.Y;
             _styleWindow = window;
             window.Closed += (_, __) => { if (_styleWindow == window) _styleWindow = null; };
             window.Show();

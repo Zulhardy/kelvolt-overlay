@@ -7,7 +7,8 @@
 
 ### Changed
 - Choosing a starting shape gives every box the same size (the one most boxes have) and moves the overlay to that edge of the screen, shrinking it in proportion if it would not fit. The sizes used by the Grid, Row and Column shapes are kept.
-- The Edit layout window is wider, taller (as far as the screen allows) and has more space around its contents.
+- The Edit layout window is now two columns: the layout settings on the left, and the box list on the right using the whole height. It is taller (as far as the screen allows) and has more space around its contents.
+- The "Colours and limits" window stays on screen when there is no room to the right of the editor.
 
 ### Removed
 - The Triangle and Diagonal steps starting shapes.
