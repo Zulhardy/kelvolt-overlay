@@ -225,6 +225,8 @@ namespace Wv2Overlay.Ui
 
         public void ResetStyle(string id) => SetStyle(id, BoxStyles.Default(id));
 
+        private static string Hex(Brush brush) => brush is SolidColorBrush s ? $"#{s.Color.R:X2}{s.Color.G:X2}{s.Color.B:X2}" : "";
+
         private static Brush Solid(string hex)
         {
             lock (BrushCache)
@@ -242,7 +244,7 @@ namespace Wv2Overlay.Ui
             return luminance > (level == BoxLevel.Normal ? 205 : 150) ? DarkText : Brushes.White;
         }
 
-        private void Paint(TileViewModel tile, BoxStyle style, double value)
+        private void Paint(string id, TileViewModel tile, BoxStyle style, double value)
         {
             var level = BoxStyles.Classify(style, value);
             string hex = tile.ColourByLevel ? BoxStyles.ColorFor(style, level) : style.Normal;
@@ -250,6 +252,11 @@ namespace Wv2Overlay.Ui
             tile.Accent = Solid(hex);
             tile.OnAccent = TextOn(hex, tile.ColourByLevel ? level : BoxLevel.Normal);
             tile.LabelBrush = tile.Fill >= 0.9 ? tile.OnAccent : Brushes.White;
+            if (tile.Trend is { } trend)                   // a box in its own colour keeps its built-in line colour; any other colour gets a lighter line
+            {
+                string line = style.Normal == BoxStyles.Default(id).Normal ? trend.DefaultLineColor : BoxStyles.Lighten(style.Normal);
+                if (Hex(trend.Line) != line) trend.SetLine(line);
+            }
             if (tile is ClockTileViewModel clock)          // a dial shows its limits as zones, not by recolouring the lit segments
             {
                 clock.YellowAbove = style.Warning.On ? style.Warning.Limit : SegmentMeter.DefaultYellowFraction * clock.Max;
@@ -267,10 +274,10 @@ namespace Wv2Overlay.Ui
                 var style = StyleOf(info.Id);
                 if (info.Id == "pins")
                 {
-                    foreach (var pin in Tiles) Paint(pin, style, pin.Value);
+                    foreach (var pin in Tiles) Paint(info.Id, pin, style, pin.Value);
                     continue;
                 }
-                if (ResolveTile(info.Id) is { } tile) Paint(tile, style, tile.Trend?.Value ?? double.NaN);
+                if (ResolveTile(info.Id) is { } tile) Paint(info.Id, tile, style, tile.Trend?.Value ?? double.NaN);
             }
         }
 

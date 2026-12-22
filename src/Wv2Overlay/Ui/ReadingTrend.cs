@@ -14,6 +14,7 @@ namespace Wv2Overlay.Ui
             High = high;
             MeterLow = meterLow ?? low;
             MeterHigh = meterHigh ?? high;
+            DefaultLineColor = color;
             Line = FaultViewModel.Frozen(color);
         }
 
@@ -28,7 +29,13 @@ namespace Wv2Overlay.Ui
         public double MeterLow { get; }
         public double MeterHigh { get; }
 
-        public Brush Line { get; }
+        /// <summary>The line's colour (<c>#RRGGBB</c>) before the user changes the box's colour.</summary>
+        public string DefaultLineColor { get; }
+
+        public Brush Line { get; private set; }
+
+        /// <summary>Draws the line in another colour; the graphs pick it up when the overlay repaints.</summary>
+        public void SetLine(string hex) => Line = FaultViewModel.Frozen(hex);
 
         /// <summary>A second reading drawn on the same graph as a thinner dashed line (the 1% low under FPS, the average under the slowest frame); null for none.</summary>
         public ReadingTrend? Secondary { get; set; }
