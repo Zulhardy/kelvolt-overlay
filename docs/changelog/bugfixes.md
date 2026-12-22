@@ -1,5 +1,19 @@
 # Bug fixes
 
+## 2026-12-23 — Name missing from a small Basic overlay
+
+- Problem: in Basic, the name at the top was cut short or gone when the overlay was small, and only showed on a wide one.
+- Root cause: the header gave the totals text (Total I, Total P, Avg V) its room first, and the name got what was left.
+- Fix: the totals text is removed from Basic's header, so the name has the room. At the overlay's smallest sizes, where the text no longer shrinks, the word **Connected** is left out and its dot stays. This also replaces the earlier fix that shrank the totals beside the buttons. Test: `Basic_shows_the_whole_name_at_every_size`.
+- Regression risk: low; Power, All and Custom never showed that text.
+
+## 2026-12-23 — GPU RAM limits a smaller card could never reach
+
+- Problem: **GPU RAM Used** turned yellow at 28 GB and red at 30 GB on every graphics card, so on an 8 GB or 16 GB card it never warned.
+- Root cause: the two numbers were fixed for a 32 GB card.
+- Fix: they are now 87.5% and 93.75% of the card's memory, read from the driver. The size is saved with the settings, so a number the user typed can be told apart from one that belongs to the card.
+- Regression risk: low; a 32 GB card keeps 28 and 30. Tests: `CardLimitTests`.
+
 ## 2026-12-23 — Crash when quitting with Settings open
 
 - Problem: **Quit** in the right-click menu, or signing out of Windows, crashed the app while Settings was open ("Cannot set Visibility or call Show ... after a Window has closed").
@@ -10,8 +24,8 @@
 ## 2026-12-23 — High processor use with graphs
 
 - Problem: a layout with 18 graphs used about 85% of one processor core all the time.
-- Root cause: every graph tile was drawn in full (background, title, numbers, grid and lines) on each step of the movement, and following the screen's frames made WPF run at the screen's full rate.
-- Fix: `BoxArt` draws the lines on a layer of their own and the rest only when a reading changes. A timer moves the lines, about 30 times a second, or as **Graph motion** says.
+- Root cause: every graph tile was drawn in full on each step of the movement, about 50 times a second, and every tile again on each FPS reading. Most of the cost is Windows painting the see-through window again, so it grows with how often and how much of it changes.
+- Fix: `BoxArt` draws the lines on a layer of their own and the rest only when a reading changes. A timer moves the lines, about 15 times a second, or as **Graph motion** says. FPS readings redraw only the FPS tiles, and the small tiles' fill animation is held to 30 steps a second. Keeping the still part of a tile as a cached picture was tried and did not help.
 - Regression risk: medium; it changes how every graph is drawn. Covered by `Only_the_lines_are_drawn_again_on_a_glide` and by looking at pictures of the designs.
 
 ## 2026-12-23 — One long frame flattened the Frame Time graph

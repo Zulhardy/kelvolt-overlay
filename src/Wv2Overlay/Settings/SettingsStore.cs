@@ -83,6 +83,7 @@ namespace Wv2Overlay.Settings
                 top = d.Top;
             }
 
+            double cardGB = s.GpuRamGB is > 0 and < 10000 ? s.GpuRamGB : 0;
             var (library, active) = ComponentCatalog.SanitizeLibrary(s.CustomLayouts, s.ActiveCustom);
             return s with
             {
@@ -100,7 +101,8 @@ namespace Wv2Overlay.Settings
                 HotSpot = Enum.IsDefined(typeof(HotSpotProvider), s.HotSpot) ? s.HotSpot : HotSpotProvider.GpuZ,
                 Layout = Enum.IsDefined(typeof(OverlayLayout), s.Layout) ? s.Layout : OverlayLayout.Basic,
                 Custom = s.Custom == null ? null : ComponentCatalog.Sanitize(s.Custom),
-                BoxStyles = CleanStyles(s.BoxStyles),
+                BoxStyles = CleanStyles(s.BoxStyles, cardGB),
+                GpuRamGB = cardGB,
                 OverlayName = OverlaySettings.CleanOverlayName(s.OverlayName),
                 Alerts = s.Alerts?.Clean(),
                 CloseWaitSeconds = Math.Clamp(s.CloseWaitSeconds, OverlaySettings.MinCloseWait, OverlaySettings.MaxCloseWait),
@@ -110,15 +112,15 @@ namespace Wv2Overlay.Settings
         }
 
         /// <summary>Drops boxes that do not exist, repairs what can be repaired and keeps only styles that differ from the default; none left gives null.</summary>
-        private static Dictionary<string, BoxStyle>? CleanStyles(Dictionary<string, BoxStyle>? styles)
+        private static Dictionary<string, BoxStyle>? CleanStyles(Dictionary<string, BoxStyle>? styles, double cardGB)
         {
             if (styles == null) return null;
             var kept = new Dictionary<string, BoxStyle>();
             foreach (var (id, style) in styles)
             {
                 if (id == null || ComponentCatalog.Find(id) == null) continue;
-                var clean = Settings.BoxStyles.Clean(id, style);
-                if (clean != Settings.BoxStyles.Default(id)) kept[id] = clean;
+                var clean = Settings.BoxStyles.Clean(id, style, cardGB);
+                if (clean != Settings.BoxStyles.Default(id, cardGB)) kept[id] = clean;
             }
             return kept.Count == 0 ? null : kept;
         }

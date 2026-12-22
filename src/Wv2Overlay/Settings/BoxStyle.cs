@@ -42,7 +42,7 @@ namespace Wv2Overlay.Settings
             ["gpuMemory"] = new Entry("#AB47BC", 90, 100, "\u00B0C"),
             ["gpuLoad"] = new Entry("#29B6F6", 90, 99, "%"),
             ["cpuLoad"] = new Entry("#66BB6A", 90, 99, "%"),
-            ["vramUsed"] = new Entry("#4FC3F7", 28, 30, "GB"),
+            ["vramUsed"] = VramUsed(0),
             ["ramUsed"] = RamUsed(Hardware.SystemMemory.TotalGB),
             ["ramClock"] = new Entry("#5C9DED", 0.72 * 10000, 9000, "MT/s", On: true),
             // The dials' yellow zone starts at 72 % of the scale and the red zone at the dial's own limit: today's look.
@@ -60,6 +60,13 @@ namespace Wv2Overlay.Settings
         {
             double total = totalGB > 0 ? totalGB : 32;
             return new Entry("#5C9DED", Math.Round(total * 0.85, 1), Math.Round(total * 0.95, 1), "GB");
+        }
+
+        /// <summary>The limits for a graphics card with this much memory, 87.5 % and 93.75 % of it: 7 and 7.5 on an 8 GB card, 28 and 30 on a 32 GB one. 0 is a card not read yet.</summary>
+        private static Entry VramUsed(double cardGB)
+        {
+            double total = cardGB > 0 ? cardGB : 32;
+            return new Entry("#4FC3F7", Math.Round(total * 0.875, 1, MidpointRounding.AwayFromZero), Math.Round(total * 0.9375, 1, MidpointRounding.AwayFromZero), "GB");
         }
 
         private static readonly Entry Fallback = new Entry(PinBlue, 0, 0, "", On: false);   // not a box: no limits
@@ -80,17 +87,17 @@ namespace Wv2Overlay.Settings
 
         public static string UnitOf(string id) => Table.TryGetValue(id, out var e) ? e.Unit : "";
 
-        /// <summary>The style a box starts with: its colour, and Warning and Critical switched on at a prefilled number.</summary>
-        public static BoxStyle Default(string id)
+        /// <summary>The style a box starts with: its colour, and Warning and Critical switched on at a prefilled number. GPU RAM Used needs the card's memory for its numbers.</summary>
+        public static BoxStyle Default(string id, double cardGB = 0)
         {
-            var e = Table.TryGetValue(id, out var found) ? found : Fallback;
+            var e = id == "vramUsed" ? VramUsed(cardGB) : Table.TryGetValue(id, out var found) ? found : Fallback;
             return new BoxStyle(e.Normal, new LevelRule(e.On, e.Warning, WarningColour), new LevelRule(e.On, e.Critical, CriticalColour), e.HigherIsWorse);
         }
 
         /// <summary>Repairs a style read from a file: a missing style or rule, a bad colour or a limit that is not a number gives the default's value; the direction always comes from the box.</summary>
-        public static BoxStyle Clean(string id, BoxStyle? style)
+        public static BoxStyle Clean(string id, BoxStyle? style, double cardGB = 0)
         {
-            var def = Default(id);
+            var def = Default(id, cardGB);
             if (style == null) return def;
             return new BoxStyle(
                 TryParseColor(style.Normal, out var normal) ? normal : def.Normal,

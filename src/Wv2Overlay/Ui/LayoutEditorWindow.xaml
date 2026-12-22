@@ -248,7 +248,7 @@
                             <Border Style="{StaticResource Line}">
                                 <DockPanel>
                                     <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
-                                        <UniformGrid x:Name="MotionChoices" Columns="3" Width="250" ToolTip="Smooth moves the lines about 60 times a second. Balanced moves them half as often and uses less of your processor. Off moves them only when a new reading arrives.">
+                                        <UniformGrid x:Name="MotionChoices" Columns="3" Width="250" ToolTip="Smooth moves the lines about 30 times a second. Balanced moves them half as often and uses less of your processor. Off moves them only when a new reading arrives.">
                                             <Button x:Name="MotionSmooth" x:FieldModifier="public" Content="Smooth" Tag="1" Click="OnMotion"/>
                                             <Button x:Name="MotionBalanced" x:FieldModifier="public" Content="Balanced" Tag="0" Click="OnMotion"/>
                                             <Button x:Name="MotionOff" x:FieldModifier="public" Content="Off" Tag="2" Click="OnMotion"/>

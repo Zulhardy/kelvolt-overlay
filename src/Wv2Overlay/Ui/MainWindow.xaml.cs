@@ -173,14 +173,17 @@ namespace Wv2Overlay.Ui
 
         private void OnPanelRightUp(object sender, MouseButtonEventArgs e) => MenuRequested?.Invoke();
 
-        /// <summary>Below this design width the header has no room for the status in words; its dot stays.</summary>
+        /// <summary>Below this design width the header has no room for the app icon or the status in words; the status dot stays.</summary>
         private const double NarrowHeader = 240;
 
         private void UpdateScale()
         {
             Scale = Math.Max(MinScale, Math.Min(ActualWidth / _designWidth, ActualHeight / _designHeight));
             HeaderButtons.MaxWidth = Math.Max(0, ActualWidth - 2 - 20 * Scale);   // the panel's border and the header's own margins
-            StatusLabel.Visibility = _designWidth < NarrowHeader ? Visibility.Collapsed : Visibility.Visible;
+            bool narrow = _designWidth < NarrowHeader;
+            bool tight = ActualWidth < _designWidth * Scale - 1;   // the text has stopped shrinking (MinScale): the name needs the room more than the status in words
+            AppIcon.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+            StatusLabel.Visibility = narrow || tight ? Visibility.Collapsed : Visibility.Visible;
         }
 
         // ---- Keeping the window on a monitor -------------------------------------------------
