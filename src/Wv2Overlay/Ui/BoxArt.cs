@@ -142,6 +142,9 @@ namespace Wv2Overlay.Ui
                 case BoxDesign.Several:
                     Several(dc, width, top);
                     break;
+                case BoxDesign.Headline:
+                    Headline(dc, t, trend, width, top);
+                    break;
                 case BoxDesign.HalfGraphRight:
                 {
                     double panel = PanelWidth(large, width), graph = width - panel;
@@ -404,6 +407,50 @@ namespace Wv2Overlay.Ui
                 low = Math.Min(low, l); high = Math.Max(high, h);
             }
             return double.IsInfinity(low) ? (0, 1) : (low, high);
+        }
+
+        /// <summary>One big number for a Large box, readable from across the room: a faint graph of the last minute behind it, the title above and highest and lowest below.</summary>
+        private void Headline(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
+        {
+            var h = trend.History;
+            var (low, high) = ScaleOf(trend);
+            double y0 = top + 26, y1 = CanvasHeight - 6;
+            double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
+            var now = GraphTime.DisplayTime(h, Overlay!.Now());
+            var shown = GraphTime.Visible(h, now);
+            if (shown.Count > 1)
+            {
+                dc.PushClip(new RectangleGeometry(new Rect(0, top, width, CanvasHeight - top)));
+                var area = new StreamGeometry();
+                using (var g = area.Open())
+                {
+                    bool open = false;
+                    TimeSpan lastAt = default;
+                    foreach (var (at, v) in shown)
+                    {
+                        if (double.IsNaN(v))
+                        {
+                            if (open) { g.LineTo(new Point(XOf(lastAt, now, 0, width, 0, _ => 0).X, y1), false, false); open = false; }
+                            continue;
+                        }
+                        var p = XOf(at, now, 0, width, v, Y);
+                        if (!open) { g.BeginFigure(new Point(p.X, y1), true, true); g.LineTo(p, false, false); open = true; }
+                        else g.LineTo(p, false, false);
+                        lastAt = at;
+                    }
+                    if (open) g.LineTo(new Point(XOf(lastAt, now, 0, width, 0, _ => 0).X, y1), false, false);
+                }
+                dc.PushOpacity(0.18);
+                dc.DrawGeometry(trend.Line, null, area);
+                dc.Pop();
+                dc.PushOpacity(0.55);
+                dc.DrawGeometry(null, new Pen(trend.Line, 2), PolyLine(shown, now, 0, width, Y));
+                dc.Pop();
+                dc.Pop();
+            }
+            Text(dc, Title(t), width / 2, top + 15, 16, Soft);
+            Text(dc, WithUnit(trend, trend.Value), width / 2, top + 58, 46, Brushes.White, width - 24);
+            Text(dc, $"highest {WithUnit(trend, h.Max)}   \u00B7   lowest {WithUnit(trend, h.Min)}", width / 2, CanvasHeight - 14, 13, Soft, width - 24);
         }
 
         /// <summary>
