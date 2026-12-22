@@ -1,5 +1,12 @@
 # Bug fixes
 
+## 2026-12-22 — VRAM used graph and meter stopped at 16 GB
+
+- Problem: on an 8 GB card the graph never passed halfway; on a 32 GB card the meter showed full from 16 GB and the graph stretched only after usage went that high.
+- Root cause: the reading's scale was a fixed 0–16 GB, although the card's total memory is already read.
+- Fix: `OverlayViewModel.ApplyGpu` moves the top of the scale to the card's total (`ReadingTrend.SetTop`). Tests: `VramScaleTests`.
+- Regression risk: low; without a reported total the scale is left as it was.
+
 ## 2026-12-22 — Free layout had no background and could not be resized
 
 - Problem: a Free layout showed no panel even at 100% opacity, and its window could not be resized.
