@@ -39,6 +39,12 @@ namespace Wv2Overlay.Ui
         /// <summary>Changes on every glide frame; only a box that shows a graph follows it, and of that box only the moving lines are drawn again.</summary>
         public static readonly DependencyProperty GlideRevisionProperty = DependencyProperty.Register(
             nameof(GlideRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt art && art.RedrawsOnGlide) art.DrawMoving(); }));
+
+        /// <summary>Changes when only the FPS readings did, which is more often than the others; the other boxes stand still.</summary>
+        public static readonly DependencyProperty FpsRevisionProperty = DependencyProperty.Register(
+            nameof(FpsRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt { Box: { } box } art && OverlayViewModel.IsFps(box.Id)) art.InvalidateVisual(); }));
+        public int FpsRevision { get => (int)GetValue(FpsRevisionProperty); set => SetValue(FpsRevisionProperty, value); }
+
         public int GlideRevision { get => (int)GetValue(GlideRevisionProperty); set => SetValue(GlideRevisionProperty, value); }
 
         /// <summary>True when this box's design draws a graph, whose lines move on every glide frame.</summary>
@@ -61,10 +67,12 @@ namespace Wv2Overlay.Ui
         {
             using var dc = _moving.RenderOpen();
             if (_movingParts.Count == 0 || Box == null || Overlay == null || ActualHeight <= 0) return;
-            Begin(dc);
-            dc.PushOpacity((Box.Tile ?? Overlay.Tiles[0]).ContentOpacity);
+            double scale = ActualHeight / CanvasHeight, opacity = (Box.Tile ?? Overlay.Tiles[0]).ContentOpacity;
+            dc.PushTransform(new ScaleTransform(scale, scale));      // no rounded corners to cut here: every line keeps inside its graph
+            if (opacity < 1) dc.PushOpacity(opacity);
             foreach (var part in _movingParts) part(dc);
-            dc.Pop(); dc.Pop(); dc.Pop();
+            if (opacity < 1) dc.Pop();
+            dc.Pop();
         }
 
         /// <summary>Scales to the canvas and rounds the corners; returns the canvas width. Ends with two pops.</summary>

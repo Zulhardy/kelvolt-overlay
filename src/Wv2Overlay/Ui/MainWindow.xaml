@@ -193,13 +193,17 @@
                     </ui:IconButton>
                 </StackPanel>
                 </Viewbox>
-                <!-- long totals (a heavy load) shrink to the room the buttons leave -->
-                <Viewbox DockPanel.Dock="Right" StretchDirection="DownOnly" VerticalAlignment="Center" Margin="12,0,10,0"
-                         Visibility="{Binding ShowTotalsLine, Converter={StaticResource BoolToVis}}">
-                    <TextBlock x:Name="TotalsLabel" Text="{Binding TotalsText}" Foreground="#CFD8E3" TextWrapping="NoWrap"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
+                <!-- the app icon, the same shapes as Assets/app-small.svg -->
+                <Viewbox x:Name="AppIcon" DockPanel.Dock="Left" VerticalAlignment="Center" HorizontalAlignment="Left" AutomationProperties.Name="KelVolt Overlay"
+                         Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                         Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}">
+                    <Canvas Width="256" Height="256">
+                        <Rectangle Width="256" Height="256" RadiusX="58" RadiusY="58" Fill="#0E1621" Stroke="#2C4058" StrokeThickness="12"/>
+                        <Polygon Points="174,44 228,44 178,128 228,212 172,212 134,140 160,100" Fill="#29B6F6" Stroke="#29B6F6" StrokeThickness="4" StrokeLineJoin="Round"/>
+                        <Polygon Points="68,36 124,36 100,100 136,100 56,222 72,144 32,144" Fill="#FFC93C" Stroke="#FFC93C" StrokeThickness="6" StrokeLineJoin="Round"/>
+                    </Canvas>
                 </Viewbox>
-                <TextBlock Text="{Binding HeaderName}" Foreground="#CFD8E3" FontWeight="SemiBold"
+                <TextBlock x:Name="NameLabel" Text="{Binding HeaderName}" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='7,0'}" Foreground="#CFD8E3" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"
                            Visibility="{Binding PcHeaderVisible, Converter={StaticResource BoolToVis}}"/>

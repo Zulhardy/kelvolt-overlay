@@ -10,6 +10,26 @@ Version 1.8.0 holds everything below, down to v1.7.0. The main points:
 - **Removed:** the two Info lines in custom layouts. Layouts that had them load without them.
 - Settings and layouts from v1.7.0 still load.
 
+## 2026-12-23 (new app icon)
+
+### Added
+- The app icon is at the top left of the overlay, just before the name. It stays when the name is switched off, and is left out of very narrow layouts, where the buttons need the room.
+
+### Removed
+- The **Total I**, **Total P** and **Avg V** text at the top of **Basic**. The totals are still boxes in **Power** and **All**, and can be added to a **Custom** layout.
+
+### Fixed
+- The overlay's name no longer disappears from **Basic** when the overlay is made small. At the very smallest sizes the word **Connected** makes way for it; the coloured dot stays.
+
+### Changed
+- KelVolt Overlay has a new icon: a **K** whose upright is a yellow lightning bolt. It replaces the six blue pins on the program file, in the tray and on the windows. The smallest sizes have their own bolder drawing, and a thin edge keeps the dark square visible on a dark taskbar. The drawings are `app.svg` and `app-small.svg`, beside `app.ico`.
+- The README pictures show the new icon, and **Basic** without its totals text.
+
+## 2026-12-23 (GPU RAM limits that fit the card)
+
+### Changed
+- The **Warning** and **Critical** numbers of **GPU RAM Used** now follow your graphics card's memory: 7 and 7.5 GB on an 8 GB card, 14 and 15 on 16 GB, 21 and 22.5 on 24 GB, and 28 and 30 on 32 GB. They were always 28 and 30, which a smaller card could never reach. Numbers you typed yourself stay, and if you change cards the others move to the new card's.
+
 ## 2026-12-23 (new name: KelVolt Overlay)
 
 ### Added
@@ -24,12 +44,12 @@ Version 1.8.0 holds everything below, down to v1.7.0. The main points:
 ## 2026-12-23 (less processor use, and fixes from a check of the running app)
 
 ### Added
-- **Graph motion** on the **Appearance** page: **Smooth** moves the graph lines about 60 times a second, **Balanced** (the default) about 30, and **Off** only when a new reading arrives.
+- **Graph motion** on the **Appearance** page: **Smooth** moves the graph lines about 30 times a second, **Balanced** (the default) about 15, and **Off** only when a new reading arrives.
 - A Help topic, **The overlay uses a lot of my processor**.
 - Screen readers now see the buttons at the top of the overlay as buttons, with a name and what a click does.
 
 ### Changed
-- The overlay uses far less processor time when it shows graphs. Only the moving lines are drawn again between readings, not the whole tile, and they move about 30 times a second instead of up to 60. In a test with 18 graphs, it went from about 105% of one processor core to about 21% (53% with **Smooth**).
+- The overlay uses far less processor time when it shows graphs. Only the moving lines are drawn again between readings, not the whole tile, and they move about 15 times a second instead of about 50. A new FPS reading redraws only the FPS tiles, and the small tiles' fill no longer moves at the screen's full rate. In a test with 18 graphs full of readings, it went from about 140% of one processor core to about 33% (about 50% with **Smooth**, 19% with **Off**).
 - **VRAM used** is now **GPU RAM Used**. **Pin max**, **Frame time**, **1% low** and **0.1% low** are now **Pin Max**, **Frame Time**, **1% Low** and **0.1% Low**.
 - A Large **System RAM Clock** tile starts as a plain number, because that speed does not change while the PC runs. The graph designs are still there under ◀ ▶.
 - **Help** and **About** show one **Close** button when nothing is being edited, instead of **Cancel** and **Done**.

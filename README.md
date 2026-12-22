@@ -13,9 +13,9 @@ Four layouts, picked from the right-click menu:
 
 **Basic** — the six pin currents.
 
-![Basic layout: totals, status, header buttons and the six per-wire currents](docs/images/overlay-basic.png)
+![Basic layout: name, status, header buttons and the six per-wire currents](docs/images/overlay-basic.png)
 
-**Power** — adds Total Current, Total Power and Avg Voltage tiles (the header totals line is gone here; the tiles replace it).
+**Power** — adds Total Current, Total Power and Avg Voltage tiles.
 
 ![Power layout: pins plus total current, total power and average voltage](docs/images/overlay-power.png)
 
@@ -118,7 +118,7 @@ applies immediately.
 
 ### Graph motion
 
-**Graph motion** on the **Appearance** page sets how often graph lines move. **Balanced** (the default) moves them about 30 times a second, and **Smooth** about 60, which uses more of your processor. **Off** moves them only when a new reading arrives.
+**Graph motion** on the **Appearance** page sets how often graph lines move. **Balanced** (the default) moves them about 15 times a second, and **Smooth** about 30, which uses more of your processor. **Off** moves them only when a new reading arrives.
 
 **This app is using**, at the bottom left of Settings, shows the overlay's own processor and memory use, updated every 2 seconds and counted the way Task Manager does.
 

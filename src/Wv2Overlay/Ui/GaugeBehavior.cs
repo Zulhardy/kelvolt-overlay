@@ -54,8 +54,9 @@ namespace Wv2Overlay.Ui
                 scale.ScaleY = target;
                 return;
             }
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                new DoubleAnimation(target, AnimTime) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            var rise = new DoubleAnimation(target, AnimTime) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+            Timeline.SetDesiredFrameRate(rise, 30);      // otherwise it runs at the screen's full rate, up to 240 times a second
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, rise);
         }
     }
 }

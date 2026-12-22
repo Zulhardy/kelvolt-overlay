@@ -301,7 +301,7 @@ namespace Wv2Overlay.Ui
             _vm.OverlayName,
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
             (int)_window.CloseWait.TotalSeconds,
-            LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion); }
+            LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB); }
 
         public void SaveNow()
         {
@@ -554,14 +554,15 @@ namespace Wv2Overlay.Ui
 
         /// <summary>
         /// Sets how often the graph lines move. A timer, because following the display's frames makes WPF work at the screen's full rate (240 times a second on
-        /// a 240 Hz screen) however few of them are used. Windows timers tick every 15.6 ms, so these give about 32 and 64 moves a second.
+        /// a 240 Hz screen) however few of them are used. Windows timers tick every 15.6 ms, so these give about 32 and 16 moves a second. Each move makes
+        /// Windows paint that part of the see-through window again, which is most of the overlay's processor use; more moves cost more and hardly show.
         /// </summary>
         private void SetGraphMotion(GraphMotion motion)
         {
             _graphMotion = motion;
             _glideTimer.Stop();
             if (motion == GraphMotion.Off) return;   // the lines still move on with every new reading
-            _glideTimer.Interval = TimeSpan.FromMilliseconds(motion == GraphMotion.Smooth ? 15 : 30);
+            _glideTimer.Interval = TimeSpan.FromMilliseconds(motion == GraphMotion.Smooth ? 30 : 60);
             _glideTimer.Start();
         }
 

@@ -6,7 +6,7 @@ namespace Wv2Overlay.Settings
     /// <summary>What Done in Settings does while the overlay is unlocked.</summary>
     public enum LockWhenDone { Ask = 0, Lock = 1, LeaveUnlocked = 2 }
 
-    /// <summary>How often the graph lines move between readings: about 30 times a second, about 60, or only when a reading arrives.</summary>
+    /// <summary>How often the graph lines move between readings: about 15 times a second, about 30, or only when a reading arrives.</summary>
     public enum GraphMotion { Balanced = 0, Smooth = 1, Off = 2 }
 
     public sealed record OverlaySettings(
@@ -34,7 +34,8 @@ namespace Wv2Overlay.Settings
         int CloseWaitSeconds = OverlaySettings.DefaultCloseWait,   // how long the header's X waits for its second click
         int DesignList = 0,   // which list of box designs the saved positions count in; 0 is a file from before Several readings was removed
         LockWhenDone LockWhenDone = LockWhenDone.Ask,
-        GraphMotion GraphMotion = GraphMotion.Balanced)
+        GraphMotion GraphMotion = GraphMotion.Balanced,
+        double GpuRamGB = 0)   // the graphics card's memory the saved GPU RAM limits belong to; 0 is not known yet
     {
         public const int CurrentDesignList = 1;
 

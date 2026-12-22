@@ -21,7 +21,6 @@ namespace Wv2Overlay.Ui
         private LinkState _state = LinkState.Disconnected;
         private SensorFrame? _frame;
         private OverlayLayout _layout = OverlayLayout.Basic;
-        private string _totalsText = "";
         private GpuSensorReading _gpu = GpuSensorReading.Unavailable;
         private const double MaxGpuTempC = 110;
         private bool _isEditing;
@@ -35,11 +34,12 @@ namespace Wv2Overlay.Ui
             : this(custom == null ? null : new[] { new NamedCustomLayout("Custom 1", custom) }, 0) { }
 
         public OverlayViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? customLayouts, int activeCustom,
-            IReadOnlyDictionary<string, BoxStyle>? styles = null)
+            IReadOnlyDictionary<string, BoxStyle>? styles = null, double gpuRamGB = 0)
         {
+            GpuRamGB = gpuRamGB;
             if (styles != null)
                 foreach (var (id, style) in styles)
-                    if (ComponentCatalog.Find(id) != null && BoxStyles.Clean(id, style) is var clean && clean != BoxStyles.Default(id)) _styleOverrides[id] = clean;
+                    if (ComponentCatalog.Find(id) != null && BoxStyles.Clean(id, style, GpuRamGB) is var clean && clean != DefaultStyle(id)) _styleOverrides[id] = clean;
             var tiles = new TileViewModel[SensorParser.PinCount];
             for (int i = 0; i < tiles.Length; i++) tiles[i] = new TileViewModel($"Pin {i + 1}");
             Tiles = tiles;
@@ -319,6 +319,12 @@ namespace Wv2Overlay.Ui
         public bool NeedsGlide => (_visible && _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => BoxDesigns.ShowsGraph(t.Design)))
             || (_stripVisible && AlertBoxes.Any(t => !t.IsText && BoxDesigns.ShowsGraph(t.Design)));
 
+        /// <summary>Counts FPS readings: four a second, so only their own boxes redraw on them.</summary>
+        public int FpsRevision { get => _fpsRevision; private set => Set(ref _fpsRevision, value); }
+        private int _fpsRevision;
+
+        public static bool IsFps(string id) => id is "fps" or "frameTime" or "fpsLow1" or "fpsLow01";
+
         /// <summary>Counts glide frames; only the boxes that show a graph redraw on it (see <see cref="BoxArt.GlideRevision"/>).</summary>
         public int GlideRevision { get => _glideRevision; private set => Set(ref _glideRevision, value); }
         private int _glideRevision;
@@ -385,19 +391,46 @@ namespace Wv2Overlay.Ui
 
         public ReadingTrend? TrendOf(string id) => ResolveTile(id)?.Trend;
 
-        public BoxStyle StyleOf(string id) => _styleOverrides.TryGetValue(id, out var s) ? s : BoxStyles.Default(id);
+        public BoxStyle StyleOf(string id) => _styleOverrides.TryGetValue(id, out var s) ? s : DefaultStyle(id);
+
+        /// <summary>The graphics card's memory in whole GB, as it is sold; 0 until the driver has told (or last session's, from the settings).</summary>
+        public double GpuRamGB { get; private set; }
+
+        /// <summary>The style a box starts with on this PC.</summary>
+        public BoxStyle DefaultStyle(string id) => BoxStyles.Default(id, GpuRamGB);
+
+        /// <summary>
+        /// Sets the GPU RAM limits for the card that is in the PC. A number the user typed stays; one that is still the old card's own (or the one used before
+        /// a card was read) moves to the new card's.
+        /// </summary>
+        private void FitToCard(double totalMiB)
+        {
+            const string id = "vramUsed";
+            double gb = System.Math.Max(1, System.Math.Round(totalMiB / 1024));      // drivers report a little less than the size on the box
+            if (gb == GpuRamGB) return;
+            var before = DefaultStyle(id);
+            GpuRamGB = gb;
+            var now = DefaultStyle(id);
+            if (_styleOverrides.TryGetValue(id, out var own))
+            {
+                if (own.Warning.Limit == before.Warning.Limit) own = own with { Warning = own.Warning with { Limit = now.Warning.Limit } };
+                if (own.Critical.Limit == before.Critical.Limit) own = own with { Critical = own.Critical with { Limit = now.Critical.Limit } };
+                if (own == now) _styleOverrides.Remove(id); else _styleOverrides[id] = own;
+            }
+            StylesChanged?.Invoke();      // open windows show the new numbers, and they are saved
+        }
 
         public void SetStyle(string id, BoxStyle style)
         {
             if (ComponentCatalog.Find(id) == null) return;
-            var clean = BoxStyles.Clean(id, style);
-            if (clean == BoxStyles.Default(id)) _styleOverrides.Remove(id); else _styleOverrides[id] = clean;
+            var clean = BoxStyles.Clean(id, style, GpuRamGB);
+            if (clean == DefaultStyle(id)) _styleOverrides.Remove(id); else _styleOverrides[id] = clean;
             Restyle();
             StylesChanged?.Invoke();
             Repaint();
         }
 
-        public void ResetStyle(string id) => SetStyle(id, BoxStyles.Default(id));
+        public void ResetStyle(string id) => SetStyle(id, DefaultStyle(id));
 
         private static string Hex(Brush brush) => brush is SolidColorBrush s ? $"#{s.Color.R:X2}{s.Color.G:X2}{s.Color.B:X2}" : "";
 
@@ -547,7 +580,7 @@ namespace Wv2Overlay.Ui
             {
                 if (!Set(ref _layout, value)) return;
                 Repaint();
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); ApplyBoxOpacity(); UpdateWantsFps(); UpdateAlerts();
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); ApplyBoxOpacity(); UpdateWantsFps(); UpdateAlerts();
             }
         }
 
@@ -570,12 +603,6 @@ namespace Wv2Overlay.Ui
         private bool _isLocked;
 
         public bool IsEditing { get => _isEditing; set { if (Set(ref _isEditing, value)) UpdateAlerts(); } }
-
-        /// <summary>The "Total I / Total P / Avg V" header text: Basic only (Power and All show the tiles instead).</summary>
-        public bool ShowTotalsLine => _layout == OverlayLayout.Basic;
-
-        /// <summary>"Total I: 5.21 A   Total P: 62.747 W   Avg V: 12.044 V", shown in the header of every layout.</summary>
-        public string TotalsText { get => _totalsText; private set => Set(ref _totalsText, value); }
 
         /// <summary>The graphics card's full name; its short form captions the GPU clock boxes and the editor's GPU card names it.</summary>
         public string? GpuName
@@ -670,7 +697,11 @@ namespace Wv2Overlay.Ui
             Record(Clocks[0], reading.CoreMHz);
             Record(Clocks[1], reading.MemoryMHz);
             Record(Performance[0], reading.GpuLoadPct);
-            if (reading.VramTotalMiB > 0) Performance[1].Trend!.SetTop(reading.VramTotalMiB / 1024);
+            if (reading.VramTotalMiB > 0)
+            {
+                FitToCard(reading.VramTotalMiB);
+                Performance[1].Trend!.SetTop(reading.VramTotalMiB / 1024);
+            }
             Record(Performance[1], reading.VramUsedMiB / 1024);
             Record(Performance[2], reading.CpuLoadPct);
             Record(CpuClock, reading.CpuMHz);
@@ -716,7 +747,8 @@ namespace Wv2Overlay.Ui
             foreach (var f in Fps) f.Trend!.UpdateScale(Now().TotalSeconds);
             Restyle();
             UpdateAlerts();
-            Repaint();
+            if (_stripVisible || Custom.TextLine) Repaint();        // text lines are drawn as one
+            else if (_visible) FpsRevision++;
         }
 
         private void RenderFps()
@@ -784,7 +816,6 @@ namespace Wv2Overlay.Ui
 
         private void RenderTotals(SensorFrame f, string format)
         {
-            TotalsText = $"Total I: {Num(f.TotalCurrentA, "0.00", "A")}   Total P: {Num(f.TotalPowerW, "0.000", "W")}   Avg V: {Num(f.AvgVoltageV, "0.000", "V")}";
             Show(Metrics[0], f.TotalCurrentA, MaxCurrentA, format, "A");
             Show(Metrics[1], f.TotalPowerW, MaxPowerW, format, "W");
             Show(Metrics[2], f.AvgVoltageV, MaxVoltageV, "0.000", "V"); // voltage always at full precision
@@ -831,7 +862,6 @@ namespace Wv2Overlay.Ui
                     };
                     StatusOk = false;
                     foreach (var t in Tiles) { t.ValueText = Dash; t.Level = BoxLevel.Normal; t.Fill = 0; t.Value = double.NaN; t.SubText = Dash; }
-                    TotalsText = $"Total I: {Dash}   Total P: {Dash}   Avg V: {Dash}";
                     foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; t.SubText = ""; t.Level = BoxLevel.Normal; }
                     foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }
                     foreach (var t in new[] { PinMax, PinImbalance }) { t.ValueText = Dash; t.SubText = ""; t.Fill = 0; }

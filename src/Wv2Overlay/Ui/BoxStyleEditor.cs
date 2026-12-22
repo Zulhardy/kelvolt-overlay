@@ -92,7 +92,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Puts back only the Warning number; the colours, switches and Critical stay as they are.</summary>
-        public void ResetWarningLimit() => Change(s => s with { Warning = s.Warning with { Limit = BoxStyles.Default(_id).Warning.Limit } });
+        public void ResetWarningLimit() => Change(s => s with { Warning = s.Warning with { Limit = _overlay.DefaultStyle(_id).Warning.Limit } });
 
         public void Reset() => _overlay.ResetStyle(_id);
 
