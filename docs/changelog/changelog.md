@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (solid bar on the clock boxes)
+
+### Added
+- The clock boxes (GPU, Memory and CPU Clock) on Medium and Large offer the solid bar design too: the solid bar with the value on it beside the graph (bar on the left, bar on the right) and on its own. The bar rises with the clock speed up to the dial's full scale. They come last in the clocks' lists, so saved choices keep their place. Small clock boxes still offer the dial and the VU meter.
+
 ## 2026-12-22 (every design on Medium boxes)
 
 ### Changed

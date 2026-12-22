@@ -5,7 +5,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>How a Custom box is drawn. Standard is the fill-bar box (or the six tall pin boxes).</summary>
-    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts, GraphVu, Several, Headline, PinLines, PinBarsGraphRight, PinBarsGraphLeft }
+    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts, GraphVu, Several, Headline, PinLines, PinBarsGraphRight, PinBarsGraphLeft, Solid }
 
     /// <summary>The box width picks a pair of designs (S under 6 columns, M 6 to 11, L 12); the switch button picks one of the pair.</summary>
     public static class BoxDesigns
@@ -32,7 +32,7 @@ namespace Wv2Overlay.Ui
                     : size == 1 ? new[] { BoxDesign.Standard, BoxDesign.PinsColumns, BoxDesign.PinBarsGraphRight, BoxDesign.PinBarsGraphLeft }
                     : new[] { BoxDesign.Standard, BoxDesign.PinsBars };
             if (ComponentCatalog.IsClock(id))
-                return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph, BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.GraphDial, BoxDesign.GraphVu, BoxDesign.Dial, BoxDesign.Vu, BoxDesign.Several, BoxDesign.Headline }
+                return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph, BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.GraphDial, BoxDesign.GraphVu, BoxDesign.Dial, BoxDesign.Vu, BoxDesign.Several, BoxDesign.Headline, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Solid }
                     : size == 1 ? new[] { BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.DialGraph, BoxDesign.GraphDial, BoxDesign.VuGraph, BoxDesign.GraphVu }
                     : new[] { BoxDesign.Dial, BoxDesign.Vu };
             if (size == 2) return id == "gpuHotSpot"

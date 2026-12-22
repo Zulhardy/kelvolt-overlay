@@ -143,6 +143,9 @@ namespace Wv2Overlay.Ui
                 case BoxDesign.Graph:
                     Graph(dc, Title(t), trend, 0, width, top, extras: extras);
                     break;
+                case BoxDesign.Solid:
+                    Half(dc, t, width, top);
+                    break;
                 case BoxDesign.VuValue:
                     Text(dc, Title(t), width / 2, top + 16, 16, Brushes.White);
                     Text(dc, t.ValueText, width / 2, top + 46, 32, Brushes.White);
@@ -217,10 +220,15 @@ namespace Wv2Overlay.Ui
         /// <summary>The familiar fill-bar box, in the left part of the canvas.</summary>
         private void Half(DrawingContext dc, TileViewModel t, double width, double top, double x = 0)
         {
-            double fill = Math.Clamp(t.Fill, 0, 1) * CanvasHeight;
+            // a clock has no fill or value text of its own: its bar rises with the speed up to the dial's full scale
+            var clock = t as ClockTileViewModel;
+            var trend = t.Trend;
+            double level = clock != null && trend != null ? (double.IsNaN(trend.Value) ? 0 : trend.Value / clock.Max) : t.Fill;
+            string value = clock != null && trend != null ? WithUnit(trend, trend.Value) : t.ValueText;
+            double fill = Math.Clamp(level, 0, 1) * CanvasHeight;
             dc.DrawRectangle(t.Accent, null, new Rect(x, CanvasHeight - fill, width, fill));
             Text(dc, Title(t), x + width / 2, top + 18, 18, Brushes.White, width - 8);
-            Text(dc, t.ValueText, x + width / 2, 84, 24, Brushes.White, width - 8);
+            Text(dc, value, x + width / 2, 84, 24, Brushes.White, width - 8);
         }
 
         private void Extremes(DrawingContext dc, ReadingTrend trend, double x, double top)
