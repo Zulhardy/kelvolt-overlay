@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-22 (colours and limits for every box)
+### Added
+- Every box row in the layout editor has a small coloured button. It opens **Colours and limits** for that box: a **Normal** colour, and a **Warning** and a **Critical** level, each with its own colour and an on/off switch. The number where a level starts is already filled in, so turning a level on is one click. Colours come from 12 swatches or a typed hex code (`#RGB` or `#RRGGBB`). Changes show on the overlay straight away, are saved on their own and are not part of the layout's Save or Cancel.
+- Quick buttons in that window: **Default colours**, **Colour-blind safe** (blue, orange and magenta) and **One colour**. Temperature boxes also get **Use these limits on all temperature boxes**, which copies the two levels and leaves each box's own colour alone. **Reset to default** undoes everything for that box.
+- Boxes where lower is worse (FPS, the 1% and 0.1% lows, average voltage) turn Warning or Critical when the reading falls below the number. A box with no reading, such as an unplugged device, always stays in its Normal colour.
+- Colours and limits are one set per box and apply to every saved layout.
+### Changed
+- The pin boxes and Pin max use the same system: Warning above 9.5 A and Critical above 10 A are now just the default limits, and can be changed or switched off. Their fills are flat colours instead of the earlier soft gradient.
+- The clock dials (GPU Clock, Memory Clock, CPU Clock) show their limits as zones: the yellow segments start at the Warning number and the red segments at the Critical number, in the chosen colours. With the levels off they keep the built-in zones, so the dials look as before until you change them. The zones are for looks only.
+- A graph line is drawn in a lighter shade of the box's colour once you change that colour, and keeps its own colour until then.
+- Text on a box turns dark when the fill is light (for example yellow) and stays white otherwise.
+- Purpose: let people see at a glance what matters to them, with limits that suit their own card. Constraints: the limits colour the overlay only; they do not send alerts yet.
+
 ## 2026-12-22 (VU meter beside the graph on medium clocks, and a blank New layout)
 ### Added
 - Medium GPU Clock, Memory Clock and CPU Clock boxes have two more designs, after the existing ones: the **VU meter with the graph on the right**, and the **graph on the left with the VU meter on the right**. They sit beside the dial-and-graph designs, so a clock can use either a speedometer or a VU meter next to its graph. The designs are added at the end of each clock's list, so choices already saved in layouts do not change.
