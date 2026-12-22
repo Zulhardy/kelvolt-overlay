@@ -100,7 +100,22 @@ namespace Wv2Overlay.Settings
                 HotSpot = Enum.IsDefined(typeof(HotSpotProvider), s.HotSpot) ? s.HotSpot : HotSpotProvider.GpuZ,
                 Layout = Enum.IsDefined(typeof(OverlayLayout), s.Layout) ? s.Layout : OverlayLayout.Basic,
                 Custom = s.Custom == null ? null : ComponentCatalog.Sanitize(s.Custom),
+                BoxStyles = CleanStyles(s.BoxStyles),
             };
+        }
+
+        /// <summary>Drops boxes that do not exist, repairs what can be repaired and keeps only styles that differ from the default; none left gives null.</summary>
+        private static Dictionary<string, BoxStyle>? CleanStyles(Dictionary<string, BoxStyle>? styles)
+        {
+            if (styles == null) return null;
+            var kept = new Dictionary<string, BoxStyle>();
+            foreach (var (id, style) in styles)
+            {
+                if (id == null || ComponentCatalog.Find(id) == null) continue;
+                var clean = Settings.BoxStyles.Clean(id, style);
+                if (clean != Settings.BoxStyles.Default(id)) kept[id] = clean;
+            }
+            return kept.Count == 0 ? null : kept;
         }
 
         /// <summary>Null stays null (default), empty stays empty (disabled); anything that is not a valid gesture becomes null.</summary>

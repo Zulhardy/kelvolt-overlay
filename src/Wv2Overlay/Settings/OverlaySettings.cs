@@ -21,7 +21,8 @@ namespace Wv2Overlay.Settings
         double TileOpacity = 1.0,
         bool FadeBoxContent = false,
         HotSpotProvider HotSpot = HotSpotProvider.GpuZ,
-        bool FpsSetupRequested = false)
+        bool FpsSetupRequested = false,
+        System.Collections.Generic.Dictionary<string, BoxStyle>? BoxStyles = null)   // only the boxes whose colours or limits the user changed
     {
         public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L";
 
