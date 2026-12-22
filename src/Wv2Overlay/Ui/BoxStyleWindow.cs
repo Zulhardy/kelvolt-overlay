@@ -30,13 +30,6 @@ namespace Wv2Overlay.Ui
         /// <summary>The collapsed "Graph extras" section; null for the pin block, which has no graph.</summary>
         public Expander? ExtrasExpander { get; private set; }
 
-        /// <summary>The collapsed "Several readings" section; null for the pin block.</summary>
-        public Expander? ReadingsExpander { get; private set; }
-
-        private readonly Dictionary<string, CheckBox> _readingTicks = new Dictionary<string, CheckBox>();
-
-        public CheckBox ReadingTick(string id) => _readingTicks[id];
-
         public BoxStyleWindow(OverlayViewModel overlay, string id)
         {
             _overlay = overlay;
@@ -61,7 +54,7 @@ namespace Wv2Overlay.Ui
             root.Children.Add(LevelCard(BoxLevel.Warning));
             root.Children.Add(LevelCard(BoxLevel.Critical));
             root.Children.Add(_orderNote);
-            if (_editor.HasGraph) { root.Children.Add(ExtrasSection()); root.Children.Add(ReadingsSection()); }
+            if (_editor.HasGraph) root.Children.Add(ExtrasSection());
 
             if (_editor.IsTemperature)
             {
@@ -80,7 +73,7 @@ namespace Wv2Overlay.Ui
             footer.Children.Add(close);
             footer.Children.Add(reset);
             root.Children.Add(footer);
-            Content = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };   // the readings list can outgrow the window
+            Content = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
             _overlay.StylesChanged += Refresh;
             Closed += (_, __) => _overlay.StylesChanged -= Refresh;
@@ -124,47 +117,6 @@ namespace Wv2Overlay.Ui
                 Foreground = Frozen("#DFE7EF"),
             };
             return ExtrasExpander;
-        }
-
-        /// <summary>Which readings the Several readings design draws on this box: presets, then a tick for every reading. Collapsed, like the extras.</summary>
-        private UIElement ReadingsSection()
-        {
-            var stack = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
-            stack.Children.Add(new TextBlock
-            {
-                Text = "Used by the Several readings design: step through a Large box's designs with the \u25C0 \u25B6 arrows until you see it. Up to four readings that share a unit.",
-                Foreground = Frozen("#8FA3B8"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4),
-            });
-            var presets = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
-            foreach (var (name, _) in MultiReadings.Presets)
-            {
-                var b = new Button { Content = name, Margin = new Thickness(0, 0, 6, 4) };
-                b.Click += (_, __) => _editor.ApplyReadingsPreset(name);
-                presets.Children.Add(b);
-            }
-            stack.Children.Add(presets);
-            var list = new StackPanel();
-            foreach (var (group, items) in _editor.ReadingChoices)
-            {
-                list.Children.Add(new TextBlock { Text = group, Foreground = Frozen("#8FA3B8"), FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 2) });
-                foreach (var (id, title) in items)
-                {
-                    var tick = new CheckBox { Content = title, Style = (Style)FindResource("Switch"), Tag = title };
-                    ToolTipService.SetShowOnDisabled(tick, true);
-                    string readingId = id;
-                    tick.Checked += (_, __) => { if (_syncing) return; _editor.SetReading(readingId, true); Refresh(); };
-                    tick.Unchecked += (_, __) => { if (_syncing) return; _editor.SetReading(readingId, false); Refresh(); };
-                    _readingTicks[id] = tick;
-                    list.Children.Add(tick);
-                }
-            }
-            stack.Children.Add(list);
-            ReadingsExpander = new Expander
-            {
-                Header = "Several readings", Content = stack, IsExpanded = false, Margin = new Thickness(0, 6, 0, 0),
-                Foreground = Frozen("#DFE7EF"),
-            };
-            return ReadingsExpander;
         }
 
         private UIElement PresetRow()
@@ -281,18 +233,6 @@ namespace Wv2Overlay.Ui
                 _extras["strip"].IsChecked = s.StatsStrip;
                 _extras["timeline"].IsChecked = s.Timeline;
                 _extras["lines"].Visibility = s.Warning.On || s.Critical.On ? Visibility.Visible : Visibility.Collapsed;   // nothing to draw without a limit
-            }
-            if (_readingTicks.Count > 0)
-            {
-                var chosen = _editor.Readings;
-                foreach (var (id, tick) in _readingTicks)
-                {
-                    bool isChosen = chosen.Contains(id);
-                    string? note = isChosen ? (chosen.Length == 1 ? "Keep at least one reading." : null) : _editor.ReadingNote(id);
-                    tick.IsChecked = isChosen;
-                    tick.IsEnabled = _editor.CanSelect(id);
-                    tick.ToolTip = note ?? tick.Tag;
-                }
             }
             _orderNote.Text = _editor.OrderNote ?? "";
             _orderNote.Visibility = _editor.OrderNote == null ? Visibility.Collapsed : Visibility.Visible;

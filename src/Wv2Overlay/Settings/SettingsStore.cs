@@ -36,14 +36,14 @@ namespace Wv2Overlay.Settings
             {
                 s = null;
             }
-            return s == null ? OverlaySettings.Default : Sanitize(s, screens);
+            return s == null ? OverlaySettings.Default : DesignListUpgrade.Apply(Sanitize(s, screens));
         }
 
         public void Save(OverlaySettings s)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             string tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(s, Json));
+            File.WriteAllText(tmp, JsonSerializer.Serialize(s with { DesignList = OverlaySettings.CurrentDesignList }, Json));
             Replace(tmp);
         }
 
@@ -103,7 +103,6 @@ namespace Wv2Overlay.Settings
                 BoxStyles = CleanStyles(s.BoxStyles),
                 OverlayName = OverlaySettings.CleanOverlayName(s.OverlayName),
                 Alerts = s.Alerts?.Clean(),
-                MultiReadings = CleanReadings(s.MultiReadings),
             };
         }
 
@@ -117,20 +116,6 @@ namespace Wv2Overlay.Settings
                 if (id == null || ComponentCatalog.Find(id) == null) continue;
                 var clean = Settings.BoxStyles.Clean(id, style);
                 if (clean != Settings.BoxStyles.Default(id)) kept[id] = clean;
-            }
-            return kept.Count == 0 ? null : kept;
-        }
-
-        /// <summary>Keeps only boxes that have a graph, with readings cleaned by the Several readings rules; none left gives null.</summary>
-        private static Dictionary<string, string[]>? CleanReadings(Dictionary<string, string[]>? readings)
-        {
-            if (readings == null) return null;
-            var kept = new Dictionary<string, string[]>();
-            foreach (var (id, ids) in readings)
-            {
-                if (id == null || ComponentCatalog.Find(id) == null || !Settings.BoxStyles.HasGraph(id)) continue;
-                var clean = MultiReadings.Clean(ids);
-                if (clean.Length > 0) kept[id] = clean;
             }
             return kept.Count == 0 ? null : kept;
         }

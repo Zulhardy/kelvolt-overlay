@@ -23,10 +23,12 @@ namespace Wv2Overlay.Settings
         HotSpotProvider HotSpot = HotSpotProvider.GpuZ,
         bool FpsSetupRequested = false,
         System.Collections.Generic.Dictionary<string, BoxStyle>? BoxStyles = null,   // only the boxes whose colours or limits the user changed
-        System.Collections.Generic.Dictionary<string, string[]>? MultiReadings = null,   // the readings each "Several readings" box draws; absent means the default
         string? OverlayName = null,   // the user's own name for the overlay; absent means the header shows the PC name
-        AlertSettings? Alerts = null)   // alert mode; absent means off
+        AlertSettings? Alerts = null,   // alert mode; absent means off
+        int DesignList = 0)   // which list of box designs the saved positions count in; 0 is a file from before Several readings was removed
     {
+        public const int CurrentDesignList = 1;
+
         public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L";
 
         /// <summary>The show/hide hotkey; null means the default and an empty string means disabled.</summary>
@@ -55,6 +57,6 @@ namespace Wv2Overlay.Settings
             CustomLayouts ?? (Custom == null ? null : new[] { new NamedCustomLayout("Custom 1", Custom) });
 
         public static OverlaySettings Default { get; } =
-            new OverlaySettings(200, 180, 520, 150, 0.72, false, 1, true);
+            new OverlaySettings(200, 180, 520, 150, 0.72, false, 1, true, DesignList: CurrentDesignList);
     }
 }

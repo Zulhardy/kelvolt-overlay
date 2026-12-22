@@ -401,11 +401,6 @@
                                 <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.Several}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
                             <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.Solid}">
                                 <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>

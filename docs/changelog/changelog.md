@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 (Several readings removed)
+
+### Removed
+- The **Several readings** design (several readings on one graph) is gone from Large and Medium boxes, with its section in **Colours and limits**, its presets and the FPS with frame time two-scale graph. It was more than most people need. **Pin lines** (the six pins on one graph) stays.
+- A box that showed Several readings now shows the plain graph. Other boxes keep the design they had. Saved reading choices are dropped from `settings.json` the next time it is saved.
+
 ## 2026-12-22 (graph scale on the right)
 
 ### Changed

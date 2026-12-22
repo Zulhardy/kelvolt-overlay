@@ -35,11 +35,8 @@ namespace Wv2Overlay.Ui
             : this(custom == null ? null : new[] { new NamedCustomLayout("Custom 1", custom) }, 0) { }
 
         public OverlayViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? customLayouts, int activeCustom,
-            IReadOnlyDictionary<string, BoxStyle>? styles = null, IReadOnlyDictionary<string, string[]>? multiReadings = null)
+            IReadOnlyDictionary<string, BoxStyle>? styles = null)
         {
-            if (multiReadings != null)
-                foreach (var (id, ids) in multiReadings)
-                    if (ComponentCatalog.Find(id) != null && BoxStyles.HasGraph(id) && MultiReadings.Clean(ids) is { Length: > 0 } clean) _readingOverrides[id] = clean;
             if (styles != null)
                 foreach (var (id, style) in styles)
                     if (ComponentCatalog.Find(id) != null && BoxStyles.Clean(id, style) is var clean && clean != BoxStyles.Default(id)) _styleOverrides[id] = clean;
@@ -322,32 +319,9 @@ namespace Wv2Overlay.Ui
 
         public event Action? StylesChanged;
 
-        private readonly Dictionary<string, string[]> _readingOverrides = new Dictionary<string, string[]>();
-
-        /// <summary>The readings chosen for each "Several readings" box; boxes with no entry use <see cref="ReadingsOf"/>'s default.</summary>
-        public IReadOnlyDictionary<string, string[]> ReadingOverrides => _readingOverrides;
-
         public TileViewModel? TileOf(string id) => ResolveTile(id);
 
         public ReadingTrend? TrendOf(string id) => ResolveTile(id)?.Trend;
-
-        /// <summary>The readings a Several readings box draws: the saved choice, or the GPU temperatures (Hot Spot once another tool has fed it a value).</summary>
-        public string[] ReadingsOf(string hostId)
-        {
-            if (_readingOverrides.TryGetValue(hostId, out var chosen)) return chosen;
-            bool hotSpot = !double.IsNaN(TrendOf("gpuHotSpot")?.Value ?? double.NaN);
-            return hotSpot ? new[] { "gpuCore", "gpuHotSpot", "gpuMemory" } : new[] { "gpuCore", "gpuMemory" };
-        }
-
-        public void SetReadings(string hostId, IEnumerable<string> ids)
-        {
-            if (ComponentCatalog.Find(hostId) == null || !BoxStyles.HasGraph(hostId)) return;
-            var clean = MultiReadings.Clean(ids);
-            if (clean.Length == 0) _readingOverrides.Remove(hostId); else _readingOverrides[hostId] = clean;
-            UpdateWantsFps();
-            StylesChanged?.Invoke();
-            Repaint();
-        }
 
         public BoxStyle StyleOf(string id) => _styleOverrides.TryGetValue(id, out var s) ? s : BoxStyles.Default(id);
 
@@ -492,7 +466,7 @@ namespace Wv2Overlay.Ui
 
         private void UpdateWantsFps()
         {
-            bool wants = _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => FpsIds.Contains(t.Id) || (t.Design == BoxDesign.Several && ReadingsOf(t.Id).Any(r => FpsIds.Contains(r))));
+            bool wants = _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => FpsIds.Contains(t.Id));
             if (wants != _wantsFps) { _wantsFps = wants; Raise(nameof(WantsFps)); }
         }
         public TileViewModel PinMax { get; }

@@ -168,9 +168,6 @@ namespace Wv2Overlay.Ui
                     Graph(dc, t.PinLabel, trend, 0, width - 170, top, compact: width - 170 < CompactBelow, extras: extras);
                     Dial(dc, t, trend, width - 85, top);
                     break;
-                case BoxDesign.Several:
-                    Several(dc, width, top);
-                    break;
                 case BoxDesign.Headline:
                     Headline(dc, t, trend, width, top);
                     break;
@@ -353,8 +350,8 @@ namespace Wv2Overlay.Ui
         /// Where a graph's plot starts and ends. The Y axis and its numbers are on the right, beside the newest reading; with two scales the second one's
         /// numbers take the left.
         /// </summary>
-        public static (double X0, double X1) PlotEdges(double left, double width, bool roomy, bool dual) =>
-            (left + (roomy && dual ? 44 : 8), left + width - (roomy ? 40 : 8));
+        public static (double X0, double X1) PlotEdges(double left, double width, bool roomy) =>
+            (left + 8, left + width - (roomy ? 40 : 8));
 
         /// <summary>Axes, grid, highest and lowest as dashed lines and the last minute as a line, newest at the right.</summary>
         private void Graph(DrawingContext dc, string name, ReadingTrend trend, double left, double width, double top, bool compact = false, BoxStyle? extras = null)
@@ -371,7 +368,7 @@ namespace Wv2Overlay.Ui
             }
 
             bool timeline = extras is { Timeline: true } && roomy && !compact, strip = extras is { StatsStrip: true } && roomy && !compact;
-            var (x0, x1) = PlotEdges(left, width, roomy, dual: false);
+            var (x0, x1) = PlotEdges(left, width, roomy);
             double y0 = top + 29, y1 = roomy ? (timeline ? 84 : 88) : 97;
             if (x1 - x0 < 20 || y1 - y0 < 10) return;
             var (low, high) = ScaleOf(trend);
@@ -503,20 +500,6 @@ namespace Wv2Overlay.Ui
             Text(dc, $"highest {WithUnit(trend, h.Max)}   \u00B7   lowest {WithUnit(trend, h.Min)}", width / 2, CanvasHeight - 14, 13, Soft, width - 24);
         }
 
-        /// <summary>
-        /// Several readings on one graph: a legend of coloured names with their live values, then one line per reading. Readings of one unit share a scale;
-        /// FPS with frame time each keep their own, the second on the left-hand edge. The first line is drawn thicker, so a reading that matches it still shows as an edge.
-        /// </summary>
-        private void Several(DrawingContext dc, double width, double top)
-        {
-            var ids = Overlay!.ReadingsOf(Box!.Id);
-            var chosen = ids
-                .Select(id => (Tile: Overlay.TileOf(id), Trend: Overlay.TrendOf(id)))
-                .Where(c => c.Tile != null && c.Trend != null)
-                .Select(c => (Name: string.IsNullOrEmpty(c.Tile!.PinLabel) ? Title(c.Tile) : c.Tile.PinLabel, Trend: c.Trend!)).ToList();
-            Lines(dc, width, top, chosen, MultiReadings.IsDual(ids), i => i == 0 ? 3.6 : Math.Max(1.5, 2.2 - 0.2 * i), null, null);
-        }
-
         /// <summary>All six pin currents as six lines; the pin carrying clearly more than the rest is drawn thicker and named under the graph.</summary>
         private void PinLines(DrawingContext dc, double width, double top, double left, double graphWidth)
         {
@@ -525,12 +508,12 @@ namespace Wv2Overlay.Ui
             var chosen = trends.Select((t, i) => (Name: $"Pin {i + 1}", Trend: t)).ToList();
             string? note = drift is { } d ? $"Pin {d.Index + 1} drifting: {d.Amps.ToString("0.0", CultureInfo.InvariantCulture)} A" : null;
             dc.PushTransform(new TranslateTransform(left, 0));
-            Lines(dc, graphWidth, top, chosen, false, i => drift?.Index == i ? 3.6 : 1.8, note, drift is { } n ? trends[n.Index].Line : null);
+            Lines(dc, graphWidth, top, chosen, i => drift?.Index == i ? 3.6 : 1.8, note, drift is { } n ? trends[n.Index].Line : null);
             dc.Pop();
         }
 
-        /// <summary>The graph behind Several readings and Pin lines: a legend of dot, name and live value, then one line per reading drawn over the last minute.</summary>
-        private void Lines(DrawingContext dc, double width, double top, List<(string Name, ReadingTrend Trend)> chosen, bool dual, Func<int, double> thickness, string? note, Brush? noteBrush)
+        /// <summary>The graph behind Pin lines: a legend of dot, name and live value, then one line per reading drawn over the last minute.</summary>
+        private void Lines(DrawingContext dc, double width, double top, List<(string Name, ReadingTrend Trend)> chosen, Func<int, double> thickness, string? note, Brush? noteBrush)
         {
             bool roomy = ShowsGrid(ActualHeight);
             double slot = (width - 16) / Math.Max(1, chosen.Count);
@@ -540,33 +523,23 @@ namespace Wv2Overlay.Ui
                 double x = 8 + i * slot;
                 dc.DrawEllipse(trend.Line, null, new Point(x + 5, top + 15), 4, 4);
                 string shown = $"{name}: {WithUnit(trend, trend.Value)}";
-                if (dual) shown = i == 0 ? shown + " \u2192" : "\u2190 " + shown;   // arrows point at the right or left scale
                 Text(dc, shown, x + 14, top + 15, 14, trend.Line, slot - 20, leftAligned: true);
             }
 
-            var (x0, x1) = PlotEdges(0, width, roomy, dual);
+            var (x0, x1) = PlotEdges(0, width, roomy);
             double y0 = top + 29, y1 = roomy ? 88 : 97;
             if (x1 - x0 < 20 || y1 - y0 < 10) return;
             var withSpan = chosen.Where(c => c.Trend.History.Samples.Count > 0).Select(c => c.Trend.Span).DefaultIfEmpty(TimeSpan.FromSeconds(15)).Max();
-            var scales = chosen.Select(c => ScaleOf(c.Trend)).ToList();
-            var shared = SharedScale(chosen.Select(c => c.Trend));
-            (double Low, double High) ScaleFor(int i) => dual && i < scales.Count ? scales[i] : shared;
-            Func<double, double> Mapper(int i) { var (lo, hi) = ScaleFor(i); return v => y1 - (v - lo) / (hi - lo) * (y1 - y0); }
+            var (low, high) = SharedScale(chosen.Select(c => c.Trend));
+            double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
             if (roomy)
             {
                 var gridPen = new Pen(GridBrush, 1);
                 foreach (double k in new[] { 0.0, 0.5, 1.0 })
                 {
-                    var (lo, hi) = ScaleFor(0);
-                    double v = lo + (hi - lo) * k, y = Mapper(0)(v);
+                    double v = low + (high - low) * k, y = Y(v);
                     if (k > 0) dc.DrawLine(gridPen, new Point(x0, y), new Point(x1, y));
-                    Text(dc, v.ToString(hi - lo < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 20, y, 13, dual ? chosen[0].Trend.Line : Dim);
-                    if (dual && chosen.Count > 1)
-                    {
-                        var (lo2, hi2) = ScaleFor(1);
-                        double v2 = lo2 + (hi2 - lo2) * k;
-                        Text(dc, v2.ToString(hi2 - lo2 < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x0 - 22, Mapper(1)(v2), 13, chosen[1].Trend.Line);
-                    }
+                    Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 20, y, 13, Dim);
                 }
                 for (int i = 1; i <= 3; i++) dc.DrawLine(gridPen, new Point(x0 + i * (x1 - x0) / 3, y0), new Point(x0 + i * (x1 - x0) / 3, y1));
                 Text(dc, Ago(withSpan), x0 + 30, 97, 12, Dim);
@@ -585,12 +558,10 @@ namespace Wv2Overlay.Ui
                 {
                     var trend = chosen[i].Trend;
                     if (trend.History.Samples.Count == 0) continue;
-                    var y = Mapper(i);
                     var shown = GraphTime.Visible(trend.History, now, span);
                     var pen = new Pen(trend.Line, thickness(i));
-                    if (dual && i == 1) pen.DashStyle = new DashStyle(new double[] { 4, 2 }, 0);   // the left-hand scale's line is dashed, as its colour may be close
-                    dc.DrawGeometry(null, pen, PolyLine(shown, now, span, x0, x1, y));
-                    if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) dc.DrawEllipse(trend.Line, null, XOf(shown[^1].At, now, span, x0, x1, shown[^1].Value, y), 3, 3);
+                    dc.DrawGeometry(null, pen, PolyLine(shown, now, span, x0, x1, Y));
+                    if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) dc.DrawEllipse(trend.Line, null, XOf(shown[^1].At, now, span, x0, x1, shown[^1].Value, Y), 3, 3);
                 }
                 dc.Pop();
             }
