@@ -1,16 +1,16 @@
 # Changelog
 
-## 2026-12-22 (Free starting shapes follow the screen)
+## 2026-12-22 (Free starting shapes follow the screen; a roomier editor)
 
 ### Added
-- A triangle for each of the four screen corners, a **Bottom row** and a **Right column**. A triangle is a staircase of boxes hugging its corner, with the widest boxes on the long side.
+- A **Bottom row** and a **Right column** starting shape.
 
 ### Changed
-- Choosing a starting shape gives every box the same size (the one most boxes have), so the shape comes out even. The sizes used by the Grid, Row and Column shapes are kept.
-- Choosing a starting shape now also moves the overlay to its corner or edge of the screen, shrinking it in proportion if it would not fit.
+- Choosing a starting shape gives every box the same size (the one most boxes have) and moves the overlay to that edge of the screen, shrinking it in proportion if it would not fit. The sizes used by the Grid, Row and Column shapes are kept.
+- The Edit layout window is wider, taller (as far as the screen allows) and has more space around its contents.
 
 ### Removed
-- The centred Triangle and Diagonal steps starting shapes.
+- The Triangle and Diagonal steps starting shapes.
 
 ## 2026-12-22 (Free boxes snap clear of each other)
 
@@ -21,7 +21,7 @@
 
 ### Added
 - A fourth layout shape, **Free**: put every box anywhere, at any size. Switching to Free starts with the boxes exactly where they were. In the editor, drag a box to move it and drag its right side, bottom or corner to resize it; drag the overlay's edge for more room.
-- **Snap to grid** (on by default) and **Start from a shape**: Triangle, Diagonal steps, Top row or Left column.
+- **Snap to grid** (on by default) and **Start from a shape**.
 - Outside the editor a Free layout has no panel behind the boxes, and clicks in the gaps go through to what is underneath. The header keeps its own background so the lock and hide icons stay visible.
 - A box offers the Small, Medium or Large designs according to its width. Text line and Compact boxes do not apply to Free.
 

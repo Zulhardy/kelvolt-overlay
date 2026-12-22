@@ -6,7 +6,7 @@ using System.Windows;
 namespace Wv2Overlay.Ui
 {
     /// <summary>The "Start from a shape" arrangements of the Free layout.</summary>
-    public enum FreeStart { TriangleTopLeft, TriangleTopRight, TriangleBottomLeft, TriangleBottomRight, TopRow, BottomRow, LeftColumn, RightColumn }
+    public enum FreeStart { TopRow, BottomRow, LeftColumn, RightColumn }
 
     /// <summary>Pure geometry of the Free layout, in design units (a Small box is 520/3 wide, a roomy row 78 tall).</summary>
     public static class FreeLayout
@@ -61,7 +61,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>
         /// Arranges boxes of the given sizes in a starting shape; the canvas is exactly what they cover and the result is in the order given.
-        /// Rows and columns line up along the screen edge they are meant for; a triangle is a staircase of lines hugging its corner.
+        /// Rows and columns line up along the screen edge they are meant for.
         /// </summary>
         public static (IReadOnlyList<Rect> Boxes, Size Canvas) Arrange(FreeStart start, IReadOnlyList<Size> sizes)
         {
@@ -75,43 +75,12 @@ namespace Wv2Overlay.Ui
                     for (int i = 0; i < sizes.Count; x += sizes[i].Width, i++)
                         boxes[i] = new Rect(new Point(x, start == FreeStart.TopRow ? 0 : tallest - sizes[i].Height), sizes[i]);
                     break;
-                case FreeStart.LeftColumn:
-                case FreeStart.RightColumn:
+                default:
                     for (int i = 0; i < sizes.Count; y += sizes[i].Height, i++)
                         boxes[i] = new Rect(new Point(start == FreeStart.LeftColumn ? 0 : widest - sizes[i].Width, y), sizes[i]);
                     break;
-                default:
-                    Triangle(start, sizes, boxes);
-                    break;
             }
             return (boxes, new Size(boxes.Max(b => b.Right), boxes.Max(b => b.Bottom)));
-        }
-
-        private static void Triangle(FreeStart start, IReadOnlyList<Size> sizes, Rect[] boxes)
-        {
-            bool right = start == FreeStart.TriangleTopRight || start == FreeStart.TriangleBottomRight;
-            bool bottom = start == FreeStart.TriangleBottomLeft || start == FreeStart.TriangleBottomRight;
-
-            // k, k-1, ... 1 boxes to a line, the spare places taken off the longest lines
-            int k = 1;
-            while (k * (k + 1) / 2 < sizes.Count) k++;
-            int spare = k * (k + 1) / 2 - sizes.Count;
-            var counts = Enumerable.Range(0, k).Select(i => k - i - (i < spare ? 1 : 0)).ToList();
-
-            // the widest boxes go on the long side, so the steps stay steps with mixed sizes (equal widths keep their order)
-            var order = Enumerable.Range(0, sizes.Count).OrderByDescending(i => sizes[i].Width).ToList();
-            var lines = new List<List<int>>();
-            int next = 0;
-            foreach (int count in counts) { lines.Add(order.Skip(next).Take(count).ToList()); next += count; }
-            if (bottom) lines.Reverse();
-
-            double widest = lines.Max(l => l.Sum(i => sizes[i].Width)), y = 0;
-            foreach (var line in lines)
-            {
-                double x = right ? widest - line.Sum(i => sizes[i].Width) : 0;
-                foreach (int i in line) { boxes[i] = new Rect(new Point(x, y), sizes[i]); x += sizes[i].Width; }
-                y += line.Max(i => sizes[i].Height);
-            }
         }
 
         /// <summary>

@@ -54,6 +54,7 @@ namespace Wv2Overlay.Ui
             _chooseHotSpot = chooseHotSpot;
             AskSave = question => MessageBox.Show(this, question, "Save layout", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             InitializeComponent();
+            MaxHeight = Math.Min(MaxHeight, SystemParameters.WorkArea.Height - 24);   // as tall as the screen allows
             _vm.BeginEdit();
             foreach (var (group, items) in ComponentCatalog.Groups())
             {
