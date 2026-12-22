@@ -49,7 +49,28 @@ namespace Wv2Overlay.Display
                 }
                 break;
             }
-            return shown;
+            return TrimToWindow(shown, at);
+        }
+
+        /// <summary>
+        /// Cuts the line at the window's left edge (<paramref name="at"/> less a minute) with a point worked out between the samples either side of it, so the
+        /// start of the line slides smoothly instead of jumping forward each time the oldest sample drops out. No point is invented across a gap.
+        /// </summary>
+        private static IReadOnlyList<(TimeSpan At, double Value)> TrimToWindow(List<(TimeSpan At, double Value)> shown, TimeSpan at)
+        {
+            var left = at - ReadingHistory.Window;
+            int k = 0;
+            while (k < shown.Count && shown[k].At < left) k++;
+            if (k == 0) return shown;
+            var trimmed = new List<(TimeSpan At, double Value)>(shown.Count - k + 1);
+            if (k < shown.Count && shown[k].At > left && !double.IsNaN(shown[k - 1].Value) && !double.IsNaN(shown[k].Value))
+            {
+                var (a, va) = shown[k - 1];
+                double fraction = (left - a).TotalSeconds / (shown[k].At - a).TotalSeconds;
+                trimmed.Add((left, va + (shown[k].Value - va) * fraction));
+            }
+            for (int i = k; i < shown.Count; i++) trimmed.Add(shown[i]);
+            return trimmed;
         }
 
         /// <summary>

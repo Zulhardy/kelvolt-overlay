@@ -1,5 +1,11 @@
 # Bug fixes
 
+## 2026-12-22 — graph lines ended in steps at the left edge
+- **Problem:** the right end of a graph glides, but at the left edge (the vertical axis) the line still disappeared in once-a-second steps, so the whole graph looked like it was stepping as it scrolled.
+- **Root cause:** a reading kept exactly the last 60 seconds of samples, and the graph's left edge sits slightly earlier than that (the right edge trails the clock). The line therefore began at the oldest real sample, and that start jumped forward each time a sample dropped out.
+- **Fix:** history keeps 3 seconds more than the window, and a graph cuts its line exactly on the left edge with a point worked out between the two real readings either side of it (none across a gap), so the start slides smoothly. Tests in `GraphTimeTests`: the line starts on the edge, the start moves a little each time rather than jumping, history keeps the extra seconds, a gap is not bridged and a short history is left alone.
+- **Regression risk:** the scale fit and the stats strip now look at about 63 seconds instead of 60.
+
 ## 2026-12-22 — saved layouts forgot the Large designs past the third
 - **Problem:** a layout set up with Large boxes in their later designs (for example the dial with highest and lowest, or graph with VU meter), then saved, came back with every box on its third design or earlier when the layout was loaded again.
 - **Root cause:** `LayoutItem.Chosen` clamped the saved design position to 2, a limit from when a box had at most three designs. Large boxes now have up to eleven, and loading a file (or a saved layout) ran every position through that clamp. The next save then wrote the clamped number back, so the choice was lost for good.

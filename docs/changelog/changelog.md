@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (smooth left edge on graphs)
+
+### Fixed
+- Graph lines now leave through the left edge smoothly instead of disappearing in once-a-second steps. Recorded in `bugfixes.md`.
+
 ## 2026-12-22 (Pin lines design)
 
 ### Added
