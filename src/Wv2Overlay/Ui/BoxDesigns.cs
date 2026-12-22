@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
@@ -18,6 +19,14 @@ namespace Wv2Overlay.Ui
         public static BoxDesign[] Options(string id, int span)
         {
             int size = span >= ComponentCatalog.Columns ? 2 : span >= 6 ? 1 : 0;
+            var own = OwnOptions(id, size);
+            if (size != 1) return own;
+            var large = OwnOptions(id, 2);          // a medium box also offers every design a large box has, after its own so saved choices keep their place
+            return own.Concat(large.Where(design => !own.Contains(design))).ToArray();
+        }
+
+        private static BoxDesign[] OwnOptions(string id, int size)
+        {
             if (id == "pins")
                 return size == 2 ? new[] { BoxDesign.Standard, BoxDesign.PinsVolts, BoxDesign.PinsColumns, BoxDesign.PinsBars, BoxDesign.PinLines, BoxDesign.PinBarsGraphRight, BoxDesign.PinBarsGraphLeft }
                     : size == 1 ? new[] { BoxDesign.Standard, BoxDesign.PinsColumns, BoxDesign.PinBarsGraphRight, BoxDesign.PinBarsGraphLeft }

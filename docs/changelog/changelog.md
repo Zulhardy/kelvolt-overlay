@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 (every design on Medium boxes)
+
+### Changed
+- A Medium box (6 to 11 columns) now offers every design a Large box offers, after its own, so a layout saved earlier keeps the design it had. Medium reading boxes gain the VU meter with value, the plain fill bar, the VU meter beside a graph (both ways round), Several readings and the big headline number; Medium clocks gain the dial, the VU meter, Several readings and the headline number; the Medium pin box gains the pin volts, pin bars and Pin lines.
+- The graph extras (limit lines, stats strip, status timeline) stay on Large boxes only.
+
 ## 2026-12-22 (graphs redraw at the screen's refresh rate)
 
 ### Changed
