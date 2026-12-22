@@ -126,6 +126,7 @@ namespace Wv2Overlay.Ui
             Faults = faults;
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile);
             Custom.Changed += ApplyBoxOpacity;
+            Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); };
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
             Render();
@@ -411,7 +412,7 @@ namespace Wv2Overlay.Ui
             {
                 if (!Set(ref _layout, value)) return;
                 Repaint();
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); ApplyBoxOpacity(); UpdateWantsFps();
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); ApplyBoxOpacity(); UpdateWantsFps();
             }
         }
 
@@ -423,6 +424,10 @@ namespace Wv2Overlay.Ui
         /// <summary>The fixed six-pin row (Basic/Power/All); Custom draws its own.</summary>
         public bool ShowFixedPins => _layout != OverlayLayout.Custom;
         public bool ShowCustom => _layout == OverlayLayout.Custom;
+
+        /// <summary>The Custom layout as boxes, or as a text line when the layout is set to Text line; never both.</summary>
+        public bool ShowCustomTiles => ShowCustom && !Custom.TextLine;
+        public bool ShowCustomText => ShowCustom && Custom.TextLine;
 
         /// <summary>True while the layout editor is open: tiles can be dragged and resized.</summary>
         /// <summary>True while the overlay is click-through; shown in the header so it is clear why clicks do nothing.</summary>

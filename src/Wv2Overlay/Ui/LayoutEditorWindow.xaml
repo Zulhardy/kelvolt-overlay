@@ -27,6 +27,11 @@
                     <Button x:Name="ShapeRow" Content="Row" Tag="Row" Click="OnShape" Margin="0,0,4,0" ToolTip="Every box in one line"/>
                     <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Click="OnShape" ToolTip="Every box in one stack, as wide as the widest box"/>
                 </UniformGrid>
+                <TextBlock Text="Show as" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
+                <UniformGrid Columns="2">
+                    <Button x:Name="ShowTiles" Content="Tiles" Tag="Tiles" Click="OnShowAs" Margin="0,0,4,0" ToolTip="Every reading in its own box"/>
+                    <Button x:Name="ShowText" Content="Text line" Tag="Text" Click="OnShowAs" ToolTip="Every reading as plain text, one after another"/>
+                </UniformGrid>
                 <CheckBox x:Name="CompactBox" Style="{StaticResource Switch}" Content="Compact boxes" Click="OnCompact" Margin="0,8,0,0"
                           ToolTip="Shorter boxes, so more fit on screen"/>
                 <DockPanel Margin="0,8,0,0" LastChildFill="False">

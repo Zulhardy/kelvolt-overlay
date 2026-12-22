@@ -21,8 +21,8 @@ namespace Wv2Overlay.Settings
     public enum LayoutShape { Grid = 0, Row = 1, Column = 2 }
 
     /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Ids no longer in the catalogue (such as the old info lines) are dropped on load.</summary>
-    /// <summary>Shape is how the boxes are arranged; Roomy picks the taller box size over the compact one. A file from before these existed opens as a roomy grid.</summary>
-    public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name, LayoutShape Shape = LayoutShape.Grid, bool Roomy = true);
+    /// <summary>Shape is how the boxes are arranged; Roomy picks the taller box size over the compact one; TextLine shows every reading as plain text instead of boxes. A file from before these existed opens as a roomy grid of boxes.</summary>
+    public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name, LayoutShape Shape = LayoutShape.Grid, bool Roomy = true, bool TextLine = false);
 
     /// <summary>One saved Custom layout: a display name plus its arrangement.</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout);
@@ -125,7 +125,7 @@ namespace Wv2Overlay.Settings
             {
                 External1Name = CleanName(s?.External1Name, DefaultExternal1),
                 External2Name = CleanName(s?.External2Name, DefaultExternal2),
-                Shape = shape, Roomy = s?.Roomy ?? true,
+                Shape = shape, Roomy = s?.Roomy ?? true, TextLine = s?.TextLine ?? false,
             };
             var seen = new HashSet<string>();
             var items = new List<LayoutItem>();
@@ -135,7 +135,7 @@ namespace Wv2Overlay.Settings
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
                 items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen));
             }
-            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy);
+            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine);
         }
 
         public const int MaxLayoutNameLength = 24;

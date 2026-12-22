@@ -248,8 +248,12 @@
                     <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
+            <!-- a layout set to "Text line" shows the readings as plain text instead of boxes -->
+            <ui:TextLineArt x:Name="CustomText" Grid.Row="1" Visibility="{Binding ShowCustomText, Converter={StaticResource BoolToVis}}"
+                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}"
+                            Overlay="{Binding}" Revision="{Binding Revision}"/>
             <ItemsControl x:Name="CustomItems" Grid.Row="1" ItemsSource="{Binding Custom.Tiles}"
-                          Visibility="{Binding ShowCustom, Converter={StaticResource BoolToVis}}"
+                          Visibility="{Binding ShowCustomTiles, Converter={StaticResource BoolToVis}}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><ui:SpanPanel Columns="{Binding DataContext.Custom.Columns, ElementName=Root}"/></ItemsPanelTemplate>

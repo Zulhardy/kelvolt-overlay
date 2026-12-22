@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 (Show as: Tiles or Text line)
+
+### Added
+- Each saved Custom layout has a **Show as** choice in the layout editor: **Tiles** (boxes, as before) or **Text line**. A text line shows every ticked reading as plain text, a label with its value, in a fixed-width cell so the window does not change size as numbers change. It follows the layout's shape: a **Grid** flows three readings to a line, a **Row** puts them all on one line, a **Column** lists them one per line. The pin box shows its six pins as six readings. A reading past its Warning or Critical limit shows its value in that level's colour. Compact boxes make the lines shorter.
+- The design buttons do nothing in a text line, because there are no boxes to restyle; switch back to Tiles to change designs.
+- Layouts saved before this open as Tiles.
+
 ## 2026-12-22 (one size button, and the layout editor always opens on screen)
 
 ### Changed

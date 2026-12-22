@@ -199,7 +199,7 @@ namespace Wv2Overlay.Ui
         public event Action? Changed;
 
         private LayoutShape _shape = LayoutShape.Grid;
-        private bool _roomy = true;
+        private bool _roomy = true, _textLine;
 
         /// <summary>How this layout arranges its boxes: Grid, Row or Column.</summary>
         public LayoutShape Shape
@@ -215,13 +215,23 @@ namespace Wv2Overlay.Ui
             set { if (_roomy == value) return; _roomy = value; Raise(nameof(Roomy)); Touched(); }
         }
 
+        /// <summary>True when every reading is shown as plain text in one compact line (or list) instead of boxes.</summary>
+        public bool TextLine
+        {
+            get => _textLine;
+            set { if (_textLine == value) return; _textLine = value; Raise(nameof(TextLine)); Touched(); }
+        }
+
+        /// <summary>How many readings the ticked boxes make as text: the pin box is one for each pin.</summary>
+        public int ReadingCount => TextReadings.Count(Tiles.Select(t => t.Id));
+
         private System.Collections.Generic.List<int> Spans() => Tiles.Select(t => t.Span).ToList();
 
         /// <summary>Grid columns the panel lays out on: 12, the sum of a Row, or a Column's width.</summary>
         public int Columns => ShapeLayout.Columns(_shape, Spans());
         public int RowCount => ShapeLayout.Rows(_shape, Spans());
-        public double DesignWidth => ShapeLayout.DesignWidth(_shape, Spans());
-        public double DesignHeight => ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
+        public double DesignWidth => _textLine ? TextLineLayout.DesignWidth(_shape, ReadingCount) : ShapeLayout.DesignWidth(_shape, Spans());
+        public double DesignHeight => _textLine ? TextLineLayout.DesignHeight(_shape, ReadingCount, _roomy) : ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
 
         /// <summary>Gives every box the size its shape puts it at.</summary>
         private void Place()
@@ -305,7 +315,7 @@ namespace Wv2Overlay.Ui
         public CustomLayoutSettings ToSettings()
         {
             var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant)).ToArray();
-            return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy);
+            return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy, _textLine);
         }
 
         private void Load(CustomLayoutSettings s)
@@ -313,9 +323,9 @@ namespace Wv2Overlay.Ui
             Tiles.Clear();
             foreach (var item in s.Items)
                 Tiles.Add(NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen));
-            _shape = s.Shape; _roomy = s.Roomy;
+            _shape = s.Shape; _roomy = s.Roomy; _textLine = s.TextLine;
             Place();
-            Raise(nameof(Shape)); Raise(nameof(Roomy)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight));
+            Raise(nameof(Shape)); Raise(nameof(Roomy)); Raise(nameof(TextLine)); Raise(nameof(ReadingCount)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight));
             _name1 = s.External1Name; _name2 = s.External2Name;
             ApplyName("external1", _name1); ApplyName("external2", _name2);
             Raise(nameof(External1Name)); Raise(nameof(External2Name));
@@ -335,6 +345,6 @@ namespace Wv2Overlay.Ui
 
         private void ApplyName(string tileId, string name) { var t = _resolve(tileId); if (t != null) t.PinLabel = name; }
 
-        private void Touched() { Place(); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight)); Changed?.Invoke(); }
+        private void Touched() { Place(); Raise(nameof(ReadingCount)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight)); Changed?.Invoke(); }
     }
 }
