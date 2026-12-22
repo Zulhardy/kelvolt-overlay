@@ -348,8 +348,9 @@ namespace Wv2Overlay.Ui
                     Text(dc, "1 min ago", x0 + 30, timeline ? 98 : 97, 12, Dim);
                     Text(dc, "now", x1 - 14, timeline ? 98 : 97, 12, Dim);
                 }
-                if (timeline) Timeline(dc, h, extras!, x0, x1, y1 + 2.5);
+                if (timeline) Timeline(dc, h, extras!, GraphTime.DisplayTime(h, Overlay!.Now()), x0, x1, y1 + 2.5);
             }
+            var now = GraphTime.DisplayTime(h, Overlay!.Now());
             if (extras is { LimitLines: true } && roomy) LimitLines(dc, extras, low, high, x0, x1, y0, y1);
             void Dashed(double v, Brush brush)
             {
@@ -360,27 +361,33 @@ namespace Wv2Overlay.Ui
 
             if (h.Samples.Count > 0)
             {
-                var now = h.Samples[^1].At;
-                StreamGeometry Line(ReadingHistory history) => PolyLine(history, now, x0, x1, Y);
+                dc.PushClip(new RectangleGeometry(new Rect(x0, y0 - 2, x1 - x0 + 4, y1 - y0 + 4)));   // the glide draws a sample or two past the left edge
+                StreamGeometry Line(IReadOnlyList<(TimeSpan At, double Value)> points) => PolyLine(points, now, x0, x1, Y);
                 if (trend.Secondary is { } second && second.History.Samples.Count > 0)
-                    dc.DrawGeometry(null, new Pen(second.Line, 1.3) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) }, Line(second.History));
-                dc.DrawGeometry(null, new Pen(trend.Line, 2), Line(h));
-                if (!double.IsNaN(trend.Value)) dc.DrawEllipse(trend.Line, null, new Point(x1, Y(trend.Value)), 3, 3);
+                    dc.DrawGeometry(null, new Pen(second.Line, 1.3) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) }, Line(GraphTime.Visible(second.History, now)));
+                var shown = GraphTime.Visible(h, now);
+                dc.DrawGeometry(null, new Pen(trend.Line, 2), Line(shown));
+                if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) dc.DrawEllipse(trend.Line, null, XOf(shown[^1].At, now, x0, x1, shown[^1].Value, Y), 3, 3);
+                dc.Pop();
             }
             dc.DrawLine(new Pen(AxisY, 1.5), new Point(x0, y0 - 3), new Point(x0, y1));
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
         }
 
-        /// <summary>The line of a history over the last minute, ending at <paramref name="now"/>; a gap in the readings breaks the line.</summary>
-        private static StreamGeometry PolyLine(ReadingHistory history, TimeSpan now, double x0, double x1, Func<double, double> y)
+        /// <summary>Where a sample sits on a graph that shows the minute ending at <paramref name="now"/>.</summary>
+        private static Point XOf(TimeSpan at, TimeSpan now, double x0, double x1, double value, Func<double, double> y) =>
+            new Point(x1 - (now - at).TotalSeconds / ReadingHistory.Window.TotalSeconds * (x1 - x0), y(value));
+
+        /// <summary>The line through these points over the last minute, ending at <paramref name="now"/>; a gap in the readings breaks the line.</summary>
+        private static StreamGeometry PolyLine(IReadOnlyList<(TimeSpan At, double Value)> points, TimeSpan now, double x0, double x1, Func<double, double> y)
         {
             var line = new StreamGeometry();
             using var g = line.Open();
             bool drawing = false;
-            foreach (var (at, v) in history.Samples)
+            foreach (var (at, v) in points)
             {
                 if (double.IsNaN(v)) { drawing = false; continue; }
-                var p = new Point(x1 - (now - at).TotalSeconds / ReadingHistory.Window.TotalSeconds * (x1 - x0), y(v));
+                var p = XOf(at, now, x0, x1, v, y);
                 if (drawing) g.LineTo(p, true, true); else g.BeginFigure(p, false, false);
                 drawing = true;
             }
@@ -449,15 +456,19 @@ namespace Wv2Overlay.Ui
             var withSamples = chosen.Where(c => c.Trend.History.Samples.Count > 0).ToList();
             if (withSamples.Count > 0)
             {
-                var now = withSamples.Max(c => c.Trend.History.Samples[^1].At);
+                var clock = Overlay.Now();
+                var now = withSamples.Min(c => GraphTime.DisplayTime(c.Trend.History, clock));   // the slowest reading sets the pace, so none runs out of data
+                dc.PushClip(new RectangleGeometry(new Rect(x0, y0 - 2, x1 - x0 + 4, y1 - y0 + 4)));
                 for (int i = 0; i < chosen.Count; i++)
                 {
                     var trend = chosen[i].Trend;
                     if (trend.History.Samples.Count == 0) continue;
                     var y = Mapper(i);
-                    dc.DrawGeometry(null, new Pen(trend.Line, i == 0 ? 3.6 : Math.Max(1.5, 2.2 - 0.2 * i)), PolyLine(trend.History, now, x0, x1, y));
-                    if (!double.IsNaN(trend.Value)) dc.DrawEllipse(trend.Line, null, new Point(x1, y(trend.Value)), 3, 3);
+                    var shown = GraphTime.Visible(trend.History, now);
+                    dc.DrawGeometry(null, new Pen(trend.Line, i == 0 ? 3.6 : Math.Max(1.5, 2.2 - 0.2 * i)), PolyLine(shown, now, x0, x1, y));
+                    if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) dc.DrawEllipse(trend.Line, null, XOf(shown[^1].At, now, x0, x1, shown[^1].Value, y), 3, 3);
                 }
+                dc.Pop();
             }
             dc.DrawLine(new Pen(AxisY, 1.5), new Point(x0, y0 - 3), new Point(x0, y1));
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
@@ -480,9 +491,9 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>A thin band under the graph: the level of each stretch of the last minute, in the box's colours.</summary>
-        private static void Timeline(DrawingContext dc, ReadingHistory history, BoxStyle style, double x0, double x1, double y)
+        private static void Timeline(DrawingContext dc, ReadingHistory history, BoxStyle style, TimeSpan now, double x0, double x1, double y)
         {
-            foreach (var (from, to, level) in GraphStats.Bands(history, style))
+            foreach (var (from, to, level) in GraphTime.Bands(history, style, now))
                 dc.DrawRectangle(FaultViewModel.Frozen(BoxStyles.ColorFor(style, level)), null, new Rect(x0 + from * (x1 - x0), y, Math.Max(0.5, (to - from) * (x1 - x0)), 4));
         }
 

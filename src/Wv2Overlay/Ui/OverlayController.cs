@@ -18,6 +18,7 @@ namespace Wv2Overlay.Ui
         private readonly NotifyIcon _tray;
         private readonly OverlayMenu _menu;
         private readonly DispatcherTimer _saveTimer;
+        private readonly DispatcherTimer _glideTimer;   // redraws the graphs about fifteen times a second so their lines glide between readings
         private double _opacity, _tileOpacity;
         private bool _fadeContent;
         private HotSpotProvider _hotSpot;
@@ -77,6 +78,9 @@ namespace Wv2Overlay.Ui
 
             _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
             _saveTimer.Tick += (_, __) => { _saveTimer.Stop(); SaveNow(); };
+            _glideTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(66) };
+            _glideTimer.Tick += (_, __) => _vm.Glide();
+            _glideTimer.Start();
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
             _vm.Custom.Changed += SaveNow;
@@ -332,6 +336,7 @@ namespace Wv2Overlay.Ui
         public void Dispose()
         {
             _saveTimer.Stop();
+            _glideTimer.Stop();
             SaveNow();
             _hoverTimer.Stop();
             _hotkeys.Dispose();

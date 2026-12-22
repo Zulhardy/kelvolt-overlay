@@ -161,6 +161,12 @@ namespace Wv2Overlay.Ui
 
         private void Repaint() { if (_visible) Revision++; }
 
+        /// <summary>True while a box shows a graph that should glide: the Custom layout is showing and the overlay is visible.</summary>
+        public bool NeedsGlide => _visible && _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => BoxDesigns.ShowsGraph(t.Design));
+
+        /// <summary>One frame of the glide: redraws the boxes so each graph moves on a little between readings.</summary>
+        public void Glide() { if (NeedsGlide) Revision++; }
+
         /// <summary>Starts highest and lowest again for one reading (and the Hot Spot gap with Hot Spot).</summary>
         public void ResetExtremes(ReadingTrend trend)
         {

@@ -42,6 +42,10 @@ namespace Wv2Overlay.Ui
             return options[Math.Max(0, Math.Min(variant, options.Length - 1))];
         }
 
+        /// <summary>True for the designs that draw a graph, which the overlay redraws many times a second so the line glides.</summary>
+        public static bool ShowsGraph(BoxDesign design) => design is BoxDesign.Graph or BoxDesign.DialGraph or BoxDesign.VuGraph or BoxDesign.GraphDial
+            or BoxDesign.GraphVu or BoxDesign.HalfGraphRight or BoxDesign.HalfGraphLeft or BoxDesign.Several;
+
         public static int Count(string id, int span) => Options(id, span).Length;
 
         public static bool HasChoice(string id, int span) => Options(id, span).Length > 1;
