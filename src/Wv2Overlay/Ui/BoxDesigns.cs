@@ -5,7 +5,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>How a Custom box is drawn. Standard is the fill-bar box (or the six tall pin boxes).</summary>
-    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts, GraphVu, Several, Headline, PinLines, PinBarsGraphRight, PinBarsGraphLeft, Solid }
+    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts, GraphVu, Several, Headline, PinLines, PinBarsGraphRight, PinBarsGraphLeft, Solid, BarGraphRight, BarGraphLeft }
 
     /// <summary>The box width picks a pair of designs (S under 6 columns, M 6 to 11, L 12); the switch button picks one of the pair.</summary>
     public static class BoxDesigns
@@ -22,7 +22,9 @@ namespace Wv2Overlay.Ui
             var own = OwnOptions(id, size);
             if (size != 1) return own;
             var large = OwnOptions(id, 2);          // a medium box also offers every design a large box has, after its own so saved choices keep their place
-            return own.Concat(large.Where(design => !own.Contains(design))).ToArray();
+            var all = own.Concat(large.Where(design => !own.Contains(design)));
+            if (id != "pins") all = all.Concat(new[] { BoxDesign.BarGraphRight, BoxDesign.BarGraphLeft });   // the solid bar and graph at 25/75 (a large box's bar is already that narrow)
+            return all.ToArray();
         }
 
         private static BoxDesign[] OwnOptions(string id, int size)
@@ -54,7 +56,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>True for the designs that draw a graph, which the overlay redraws many times a second so the line glides.</summary>
         public static bool ShowsGraph(BoxDesign design) => design is BoxDesign.Graph or BoxDesign.DialGraph or BoxDesign.VuGraph or BoxDesign.GraphDial
-            or BoxDesign.GraphVu or BoxDesign.HalfGraphRight or BoxDesign.HalfGraphLeft or BoxDesign.Several or BoxDesign.PinLines or BoxDesign.PinBarsGraphRight or BoxDesign.PinBarsGraphLeft;
+            or BoxDesign.GraphVu or BoxDesign.HalfGraphRight or BoxDesign.HalfGraphLeft or BoxDesign.Several or BoxDesign.PinLines or BoxDesign.PinBarsGraphRight or BoxDesign.PinBarsGraphLeft or BoxDesign.BarGraphRight or BoxDesign.BarGraphLeft;
 
         public static int Count(string id, int span) => Options(id, span).Length;
 

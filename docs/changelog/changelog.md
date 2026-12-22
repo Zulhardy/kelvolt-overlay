@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (narrow solid bar beside the graph on Medium boxes)
+
+### Added
+- Two more Medium designs for every box except the pin box: the solid bar and the graph split about 25/75, with the bar on the left or on the right. The bar takes the same share of the box as the VU meter does in the VU-and-graph designs. The existing solid bar and graph designs stay 50/50 on Medium. The new ones come last in each Medium list, so saved choices keep their place; Large boxes already have a narrow bar and do not need them.
+
 ## 2026-12-22 (solid bar on the clock boxes)
 
 ### Added

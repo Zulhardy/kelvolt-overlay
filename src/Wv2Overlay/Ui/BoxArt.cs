@@ -194,6 +194,20 @@ namespace Wv2Overlay.Ui
                     Graph(dc, t.PinLabel, trend, meter + 6, width - meter - 6, top, compact: width - meter - 6 < CompactBelow, extras: extras);
                     break;
                 }
+                case BoxDesign.BarGraphRight:
+                {
+                    double bar = VuWidth(width);                       // the same quarter of the box the VU meter takes
+                    Half(dc, t, bar, top);
+                    Graph(dc, t.PinLabel, trend, bar + 6, width - bar - 6, top, compact: width - bar - 6 < CompactBelow, extras: extras);
+                    break;
+                }
+                case BoxDesign.BarGraphLeft:
+                {
+                    double bar = VuWidth(width);
+                    Graph(dc, t.PinLabel, trend, 0, width - bar - 6, top, compact: width - bar - 6 < CompactBelow, extras: extras);
+                    Half(dc, t, bar, top, width - bar);
+                    break;
+                }
                 case BoxDesign.GraphVu:
                 {
                     double meter = VuWidth(width);
