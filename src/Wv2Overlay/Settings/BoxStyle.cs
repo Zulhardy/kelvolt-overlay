@@ -9,8 +9,12 @@ namespace Wv2Overlay.Settings
     /// <summary>One level of a box (Warning or Critical): whether it is used, the number it starts at and its colour (<c>#RRGGBB</c>).</summary>
     public sealed record LevelRule(bool On, double Limit, string Color);
 
-    /// <summary>A box's colours and limits. <see cref="HigherIsWorse"/> belongs to the box (FPS and voltage are the other way round) and is not chosen by the user.</summary>
-    public sealed record BoxStyle(string Normal, LevelRule Warning, LevelRule Critical, bool HigherIsWorse = true);
+    /// <summary>
+    /// A box's colours and limits. <see cref="HigherIsWorse"/> belongs to the box (FPS and voltage are the other way round) and is not chosen by the user.
+    /// The last three choose what a Large box's graph adds: its limits as lines, a strip of numbers, and a band of levels over time.
+    /// </summary>
+    public sealed record BoxStyle(string Normal, LevelRule Warning, LevelRule Critical, bool HigherIsWorse = true,
+        bool LimitLines = true, bool StatsStrip = false, bool Timeline = false);
 
     public enum StylePreset { Default, ColourBlindSafe, SingleColour }
 
@@ -62,6 +66,9 @@ namespace Wv2Overlay.Settings
 
         public static bool IsTemperature(string id) => Temperatures.Contains(id);
 
+        /// <summary>True for every box that has a graph to add to; only the pin block, which is six boxes, has none.</summary>
+        public static bool HasGraph(string id) => id != "pins";
+
         public static string UnitOf(string id) => Table.TryGetValue(id, out var e) ? e.Unit : "";
 
         /// <summary>The style a box starts with: its colour today, and limits that match today's behaviour (pins and clock zones on, everything else off with a prefilled number).</summary>
@@ -80,7 +87,7 @@ namespace Wv2Overlay.Settings
                 TryParseColor(style.Normal, out var normal) ? normal : def.Normal,
                 CleanRule(style.Warning, def.Warning),
                 CleanRule(style.Critical, def.Critical),
-                def.HigherIsWorse);
+                def.HigherIsWorse, style.LimitLines, style.StatsStrip, style.Timeline);
         }
 
         private static LevelRule CleanRule(LevelRule? rule, LevelRule fallback)
