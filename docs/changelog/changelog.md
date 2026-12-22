@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 (Free placement)
+
+### Added
+- A fourth layout shape, **Free**: put every box anywhere, at any size, even overlapping. Switching to Free starts with the boxes exactly where they were. In the editor, drag a box to move it and drag its right side, bottom or corner to resize it; drag the overlay's edge for more room.
+- **Snap to grid** (on by default) and **Start from a shape**: Triangle, Diagonal steps, Top row or Left column.
+- Outside the editor a Free layout has no panel behind the boxes, and clicks in the gaps go through to what is underneath. The header keeps its own background so the lock and hide icons stay visible.
+- A box offers the Small, Medium or Large designs according to its width. Text line and Compact boxes do not apply to Free.
+
 ## 2026-12-22 (Medium bar-and-graph designs look like the Large ones)
 
 ### Changed

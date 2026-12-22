@@ -50,9 +50,10 @@ namespace Wv2Overlay
 
             // A saved height that is far taller than the saved layout needs means the layout was lost
             // (e.g. the file was rewritten by an older build): fall back to that layout's own height.
-            double height = settings.Height;
-            double expected = Ui.MainWindow.DesignHeightFor(settings.Layout, vm.Custom.RowCount) * settings.Width / Ui.MainWindow.DesignWidth;
-            if (height > expected * 1.5) height = expected;
+            bool custom = settings.Layout == OverlayLayout.Custom;
+            double height = Ui.MainWindow.SensibleHeight(settings.Height, settings.Width,
+                custom ? vm.Custom.DesignWidth : Ui.MainWindow.DesignWidth,
+                custom ? vm.Custom.DesignHeight : Ui.MainWindow.DesignHeightFor(settings.Layout));
 
             var window = new MainWindow(vm)
             {

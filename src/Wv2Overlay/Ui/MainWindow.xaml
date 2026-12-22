@@ -186,7 +186,8 @@
                 <RowDefinition x:Name="FaultsRow" Height="0"/>
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='10,6'}">
+            <Border x:Name="HeaderBack" Grid.Row="0" CornerRadius="8">
+            <Grid Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='10,6'}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -240,6 +241,7 @@
                     </TextBlock>
                 </StackPanel>
             </Grid>
+            </Border>
 
             <ItemsControl Grid.Row="1" ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource TileTemplate}"
                           Visibility="{Binding ShowFixedPins, Converter={StaticResource BoolToVis}}"
@@ -255,12 +257,28 @@
             <ItemsControl x:Name="CustomItems" Grid.Row="1" ItemsSource="{Binding Custom.Tiles}"
                           Visibility="{Binding ShowCustomTiles, Converter={StaticResource BoolToVis}}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><ui:SpanPanel Columns="{Binding DataContext.Custom.Columns, ElementName=Root}"/></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
+                <ItemsControl.Style>
+                    <Style TargetType="ItemsControl">
+                        <Setter Property="ItemsPanel">
+                            <Setter.Value>
+                                <ItemsPanelTemplate><ui:SpanPanel Columns="{Binding DataContext.Custom.Columns, ElementName=Root}"/></ItemsPanelTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Custom.IsFree}" Value="True">
+                                <Setter Property="ItemsPanel">
+                                    <Setter.Value>
+                                        <ItemsPanelTemplate><ui:FreePanel CanvasSize="{Binding DataContext.Custom.CanvasSize, ElementName=Root}"/></ItemsPanelTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ItemsControl.Style>
                 <ItemsControl.ItemContainerStyle>
                     <Style TargetType="ContentPresenter">
                         <Setter Property="ui:SpanPanel.Span" Value="{Binding Shown}"/>
+                        <Setter Property="ui:FreePanel.Box" Value="{Binding Box}"/>
                         <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnItemMouseDown"/>
                         <EventSetter Event="PreviewMouseMove" Handler="OnItemMouseMove"/>
                     </Style>
@@ -283,6 +301,12 @@
                             <Grid x:Name="EditLayer" IsHitTestVisible="True" Background="#01000000"
                                   Visibility="{Binding DataContext.IsEditing, ElementName=Root, Converter={StaticResource BoolToVis}}">
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
+                                <!-- Free layout: drag the right side, the bottom or the corner to resize the box -->
+                                <Grid x:Name="Grips" Visibility="Collapsed">
+                                    <Rectangle Tag="BoxR" Fill="#01000000" Width="7" HorizontalAlignment="Right" Margin="0,24,0,24" Cursor="SizeWE"/>
+                                    <Rectangle Tag="BoxB" Fill="#01000000" Height="6" VerticalAlignment="Bottom" Margin="40,0" Cursor="SizeNS"/>
+                                    <Path Tag="BoxBR" Data="M9,0 L9,9 L0,9 Z" Fill="#AA17A9E1" Width="9" Height="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="1" Cursor="SizeNWSE"/>
+                                </Grid>
                                 <!-- the buttons show only while the mouse is over the box, so they never hide the readings -->
                                 <Grid x:Name="EditButtons" Visibility="Hidden">
                                 <!-- one button that steps Small, Medium, Large and round again: at most three clicks to reach any size -->
@@ -306,6 +330,9 @@
                             <Trigger SourceName="EditLayer" Property="IsMouseOver" Value="True">
                                 <Setter TargetName="EditButtons" Property="Visibility" Value="Visible"/>
                             </Trigger>
+                            <DataTrigger Binding="{Binding DataContext.Custom.IsFree, ElementName=Root}" Value="True">
+                                <Setter TargetName="Grips" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding Tile}" Value="{x:Null}">
                                 <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="PinBlock" Property="Visibility" Value="Visible"/>

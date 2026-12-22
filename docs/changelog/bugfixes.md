@@ -1,5 +1,12 @@
 # Bug fixes
 
+## 2026-12-22 — A narrow Column layout reopened much too short
+
+- Problem: after restarting the app, a Column layout narrower than the normal 520 width opened with a fraction of its height.
+- Root cause: the start-up check for a too-tall saved height assumed every layout is 520 design units wide, so a narrow layout's correct height looked far too tall and was replaced.
+- Fix: the check compares against the layout's own design width and height (`MainWindow.SensibleHeight`).
+- Regression risk: low; layouts that are 520 wide are judged exactly as before.
+
 ## 2026-12-22 — Layout editor opened off-screen next to a wide Row
 
 - Problem: after switching a layout to Row, the overlay spanned the screen and edit mode could not be left, because the editor window was not visible.

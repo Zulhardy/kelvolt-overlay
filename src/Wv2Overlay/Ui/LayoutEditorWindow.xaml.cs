@@ -275,11 +275,15 @@ namespace Wv2Overlay.Ui
             LayoutBox.SelectedIndex = _vm.ActiveIndex;
             NameBox.Text = _vm.ActiveName;
             DeleteButton.IsEnabled = _vm.LayoutNames.Count > 1;
-            foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column) })
+            foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column), (ShapeFree, LayoutShape.Free) })
                 button.Style = (Style)FindResource(_vm.Shape == shape ? "PrimaryButton" : (object)typeof(Button));
             ShowTiles.Style = (Style)FindResource(_vm.TextLine ? (object)typeof(Button) : "PrimaryButton");
             ShowText.Style = (Style)FindResource(_vm.TextLine ? "PrimaryButton" : (object)typeof(Button));
             CompactBox.IsChecked = !_vm.Roomy;
+            FreeTools.Visibility = _vm.IsFree ? Visibility.Visible : Visibility.Collapsed;
+            TileTools.Visibility = _vm.IsFree ? Visibility.Collapsed : Visibility.Visible;
+            SnapBox.IsChecked = _vm.SnapToGrid;
+            HintText.Text = (_vm.IsFree ? "Drag boxes anywhere." : "Drag tiles to reorder.") + " The size button steps Small, Medium, Large.";
             bool unsaved = _vm.HasUnsavedChanges;
             SaveButton.IsEnabled = unsaved;
             SaveButton.Style = (Style)FindResource(unsaved ? "PrimaryButton" : (object)typeof(Button));
@@ -358,6 +362,10 @@ namespace Wv2Overlay.Ui
         private void OnShowAs(object sender, RoutedEventArgs e) => _vm.TextLine = (string)((Button)sender).Tag == "Text";
 
         private void OnCompact(object sender, RoutedEventArgs e) => _vm.Roomy = CompactBox.IsChecked != true;
+
+        private void OnSnap(object sender, RoutedEventArgs e) => _vm.SnapToGrid = SnapBox.IsChecked == true;
+
+        private void OnStartFrom(object sender, RoutedEventArgs e) => _vm.StartFrom(Enum.Parse<FreeStart>((string)((Button)sender).Tag));
 
         private void OnReset(object sender, RoutedEventArgs e) => _vm.Reset();
         private void OnDone(object sender, RoutedEventArgs e) => Close();

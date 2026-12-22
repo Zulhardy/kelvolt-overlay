@@ -32,8 +32,9 @@ namespace Wv2Overlay.Ui
             viewModel.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(OverlayViewModel.Layout)) ShowLayout(viewModel.Layout, resize: true);
+                if (e.PropertyName == nameof(OverlayViewModel.IsEditing)) UpdateBackdrop();
             };
-            viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true); };
+            viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true, onlyIfResized: true); };
             IsVisibleChanged += (_, __) => viewModel.IsOverlayVisible = IsVisible;
             SizeChanged += (_, __) => { UpdateScale(); EnforceOnScreen(); };
             LocationChanged += (_, __) => EnforceOnScreen();
@@ -41,6 +42,13 @@ namespace Wv2Overlay.Ui
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             Closed += (_, __) => SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             UpdateScale();
+        }
+
+        /// <summary>The saved height, unless it is far taller than the layout needs at that width: then the layout's own height.</summary>
+        public static double SensibleHeight(double saved, double width, double designWidth, double designHeight)
+        {
+            double expected = designHeight * width / designWidth;
+            return saved > expected * 1.5 ? expected : saved;
         }
 
         /// <summary>Design height (at 520 wide) per layout; the window height follows so tiles keep their proportions.</summary>
@@ -52,7 +60,7 @@ namespace Wv2Overlay.Ui
             _ => 150,
         };
 
-        private void ShowLayout(OverlayLayout layout, bool resize)
+        private void ShowLayout(OverlayLayout layout, bool resize, bool onlyIfResized = false)
         {
             double keepScale = Scale; // switching layouts must not change the text size, only the height
             var vm = (OverlayViewModel)DataContext;
@@ -60,7 +68,12 @@ namespace Wv2Overlay.Ui
             double designWidth = custom ? vm.Custom.DesignWidth : DesignWidth;      // a Row is wider and a Column narrower than the 12-column grid
             bool widthChanged = Math.Abs(designWidth - _designWidth) > 0.5;
             _designWidth = designWidth;
-            _designHeight = custom ? vm.Custom.DesignHeight : DesignHeightFor(layout);
+            double designHeight = custom ? vm.Custom.DesignHeight : DesignHeightFor(layout);
+            // moving a free box or changing its opacity must not undo a window the user resized out of proportion
+            if (onlyIfResized && !widthChanged && Math.Abs(designHeight - _designHeight) < 0.5) resize = false;
+            if (_givingRoom) resize = false;   // the drag sets the window's size itself
+            _designHeight = designHeight;
+            UpdateBackdrop();
             MetricsRow.Height = layout == OverlayLayout.Power || layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             TempsRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             GpuRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
@@ -72,6 +85,17 @@ namespace Wv2Overlay.Ui
                 Scale = keepScale; // SizeChanged recomputes the same value once the new height is laid out
             }
             else UpdateScale();
+        }
+
+        private bool IsFreeLayout => DataContext is OverlayViewModel { Layout: OverlayLayout.Custom } vm && vm.Custom.IsFree;
+
+        /// <summary>A Free layout has no panel behind its boxes (the gaps let clicks through), except while editing; the header keeps its own.</summary>
+        private void UpdateBackdrop()
+        {
+            bool bare = IsFreeLayout && !((OverlayViewModel)DataContext).IsEditing;
+            Panel.Background = bare ? null : PanelBrush;
+            Panel.BorderBrush = bare ? null : new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+            HeaderBack.Background = bare ? PanelBrush : null;
         }
 
         /// <summary>Text and tile sizes scale with the smaller of width/height versus the 520x150 design size.</summary>
@@ -231,7 +255,43 @@ namespace Wv2Overlay.Ui
 
         private Point _pressPoint;
 
-        private void OnItemMouseDown(object sender, MouseButtonEventArgs e) => _pressPoint = e.GetPosition(this);
+        private void OnItemMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            _pressPoint = e.GetPosition(this);
+            var vm = (OverlayViewModel)DataContext;
+            if (vm.IsEditing && vm.Custom.IsFree && !IsInsideButton(e.OriginalSource as DependencyObject)) BeginBoxDrag((FrameworkElement)sender, e);
+        }
+
+        /// <summary>Free layout: pressing a box moves it; pressing its right or bottom grip resizes it.</summary>
+        private void BeginBoxDrag(FrameworkElement source, MouseButtonEventArgs e)
+        {
+            if (source.DataContext is not CustomItemViewModel item || CustomItems.ActualWidth <= 0 || CustomItems.ActualHeight <= 0) return;
+            var custom = ((OverlayViewModel)DataContext).Custom;
+            var edge = (e.OriginalSource as FrameworkElement)?.Tag switch
+            {
+                "BoxR" => ResizeEdge.Right, "BoxB" => ResizeEdge.Bottom, "BoxBR" => ResizeEdge.Right | ResizeEdge.Bottom, _ => ResizeEdge.Move,
+            };
+            var start = item.Box;
+            var from = e.GetPosition(CustomItems);
+            double sx = custom.CanvasSize.Width / CustomItems.ActualWidth, sy = custom.CanvasSize.Height / CustomItems.ActualHeight;
+
+            void Drag(object s, MouseEventArgs args)
+            {
+                var now = args.GetPosition(CustomItems);
+                var delta = new Vector((now.X - from.X) * sx, (now.Y - from.Y) * sy);
+                if (delta.Length == 0) return;
+                if (edge == ResizeEdge.Move) custom.MoveBox(item.Id, start, delta);
+                else custom.ResizeBox(item.Id, start, edge, delta);
+            }
+            void Up(object s, MouseButtonEventArgs args) => source.ReleaseMouseCapture();
+            void Lost(object s, MouseEventArgs args) { source.MouseMove -= Drag; source.MouseLeftButtonUp -= Up; source.LostMouseCapture -= Lost; }
+
+            source.CaptureMouse();
+            source.MouseMove += Drag;
+            source.MouseLeftButtonUp += Up;
+            source.LostMouseCapture += Lost;
+            e.Handled = true;
+        }
 
         /// <summary>A press only becomes a tile drag after the pointer has moved past the system drag threshold.</summary>
         public static bool IsDragGesture(Point pressed, Point now) =>
@@ -247,7 +307,7 @@ namespace Wv2Overlay.Ui
         private void OnItemMouseMove(object sender, MouseEventArgs e)
         {
             var vm = (OverlayViewModel)DataContext;
-            if (!vm.IsEditing || e.LeftButton != MouseButtonState.Pressed || IsInsideButton(e.OriginalSource as DependencyObject)
+            if (!vm.IsEditing || vm.Custom.IsFree || e.LeftButton != MouseButtonState.Pressed || IsInsideButton(e.OriginalSource as DependencyObject)
                 || !IsDragGesture(_pressPoint, e.GetPosition(this)) || FindItem((DependencyObject)sender) is not { } item) return;
             var source = (FrameworkElement)sender;
             var root = (FrameworkElement)Content;
@@ -319,6 +379,7 @@ namespace Wv2Overlay.Ui
             _dragEdge = edge;
             _dragStartRect = new Rect(Left, Top, Width, Height);
             _dragStartMouse = MouseDip();
+            _dragScale = Scale;
             source.CaptureMouse();
             source.MouseMove += OnDragMove;
             source.LostMouseCapture += OnDragEnd;
@@ -331,6 +392,7 @@ namespace Wv2Overlay.Ui
             if (_dragEdge == ResizeEdge.None) return;
             var now = MouseDip();
             var delta = new Vector(now.X - _dragStartMouse.X, now.Y - _dragStartMouse.Y);
+            if (delta.Length == 0) return;
             var areas = WorkAreasDip();
             var rect = PlacementMath.Resize(_dragStartRect, _dragEdge, delta, MinWidth, MinHeight);
 
@@ -344,7 +406,29 @@ namespace Wv2Overlay.Ui
                 var cut = Rect.Intersect(rect, PlacementMath.PickArea(_dragStartRect, areas));
                 if (!cut.IsEmpty && cut.Width >= MinWidth && cut.Height >= MinHeight) rect = cut;
             }
+            var vm = (OverlayViewModel)DataContext;
+            if (_dragEdge != ResizeEdge.Move && vm.IsEditing && IsFreeLayout) rect = GiveRoom(vm.Custom, rect);
             Apply(rect);
+        }
+
+        private double _dragScale;
+        private bool _givingRoom;
+
+        /// <summary>Editing a Free layout, the window's edge adds or removes room around the boxes; they keep their size.</summary>
+        private Rect GiveRoom(CustomLayoutViewModel custom, Rect rect)
+        {
+            _givingRoom = true;
+            try
+            {
+                // first make the arrangement match the window as it is, in case it had been resized out of proportion
+                custom.FitCanvas(new Size(Width / _dragScale, Height / _dragScale - ShapeLayout.HeaderAndPadding));
+                custom.SetCanvas(new Size(rect.Width / _dragScale, rect.Height / _dragScale - ShapeLayout.HeaderAndPadding));
+            }
+            finally { _givingRoom = false; }
+            double width = custom.DesignWidth * _dragScale, height = custom.DesignHeight * _dragScale;
+            double left = (_dragEdge & ResizeEdge.Left) != 0 ? _dragStartRect.Right - width : rect.Left;
+            double top = (_dragEdge & ResizeEdge.Top) != 0 ? _dragStartRect.Bottom - height : rect.Top;
+            return new Rect(left, top, width, height);
         }
 
         private void OnDragUp(object sender, MouseButtonEventArgs e) => ((UIElement)sender).ReleaseMouseCapture();

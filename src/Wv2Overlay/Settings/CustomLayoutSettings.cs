@@ -7,7 +7,7 @@ namespace Wv2Overlay.Settings
     /// <summary>One component in the Custom layout: its catalogue id and how many of the 12 columns it spans.</summary>
     /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity.</summary>
     /// <summary>Alt is the second design of a box (kept so older settings files and versions still read); Variant is the design's position when a box offers three (0 = first).</summary>
-    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0)
+    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null)
     {
         /// <summary>The design position this item asks for: Variant, or 1 when only the older Alt flag is set.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -17,12 +17,17 @@ namespace Wv2Overlay.Settings
         public const int MaxVariant = 99;
     }
 
-    /// <summary>How a saved layout arranges its boxes: Grid is the 12-column layout, Row one line, Column one stack.</summary>
-    public enum LayoutShape { Grid = 0, Row = 1, Column = 2 }
+    /// <summary>Where a box sits in the Free shape, as fractions (0..1) of the area the boxes are drawn in, so resizing the window scales the arrangement.</summary>
+    public sealed record FreeBox(double X, double Y, double W, double H);
+
+    /// <summary>How a saved layout arranges its boxes: Grid is the 12-column layout, Row one line, Column one stack, Free anywhere.</summary>
+    public enum LayoutShape { Grid = 0, Row = 1, Column = 2, Free = 3 }
 
     /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Ids no longer in the catalogue (such as the old info lines) are dropped on load.</summary>
     /// <summary>Shape is how the boxes are arranged; Roomy picks the taller box size over the compact one; TextLine shows every reading as plain text instead of boxes. A file from before these existed opens as a roomy grid of boxes.</summary>
-    public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name, LayoutShape Shape = LayoutShape.Grid, bool Roomy = true, bool TextLine = false);
+    public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name, LayoutShape Shape = LayoutShape.Grid, bool Roomy = true, bool TextLine = false,
+        double FreeWidth = 0, double FreeHeight = 0,   // the size, in design units, that the Free fractions are measured against; 0 = no free arrangement yet
+        bool SnapToGrid = true);
 
     /// <summary>One saved Custom layout: a display name plus its arrangement.</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout);
@@ -133,9 +138,19 @@ namespace Wv2Overlay.Settings
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
-                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen));
+                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box)));
             }
-            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine);
+            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid);
+        }
+
+        private static double CleanCanvas(double v) => double.IsFinite(v) && v > 0 ? Math.Min(v, 10000) : 0;
+
+        /// <summary>Keeps a box inside the area and big enough to exist; one with a value that is not a number is dropped (it gets a new place).</summary>
+        private static FreeBox? CleanBox(FreeBox? b)
+        {
+            if (b == null || !double.IsFinite(b.X) || !double.IsFinite(b.Y) || !double.IsFinite(b.W) || !double.IsFinite(b.H)) return null;
+            double w = Math.Clamp(b.W, 0.01, 1), h = Math.Clamp(b.H, 0.01, 1);
+            return new FreeBox(Math.Clamp(b.X, 0, 1 - w), Math.Clamp(b.Y, 0, 1 - h), w, h);
         }
 
         public const int MaxLayoutNameLength = 24;

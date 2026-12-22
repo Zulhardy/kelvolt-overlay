@@ -14,7 +14,7 @@
     <DockPanel Margin="14,12">
         <TextBlock DockPanel.Dock="Top" Text="Edit layout" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,2"/>
         <TextBlock DockPanel.Dock="Top" Foreground="#8FA3B8" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"
-                   Text="Drag tiles to reorder. The size button steps Small, Medium, Large."/>
+                   x:Name="HintText" Text="Drag tiles to reorder. The size button steps Small, Medium, Large."/>
         <Border DockPanel.Dock="Top" Background="{StaticResource Card}" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
             <StackPanel>
                 <TextBlock Text="Saved layout" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,0,0,4"/>
@@ -22,11 +22,26 @@
                 <TextBox x:Name="NameBox" Margin="0,6,0,0" MaxLength="24"
                          ToolTip="Rename this layout (Enter to apply)" LostFocus="OnNameCommit" KeyDown="OnNameKey"/>
                 <TextBlock Text="Shape" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
-                <UniformGrid Columns="3">
+                <UniformGrid Columns="4">
                     <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Click="OnShape" Margin="0,0,4,0" ToolTip="Boxes on a 12-column grid, wrapping to new lines"/>
                     <Button x:Name="ShapeRow" Content="Row" Tag="Row" Click="OnShape" Margin="0,0,4,0" ToolTip="Every box in one line"/>
-                    <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Click="OnShape" ToolTip="Every box in one stack, as wide as the widest box"/>
+                    <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Click="OnShape" ToolTip="Every box in one stack, as wide as the widest box" Margin="0,0,4,0"/>
+                    <Button x:Name="ShapeFree" Content="Free" Tag="Free" Click="OnShape" ToolTip="Put every box wherever you like, at any size"/>
                 </UniformGrid>
+                <StackPanel x:Name="FreeTools" x:FieldModifier="public" Visibility="Collapsed">
+                    <CheckBox x:Name="SnapBox" Style="{StaticResource Switch}" Content="Snap to grid" Click="OnSnap" Margin="0,8,0,0"
+                              ToolTip="Boxes line up with each other as you move and resize them"/>
+                    <TextBlock Text="Start from a shape" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
+                    <UniformGrid Columns="2">
+                        <Button Content="Triangle" Tag="Triangle" Click="OnStartFrom" Margin="0,0,4,4"/>
+                        <Button Content="Diagonal steps" Tag="DiagonalSteps" Click="OnStartFrom" Margin="0,0,0,4"/>
+                        <Button Content="Top row" Tag="TopRow" Click="OnStartFrom" Margin="0,0,4,0"/>
+                        <Button Content="Left column" Tag="LeftColumn" Click="OnStartFrom"/>
+                    </UniformGrid>
+                    <TextBlock Text="Drag a box to move it, or its corner to resize it. Drag the overlay's edge for more room." TextWrapping="Wrap"
+                               FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,0"/>
+                </StackPanel>
+                <StackPanel x:Name="TileTools" x:FieldModifier="public">
                 <TextBlock Text="Show as" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
                 <UniformGrid Columns="2">
                     <Button x:Name="ShowTiles" Content="Tiles" Tag="Tiles" Click="OnShowAs" Margin="0,0,4,0" ToolTip="Every reading in its own box"/>
@@ -34,6 +49,7 @@
                 </UniformGrid>
                 <CheckBox x:Name="CompactBox" Style="{StaticResource Switch}" Content="Compact boxes" Click="OnCompact" Margin="0,8,0,0"
                           ToolTip="Shorter boxes, so more fit on screen"/>
+                </StackPanel>
                 <DockPanel Margin="0,8,0,0" LastChildFill="False">
                     <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save" Click="OnSave"/>
                     <Button Content="New" Click="OnNew" Margin="0,0,6,0"/>

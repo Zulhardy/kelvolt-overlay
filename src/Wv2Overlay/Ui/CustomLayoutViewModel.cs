@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text.Json;
+using System.Windows;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
@@ -27,7 +28,22 @@ namespace Wv2Overlay.Ui
         private int? _placed;
 
         /// <summary>The size the layout shape gives the box (a Column makes every box the column's width); null until the layout has placed it.</summary>
-        public int? Placed { get => _placed; set { if (Set(ref _placed, value)) { Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(HasChoice)); } } }
+        public int? Placed { get => _placed; set { if (Set(ref _placed, value)) { Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(HasChoice)); RaiseSize(); } } }
+
+        private Rect? _free;
+
+        /// <summary>Where the Free layout puts the box, in design units; null until it has been placed there once.</summary>
+        public Rect? Free { get => _free; set { if (Set(ref _free, value)) Raise(nameof(Box)); } }
+
+        /// <summary><see cref="Free"/> for binding.</summary>
+        public Rect Box => _free ?? new Rect();
+
+        private bool _sizedByBox;
+
+        /// <summary>True in the Free layout, where the S/M/L button reads the box's width rather than its grid size.</summary>
+        public bool SizedByBox { set { if (_sizedByBox == value) return; _sizedByBox = value; RaiseSize(); } }
+
+        private void RaiseSize() { Raise(nameof(SizeText)); Raise(nameof(SizeTip)); }
 
         /// <summary>The size the box is laid out and drawn at: the one the layout placed it at, else its own.</summary>
         public int Shown => _placed ?? _span;
@@ -39,7 +55,9 @@ namespace Wv2Overlay.Ui
         public string OpacityText => _opacity is double o ? $"{o:P0}" : "Auto";
 
         /// <summary>S, M or L: the box's own size (a Column draws every box at the column's width, but this is still what the button changes).</summary>
-        public string SizeText => _span >= ComponentCatalog.Columns ? "L" : _span >= 6 ? "M" : "S";
+        public string SizeText => SizeClass >= ComponentCatalog.Columns ? "L" : SizeClass >= 6 ? "M" : "S";
+
+        private int SizeClass => _sizedByBox ? Shown : _span;
 
         public string SizeTip => "Box size: " + (SizeText == "L" ? "Large" : SizeText == "M" ? "Medium" : "Small") + " \u2013 click to change";
 
@@ -205,7 +223,16 @@ namespace Wv2Overlay.Ui
         public LayoutShape Shape
         {
             get => _shape;
-            set { if (_shape == value) return; _shape = value; Raise(nameof(Shape)); Touched(); }
+            set
+            {
+                if (_shape == value) return;
+                if (value == LayoutShape.Free)
+                {
+                    if (Tiles.All(t => t.Free == null)) FreeFromCurrent();
+                    if (_textLine) { _textLine = false; Raise(nameof(TextLine)); }
+                }
+                _shape = value; Raise(nameof(Shape)); Raise(nameof(IsFree)); Touched();
+            }
         }
 
         /// <summary>True for the taller box size (today's look), false for compact.</summary>
@@ -219,7 +246,103 @@ namespace Wv2Overlay.Ui
         public bool TextLine
         {
             get => _textLine;
-            set { if (_textLine == value) return; _textLine = value; Raise(nameof(TextLine)); Touched(); }
+            set { if (_textLine == value || (value && IsFree)) return; _textLine = value; Raise(nameof(TextLine)); Touched(); }
+        }
+
+        // ---- Free placement -----------------------------------------------------------------------------
+
+        private Size _canvas;                 // design units; zero until there is a free arrangement
+        private bool _snap = true;
+
+        public bool IsFree => _shape == LayoutShape.Free;
+
+        /// <summary>The area the free boxes are placed in, in design units.</summary>
+        public Size CanvasSize => _canvas;
+
+        public bool SnapToGrid
+        {
+            get => _snap;
+            set { if (_snap == value) return; _snap = value; Raise(nameof(SnapToGrid)); Touched(); }
+        }
+
+        private bool HasCanvas => _canvas.Width > 0 && _canvas.Height > 0;
+
+        /// <summary>Gives every box the place it has in the current shape, so switching to Free moves nothing.</summary>
+        private void FreeFromCurrent()
+        {
+            var spans = Spans();
+            _canvas = new Size(ShapeLayout.DesignWidth(_shape, spans), ShapeLayout.DesignHeight(_shape, spans, _roomy) - ShapeLayout.HeaderAndPadding);
+            var boxes = FreeLayout.FromSpans(ShapeLayout.Placed(_shape, spans), ShapeLayout.Columns(_shape, spans), _canvas);
+            for (int i = 0; i < Tiles.Count; i++) Tiles[i].Free = boxes[i];
+        }
+
+        /// <summary>Finds a place for any box that has none (just ticked, or a file without positions).</summary>
+        private void PlaceNewBoxes()
+        {
+            if (!HasCanvas || Tiles.All(t => t.Free == null))
+            {
+                var shape = _shape; _shape = LayoutShape.Grid;
+                FreeFromCurrent();
+                _shape = shape;
+                return;
+            }
+            foreach (var tile in Tiles.Where(t => t.Free == null))
+            {
+                var taken = Tiles.Where(t => t.Free != null).Select(t => t.Box).ToList();
+                (var box, _canvas) = FreeLayout.Add(taken, new Size(tile.Span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow), _canvas);
+                tile.Free = box;
+            }
+        }
+
+        public void MoveBox(string id, Rect start, Vector delta) => SetBox(id, FreeLayout.Move(start, delta, _canvas, _snap));
+
+        public void ResizeBox(string id, Rect start, ResizeEdge edge, Vector delta) => SetBox(id, FreeLayout.Resize(start, edge, delta, _canvas, _snap));
+
+        private void SetBox(string id, Rect box)
+        {
+            var item = Tiles.FirstOrDefault(t => t.Id == id);
+            if (item == null || !IsFree || item.Free == box) return;
+            item.Free = box;
+            Touched();
+        }
+
+        /// <summary>More or less room around the boxes (dragging the window's edge while editing); never smaller than they cover.</summary>
+        public void SetCanvas(Size size)
+        {
+            var boxes = Tiles.Where(t => t.Free != null).Select(t => t.Box).ToList();
+            var canvas = new Size(Math.Max(size.Width, boxes.Count == 0 ? FreeLayout.MinWidth : boxes.Max(b => b.Right)),
+                                  Math.Max(size.Height, boxes.Count == 0 ? FreeLayout.MinHeight : boxes.Max(b => b.Bottom)));
+            if (!IsFree || canvas == _canvas) return;
+            _canvas = canvas;
+            Touched();
+        }
+
+        /// <summary>Stretches the canvas and every box with it, so the arrangement matches a window that was resized out of proportion.</summary>
+        public void FitCanvas(Size size)
+        {
+            if (!IsFree || !HasCanvas || size.Width <= 0 || size.Height <= 0 || size == _canvas) return;
+            double fx = size.Width / _canvas.Width, fy = size.Height / _canvas.Height;
+            foreach (var tile in Tiles)
+                if (tile.Free is Rect b) tile.Free = new Rect(b.X * fx, b.Y * fy, b.Width * fx, b.Height * fy);
+            _canvas = size;
+            Touched();
+        }
+
+        public void StartFrom(FreeStart start)
+        {
+            if (!IsFree) return;
+            (var boxes, _canvas) = FreeLayout.Arrange(start, Tiles.Select(t => t.Box.Size).ToList());
+            for (int i = 0; i < Tiles.Count; i++) Tiles[i].Free = boxes[i];
+            Touched();
+        }
+
+        /// <summary>A size button press in Free: the standard size, growing the canvas if it has to.</summary>
+        private void ResizeToStandard(CustomItemViewModel item, int span)
+        {
+            var box = item.Box;
+            double w = span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, h = ShapeLayout.RoomyRow;
+            _canvas = new Size(Math.Max(_canvas.Width, w), Math.Max(_canvas.Height, box.Y + h));
+            item.Free = new Rect(Math.Min(box.X, _canvas.Width - w), box.Y, w, h);
         }
 
         /// <summary>How many readings the ticked boxes make as text: the pin box is one for each pin.</summary>
@@ -230,14 +353,20 @@ namespace Wv2Overlay.Ui
         /// <summary>Grid columns the panel lays out on: 12, the sum of a Row, or a Column's width.</summary>
         public int Columns => ShapeLayout.Columns(_shape, Spans());
         public int RowCount => ShapeLayout.Rows(_shape, Spans());
-        public double DesignWidth => _textLine ? TextLineLayout.DesignWidth(_shape, ReadingCount) : ShapeLayout.DesignWidth(_shape, Spans());
-        public double DesignHeight => _textLine ? TextLineLayout.DesignHeight(_shape, ReadingCount, _roomy) : ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
+        public double DesignWidth => IsFree ? _canvas.Width : _textLine ? TextLineLayout.DesignWidth(_shape, ReadingCount) : ShapeLayout.DesignWidth(_shape, Spans());
+        public double DesignHeight => IsFree ? ShapeLayout.HeaderAndPadding + _canvas.Height : _textLine ? TextLineLayout.DesignHeight(_shape, ReadingCount, _roomy) : ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
 
         /// <summary>Gives every box the size its shape puts it at.</summary>
         private void Place()
         {
+            if (IsFree)
+            {
+                PlaceNewBoxes();
+                foreach (var tile in Tiles) { tile.Placed = FreeLayout.SpanFor(tile.Box.Width); tile.SizedByBox = true; }
+                return;
+            }
             var placed = ShapeLayout.Placed(_shape, Spans());
-            for (int i = 0; i < Tiles.Count; i++) Tiles[i].Placed = placed[i];
+            for (int i = 0; i < Tiles.Count; i++) { Tiles[i].Placed = placed[i]; Tiles[i].SizedByBox = false; }
         }
 
         public string External1Name { get => _name1; set => SetName(ref _name1, "external1", value, ComponentCatalog.DefaultExternal1); }
@@ -266,6 +395,7 @@ namespace Wv2Overlay.Ui
             var item = Tiles.FirstOrDefault(t => t.Id == id);
             if (item == null) return;
             item.Span = Math.Min(ComponentCatalog.Columns, Math.Max(1, span));
+            if (IsFree) ResizeToStandard(item, item.Span);
             Touched();
         }
 
@@ -314,17 +444,26 @@ namespace Wv2Overlay.Ui
 
         public CustomLayoutSettings ToSettings()
         {
-            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant)).ToArray();
-            return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy, _textLine);
+            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free))).ToArray();
+            return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy, _textLine, _canvas.Width, _canvas.Height, _snap);
         }
+
+        private FreeBox? Fractions(Rect? box) => box is Rect b && HasCanvas
+            ? new FreeBox(b.X / _canvas.Width, b.Y / _canvas.Height, b.Width / _canvas.Width, b.Height / _canvas.Height) : null;
 
         private void Load(CustomLayoutSettings s)
         {
             Tiles.Clear();
+            _canvas = s.FreeWidth > 0 && s.FreeHeight > 0 ? new Size(s.FreeWidth, s.FreeHeight) : new Size();
             foreach (var item in s.Items)
-                Tiles.Add(NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen));
-            _shape = s.Shape; _roomy = s.Roomy; _textLine = s.TextLine;
+            {
+                var tile = NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen);
+                if (item.Box is FreeBox b && HasCanvas) tile.Free = new Rect(b.X * _canvas.Width, b.Y * _canvas.Height, b.W * _canvas.Width, b.H * _canvas.Height);
+                Tiles.Add(tile);
+            }
+            _shape = s.Shape; _roomy = s.Roomy; _textLine = s.TextLine && s.Shape != LayoutShape.Free; _snap = s.SnapToGrid;
             Place();
+            Raise(nameof(IsFree)); Raise(nameof(SnapToGrid)); Raise(nameof(CanvasSize));
             Raise(nameof(Shape)); Raise(nameof(Roomy)); Raise(nameof(TextLine)); Raise(nameof(ReadingCount)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight));
             _name1 = s.External1Name; _name2 = s.External2Name;
             ApplyName("external1", _name1); ApplyName("external2", _name2);
@@ -345,6 +484,6 @@ namespace Wv2Overlay.Ui
 
         private void ApplyName(string tileId, string name) { var t = _resolve(tileId); if (t != null) t.PinLabel = name; }
 
-        private void Touched() { Place(); Raise(nameof(ReadingCount)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight)); Changed?.Invoke(); }
+        private void Touched() { Place(); Raise(nameof(CanvasSize)); Raise(nameof(ReadingCount)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight)); Changed?.Invoke(); }
     }
 }
