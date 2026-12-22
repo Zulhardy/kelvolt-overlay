@@ -19,6 +19,9 @@ namespace Wv2Overlay.Ui
         }
 
         public ReadingHistory History { get; } = new ReadingHistory();
+
+        /// <summary>The time the graph of this reading covers; follows how fast the reading updates (see <see cref="GraphTime.SpanOf"/>).</summary>
+        public TimeSpan Span => GraphTime.SpanOf(History);
         public string Unit { get; }
 
         /// <summary>Graph scale; widened when the data goes outside it.</summary>
@@ -108,9 +111,11 @@ namespace Wv2Overlay.Ui
             foreach (var t in new[] { this, Secondary })
             {
                 if (t == null) continue;
-                foreach (var (_, v) in t.History.Samples)
+                var samples = t.History.Samples;
+                var cutoff = samples.Count == 0 ? TimeSpan.Zero : samples[^1].At - Span;       // only what the graph shows
+                foreach (var (at, v) in samples)
                 {
-                    if (double.IsNaN(v)) continue;
+                    if (at < cutoff || double.IsNaN(v)) continue;
                     if (double.IsNaN(min) || v < min) min = v;
                     if (double.IsNaN(max) || v > max) max = v;
                 }

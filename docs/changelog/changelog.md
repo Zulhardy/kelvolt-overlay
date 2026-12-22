@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 (faster graphs)
+
+### Changed
+- Every graph now covers only as much time as its reading can fill, so the line travels across the graph quickly, as in MSI Afterburner. The span is about 15 readings wide and picked automatically from how often the reading updates: the WireView readings (twice a second) show 10 seconds, most GPU and CPU readings (once a second) show 15 seconds, FPS (four times a second) shows 5 seconds, and slower readings 30 or 60. Nothing to choose; the left label reads "10 s ago", "15 s ago" and so on.
+- The scale fit, the stats strip (average, seconds over Warning) and the status timeline follow the same span. Highest and lowest still run since start-up or reset.
+- Several readings and Pin lines use the slowest of their readings' spans.
+
 ## 2026-12-22 (smooth left edge on graphs)
 
 ### Fixed

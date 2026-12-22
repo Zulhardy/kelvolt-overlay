@@ -11,15 +11,16 @@ namespace Wv2Overlay.Display
         /// Average of the readings (NaN with none), and the seconds spent at Warning level or worse. Each sample counts until the next one, so the
         /// newest sample adds nothing; a gap adds nothing. Without a Warning limit switched on the seconds are zero.
         /// </summary>
-        public static (double Average, double SecondsOverWarning) Of(ReadingHistory history, BoxStyle style)
+        public static (double Average, double SecondsOverWarning) Of(ReadingHistory history, BoxStyle style, TimeSpan? span = null)
         {
             double sum = 0, over = 0;
             int count = 0;
             var samples = history.Samples;
+            var cutoff = samples.Count == 0 ? TimeSpan.Zero : samples[^1].At - (span ?? TimeSpan.MaxValue / 2);
             for (int i = 0; i < samples.Count; i++)
             {
                 var (at, value) = samples[i];
-                if (double.IsNaN(value)) continue;
+                if (at < cutoff || double.IsNaN(value)) continue;
                 sum += value; count++;
                 if (!style.Warning.On || i + 1 >= samples.Count) continue;
                 if (BoxStyles.Classify(style, value) != BoxLevel.Normal) over += (samples[i + 1].At - at).TotalSeconds;

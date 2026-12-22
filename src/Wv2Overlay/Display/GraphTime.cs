@@ -10,6 +10,29 @@ namespace Wv2Overlay.Display
     /// </summary>
     public static class GraphTime
     {
+        /// <summary>How many readings a graph's width holds: a reading that arrives every second shows 15 seconds, one every half second shows 10.</summary>
+        public const double ReadingsAcross = 15;
+        private static readonly double[] Spans = { 5, 10, 15, 30, 60 };
+        private static readonly TimeSpan UnknownRateSpan = TimeSpan.FromSeconds(15);
+
+        /// <summary>
+        /// The time a graph of this reading covers: about <see cref="ReadingsAcross"/> readings, so a fast reading flies across the graph and a slow one still
+        /// has enough points to draw. Taken from the usual gap between the latest readings (the median, so a pause does not matter) and snapped to a round
+        /// span (5, 10, 15, 30 or 60 seconds) so the graph does not rescale with every wobble in timing.
+        /// </summary>
+        public static TimeSpan SpanOf(ReadingHistory history)
+        {
+            var samples = history.Samples;
+            int gaps = Math.Min(9, samples.Count - 1);
+            if (gaps < 3) return UnknownRateSpan;
+            var intervals = new double[gaps];
+            for (int i = 0; i < gaps; i++) intervals[i] = (samples[samples.Count - 1 - i].At - samples[samples.Count - 2 - i].At).TotalSeconds;
+            Array.Sort(intervals);
+            double wanted = intervals[gaps / 2] * ReadingsAcross * 0.85;           // a little under, so 1.0 s readings do not flip to the next span at 1.01 s
+            foreach (double span in Spans) if (span >= wanted) return TimeSpan.FromSeconds(span);
+            return ReadingHistory.Window;
+        }
+
         /// <summary>The graph trails the clock by this many sample intervals, so the next sample has arrived before its time comes.</summary>
         public const double LagFactor = 1.4;
         public const double MinLag = 0.3, MaxLag = 1.6;
@@ -34,7 +57,7 @@ namespace Wv2Overlay.Display
         /// The samples up to <paramref name="at"/> (gaps included, so the line breaks), then one more point exactly at <paramref name="at"/>, worked out between
         /// the samples either side of it; no point is invented across a gap.
         /// </summary>
-        public static IReadOnlyList<(TimeSpan At, double Value)> Visible(ReadingHistory history, TimeSpan at)
+        public static IReadOnlyList<(TimeSpan At, double Value)> Visible(ReadingHistory history, TimeSpan at, TimeSpan? span = null)
         {
             var shown = new List<(TimeSpan At, double Value)>();
             var samples = history.Samples;
@@ -49,16 +72,16 @@ namespace Wv2Overlay.Display
                 }
                 break;
             }
-            return TrimToWindow(shown, at);
+            return TrimToWindow(shown, at, span ?? ReadingHistory.Window);
         }
 
         /// <summary>
         /// Cuts the line at the window's left edge (<paramref name="at"/> less a minute) with a point worked out between the samples either side of it, so the
         /// start of the line slides smoothly instead of jumping forward each time the oldest sample drops out. No point is invented across a gap.
         /// </summary>
-        private static IReadOnlyList<(TimeSpan At, double Value)> TrimToWindow(List<(TimeSpan At, double Value)> shown, TimeSpan at)
+        private static IReadOnlyList<(TimeSpan At, double Value)> TrimToWindow(List<(TimeSpan At, double Value)> shown, TimeSpan at, TimeSpan span)
         {
-            var left = at - ReadingHistory.Window;
+            var left = at - span;
             int k = 0;
             while (k < shown.Count && shown[k].At < left) k++;
             if (k == 0) return shown;
@@ -77,11 +100,11 @@ namespace Wv2Overlay.Display
         /// The level of each stretch of the minute ending at <paramref name="now"/>, as fractions of the window (0 the left edge, 1 the right): the same axis as
         /// the graph above it. A sample lasts until the next one, or until <paramref name="now"/>; adjacent stretches of one level join and gaps stay empty.
         /// </summary>
-        public static IReadOnlyList<(double From, double To, BoxLevel Level)> Bands(ReadingHistory history, BoxStyle style, TimeSpan now)
+        public static IReadOnlyList<(double From, double To, BoxLevel Level)> Bands(ReadingHistory history, BoxStyle style, TimeSpan now, TimeSpan? span = null)
         {
             var bands = new List<(double From, double To, BoxLevel Level)>();
             var samples = history.Samples;
-            double window = ReadingHistory.Window.TotalSeconds;
+            double window = (span ?? ReadingHistory.Window).TotalSeconds;
             double Fraction(TimeSpan t) => Math.Min(1, Math.Max(0, 1 - (now - t).TotalSeconds / window));
             for (int i = 0; i < samples.Count && samples[i].At < now; i++)
             {
