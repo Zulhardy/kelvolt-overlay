@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 (graph numbers, limits on by default)
+
+### Changed
+- **Warning** and **Critical** are now switched on for every box by default, at the numbers already filled in. Boxes you have changed keep your settings.
+
+### Fixed
+- Short graphs, such as Medium boxes with compact boxes on, had no numbers on the Y axis. They now show the bottom and top of the scale.
+
 ## 2026-12-22 (gear button)
 
 ### Added
