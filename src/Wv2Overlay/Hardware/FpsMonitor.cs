@@ -16,7 +16,6 @@ namespace Wv2Overlay.Hardware
         // Windows delivers events once a second and each batch is one to three seconds old, so "is it still drawing" is judged by
         // when events last arrived (picker: 2 s), never by the age of the frames themselves.
         private const double ForgetAfter = 10, RecentWindow = 2;
-        private const double TraceSeconds = 13;   // the ten a graph shows, what it trails the clock by, and a little spare
 
         // A game in front that goes silent for up to ten seconds is frozen (compiling shaders, loading): it reads 0 FPS, like in other overlays.
         // Longer than that it is taken to have quit, crashed or been put away, and the boxes go blank (a frame time climbing for minutes is no use).
@@ -138,12 +137,12 @@ namespace Wv2Overlay.Hardware
                 if (!ignored.Contains(front) && _tracks.TryGetValue(front, out var frozen) && now - frozen.LastArrival > RecentWindow && frozen.Stats.WasDrawing)
                 {
                     var f = frozen.Stats.ComputeStalled(now, now - frozen.LastArrival);
-                    return GpuSensorReading.Unavailable with { Fps = f.Fps, FrameTimeMs = f.WorstFrameMs, FrameAvgMs = f.AvgFrameMs, FpsLow1 = f.Low1Fps, FpsLow01 = f.Low01Fps, Frames = frozen.Stats.Recent(now, TraceSeconds) };
+                    return GpuSensorReading.Unavailable with { Fps = f.Fps, FrameTimeMs = f.WorstFrameMs, FrameAvgMs = f.AvgFrameMs, FpsLow1 = f.Low1Fps, FpsLow01 = f.Low01Fps };
                 }
                 int chosen = FpsTargetPicker.Pick(seen, front, ignored, now);
                 if (chosen < 0 || !_tracks.TryGetValue(chosen, out var picked)) return GpuSensorReading.Unavailable;
                 var s = picked.Stats.Compute(now, double.PositiveInfinity);   // liveness is judged by arrival above
-                return GpuSensorReading.Unavailable with { Fps = s.Fps, FrameTimeMs = s.WorstFrameMs, FrameAvgMs = s.AvgFrameMs, FpsLow1 = s.Low1Fps, FpsLow01 = s.Low01Fps, Frames = picked.Stats.Recent(now, TraceSeconds) };
+                return GpuSensorReading.Unavailable with { Fps = s.Fps, FrameTimeMs = s.WorstFrameMs, FrameAvgMs = s.AvgFrameMs, FpsLow1 = s.Low1Fps, FpsLow01 = s.Low01Fps };
             }
         }
 

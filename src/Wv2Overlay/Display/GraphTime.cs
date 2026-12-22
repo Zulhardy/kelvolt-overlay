@@ -53,35 +53,6 @@ namespace Wv2Overlay.Display
             return shown > last ? last : shown;
         }
 
-        /// <summary>The time a graph that plots every frame covers; a minute of frames would be a solid block.</summary>
-        public static readonly TimeSpan FrameSpan = TimeSpan.FromSeconds(10);
-
-        /// <summary>Such a graph ends this far behind the clock: Windows hands the frames over about once a second, and they can be two seconds old by then.</summary>
-        public static readonly TimeSpan FrameLag = TimeSpan.FromSeconds(2.5);
-
-        /// <summary>
-        /// At most two points per <paramref name="slice"/> of time, its lowest and highest, so no spike is lost and thousands of frames stay cheap to draw.
-        /// The slices are fixed in time, so the line does not shimmer as it scrolls.
-        /// </summary>
-        public static IReadOnlyList<(TimeSpan At, double Value)> Thin(IReadOnlyList<(TimeSpan At, double Value)> points, TimeSpan slice)
-        {
-            var thin = new List<(TimeSpan At, double Value)>();
-            for (int i = 0; i < points.Count;)
-            {
-                long bucket = points[i].At.Ticks / slice.Ticks;
-                int low = i, high = i, j = i;
-                for (; j < points.Count && points[j].At.Ticks / slice.Ticks == bucket; j++)
-                {
-                    if (points[j].Value < points[low].Value) low = j;
-                    if (points[j].Value > points[high].Value) high = j;
-                }
-                thin.Add(points[Math.Min(low, high)]);
-                if (low != high) thin.Add(points[Math.Max(low, high)]);
-                i = j;
-            }
-            return thin;
-        }
-
         /// <summary>
         /// The samples up to <paramref name="at"/> (gaps included, so the line breaks), then one more point exactly at <paramref name="at"/>, worked out between
         /// the samples either side of it; no point is invented across a gap.
