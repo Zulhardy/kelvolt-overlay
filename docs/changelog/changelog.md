@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (layout buttons moved up)
+
+### Changed
+- In the Edit layout window, **New**, **Duplicate**, **Delete**, **Reset** and **Save** now sit directly under the layout name, above **Shape**.
+
 ## 2026-12-22 (header buttons)
 
 ### Changed

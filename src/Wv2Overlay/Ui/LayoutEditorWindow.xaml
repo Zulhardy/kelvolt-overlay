@@ -24,6 +24,14 @@
                 <ComboBox x:Name="LayoutBox" SelectionChanged="OnLayoutSelected"/>
                 <TextBox x:Name="NameBox" Margin="0,6,0,0" MaxLength="24"
                          ToolTip="Rename this layout (Enter to apply)" LostFocus="OnNameCommit" KeyDown="OnNameKey"/>
+                <DockPanel Margin="0,8,0,0" LastChildFill="False">
+                    <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save" Click="OnSave"/>
+                    <Button Content="New" Click="OnNew" Margin="0,0,6,0"/>
+                    <Button Content="Duplicate" Click="OnDuplicate" Margin="0,0,6,0"/>
+                    <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="0,0,6,0"/>
+                    <Button x:Name="ResetButton" Content="Reset" Click="OnReset"/>
+                </DockPanel>
+                <TextBlock x:Name="UnsavedText" Text="&#x25CF; Unsaved changes" Foreground="#F2C200" FontSize="11" Margin="0,4,0,0"/>
                 <TextBlock Text="Shape" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
                 <UniformGrid Columns="4">
                     <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Click="OnShape" Margin="0,0,4,0" ToolTip="Boxes on a 12-column grid, wrapping to new lines"/>
@@ -53,14 +61,6 @@
                 <CheckBox x:Name="CompactBox" Style="{StaticResource Switch}" Content="Compact boxes" Click="OnCompact" Margin="0,8,0,0"
                           ToolTip="Shorter boxes, so more fit on screen"/>
                 </StackPanel>
-                <DockPanel Margin="0,8,0,0" LastChildFill="False">
-                    <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save" Click="OnSave"/>
-                    <Button Content="New" Click="OnNew" Margin="0,0,6,0"/>
-                    <Button Content="Duplicate" Click="OnDuplicate" Margin="0,0,6,0"/>
-                    <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="0,0,6,0"/>
-                    <Button x:Name="ResetButton" Content="Reset" Click="OnReset"/>
-                </DockPanel>
-                <TextBlock x:Name="UnsavedText" Text="&#x25CF; Unsaved changes" Foreground="#F2C200" FontSize="11" Margin="0,4,0,0"/>
             </StackPanel>
         </Border>
         <Border x:Name="AlertCard" x:FieldModifier="public" Background="{StaticResource Card}" CornerRadius="6" Padding="14,12" Margin="0,10,0,0" Visibility="Collapsed">
