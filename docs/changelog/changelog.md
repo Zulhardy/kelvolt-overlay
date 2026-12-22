@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 (graph extras on Large boxes)
+### Added
+- A Large box's graph can now show three extras, set per box in **Colours and limits** under a collapsed **Graph extras** section (not on the overlay itself): **Limit lines** (the Warning and Critical numbers drawn as dashed lines in their colours, with the zone beyond each lightly tinted), a **Stats strip** (now, average, highest, lowest and, when Warning is on, how many seconds the last minute spent over it) and a **Status timeline** (a thin band under the graph showing Normal, Warning and Critical over the last minute).
+- Purpose: let people who like numbers see where a reading sits against its limits without opening anything. Constraints: they show on Large boxes only; the strip and timeline need a graph wide enough for text, so they are left out beside a Large clock's dial or VU meter; a limit outside the graph's scale draws no line; the timeline uses the box's current limits for the whole minute.
+### Changed
+- **Limit lines are on by default.** A Large graph for a box with a limit switched on (the pins, Pin max, the clocks, FPS, the 1% and 0.1% lows and average voltage) now draws that limit as a line. Untick **Limit lines** to remove it. Boxes with no limit on look as before.
+- The three extras are saved with the box's colours and limits, apply to every saved layout, and are undone by **Reset to default**.
+
 ## 2026-12-22 (colours and limits for every box)
 ### Added
 - Every box row in the layout editor has a small coloured button. It opens **Colours and limits** for that box: a **Normal** colour, and a **Warning** and a **Critical** level, each with its own colour and an on/off switch. The number where a level starts is already filled in, so turning a level on is one click. Colours come from 12 swatches or a typed hex code (`#RGB` or `#RRGGBB`). Changes show on the overlay straight away, are saved on their own and are not part of the layout's Save or Cancel.

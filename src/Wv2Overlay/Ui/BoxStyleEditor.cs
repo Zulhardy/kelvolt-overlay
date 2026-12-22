@@ -28,6 +28,13 @@ namespace Wv2Overlay.Ui
         public bool HigherIsWorse => Style.HigherIsWorse;
         public bool IsTemperature => BoxStyles.IsTemperature(_id);
 
+        /// <summary>True when the box has a graph to add limit lines, a stats strip or a status timeline to (every box but the pin block).</summary>
+        public bool HasGraph => BoxStyles.HasGraph(_id);
+
+        public void SetLimitLines(bool on) => Change(s => s with { LimitLines = on });
+        public void SetStatsStrip(bool on) => Change(s => s with { StatsStrip = on });
+        public void SetTimeline(bool on) => Change(s => s with { Timeline = on });
+
         /// <summary>True when both levels are on and the first one reached is not Warning (a Warning at or past Critical).</summary>
         public bool LimitsOutOfOrder
         {

@@ -24,7 +24,11 @@ namespace Wv2Overlay.Ui
         private readonly Dictionary<BoxLevel, TextBox> _hexes = new Dictionary<BoxLevel, TextBox>();
         private readonly List<Action> _refreshers = new List<Action>();
         private readonly TextBlock _orderNote = new TextBlock { Foreground = Frozen("#F2C200"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
+        private readonly Dictionary<string, CheckBox> _extras = new Dictionary<string, CheckBox>();
         private bool _syncing;
+
+        /// <summary>The collapsed "Graph extras" section; null for the pin block, which has no graph.</summary>
+        public Expander? ExtrasExpander { get; private set; }
 
         public BoxStyleWindow(OverlayViewModel overlay, string id)
         {
@@ -50,6 +54,7 @@ namespace Wv2Overlay.Ui
             root.Children.Add(LevelCard(BoxLevel.Warning));
             root.Children.Add(LevelCard(BoxLevel.Critical));
             root.Children.Add(_orderNote);
+            if (_editor.HasGraph) root.Children.Add(ExtrasSection());
 
             if (_editor.IsTemperature)
             {
@@ -86,6 +91,30 @@ namespace Wv2Overlay.Ui
         }
 
         private static Brush Frozen(string hex) => FaultViewModel.Frozen(hex);
+
+        /// <summary>Tick boxes for what a Large box's graph adds. Collapsed, so a new user does not meet them unless they open it.</summary>
+        private UIElement ExtrasSection()
+        {
+            var stack = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
+            stack.Children.Add(new TextBlock { Text = "Shown on Large boxes.", Foreground = Frozen("#8FA3B8"), FontSize = 11, Margin = new Thickness(0, 0, 0, 4) });
+            void Add(string key, string text, string tip, Action<bool> set)
+            {
+                var tick = new CheckBox { Content = text, ToolTip = tip, Style = (Style)FindResource("Switch") };
+                tick.Checked += (_, __) => { if (!_syncing) set(true); };
+                tick.Unchecked += (_, __) => { if (!_syncing) set(false); };
+                _extras[key] = tick;
+                stack.Children.Add(tick);
+            }
+            Add("lines", "Limit lines", "Draw the Warning and Critical numbers as lines on a Large graph", _editor.SetLimitLines);
+            Add("strip", "Stats strip", "Now, average, highest, lowest and time over Warning under a Large graph", _editor.SetStatsStrip);
+            Add("timeline", "Status timeline", "A thin colour band showing Normal, Warning and Critical over the last minute", _editor.SetTimeline);
+            ExtrasExpander = new Expander
+            {
+                Header = "Graph extras", Content = stack, IsExpanded = false, Margin = new Thickness(0, 6, 0, 0),
+                Foreground = Frozen("#DFE7EF"),
+            };
+            return ExtrasExpander;
+        }
 
         private UIElement PresetRow()
         {
@@ -188,6 +217,13 @@ namespace Wv2Overlay.Ui
                 _switches[level].IsChecked = rule.On;
             }
             foreach (var refresh in _refreshers) refresh();
+            if (_extras.Count > 0)
+            {
+                _extras["lines"].IsChecked = s.LimitLines;
+                _extras["strip"].IsChecked = s.StatsStrip;
+                _extras["timeline"].IsChecked = s.Timeline;
+                _extras["lines"].Visibility = s.Warning.On || s.Critical.On ? Visibility.Visible : Visibility.Collapsed;   // nothing to draw without a limit
+            }
             _orderNote.Text = _editor.OrderNote ?? "";
             _orderNote.Visibility = _editor.OrderNote == null ? Visibility.Collapsed : Visibility.Visible;
             _syncing = false;
