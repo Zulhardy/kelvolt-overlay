@@ -4,7 +4,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>How a Custom box is drawn. Standard is the fill-bar box (or the six tall pin boxes).</summary>
-    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts, GraphVu }
+    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts, GraphVu, Several, Headline }
 
     /// <summary>The box width picks a pair of designs (S under 6 columns, M 6 to 11, L 12); the switch button picks one of the pair.</summary>
     public static class BoxDesigns
@@ -22,12 +22,12 @@ namespace Wv2Overlay.Ui
                 return size == 2 ? new[] { BoxDesign.Standard, BoxDesign.PinsVolts, BoxDesign.PinsColumns, BoxDesign.PinsBars }
                     : new[] { BoxDesign.Standard, size == 1 ? BoxDesign.PinsColumns : BoxDesign.PinsBars };
             if (ComponentCatalog.IsClock(id))
-                return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph, BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.GraphDial, BoxDesign.GraphVu, BoxDesign.Dial, BoxDesign.Vu }
+                return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph, BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.GraphDial, BoxDesign.GraphVu, BoxDesign.Dial, BoxDesign.Vu, BoxDesign.Several, BoxDesign.Headline }
                     : size == 1 ? new[] { BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.DialGraph, BoxDesign.GraphDial, BoxDesign.VuGraph, BoxDesign.GraphVu }
                     : new[] { BoxDesign.Dial, BoxDesign.Vu };
             if (size == 2) return id == "gpuHotSpot"
-                ? new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard, BoxDesign.VuGraph, BoxDesign.GraphVu }
-                : new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard, BoxDesign.VuGraph, BoxDesign.GraphVu };
+                ? new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard, BoxDesign.VuGraph, BoxDesign.GraphVu, BoxDesign.Several, BoxDesign.Headline }
+                : new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard, BoxDesign.VuGraph, BoxDesign.GraphVu, BoxDesign.Several, BoxDesign.Headline };
             if (size == 1) return id == "gpuHotSpot" ? new[] { BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.Graph, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft }
                 : new[] { BoxDesign.HighLow, BoxDesign.Graph, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft };
             return new[] { BoxDesign.Standard };

@@ -187,7 +187,8 @@ namespace Wv2Overlay.Ui
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); return new OverlaySettings(
             _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
-            _vm.StyleOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, BoxStyle>(_vm.StyleOverrides)); }
+            _vm.StyleOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, BoxStyle>(_vm.StyleOverrides),
+            _vm.ReadingOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string[]>(_vm.ReadingOverrides)); }
 
         public void SaveNow()
         {
