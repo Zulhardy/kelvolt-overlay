@@ -397,6 +397,7 @@ namespace Wv2Overlay.Ui
             HintText.Text = (_vm.IsFree ? "Drag boxes anywhere." : "Drag tiles to reorder.") + " The size button steps Small, Medium, Large.";
             bool unsaved = _vm.HasUnsavedChanges;
             SaveButton.IsEnabled = unsaved;
+            ResetButton.IsEnabled = unsaved;
             SaveButton.Style = (Style)FindResource(unsaved ? "PrimaryButton" : (object)typeof(Button));
             UnsavedText.Visibility = unsaved ? Visibility.Visible : Visibility.Hidden;
             _syncing = false;

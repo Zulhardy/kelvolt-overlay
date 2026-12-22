@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (Reset undoes unsaved changes)
+
+### Fixed
+- **Reset** in the Edit layout window put the starter boxes in place of your layout. It now undoes the changes made since you last saved, and is greyed out when there is nothing to undo.
+
 ## 2026-12-22 (layout buttons moved up)
 
 ### Changed

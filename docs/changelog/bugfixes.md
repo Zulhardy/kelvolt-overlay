@@ -1,5 +1,12 @@
 # Bug fixes
 
+## 2026-12-22 — Reset replaced the layout with the starter boxes
+
+- Problem: pressing Reset while editing showed data boxes the user had not chosen.
+- Root cause: `CustomLayoutViewModel.Reset` loaded `ComponentCatalog.Default` instead of the last saved layout.
+- Fix: Reset discards the unsaved changes. Test: `Reset_undoes_the_unsaved_changes`.
+- Regression risk: low; no button loads the starter boxes any more.
+
 ## 2026-12-22 — A narrow Column layout reopened much too short
 
 - Problem: after restarting the app, a Column layout narrower than the normal 520 width opened with a fraction of its height.

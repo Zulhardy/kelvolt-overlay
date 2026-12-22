@@ -468,10 +468,10 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
+        /// <summary>Puts back what was last saved, undoing the changes made since; with nothing unsaved it does nothing.</summary>
         public void Reset()
         {
-            Load(ComponentCatalog.Default);
-            Touched();
+            if (HasUnsavedChanges) Discard();
         }
 
         public CustomLayoutSettings ToSettings()

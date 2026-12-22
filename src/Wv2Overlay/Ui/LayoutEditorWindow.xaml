@@ -29,7 +29,7 @@
                     <Button Content="New" Click="OnNew" Margin="0,0,6,0"/>
                     <Button Content="Duplicate" Click="OnDuplicate" Margin="0,0,6,0"/>
                     <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="0,0,6,0"/>
-                    <Button x:Name="ResetButton" Content="Reset" Click="OnReset"/>
+                    <Button x:Name="ResetButton" Content="Reset" Click="OnReset" ToolTip="Undo the changes since you last saved"/>
                 </DockPanel>
                 <TextBlock x:Name="UnsavedText" Text="&#x25CF; Unsaved changes" Foreground="#F2C200" FontSize="11" Margin="0,4,0,0"/>
                 <TextBlock Text="Shape" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
