@@ -1,5 +1,12 @@
 # Bug fixes
 
+## 2026-12-22 — Layout editor opened off-screen next to a wide Row
+
+- Problem: after switching a layout to Row, the overlay spanned the screen and edit mode could not be left, because the editor window was not visible.
+- Root cause: the editor was always placed 12 px to the right of the overlay, which is outside the monitor when the overlay is as wide as the screen.
+- Fix: `PlacementMath.EditorSpot` picks a spot on the overlay's monitor (right, left, below, above, then the corner); choosing Edit layout again repositions an open editor.
+- Regression risk: low; the usual case (room on the right) places the editor exactly where it was.
+
 ## 2026-12-22 — graph lines ended in steps at the left edge
 - **Problem:** the right end of a graph glides, but at the left edge (the vertical axis) the line still disappeared in once-a-second steps, so the whole graph looked like it was stepping as it scrolled.
 - **Root cause:** a reading kept exactly the last 60 seconds of samples, and the graph's left edge sits slightly earlier than that (the right edge trails the clock). The line therefore began at the oldest real sample, and that start jumped forward each time a sample dropped out.

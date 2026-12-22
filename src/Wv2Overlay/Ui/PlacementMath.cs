@@ -25,6 +25,26 @@ namespace Wv2Overlay.Ui
             return new Rect(left, top, width, height);
         }
 
+        /// <summary>
+        /// Where to open the layout editor so all of it is on screen: beside the overlay (right, then left), else below it, else above it,
+        /// else tucked into the corner of the overlay's monitor. A Row can span the whole screen, leaving no room beside it.
+        /// </summary>
+        public static Point EditorSpot(Rect overlay, Size editor, IReadOnlyList<Rect> workAreas)
+        {
+            const double gap = 12;
+            if (workAreas.Count == 0) return new Point(overlay.Right + gap, overlay.Top);
+            Rect area = PickArea(overlay, workAreas);
+            double h = Math.Min(editor.Height, area.Height), w = Math.Min(editor.Width, area.Width);
+            double SlideY(double top) => Math.Max(area.Top, Math.Min(top, area.Bottom - h));
+            double SlideX(double left) => Math.Max(area.Left, Math.Min(left, area.Right - w));
+
+            if (overlay.Right + gap + w <= area.Right) return new Point(overlay.Right + gap, SlideY(overlay.Top));
+            if (overlay.Left - gap - w >= area.Left) return new Point(overlay.Left - gap - w, SlideY(overlay.Top));
+            if (overlay.Bottom + gap + h <= area.Bottom) return new Point(SlideX(overlay.Left), overlay.Bottom + gap);
+            if (overlay.Top - gap - h >= area.Top) return new Point(SlideX(overlay.Left), overlay.Top - gap - h);
+            return new Point(area.Right - w, area.Top);
+        }
+
         /// <summary>The monitor work area the window overlaps most, or the nearest one if it overlaps none.</summary>
         public static Rect PickArea(Rect window, IReadOnlyList<Rect> workAreas)
         {

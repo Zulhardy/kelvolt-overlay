@@ -38,12 +38,17 @@ namespace Wv2Overlay.Ui
         /// <summary>Shown on the box's opacity button while editing: "Auto" or the percentage.</summary>
         public string OpacityText => _opacity is double o ? $"{o:P0}" : "Auto";
 
+        /// <summary>S, M or L: the box's own size (a Column draws every box at the column's width, but this is still what the button changes).</summary>
+        public string SizeText => _span >= ComponentCatalog.Columns ? "L" : _span >= 6 ? "M" : "S";
+
+        public string SizeTip => "Box size: " + (SizeText == "L" ? "Large" : SizeText == "M" ? "Medium" : "Small") + " \u2013 click to change";
+
         public string OpacityTip => "Box opacity: " + (_opacity is double o ? $"{o:P0}" : "Auto (follows the Box opacity menu)") + " \u2013 click to change";
         public string Id { get; }
         public string Title { get; }
         /// <summary>Null for the pins block, which renders from <see cref="OverlayViewModel.Tiles"/>.</summary>
         public TileViewModel? Tile { get; }
-        public int Span { get => _span; set { if (Set(ref _span, value)) { _placed = null; Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(HasChoice)); } } }
+        public int Span { get => _span; set { if (Set(ref _span, value)) { _placed = null; Raise(nameof(SizeText)); Raise(nameof(SizeTip)); Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(HasChoice)); } } }
     }
 
     /// <summary>The user-arranged layout: the ordered tiles.</summary>
@@ -252,6 +257,14 @@ namespace Wv2Overlay.Ui
             if (item == null) return;
             item.Span = Math.Min(ComponentCatalog.Columns, Math.Max(1, span));
             Touched();
+        }
+
+        /// <summary>Small → Medium → Large → Small.</summary>
+        public void CycleSize(string id)
+        {
+            var item = Tiles.FirstOrDefault(t => t.Id == id);
+            if (item == null) return;
+            SetSpan(id, item.SizeText == "S" ? 6 : item.SizeText == "M" ? ComponentCatalog.Columns : 3);
         }
 
         private static readonly double?[] OpacityCycle = { null, 0.25, 0.5, 0.75, 1.0 };

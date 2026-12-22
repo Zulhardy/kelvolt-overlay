@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 (one size button, and the layout editor always opens on screen)
+
+### Changed
+- The three S / M / L buttons on each box in edit mode are now one button showing the box's size (S, M or L). Each click steps Small, Medium, Large and back round, so any size is at most three clicks away, and a Small box has room for all its editing controls.
+
+### Fixed
+- With a Row layout as wide as the screen, the layout editor opened off the right edge, so editing could not be finished. The editor now opens beside the overlay when there is room, otherwise below it, above it, or in the screen corner, on the overlay's own monitor. Choosing Edit layout again while it is open brings a lost editor back.
+
 ## 2026-12-22 (layout shapes: Grid, Row and Column)
 
 ### Added

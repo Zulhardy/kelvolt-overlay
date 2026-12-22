@@ -202,9 +202,8 @@ namespace Wv2Overlay.Ui
 
         private void OnSizeClick(object sender, RoutedEventArgs e)
         {
-            var button = (System.Windows.Controls.Button)sender;
-            if (button.DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.SetSpan(item.Id, int.Parse((string)button.Tag));
+            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
+                ((OverlayViewModel)DataContext).Custom.CycleSize(item.Id);
             e.Handled = true;
         }
 

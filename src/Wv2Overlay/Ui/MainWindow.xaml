@@ -281,11 +281,9 @@
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
                                 <!-- the buttons show only while the mouse is over the box, so they never hide the readings -->
                                 <Grid x:Name="EditButtons" Visibility="Hidden">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,6,0,0" Cursor="Hand">
-                                    <Button Content="S" Tag="3" Click="OnSizeClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
-                                    <Button Content="M" Tag="6" Click="OnSizeClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
-                                    <Button Content="L" Tag="12" Click="OnSizeClick" Padding="5,0" FontSize="10"/>
-                                </StackPanel>
+                                <!-- one button that steps Small, Medium, Large and round again: at most three clicks to reach any size -->
+                                <Button Content="{Binding SizeText}" ToolTip="{Binding SizeTip}" Click="OnSizeClick" Padding="7,0" FontSize="10" FontWeight="SemiBold"
+                                        Cursor="Hand" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,6,0,0"/>
                                 <Button Content="{Binding OpacityText}" ContentStringFormat="&#x25D0; {0}" ToolTip="{Binding OpacityTip}"
                                         Click="OnOpacityClick" Padding="5,0" FontSize="10" FontWeight="SemiBold"
                                         Cursor="Hand" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="5,0,0,5"/>

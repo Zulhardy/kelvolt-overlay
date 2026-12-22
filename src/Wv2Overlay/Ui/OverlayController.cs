@@ -203,11 +203,12 @@ namespace Wv2Overlay.Ui
         /// <summary>Switches to Custom, unlocks while editing, and opens the component picker.</summary>
         private void OpenEditor()
         {
-            if (_editor != null) { _editor.Activate(); return; }
+            if (_editor != null) { PlaceEditor(); _editor.Activate(); return; }
             _vm.Layout = OverlayLayout.Custom;
             _vm.IsEditing = true;
             ClickThrough.Set(_window, false);
-            _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup) { Left = _window.Left + _window.Width + 12, Top = _window.Top };
+            _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup);
+            PlaceEditor();
             _editor.Closed += (_, __) =>
             {
                 _editor = null;
@@ -216,6 +217,15 @@ namespace Wv2Overlay.Ui
                 SaveNow();
             };
             _editor.Show();
+        }
+
+        /// <summary>Puts the editor where all of it can be seen, whatever shape or size the overlay has; asking for it again also brings a lost editor back.</summary>
+        private void PlaceEditor()
+        {
+            if (_editor == null) return;
+            var spot = PlacementMath.EditorSpot(new System.Windows.Rect(_window.Left, _window.Top, _window.Width, _window.Height),
+                new System.Windows.Size(_editor.Width, double.IsNaN(_editor.ActualHeight) || _editor.ActualHeight < 1 ? _editor.MaxHeight : _editor.ActualHeight), MainWindow.WorkAreasDip());
+            _editor.Left = spot.X; _editor.Top = spot.Y;
         }
 
         private void ScheduleSave() { _saveTimer.Stop(); _saveTimer.Start(); }
