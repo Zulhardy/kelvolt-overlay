@@ -13,14 +13,26 @@ namespace Wv2Overlay.Ui
         private string _label;
         private double _boxOpacity = 1.0, _contentOpacity = 1.0;
 
+        private Brush? _accent;
+        private Brush _onAccent = Brushes.White, _labelBrush = Brushes.White;
+
         public TileViewModel(string pinLabel, Brush? accent = null)
         {
             _label = pinLabel;
-            Accent = accent;
+            _accent = accent;
         }
 
-        /// <summary>Fixed fill colour for the non-pin tiles (totals, temperatures); null for the pin tiles.</summary>
-        public Brush? Accent { get; }
+        /// <summary>The fill colour for the box's current level (its Normal colour unless a limit is passed); null until the box has been styled.</summary>
+        public Brush? Accent { get => _accent; set => Set(ref _accent, value); }
+
+        /// <summary>Colour of the value text, which sits on the fill: dark on a light fill, white otherwise.</summary>
+        public Brush OnAccent { get => _onAccent; set => Set(ref _onAccent, value); }
+
+        /// <summary>Colour of the title: like <see cref="OnAccent"/> when the fill reaches up to it, white otherwise.</summary>
+        public Brush LabelBrush { get => _labelBrush; set => Set(ref _labelBrush, value); }
+
+        /// <summary>False for boxes that keep their Normal colour at every level (the clock dials show their limits as zones instead).</summary>
+        public virtual bool ColourByLevel => true;
 
         /// <summary>True for boxes drawn as a dial instead of a fill bar.</summary>
         public virtual bool IsDial => false;

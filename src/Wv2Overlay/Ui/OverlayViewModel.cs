@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
+using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Media;
 using Wv2Overlay.Device;
 using Wv2Overlay.Display;
 using Wv2Overlay.Hardware;
@@ -32,8 +34,12 @@ namespace Wv2Overlay.Ui
         public OverlayViewModel(CustomLayoutSettings? custom = null)
             : this(custom == null ? null : new[] { new NamedCustomLayout("Custom 1", custom) }, 0) { }
 
-        public OverlayViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? customLayouts, int activeCustom)
+        public OverlayViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? customLayouts, int activeCustom,
+            IReadOnlyDictionary<string, BoxStyle>? styles = null)
         {
+            if (styles != null)
+                foreach (var (id, style) in styles)
+                    if (ComponentCatalog.Find(id) != null && BoxStyles.Clean(id, style) is var clean && clean != BoxStyles.Default(id)) _styleOverrides[id] = clean;
             var tiles = new TileViewModel[SensorParser.PinCount];
             for (int i = 0; i < tiles.Length; i++) tiles[i] = new TileViewModel($"Pin {i + 1}");
             Tiles = tiles;
@@ -120,6 +126,7 @@ namespace Wv2Overlay.Ui
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
             Render();
+            Restyle();
         }
 
         private static void FitToData(TileViewModel tile, double minSpan, bool zeroFloor = false)
@@ -193,6 +200,72 @@ namespace Wv2Overlay.Ui
         };
 
         public CustomLayoutViewModel Custom { get; }
+
+        // ---- Colours and limits ----
+        private readonly Dictionary<string, BoxStyle> _styleOverrides = new Dictionary<string, BoxStyle>();
+        private static readonly Dictionary<string, Brush> BrushCache = new Dictionary<string, Brush>();
+        private static readonly Brush DarkText = FaultViewModel.Frozen("#1A1A1A");
+
+        /// <summary>Only the boxes whose colours or limits differ from the default.</summary>
+        public IReadOnlyDictionary<string, BoxStyle> StyleOverrides => _styleOverrides;
+
+        public event Action? StylesChanged;
+
+        public BoxStyle StyleOf(string id) => _styleOverrides.TryGetValue(id, out var s) ? s : BoxStyles.Default(id);
+
+        public void SetStyle(string id, BoxStyle style)
+        {
+            if (ComponentCatalog.Find(id) == null) return;
+            var clean = BoxStyles.Clean(id, style);
+            if (clean == BoxStyles.Default(id)) _styleOverrides.Remove(id); else _styleOverrides[id] = clean;
+            Restyle();
+            StylesChanged?.Invoke();
+            Repaint();
+        }
+
+        public void ResetStyle(string id) => SetStyle(id, BoxStyles.Default(id));
+
+        private static Brush Solid(string hex)
+        {
+            lock (BrushCache)
+            {
+                if (!BrushCache.TryGetValue(hex, out var brush)) BrushCache[hex] = brush = FaultViewModel.Frozen(hex);
+                return brush;
+            }
+        }
+
+        /// <summary>Text on a fill: white, unless the fill is light. A Warning or Critical fill turns the text dark sooner, so a yellow fill reads.</summary>
+        private static Brush TextOn(string hex, BoxLevel level)
+        {
+            int Channel(int at) => int.Parse(hex.Substring(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            double luminance = 0.299 * Channel(1) + 0.587 * Channel(3) + 0.114 * Channel(5);
+            return luminance > (level == BoxLevel.Normal ? 205 : 150) ? DarkText : Brushes.White;
+        }
+
+        private void Paint(TileViewModel tile, BoxStyle style, double value)
+        {
+            var level = BoxStyles.Classify(style, value);
+            string hex = tile.ColourByLevel ? BoxStyles.ColorFor(style, level) : style.Normal;
+            tile.Level = level;
+            tile.Accent = Solid(hex);
+            tile.OnAccent = TextOn(hex, tile.ColourByLevel ? level : BoxLevel.Normal);
+            tile.LabelBrush = tile.Fill >= 0.9 ? tile.OnAccent : Brushes.White;
+        }
+
+        /// <summary>Gives every box the colour of the level its reading is in. Runs after each batch of readings and after a style changes.</summary>
+        private void Restyle()
+        {
+            foreach (var info in ComponentCatalog.All)
+            {
+                var style = StyleOf(info.Id);
+                if (info.Id == "pins")
+                {
+                    foreach (var pin in Tiles) Paint(pin, style, pin.Value);
+                    continue;
+                }
+                if (ResolveTile(info.Id) is { } tile) Paint(tile, style, tile.Trend?.Value ?? double.NaN);
+            }
+        }
 
         private double _tileOpacity = 1.0;
         private bool _fadeContent;
@@ -385,6 +458,7 @@ namespace Wv2Overlay.Ui
             HotSpotGap.Add(Now(), reading.HotSpotC - reading.CoreC);
             // A lost WireView link is reported only once; keep recording gaps so its graphs keep moving.
             if (_frame == null) RecordWireView(null);
+            Restyle();
             Repaint();
         }
 
@@ -415,6 +489,7 @@ namespace Wv2Overlay.Ui
             Record(Fps[3], reading.FpsLow01);
             FrameAverage.History.Add(Now(), reading.FrameAvgMs);
             foreach (var f in Fps) f.Trend!.UpdateScale(Now().TotalSeconds);
+            Restyle();
             Repaint();
         }
 
@@ -450,6 +525,7 @@ namespace Wv2Overlay.Ui
             _frame = state == LinkState.Connected ? frame : null;
             Render();
             RecordWireView(_frame);
+            Restyle();
             Repaint();
         }
 
@@ -500,7 +576,6 @@ namespace Wv2Overlay.Ui
                     {
                         double a = _frame.PinCurrentA[i];
                         Tiles[i].ValueText = a.ToString(format, CultureInfo.InvariantCulture) + " A";
-                        Tiles[i].Level = TileClassifier.Classify(a);
                         Tiles[i].Fill = TileClassifier.Fraction(a);
                         Tiles[i].Value = a;
                         double v = i < _frame.PinVoltageV.Length ? _frame.PinVoltageV[i] : double.NaN;

@@ -31,30 +31,20 @@
                   ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
                 <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
                 <Grid Opacity="{Binding ContentOpacity}">
-                <Rectangle x:Name="Bar" Fill="{StaticResource BlueBrush}" RenderTransformOrigin="0,1"
+                <Rectangle x:Name="Bar" Fill="{Binding Accent}" RenderTransformOrigin="0,1"
                            ui:GaugeBehavior.Fill="{Binding Fill}">
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
                 </Rectangle>
-                <TextBlock x:Name="Pin" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
+                <TextBlock x:Name="Pin" Text="{Binding PinLabel}" Foreground="{Binding LabelBrush}" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
-                <TextBlock x:Name="Val" Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold"
+                <TextBlock x:Name="Val" Text="{Binding ValueText}" Foreground="{Binding OnAccent}" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
                            HorizontalAlignment="Center" VerticalAlignment="Bottom" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
                 </Grid>
             </Grid>
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:BoxLevel.Warning}">
-                    <Setter TargetName="Bar" Property="Fill" Value="{StaticResource YellowBrush}"/>
-                    <Setter TargetName="Pin" Property="Foreground" Value="#1A1A1A"/>
-                    <Setter TargetName="Val" Property="Foreground" Value="#1A1A1A"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:BoxLevel.Critical}">
-                    <Setter TargetName="Bar" Property="Fill" Value="{StaticResource RedBrush}"/>
-                </DataTrigger>
-            </DataTemplate.Triggers>
         </DataTemplate>
 
         <DataTemplate x:Key="MetricTileTemplate" DataType="{x:Type ui:TileViewModel}">
@@ -67,30 +57,19 @@
                 <Rectangle x:Name="MBar" Fill="{Binding Accent}" RenderTransformOrigin="0,1" ui:GaugeBehavior.Fill="{Binding Fill}">
                     <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
                 </Rectangle>
-                <TextBlock x:Name="MLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
+                <TextBlock x:Name="MLabel" Text="{Binding PinLabel}" Foreground="{Binding LabelBrush}" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
                 <StackPanel x:Name="MBottom" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                             Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}">
-                    <TextBlock x:Name="MSub" Text="{Binding SubText}" Foreground="#E6EDF5" HorizontalAlignment="Center" TextWrapping="NoWrap"
+                    <TextBlock x:Name="MSub" Text="{Binding SubText}" Foreground="{Binding OnAccent}" HorizontalAlignment="Center" TextWrapping="NoWrap"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"/>
-                    <TextBlock x:Name="MVal" Text="{Binding ValueText}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="NoWrap"
+                    <TextBlock x:Name="MVal" Text="{Binding ValueText}" Foreground="{Binding OnAccent}" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="NoWrap"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"/>
                 </StackPanel>
                 </Grid>
             </Grid>
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:BoxLevel.Warning}">
-                    <Setter TargetName="MBar" Property="Fill" Value="{StaticResource YellowBrush}"/>
-                    <Setter TargetName="MLabel" Property="Foreground" Value="#1A1A1A"/>
-                    <Setter TargetName="MVal" Property="Foreground" Value="#1A1A1A"/>
-                    <Setter TargetName="MSub" Property="Foreground" Value="#1A1A1A"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:BoxLevel.Critical}">
-                    <Setter TargetName="MBar" Property="Fill" Value="{StaticResource RedBrush}"/>
-                </DataTrigger>
-            </DataTemplate.Triggers>
         </DataTemplate>
 
         <DataTemplate x:Key="DialTileTemplate" DataType="{x:Type ui:ClockTileViewModel}">

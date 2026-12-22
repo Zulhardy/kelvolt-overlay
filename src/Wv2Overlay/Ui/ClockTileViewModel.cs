@@ -15,6 +15,8 @@ namespace Wv2Overlay.Ui
 
         public override bool IsDial => true;
 
+        public override bool ColourByLevel => false;
+
         /// <summary>Full scale and start of the red segments, in MHz. Looks only, not safety limits.</summary>
         public double Max { get; }
         public double RedAbove { get; }

@@ -316,7 +316,7 @@ namespace Wv2Overlay.Ui
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
         }
 
-        private static Brush PinBrush(TileViewModel pin) => pin.Level == BoxLevel.Critical ? Red : pin.Level == BoxLevel.Warning ? Yellow : Blue;
+        private static Brush PinBrush(TileViewModel pin) => pin.Accent ?? Blue;
 
         private void PinsBars(DrawingContext dc, double width, double top)
         {
@@ -369,7 +369,7 @@ namespace Wv2Overlay.Ui
                 dc.PushClip(background);
                 dc.DrawRectangle(PinBrush(pin), null, new Rect(x, y + height - fill, box, fill));
                 dc.Pop();
-                var color = pin.Level == BoxLevel.Warning ? Brushes.Black : Brushes.White;
+                var color = pin.OnAccent;
                 Text(dc, pin.PinLabel, x + box / 2, y + height * 0.18, 15, color, box);
                 Text(dc, pin.ValueText, x + box / 2, y + height * 0.54, 24, color, box);
                 Text(dc, pin.SubText, x + box / 2, y + height * 0.85, 14, color, box);
