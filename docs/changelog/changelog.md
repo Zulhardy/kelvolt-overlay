@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (Medium bar-and-graph designs look like the Large ones)
+
+### Changed
+- The two solid-bar-and-graph designs at the end of a Medium box's list (bar on the left or on the right) are now drawn exactly like a Large box's bar and graph: the same narrow bar, the title inside the graph, and the limit lines. Before, they used the VU meter's wider panel, which looked almost like the 50/50 designs. A Medium box in a Grid now shows the same thing a box shows in a Column.
+
 ## 2026-12-22 (text line is easier to read over a see-through panel)
 
 ### Changed

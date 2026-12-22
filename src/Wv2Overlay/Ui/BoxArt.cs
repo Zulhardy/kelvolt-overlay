@@ -122,7 +122,8 @@ namespace Wv2Overlay.Ui
         private void Reading(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
         {
             // The graph extras (limit lines, stats strip, status timeline) belong to Large boxes only.
-            bool large = Box != null && Box.Shown >= ComponentCatalog.Columns;
+            // the bar-and-graph designs of a Medium box are the Large box's half graph, so they are drawn the Large way
+            bool large = (Box != null && Box.Shown >= ComponentCatalog.Columns) || Design is BoxDesign.BarGraphRight or BoxDesign.BarGraphLeft;
             var extras = large && BoxStyles.HasGraph(Box!.Id) ? Overlay!.StyleOf(Box.Id) : null;
             switch (Design)
             {
@@ -174,6 +175,7 @@ namespace Wv2Overlay.Ui
                     Headline(dc, t, trend, width, top);
                     break;
                 case BoxDesign.HalfGraphRight:
+                case BoxDesign.BarGraphRight:
                 {
                     double panel = PanelWidth(large, width), graph = width - panel;
                     Half(dc, t, panel, top);
@@ -181,6 +183,7 @@ namespace Wv2Overlay.Ui
                     break;
                 }
                 case BoxDesign.HalfGraphLeft:
+                case BoxDesign.BarGraphLeft:
                 {
                     double panel = PanelWidth(large, width), graph = width - panel;
                     Graph(dc, large ? t.PinLabel : "", trend, 0, graph, top, compact: !large || graph < CompactBelow, extras: extras);
@@ -192,20 +195,6 @@ namespace Wv2Overlay.Ui
                     double meter = VuWidth(width);
                     VuSmall(dc, t, trend, meter, top);
                     Graph(dc, t.PinLabel, trend, meter + 6, width - meter - 6, top, compact: width - meter - 6 < CompactBelow, extras: extras);
-                    break;
-                }
-                case BoxDesign.BarGraphRight:
-                {
-                    double bar = VuWidth(width);                       // the same quarter of the box the VU meter takes
-                    Half(dc, t, bar, top);
-                    Graph(dc, t.PinLabel, trend, bar + 6, width - bar - 6, top, compact: width - bar - 6 < CompactBelow, extras: extras);
-                    break;
-                }
-                case BoxDesign.BarGraphLeft:
-                {
-                    double bar = VuWidth(width);
-                    Graph(dc, t.PinLabel, trend, 0, width - bar - 6, top, compact: width - bar - 6 < CompactBelow, extras: extras);
-                    Half(dc, t, bar, top, width - bar);
                     break;
                 }
                 case BoxDesign.GraphVu:
