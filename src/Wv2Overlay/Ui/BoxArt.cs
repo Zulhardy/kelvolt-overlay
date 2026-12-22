@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Wv2Overlay.Display;
+using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
@@ -93,6 +94,8 @@ namespace Wv2Overlay.Ui
 
         private void Reading(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
         {
+            // The graph extras (limit lines, stats strip, status timeline) belong to Large boxes only.
+            var extras = Box != null && Box.Span >= ComponentCatalog.Columns && BoxStyles.HasGraph(Box.Id) ? Overlay!.StyleOf(Box.Id) : null;
             switch (Design)
             {
                 case BoxDesign.HighLow:
@@ -107,7 +110,7 @@ namespace Wv2Overlay.Ui
                     Text(dc, "highest " + Signed(gap.Max), width * 0.75, 86, 13, Soft);
                     break;
                 case BoxDesign.Graph:
-                    Graph(dc, Title(t), trend, 0, width, top);
+                    Graph(dc, Title(t), trend, 0, width, top, extras: extras);
                     break;
                 case BoxDesign.VuValue:
                     Text(dc, Title(t), width / 2, top + 16, 16, Brushes.White);
@@ -124,7 +127,7 @@ namespace Wv2Overlay.Ui
                     break;
                 case BoxDesign.DialGraph:
                     Dial(dc, t, trend, 85, top);
-                    Graph(dc, t.PinLabel, trend, 170, width - 170, top, compact: width - 170 < CompactBelow);
+                    Graph(dc, t.PinLabel, trend, 170, width - 170, top, compact: width - 170 < CompactBelow, extras: extras);
                     break;
                 case BoxDesign.GraphDial:
                     Graph(dc, t.PinLabel, trend, 0, width - 170, top, compact: width - 170 < CompactBelow);
@@ -142,7 +145,7 @@ namespace Wv2Overlay.Ui
                 {
                     double meter = VuWidth(width);
                     VuSmall(dc, t, trend, meter, top);
-                    Graph(dc, t.PinLabel, trend, meter + 6, width - meter - 6, top, compact: width - meter - 6 < CompactBelow);
+                    Graph(dc, t.PinLabel, trend, meter + 6, width - meter - 6, top, compact: width - meter - 6 < CompactBelow, extras: extras);
                     break;
                 }
                 case BoxDesign.GraphVu:
@@ -252,7 +255,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Axes, grid, highest and lowest as dashed lines and the last minute as a line, newest at the right.</summary>
-        private void Graph(DrawingContext dc, string name, ReadingTrend trend, double left, double width, double top, bool compact = false)
+        private void Graph(DrawingContext dc, string name, ReadingTrend trend, double left, double width, double top, bool compact = false, BoxStyle? extras = null)
         {
             var h = trend.History;
             bool roomy = ShowsGrid(ActualHeight);
@@ -264,7 +267,8 @@ namespace Wv2Overlay.Ui
                 Text(dc, $"{name}: {WithUnit(trend, trend.Value)}{extremes}", left + 8, top + 15, 15, Brushes.White, width - 16, leftAligned: true);
             }
 
-            double x0 = left + (roomy ? 40 : 8), x1 = left + width - 8, y0 = top + 29, y1 = roomy ? 88 : 97;
+            bool timeline = extras is { Timeline: true } && roomy && !compact, strip = extras is { StatsStrip: true } && roomy && !compact;
+            double x0 = left + (roomy ? 40 : 8), x1 = left + width - 8, y0 = top + 29, y1 = roomy ? (timeline ? 84 : 88) : 97;
             if (x1 - x0 < 20 || y1 - y0 < 10) return;
             var (low, high) = ScaleOf(trend);
             double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
@@ -282,9 +286,15 @@ namespace Wv2Overlay.Ui
                     double x = x0 + i * (x1 - x0) / 3;
                     dc.DrawLine(gridPen, new Point(x, y0), new Point(x, y1));
                 }
-                Text(dc, "1 min ago", x0 + 30, 97, 12, Dim);
-                Text(dc, "now", x1 - 14, 97, 12, Dim);
+                if (strip) Text(dc, StatsLine(trend, extras!), x0, timeline ? 98 : 97, 12, Soft, x1 - x0, leftAligned: true);
+                else
+                {
+                    Text(dc, "1 min ago", x0 + 30, timeline ? 98 : 97, 12, Dim);
+                    Text(dc, "now", x1 - 14, timeline ? 98 : 97, 12, Dim);
+                }
+                if (timeline) Timeline(dc, h, extras!, x0, x1, y1 + 2.5);
             }
+            if (extras is { LimitLines: true } && roomy) LimitLines(dc, extras, low, high, x0, x1, y0, y1);
             void Dashed(double v, Brush brush)
             {
                 if (!double.IsNaN(v) && v >= low && v <= high) dc.DrawLine(new Pen(brush, 1.2) { DashStyle = new DashStyle(new double[] { 5, 4 }, 0) }, new Point(x0, Y(v)), new Point(x1, Y(v)));
@@ -316,6 +326,38 @@ namespace Wv2Overlay.Ui
             }
             dc.DrawLine(new Pen(AxisY, 1.5), new Point(x0, y0 - 3), new Point(x0, y1));
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
+        }
+
+        /// <summary>Warning and Critical as dashed lines in their colours, with the zone beyond each tinted; only levels that are switched on and fall inside the graph's scale.</summary>
+        private static void LimitLines(DrawingContext dc, BoxStyle style, double low, double high, double x0, double x1, double y0, double y1)
+        {
+            double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
+            foreach (var rule in new[] { style.Warning, style.Critical })
+            {
+                if (!rule.On || rule.Limit < low || rule.Limit > high) continue;
+                var brush = FaultViewModel.Frozen(rule.Color);
+                double y = Y(rule.Limit);
+                dc.PushOpacity(0.14);
+                dc.DrawRectangle(brush, null, style.HigherIsWorse ? new Rect(x0, y0, x1 - x0, Math.Max(0, y - y0)) : new Rect(x0, y, x1 - x0, Math.Max(0, y1 - y)));
+                dc.Pop();
+                dc.DrawLine(new Pen(brush, 1.2) { DashStyle = new DashStyle(new double[] { 5, 4 }, 0) }, new Point(x0, y), new Point(x1, y));
+            }
+        }
+
+        /// <summary>A thin band under the graph: the level of each stretch of the last minute, in the box's colours.</summary>
+        private static void Timeline(DrawingContext dc, ReadingHistory history, BoxStyle style, double x0, double x1, double y)
+        {
+            foreach (var (from, to, level) in GraphStats.Bands(history, style))
+                dc.DrawRectangle(FaultViewModel.Frozen(BoxStyles.ColorFor(style, level)), null, new Rect(x0 + from * (x1 - x0), y, Math.Max(0.5, (to - from) * (x1 - x0)), 4));
+        }
+
+        /// <summary>"now 52.1 · avg 50.4 · high 58.0 · low 45.2", and the seconds over Warning when that level is on.</summary>
+        private string StatsLine(ReadingTrend trend, BoxStyle style)
+        {
+            var (average, over) = GraphStats.Of(trend.History, style);
+            string text = $"now {WithUnit(trend, trend.Value)} \u00B7 avg {WithUnit(trend, average)} \u00B7 high {WithUnit(trend, trend.History.Max)} \u00B7 low {WithUnit(trend, trend.History.Min)}";
+            if (style.Warning.On) text += $" \u00B7 {over:0} s {(style.HigherIsWorse ? "over" : "under")} {WithUnit(trend, style.Warning.Limit)}";
+            return text;
         }
 
         private static Brush PinBrush(TileViewModel pin) => pin.Accent ?? Blue;
