@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (gear button)
+
+### Added
+- A gear button in the overlay header, between **Connected** and **!**, opens the Edit layout window. It also works while the overlay is locked.
+
 ## 2026-12-22 (Done asks to lock)
 
 ### Added

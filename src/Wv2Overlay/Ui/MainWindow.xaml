@@ -217,7 +217,14 @@
                     </Ellipse>
                     <TextBlock Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap" VerticalAlignment="Center"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
-                    <Border x:Name="AlertIcon" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
+                    <Border x:Name="EditIcon" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#7F93A8"
+                            Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            MouseLeftButtonDown="OnEditIconDown" ToolTip="Edit layout">
+                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}"/>
+                    </Border>
+                    <Border x:Name="AlertIcon" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
                             Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
                             MouseLeftButtonDown="OnAlertIconDown">
