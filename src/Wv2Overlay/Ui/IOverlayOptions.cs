@@ -1,0 +1,21 @@
+using System;
+
+namespace Wv2Overlay.Ui
+{
+    /// <summary>The app-wide settings the layout editor offers beside the tray menu. Setting one applies and saves it at once.</summary>
+    public interface IOverlayOptions
+    {
+        double Opacity { get; set; }
+        double BoxOpacity { get; set; }
+        bool FadeBoxContent { get; set; }
+        int Decimals { get; set; }
+        bool ShowPcName { get; set; }
+        bool Locked { get; set; }
+        /// <summary>Empty means the hotkey is switched off.</summary>
+        string VisibleHotkey { get; }
+        string LockHotkey { get; }
+        void OpenHotkeys();
+        /// <summary>A setting was changed, here or from the tray menu.</summary>
+        event Action? Changed;
+    }
+}

@@ -10,7 +10,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>Glue between the window, its settings file and the tray icon/menu.</summary>
-    public sealed class OverlayController : IDisposable
+    public sealed class OverlayController : IDisposable, IOverlayOptions
     {
         private readonly MainWindow _window;
         private readonly OverlayViewModel _vm;
@@ -58,8 +58,8 @@ namespace Wv2Overlay.Ui
                 SetTileOpacity: SetTileOpacity,
                 ToggleFade: () => SetFadeContent(!_fadeContent),
                 SetHotSpot: SetHotSpot,
-                SetDecimals: d => { _vm.Decimals = d; SaveNow(); },
-                TogglePcName: () => { _vm.ShowPcName = !_vm.ShowPcName; SaveNow(); },
+                SetDecimals: SetDecimals,
+                TogglePcName: () => SetShowPcName(!_vm.ShowPcName),
                 EditLayout: OpenEditor,
                 Hotkeys: OpenHotkeys,
                 ResetPlacement: ResetPlacement,
@@ -125,6 +125,7 @@ namespace Wv2Overlay.Ui
             {
                 _visibleHotkey = visible; _lockHotkey = lockKey;
                 SaveNow();
+                OptionsChanged?.Invoke();
             }
             else RegisterHotkeys(_visibleHotkey, _lockHotkey);
             return result;
@@ -207,7 +208,7 @@ namespace Wv2Overlay.Ui
             _vm.Layout = OverlayLayout.Custom;
             _vm.IsEditing = true;
             ClickThrough.Set(_window, false);
-            _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup);
+            _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this);
             PlaceEditor();
             _editor.Closed += (_, __) =>
             {
@@ -241,6 +242,7 @@ namespace Wv2Overlay.Ui
             _vm.IsLocked = locked;
             ApplyClickThrough();
             SaveNow();
+            OptionsChanged?.Invoke();
         }
 
         /// <summary>Listens for frame events only while an FPS box is on the screen; restart tries again after the permission changed.</summary>
@@ -281,6 +283,35 @@ namespace Wv2Overlay.Ui
             finally { _fpsBusy = false; }
         }
 
+        // ---- the settings the layout editor offers as well as the menu ------------------------------------
+
+        private event Action? OptionsChanged;
+        event Action? IOverlayOptions.Changed { add => OptionsChanged += value; remove => OptionsChanged -= value; }
+
+        double IOverlayOptions.Opacity { get => _opacity; set => SetOpacity(value); }
+        double IOverlayOptions.BoxOpacity { get => _tileOpacity; set => SetTileOpacity(value); }
+        bool IOverlayOptions.FadeBoxContent { get => _fadeContent; set => SetFadeContent(value); }
+        int IOverlayOptions.Decimals { get => _vm.Decimals; set => SetDecimals(value); }
+        bool IOverlayOptions.ShowPcName { get => _vm.ShowPcName; set => SetShowPcName(value); }
+        bool IOverlayOptions.Locked { get => _locked; set => SetLocked(value); }
+        string IOverlayOptions.VisibleHotkey => _visibleHotkey;
+        string IOverlayOptions.LockHotkey => _lockHotkey;
+        void IOverlayOptions.OpenHotkeys() => OpenHotkeys();
+
+        private void SetDecimals(int decimals)
+        {
+            _vm.Decimals = decimals;
+            ScheduleSave();
+            OptionsChanged?.Invoke();
+        }
+
+        private void SetShowPcName(bool show)
+        {
+            _vm.ShowPcName = show;
+            ScheduleSave();
+            OptionsChanged?.Invoke();
+        }
+
         private void SetHotSpot(HotSpotProvider value)
         {
             _hotSpot = value;
@@ -293,21 +324,24 @@ namespace Wv2Overlay.Ui
         {
             _fadeContent = on;
             _window.SetFadeBoxContent(on);
-            SaveNow();
+            ScheduleSave();
+            OptionsChanged?.Invoke();
         }
 
         private void SetTileOpacity(double value)
         {
             _tileOpacity = value;
             _window.SetTileOpacity(value);
-            SaveNow();
+            ScheduleSave();
+            OptionsChanged?.Invoke();
         }
 
         private void SetOpacity(double value)
         {
             _opacity = value;
             _window.SetPanelOpacity(value);
-            SaveNow();
+            ScheduleSave();
+            OptionsChanged?.Invoke();
         }
 
         private void ResetPlacement()

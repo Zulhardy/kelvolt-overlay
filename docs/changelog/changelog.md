@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (appearance, lock and hotkeys in the editor)
+
+### Added
+- The Edit layout window has an **Appearance** card (background and box see-through sliders, fade box content, show PC name, decimals) and a **Lock and hotkeys** card (the two hotkeys, a button to change them, and **Lock overlay and finish**). The tray menu keeps the same settings. They apply to every layout and are saved at once, so Cancel does not undo them.
+
 ## 2026-12-22 (Free starting shapes follow the screen; a roomier editor)
 
 ### Added

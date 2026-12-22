@@ -17,7 +17,8 @@
                    x:Name="HintText" Text="Drag tiles to reorder. The size button steps Small, Medium, Large."/>
         <!-- settings on the left, the box list on the right with the whole height to itself -->
         <ScrollViewer x:Name="SettingsPane" x:FieldModifier="public" DockPanel.Dock="Left" Width="370" Margin="0,0,14,0" VerticalScrollBarVisibility="Auto">
-        <Border Background="{StaticResource Card}" CornerRadius="6" Padding="14,12" VerticalAlignment="Top">
+        <StackPanel>
+        <Border Background="{StaticResource Card}" CornerRadius="6" Padding="14,12">
             <StackPanel>
                 <TextBlock Text="Saved layout" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,0,0,4"/>
                 <ComboBox x:Name="LayoutBox" SelectionChanged="OnLayoutSelected"/>
@@ -62,6 +63,41 @@
                 <TextBlock x:Name="UnsavedText" Text="&#x25CF; Unsaved changes" Foreground="#F2C200" FontSize="11" Margin="0,4,0,0"/>
             </StackPanel>
         </Border>
+        <StackPanel x:Name="OptionCards" x:FieldModifier="public" Visibility="Collapsed">
+            <Border Background="{StaticResource Card}" CornerRadius="6" Padding="14,12" Margin="0,10,0,0">
+                <StackPanel>
+                    <TextBlock Text="Appearance" FontWeight="SemiBold"/>
+                    <TextBlock Text="For every layout, saved straight away." FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,0,0,8"/>
+                    <TextBlock Text="Background" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                    <Slider x:Name="PanelSlider" x:FieldModifier="public" Minimum="0.2" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                            ValueChanged="OnPanelOpacity" Margin="0,2,0,8" ToolTip="How solid the panel behind the boxes is"/>
+                    <TextBlock Text="Boxes" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                    <Slider x:Name="BoxSlider" x:FieldModifier="public" Minimum="0.25" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                            ValueChanged="OnBoxOpacity" Margin="0,2,0,8" ToolTip="How solid the box backgrounds are"/>
+                    <CheckBox x:Name="FadeBox" x:FieldModifier="public" Style="{StaticResource Switch}" Content="Fade box content too" Click="OnFade" Margin="0,0,0,8"
+                              ToolTip="The text and bars fade together with the box"/>
+                    <CheckBox x:Name="PcNameBox" x:FieldModifier="public" Style="{StaticResource Switch}" Content="Show PC name" Click="OnPcName" Margin="0,0,0,8"/>
+                    <TextBlock Text="Decimals" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,0,0,4"/>
+                    <UniformGrid Columns="3">
+                        <Button x:Name="Decimals1" x:FieldModifier="public" Content="1" Tag="1" Click="OnDecimals" Margin="0,0,4,0"/>
+                        <Button x:Name="Decimals2" x:FieldModifier="public" Content="2" Tag="2" Click="OnDecimals" Margin="0,0,4,0"/>
+                        <Button x:Name="Decimals3" x:FieldModifier="public" Content="3" Tag="3" Click="OnDecimals"/>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+            <Border Background="{StaticResource Card}" CornerRadius="6" Padding="14,12" Margin="0,10,0,0">
+                <StackPanel>
+                    <TextBlock Text="Lock and hotkeys" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="HotkeyText" x:FieldModifier="public" FontSize="11.5" Margin="0,0,0,8"/>
+                    <DockPanel LastChildFill="False">
+                        <Button x:Name="LockButton" x:FieldModifier="public" Content="Lock overlay and finish" Click="OnLock"
+                                ToolTip="Closes the editor; clicks then pass through the overlay"/>
+                        <Button x:Name="ChangeHotkeysButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Change hotkeys" Click="OnChangeHotkeys"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        </StackPanel>
         </ScrollViewer>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
             <Button x:Name="CancelButton" Content="Cancel" Padding="12,3" Margin="0,0,8,0" Click="OnCancel"/>

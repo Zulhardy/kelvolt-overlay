@@ -47,8 +47,9 @@ namespace Wv2Overlay.Ui
         public Button? FpsUndoButton { get; private set; }
 
         public LayoutEditorWindow(CustomLayoutViewModel vm, OverlayViewModel? overlay = null, Action<HotSpotProvider>? chooseHotSpot = null,
-            Action? setUpFps = null, Action? undoFpsSetup = null)
+            Action? setUpFps = null, Action? undoFpsSetup = null, IOverlayOptions? options = null)
         {
+            _options = options;
             _vm = vm;
             _overlay = overlay;
             _chooseHotSpot = chooseHotSpot;
@@ -74,6 +75,13 @@ namespace Wv2Overlay.Ui
             foreach (var pair in _groups) pair.Value.IsExpanded = _counts[pair.Key].Ids.Exists(_vm.IsEnabled);
             Sync();
             _vm.Changed += Sync;
+            if (_options != null)
+            {
+                OptionCards.Visibility = Visibility.Visible;
+                SyncOptions();
+                _options.Changed += SyncOptions;
+                Closed += (_, __) => _options.Changed -= SyncOptions;
+            }
             Closing += (_, __) => { CommitNames(); SaveOrDiscard("Do you want to save your layout?"); };
             Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); _styleWindow?.Close(); };
             if (_overlay != null)
@@ -81,6 +89,53 @@ namespace Wv2Overlay.Ui
                 _overlay.PropertyChanged += OnOverlayChanged;
                 Closed += (_, __) => _overlay.PropertyChanged -= OnOverlayChanged;
             }
+        }
+
+        private readonly IOverlayOptions? _options;
+        private bool _showingOptions = true;   // building the sliders moves them to their minimum, which is not a choice
+
+        /// <summary>Puts the current values on the Appearance and hotkey cards.</summary>
+        private void SyncOptions()
+        {
+            var o = _options!;
+            _showingOptions = true;   // showing a value must not set it again
+            PanelSlider.Value = o.Opacity;
+            BoxSlider.Value = o.BoxOpacity;
+            FadeBox.IsChecked = o.FadeBoxContent;
+            PcNameBox.IsChecked = o.ShowPcName;
+            foreach (var button in new[] { Decimals1, Decimals2, Decimals3 })
+                button.Style = (Style)FindResource(int.Parse((string)button.Tag) == o.Decimals ? "PrimaryButton" : (object)typeof(Button));
+            string Keys(string text) => string.IsNullOrEmpty(text) ? "off" : text;
+            HotkeyText.Text = $"Show or hide: {Keys(o.VisibleHotkey)}\nLock or unlock: {Keys(o.LockHotkey)}";
+            _showingOptions = false;
+        }
+
+        private void OnPanelOpacity(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!_showingOptions && _options != null) _options.Opacity = e.NewValue;
+        }
+
+        private void OnBoxOpacity(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!_showingOptions && _options != null) _options.BoxOpacity = e.NewValue;
+        }
+
+        private void OnFade(object sender, RoutedEventArgs e) => _options!.FadeBoxContent = FadeBox.IsChecked == true;
+        private void OnPcName(object sender, RoutedEventArgs e) => _options!.ShowPcName = PcNameBox.IsChecked == true;
+
+        private void OnDecimals(object sender, RoutedEventArgs e)
+        {
+            _options!.Decimals = int.Parse((string)((Button)sender).Tag);
+            SyncOptions();
+        }
+
+        private void OnChangeHotkeys(object sender, RoutedEventArgs e) => _options!.OpenHotkeys();
+
+        /// <summary>Editing needs the mouse, so the editor closes first (asking about unsaved changes) and then the overlay locks.</summary>
+        private void OnLock(object sender, RoutedEventArgs e)
+        {
+            Close();
+            _options!.Locked = true;
         }
 
         private void AddFpsBanner(StackPanel rows, Action? setUpFps, Action? undoFpsSetup)
