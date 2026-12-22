@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 (v1.8.0 — alerts, Settings window and new readings)
+
+Version 1.8.0 holds everything below, down to v1.7.0. The main points:
+
+- **Added:** alert mode, the Settings window, a Help page, new layout shapes and Text line, colours and limits for each reading, and readings for FPS, CPU, GPU load, VRAM and system RAM.
+- **Changed:** the overlay is drawn on the processor, which frees the GPU. Readings have the same name everywhere.
+- **Removed:** the two Info lines in custom layouts. Layouts that had them load without them.
+- Settings and layouts from v1.7.0 still load.
+
 ## 2026-12-23 (alert timing and even text sizes)
 
 ### Added

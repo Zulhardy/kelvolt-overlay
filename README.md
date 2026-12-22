@@ -90,15 +90,14 @@ Right-click the overlay and choose **Edit layout…**, which opens the settings 
 has an outline with **S / M / L** buttons (a quarter, half or full row). Drag a tile onto another to reorder.
 The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
-- *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage
-- *Board temps* (WireView Pro II) — Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp
-- *GPU temps and clocks* (NVIDIA driver) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, and Hot Spot Temp (needs an external tool)
+- *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp and Probe 2 Temp
+- *GPU* (NVIDIA driver) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, VRAM used, and Hot Spot Temp (needs an external tool)
 - *CPU and RAM* (Windows) — CPU Load, CPU Clock, System RAM (in use) and System RAM Clock (the speed the memory is set to, in MT/s as in Task Manager; it does not change while the PC runs)
-- *Info lines* — the totals line (header) and the fault status line (bottom), kept in their usual places
+- *Game performance* (Windows) — FPS, Frame time, 1% low and 0.1% low
 
 You can keep several Custom layouts. The **Saved layout** drop-down on the **Layout** page switches between them,
 and **New**, **Duplicate** and **Delete** manage them (the last remaining layout cannot be deleted; the name box renames
-the current one). Each saved layout remembers its own readings, order, widths, info lines and probe names.
+the current one). Each saved layout remembers its own readings, order, widths and probe names.
 To switch without opening the editor, right-click the overlay or the tray icon and pick one from the **Custom** submenu.
 Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1". **Revert** undoes the
 changes made since you last saved.
