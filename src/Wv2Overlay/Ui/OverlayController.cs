@@ -264,6 +264,7 @@ namespace Wv2Overlay.Ui
             {
                 _editor = null;
                 _vm.IsEditing = false;
+                _choice = AlertVisibility.AfterEditor(_choice, _vm.Alerts.On);
                 ApplyClickThrough();
                 ApplyVisibility();
                 SaveNow();

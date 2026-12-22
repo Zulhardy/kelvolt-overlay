@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 (alert mode rests hidden)
+
+### Changed
+- Closing the **Edit layout** window with alert mode on goes back to waiting, so nothing is on screen until an alert, even if the overlay had been shown by hand earlier.
+- When an alert triggers, **only the box that needs attention** now appears unless you choose otherwise. A saved choice is kept.
+
 ## 2026-12-22 (Several readings removed)
 
 ### Removed
