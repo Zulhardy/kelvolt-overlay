@@ -20,7 +20,8 @@ namespace Wv2Overlay.Ui
             int size = span >= ComponentCatalog.Columns ? 2 : span >= 6 ? 1 : 0;
             if (id == "pins")
                 return size == 2 ? new[] { BoxDesign.Standard, BoxDesign.PinsVolts, BoxDesign.PinsColumns, BoxDesign.PinsBars, BoxDesign.PinLines, BoxDesign.PinBarsGraphRight, BoxDesign.PinBarsGraphLeft }
-                    : new[] { BoxDesign.Standard, size == 1 ? BoxDesign.PinsColumns : BoxDesign.PinsBars };
+                    : size == 1 ? new[] { BoxDesign.Standard, BoxDesign.PinsColumns, BoxDesign.PinBarsGraphRight, BoxDesign.PinBarsGraphLeft }
+                    : new[] { BoxDesign.Standard, BoxDesign.PinsBars };
             if (ComponentCatalog.IsClock(id))
                 return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph, BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.GraphDial, BoxDesign.GraphVu, BoxDesign.Dial, BoxDesign.Vu, BoxDesign.Several, BoxDesign.Headline }
                     : size == 1 ? new[] { BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.DialGraph, BoxDesign.GraphDial, BoxDesign.VuGraph, BoxDesign.GraphVu }

@@ -10,6 +10,7 @@
 ### Added
 - **Pin lines**, a new last design for the Large pin block: all six pin currents as six lines over the last minute, each in its own colour, with the live value of every pin in the legend above. When one pin carries clearly more than the rest (at least 1.5 A over the average of the others, with at least three pins reading), its line is drawn thicker and named under the graph, for example "Pin 3 drifting: 9.3 A". The graph scale fits the data and starts at zero.
 - **Pin bars with graph (right and left)**, two more Large pin designs that put the six pin bars and the "Max … · Pin n" line in a narrow panel beside the Pin lines graph, with the panel on the left or on the right, like the medium graph-right and graph-left designs.
+- The two bars-with-graph pin designs are also offered on the Medium pin box (after the pin columns), with the same panel beside the graph.
 - Every pin now keeps a one-minute history of its own, so the lines are drawn from the moment the overlay starts. A lost device leaves a gap in all six lines.
 
 ### Not built
