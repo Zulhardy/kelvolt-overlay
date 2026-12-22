@@ -616,6 +616,7 @@ namespace Wv2Overlay.Ui
             Record(Clocks[0], reading.CoreMHz);
             Record(Clocks[1], reading.MemoryMHz);
             Record(Performance[0], reading.GpuLoadPct);
+            if (reading.VramTotalMiB > 0) Performance[1].Trend!.SetTop(reading.VramTotalMiB / 1024);
             Record(Performance[1], reading.VramUsedMiB / 1024);
             Record(Performance[2], reading.CpuLoadPct);
             Record(CpuClock, reading.CpuMHz);

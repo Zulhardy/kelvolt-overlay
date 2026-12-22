@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (VRAM graph fits the card)
+
+### Fixed
+- The **VRAM used** graph and meter now run from 0 to your graphics card's memory. Before, they stopped at 16 GB whatever the card.
+
 ## 2026-12-22 (graph numbers, limits on by default)
 
 ### Changed

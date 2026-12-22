@@ -26,11 +26,14 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Graph scale; widened when the data goes outside it.</summary>
         public double Low { get; }
-        public double High { get; }
+        public double High { get; private set; }
 
         /// <summary>VU meter ends (voltage zooms in, or the bars would hardly move).</summary>
         public double MeterLow { get; }
-        public double MeterHigh { get; }
+        public double MeterHigh { get; private set; }
+
+        /// <summary>Moves the top of the graph and of the meter, for a reading whose limit is only known from the hardware (the card's memory).</summary>
+        public void SetTop(double top) => High = MeterHigh = top;
 
         /// <summary>The line's colour (<c>#RRGGBB</c>) before the user changes the box's colour.</summary>
         public string DefaultLineColor { get; }
