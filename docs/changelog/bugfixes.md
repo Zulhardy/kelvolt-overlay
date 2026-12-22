@@ -1,5 +1,12 @@
 # Bug fixes
 
+## 2026-12-23 — Padlock cut off in Basic under a heavy load
+
+- Problem: in Basic at its default size, totals such as "Total P: 342.742 W" pushed the padlock partly off the overlay's edge.
+- Root cause: the header gave the totals their full width before the buttons, so the buttons ran past the edge. The earlier narrow-layout fix only compared the buttons with the whole header.
+- Fix: the header in `MainWindow.xaml` places the buttons first, and the totals shrink into the room that is left. Test: `Every_header_button_fits_beside_the_totals_of_a_heavy_load`.
+- Regression risk: low; when everything fits, sizes are the same as before.
+
 ## 2026-12-23 — Box names differed between the menus and the overlay
 
 - Problem: the same box had two names, such as "GPU Core clock" in Settings and "GPU Clock" on the overlay. A renamed External sensor still showed its old name in **Choose readings…** and **Colours and limits**.

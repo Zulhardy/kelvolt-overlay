@@ -29,21 +29,9 @@
             </Grid.RowDefinitions>
 
             <Border Grid.Row="0" CornerRadius="8">
-            <Grid Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='10,6'}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Text="{Binding TotalsText}" Foreground="#CFD8E3" Margin="12,0,10,0" TextWrapping="NoWrap"
-                           VerticalAlignment="Center" Visibility="{Binding ShowTotalsLine, Converter={StaticResource BoolToVis}}"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
-                <TextBlock Grid.Column="0" Text="{Binding HeaderName}" Foreground="#CFD8E3" FontWeight="SemiBold"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
-                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"
-                           Visibility="{Binding PcHeaderVisible, Converter={StaticResource BoolToVis}}"/>
+            <DockPanel Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='10,6'}">
                 <!-- never wider than the header: in a narrow layout the buttons shrink rather than fall off the edge -->
-                <Viewbox x:Name="HeaderButtons" Grid.Column="2" StretchDirection="DownOnly" VerticalAlignment="Center">
+                <Viewbox x:Name="HeaderButtons" DockPanel.Dock="Right" StretchDirection="DownOnly" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='2,0'}">
                     <Border x:Name="CloseIcon" Margin="0,0,10,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1"
                             Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
@@ -205,7 +193,17 @@
                     </Border>
                 </StackPanel>
                 </Viewbox>
-            </Grid>
+                <!-- long totals (a heavy load) shrink to the room the buttons leave -->
+                <Viewbox DockPanel.Dock="Right" StretchDirection="DownOnly" VerticalAlignment="Center" Margin="12,0,10,0"
+                         Visibility="{Binding ShowTotalsLine, Converter={StaticResource BoolToVis}}">
+                    <TextBlock x:Name="TotalsLabel" Text="{Binding TotalsText}" Foreground="#CFD8E3" TextWrapping="NoWrap"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
+                </Viewbox>
+                <TextBlock Text="{Binding HeaderName}" Foreground="#CFD8E3" FontWeight="SemiBold"
+                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
+                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"
+                           Visibility="{Binding PcHeaderVisible, Converter={StaticResource BoolToVis}}"/>
+            </DockPanel>
             </Border>
 
             <ItemsControl Grid.Row="1" ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource TileTemplate}"

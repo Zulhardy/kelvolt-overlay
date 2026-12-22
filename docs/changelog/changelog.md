@@ -22,6 +22,7 @@ Version 1.8.0 holds everything below, down to v1.7.0. The main points:
 - **Keep showing for** on the same page: how long an alert stays on screen after its reading is back to normal, from 1 to 60 seconds (5 to start with).
 
 ### Changed
+- The README has new pictures of the current app, a short **Alerts** section, and matches the current edit buttons and graphs.
 - The **Power connector** group on the **Readings** page is now **Connector readings**.
 - Every built-in temperature reading now ends in **Temp**: **Onboard In Temp**, **Onboard Out Temp**, **GPU Core Temp**, **GPU RAM Temp** and **Hot Spot Temp**. **External 1** and **External 2** are now **Probe 1 Temp** and **Probe 2 Temp**; you can still rename them, and names you typed yourself stay.
 - **Memory** is now **GPU RAM Temp** and **Memory Clock** is **GPU RAM Clock**, on the tiles and in every menu.
@@ -37,6 +38,8 @@ Version 1.8.0 holds everything below, down to v1.7.0. The main points:
 - The pin graph's legend gets shorter in a narrow box ("3: 10.2", then "3") instead of too small to read.
 
 ### Fixed
+- In **Basic**, the padlock is no longer cut off when a heavy load makes the totals in the header longer. The totals shrink to fit.
+- Long names such as **Onboard Out Temp** no longer touch the edges of a Small tile.
 - **Choose readings…** and **Colours and limits** show the names you gave the two probes.
 - The pins' numbers no longer run past the edges of their boxes in a Medium or Small pins box.
 - In a narrow pin graph, the "drifting" note no longer covers the time labels.

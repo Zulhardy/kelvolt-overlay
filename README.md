@@ -13,7 +13,7 @@ Four layouts, picked from the right-click menu:
 
 **Basic** — the six pin currents.
 
-![Basic layout: GPU name, status, totals and the six per-wire currents](docs/images/overlay-basic.png)
+![Basic layout: totals, status, header buttons and the six per-wire currents](docs/images/overlay-basic.png)
 
 **Power** — adds Total Current, Total Power and Avg Voltage tiles (the header totals line is gone here; the tiles replace it).
 
@@ -25,13 +25,19 @@ Four layouts, picked from the right-click menu:
 
 **Custom** — you choose which readings to show, in what order and how wide (see below).
 
-![Custom layout: a user-arranged set of tiles](docs/images/overlay-custom.png)
+![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](docs/images/overlay-custom.png)
+
+A Custom layout can also be shown as plain text instead of tiles (**Show as** on the **Layout** page):
+
+![A Custom layout shown as text: six readings in two lines](docs/images/overlay-text.png)
+
+The pictures on this page show example readings.
 
 **Opacity** — the panel and the tiles can be faded separately (**Appearance** in the menu), and single tiles can be
 given their own opacity in edit mode. Text and bars stay solid unless *Also fade text and bars* is on. The same Custom
-layout over a running game:
+layout over a bright background:
 
-![One Custom layout over a game at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](docs/images/overlay-opacity.png)
+![One Custom layout over a bright landscape at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](docs/images/overlay-opacity.png)
 
 The pin fill is blue, turns yellow above 9.5 A, and the whole tile turns red above 10 A.
 
@@ -60,14 +66,14 @@ no hot spot on RTX 50 cards.
 ### GPU clocks
 
 The **GPU Clock** and **GPU RAM Clock** tiles are drawn like a race car's shift lights, or as an audio-style VU meter: in edit
-mode the **⇄** button on the tile switches between the two, and each saved layout remembers it. They are in Custom
+mode the **◀ ▶** buttons on the tile switch between the two, and each saved layout remembers it. They are in Custom
 layouts only and come from the NVIDIA driver (NVML), so no other tool has to run. The dial ranges and the red segments
 are for looks, not safety limits. The memory clock matches GPU-Z on GDDR6X and GDDR7 cards; on plain GDDR6 cards it
 reads half of GPU-Z's figure.
 
 ### Tile sizes, graphs and pin layouts
 
-In a Custom layout, a wider tile shows more. The **⇄** button in edit mode switches between the two designs a size offers.
+In a Custom layout, a wider tile shows more. The **◀ ▶** buttons in edit mode step through the designs a size offers; the main ones are:
 
 | Tile | S | M | L |
 |---|---|---|---|
@@ -75,10 +81,10 @@ In a Custom layout, a wider tile shows more. The **⇄** button in edit mode swi
 | GPU and memory clock | shift lights or VU meter | the same with the highest reading | the same with a graph |
 | Pins 1-6 | six tiles, or compact bars | six tiles, or two columns | six tiles, or tiles with volts per pin |
 
-Graphs show the last minute live, with the highest and lowest readings as dashed lines. Highest and lowest count from
+Graphs move live and cover the last 5 to 60 seconds, depending on how often the reading updates, with the highest and lowest readings as dashed lines. Highest and lowest count from
 when the overlay starts; double-click the tile to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
 
-![Medium tiles: highest and lowest, a power graph, the Hot Spot gap, clocks with their highest, and pins in two columns](docs/images/overlay-designs.png)
+![Medium tiles: highest and lowest, power and FPS graphs, the Hot Spot gap, system RAM, clocks with their highest, and pins in two columns](docs/images/overlay-designs.png)
 
 ![Large tiles: volts per pin, live graphs and a VU meter](docs/images/overlay-graphs.png)
 
@@ -87,7 +93,7 @@ when the overlay starts; double-click the tile to reset them (unlock the overlay
 ### Custom layout
 
 Right-click the overlay and choose **Edit layout…**, which opens the settings window. Its sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Lock and hotkeys**, **Help** and **About**. While the editor is open the overlay is unlocked and every tile
-has an outline with **S / M / L** buttons (a quarter, half or full row). Drag a tile onto another to reorder.
+has an outline. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
 The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
 - *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp and Probe 2 Temp
@@ -108,7 +114,14 @@ anything changed, and so does switching layouts, **New** or **Duplicate**. If th
 quitting the app. **Delete** takes effect at once, after its own confirmation. The Hot Spot source is an app setting, so it
 applies immediately.
 
-![The layout editor beside an overlay in edit mode, with S / M / L, remove and opacity buttons on each tile](docs/images/layout-editor.png)
+![The Settings window on its Readings page, beside an overlay in edit mode with the size, opacity, design and remove buttons showing on the FPS tile](docs/images/layout-editor.png)
+
+### Alerts
+
+On the **Alerts** page, **Hide until something needs attention** keeps the overlay hidden until a watched reading reaches its Warning number. You choose
+which readings to watch, what appears and where, how long to wait first and how long it stays:
+
+![The Alerts page in Settings, with its options and setup guide](docs/images/settings-alerts.png)
 
 > **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
 > endorsed by, approved by or in any way connected to Thermal Grizzly. "Thermal Grizzly",

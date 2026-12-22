@@ -62,7 +62,7 @@
             <Rectangle x:Name="MBar" Fill="{Binding Accent}" RenderTransformOrigin="0,1" ui:GaugeBehavior.Fill="{Binding Fill}">
                 <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
             </Rectangle>
-            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}">
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='7,6'}">
                 <TextBlock x:Name="MLabel" Text="{Binding PinLabel}" Foreground="{Binding LabelBrush}" FontWeight="SemiBold" TextWrapping="NoWrap">
                     <TextBlock.FontSize>
                         <MultiBinding Converter="{StaticResource TitleSize}"><Binding Path="ActualHeight" ElementName="MBox"/><Binding Path="ActualWidth" ElementName="MBox"/></MultiBinding>
