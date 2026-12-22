@@ -17,9 +17,17 @@ namespace Wv2Overlay
         private System.Windows.Threading.DispatcherTimer? _fpsTimer;
         private OverlayController? _controller;
 
+        /// <summary>
+        /// Draws every window on the processor. On the graphics card a see-through overlay with moving graphs cost about a tenth of the GPU
+        /// and some 45 MB of driver memory, for the same processor load.
+        /// </summary>
+        public static void UseProcessorRendering() =>
+            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            UseProcessorRendering();   // before the first window exists
 
             // A crash must not leave a ghost tray icon behind.
             DispatcherUnhandledException += (_, __) => { _controller?.Dispose(); _fps?.Dispose(); };   // an ETW session would otherwise outlive the app

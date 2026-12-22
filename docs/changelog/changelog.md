@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (lower GPU and memory use)
+
+### Changed
+- The overlay is now drawn by the processor instead of the graphics card. It uses almost none of your GPU and less memory, with about the same CPU use and the same graph smoothness.
+
 ## 2026-12-22 (VRAM graph fits the card)
 
 ### Fixed
