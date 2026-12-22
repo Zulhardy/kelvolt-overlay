@@ -122,7 +122,7 @@ namespace Wv2Overlay.Ui
         private void Reading(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
         {
             // The graph extras (limit lines, stats strip, status timeline) belong to Large boxes only.
-            bool large = Box != null && Box.Span >= ComponentCatalog.Columns;
+            bool large = Box != null && Box.Shown >= ComponentCatalog.Columns;
             var extras = large && BoxStyles.HasGraph(Box!.Id) ? Overlay!.StyleOf(Box.Id) : null;
             switch (Design)
             {

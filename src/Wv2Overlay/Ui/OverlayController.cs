@@ -303,8 +303,10 @@ namespace Wv2Overlay.Ui
         private void ResetPlacement()
         {
             var d = OverlaySettings.Default;
-            _window.Left = d.Left; _window.Top = d.Top; _window.Width = d.Width;
-            _window.Height = MainWindow.DesignHeightFor(_vm.Layout);
+            bool custom = _vm.Layout == OverlayLayout.Custom;
+            _window.Left = d.Left; _window.Top = d.Top;
+            _window.Width = custom ? _vm.Custom.DesignWidth : d.Width;
+            _window.Height = custom ? _vm.Custom.DesignHeight : MainWindow.DesignHeightFor(_vm.Layout);
             SaveNow();
         }
 

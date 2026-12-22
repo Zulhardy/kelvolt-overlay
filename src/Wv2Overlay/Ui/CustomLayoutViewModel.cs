@@ -21,8 +21,16 @@ namespace Wv2Overlay.Ui
         /// <summary>True when the second design is chosen.</summary>
         public bool IsAlt { get => _variant == 1; set => Variant = value ? 1 : 0; }
 
-        public BoxDesign Design => BoxDesigns.For(Id, _span, _variant);
-        public bool HasChoice => BoxDesigns.HasChoice(Id, _span);
+        public BoxDesign Design => BoxDesigns.For(Id, Shown, _variant);
+        public bool HasChoice => BoxDesigns.HasChoice(Id, Shown);
+
+        private int? _placed;
+
+        /// <summary>The size the layout shape gives the box (a Column makes every box the column's width); null until the layout has placed it.</summary>
+        public int? Placed { get => _placed; set { if (Set(ref _placed, value)) { Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(HasChoice)); } } }
+
+        /// <summary>The size the box is laid out and drawn at: the one the layout placed it at, else its own.</summary>
+        public int Shown => _placed ?? _span;
 
         /// <summary>Box-background override (0..1); null means Auto, i.e. follow the Box opacity menu setting.</summary>
         public double? Opacity { get => _opacity; set { if (Set(ref _opacity, value)) { Raise(nameof(OpacityTip)); Raise(nameof(OpacityText)); } } }
@@ -35,7 +43,7 @@ namespace Wv2Overlay.Ui
         public string Title { get; }
         /// <summary>Null for the pins block, which renders from <see cref="OverlayViewModel.Tiles"/>.</summary>
         public TileViewModel? Tile { get; }
-        public int Span { get => _span; set { if (Set(ref _span, value)) { Raise(nameof(Design)); Raise(nameof(HasChoice)); } } }
+        public int Span { get => _span; set { if (Set(ref _span, value)) { _placed = null; Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(HasChoice)); } } }
     }
 
     /// <summary>The user-arranged layout: the ordered tiles.</summary>
@@ -185,7 +193,37 @@ namespace Wv2Overlay.Ui
         public ObservableCollection<CustomItemViewModel> Tiles { get; } = new ObservableCollection<CustomItemViewModel>();
         public event Action? Changed;
 
-        public int RowCount => SpanLayout.RowCount(Tiles.Select(t => t.Span).ToList());
+        private LayoutShape _shape = LayoutShape.Grid;
+        private bool _roomy = true;
+
+        /// <summary>How this layout arranges its boxes: Grid, Row or Column.</summary>
+        public LayoutShape Shape
+        {
+            get => _shape;
+            set { if (_shape == value) return; _shape = value; Raise(nameof(Shape)); Touched(); }
+        }
+
+        /// <summary>True for the taller box size (today's look), false for compact.</summary>
+        public bool Roomy
+        {
+            get => _roomy;
+            set { if (_roomy == value) return; _roomy = value; Raise(nameof(Roomy)); Touched(); }
+        }
+
+        private System.Collections.Generic.List<int> Spans() => Tiles.Select(t => t.Span).ToList();
+
+        /// <summary>Grid columns the panel lays out on: 12, the sum of a Row, or a Column's width.</summary>
+        public int Columns => ShapeLayout.Columns(_shape, Spans());
+        public int RowCount => ShapeLayout.Rows(_shape, Spans());
+        public double DesignWidth => ShapeLayout.DesignWidth(_shape, Spans());
+        public double DesignHeight => ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
+
+        /// <summary>Gives every box the size its shape puts it at.</summary>
+        private void Place()
+        {
+            var placed = ShapeLayout.Placed(_shape, Spans());
+            for (int i = 0; i < Tiles.Count; i++) Tiles[i].Placed = placed[i];
+        }
 
         public string External1Name { get => _name1; set => SetName(ref _name1, "external1", value, ComponentCatalog.DefaultExternal1); }
         public string External2Name { get => _name2; set => SetName(ref _name2, "external2", value, ComponentCatalog.DefaultExternal2); }
@@ -240,7 +278,7 @@ namespace Wv2Overlay.Ui
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);
             if (item == null || !item.HasChoice) return;
-            int count = BoxDesigns.Count(item.Id, item.Span);
+            int count = BoxDesigns.Count(item.Id, item.Shown);
             item.Variant = ((Math.Min(item.Variant, count - 1) + step) % count + count) % count;
             Touched();
         }
@@ -254,7 +292,7 @@ namespace Wv2Overlay.Ui
         public CustomLayoutSettings ToSettings()
         {
             var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant)).ToArray();
-            return new CustomLayoutSettings(items, _name1, _name2);
+            return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy);
         }
 
         private void Load(CustomLayoutSettings s)
@@ -262,6 +300,9 @@ namespace Wv2Overlay.Ui
             Tiles.Clear();
             foreach (var item in s.Items)
                 Tiles.Add(NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen));
+            _shape = s.Shape; _roomy = s.Roomy;
+            Place();
+            Raise(nameof(Shape)); Raise(nameof(Roomy)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight));
             _name1 = s.External1Name; _name2 = s.External2Name;
             ApplyName("external1", _name1); ApplyName("external2", _name2);
             Raise(nameof(External1Name)); Raise(nameof(External2Name));
@@ -281,6 +322,6 @@ namespace Wv2Overlay.Ui
 
         private void ApplyName(string tileId, string name) { var t = _resolve(tileId); if (t != null) t.PinLabel = name; }
 
-        private void Touched() { Raise(nameof(RowCount)); Changed?.Invoke(); }
+        private void Touched() { Place(); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight)); Changed?.Invoke(); }
     }
 }

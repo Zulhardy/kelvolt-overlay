@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-22 (layout shapes: Grid, Row and Column)
+
+### Added
+- Each saved Custom layout now has a **Shape** in the layout editor: **Grid** (the 12-column layout used so far, still the default), **Row** (every box in one line, each as wide as its size) and **Column** (every box in one stack, all as wide as the widest box in it). A box's S / M / L size still decides which designs it offers; in a Column the widest box sets the width for the whole stack, so its designs follow.
+- A **Compact boxes** switch in the editor makes the boxes shorter so more fit on screen. Off keeps today's height.
+- The overlay window resizes to fit the shape when it changes (a Row is wide and short, a Column narrow and tall), keeping the text size.
+
+### Changed
+- Layouts saved before this open as a roomy Grid, exactly as they looked.
+- Not yet: a Column does not add a second stack when the window is wide; Free placement, Text line display and edge snapping come in the next parts of this phase.
+
 ## 2026-12-22 (back and forward arrows for the box design)
 
 ### Changed

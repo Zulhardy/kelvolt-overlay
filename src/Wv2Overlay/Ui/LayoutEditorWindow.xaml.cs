@@ -275,6 +275,9 @@ namespace Wv2Overlay.Ui
             LayoutBox.SelectedIndex = _vm.ActiveIndex;
             NameBox.Text = _vm.ActiveName;
             DeleteButton.IsEnabled = _vm.LayoutNames.Count > 1;
+            foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column) })
+                button.Style = (Style)FindResource(_vm.Shape == shape ? "PrimaryButton" : (object)typeof(Button));
+            CompactBox.IsChecked = !_vm.Roomy;
             bool unsaved = _vm.HasUnsavedChanges;
             SaveButton.IsEnabled = unsaved;
             SaveButton.Style = (Style)FindResource(unsaved ? "PrimaryButton" : (object)typeof(Button));
@@ -346,6 +349,11 @@ namespace Wv2Overlay.Ui
         {
             if (e.Key == System.Windows.Input.Key.Enter) { OnNameCommit(sender, e); e.Handled = true; }
         }
+
+        private void OnShape(object sender, RoutedEventArgs e) =>
+            _vm.Shape = Enum.Parse<LayoutShape>((string)((Button)sender).Tag);
+
+        private void OnCompact(object sender, RoutedEventArgs e) => _vm.Roomy = CompactBox.IsChecked != true;
 
         private void OnReset(object sender, RoutedEventArgs e) => _vm.Reset();
         private void OnDone(object sender, RoutedEventArgs e) => Close();

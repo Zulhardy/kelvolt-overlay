@@ -252,11 +252,11 @@
                           Visibility="{Binding ShowCustom, Converter={StaticResource BoolToVis}}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
                 <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><ui:SpanPanel/></ItemsPanelTemplate>
+                    <ItemsPanelTemplate><ui:SpanPanel Columns="{Binding DataContext.Custom.Columns, ElementName=Root}"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemContainerStyle>
                     <Style TargetType="ContentPresenter">
-                        <Setter Property="ui:SpanPanel.Span" Value="{Binding Span}"/>
+                        <Setter Property="ui:SpanPanel.Span" Value="{Binding Shown}"/>
                         <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnItemMouseDown"/>
                         <EventSetter Event="PreviewMouseMove" Handler="OnItemMouseMove"/>
                     </Style>

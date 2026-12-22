@@ -21,6 +21,14 @@
                 <ComboBox x:Name="LayoutBox" SelectionChanged="OnLayoutSelected"/>
                 <TextBox x:Name="NameBox" Margin="0,6,0,0" MaxLength="24"
                          ToolTip="Rename this layout (Enter to apply)" LostFocus="OnNameCommit" KeyDown="OnNameKey"/>
+                <TextBlock Text="Shape" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
+                <UniformGrid Columns="3">
+                    <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Click="OnShape" Margin="0,0,4,0" ToolTip="Boxes on a 12-column grid, wrapping to new lines"/>
+                    <Button x:Name="ShapeRow" Content="Row" Tag="Row" Click="OnShape" Margin="0,0,4,0" ToolTip="Every box in one line"/>
+                    <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Click="OnShape" ToolTip="Every box in one stack, as wide as the widest box"/>
+                </UniformGrid>
+                <CheckBox x:Name="CompactBox" Style="{StaticResource Switch}" Content="Compact boxes" Click="OnCompact" Margin="0,8,0,0"
+                          ToolTip="Shorter boxes, so more fit on screen"/>
                 <DockPanel Margin="0,8,0,0" LastChildFill="False">
                     <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save" Click="OnSave"/>
                     <Button Content="New" Click="OnNew" Margin="0,0,6,0"/>

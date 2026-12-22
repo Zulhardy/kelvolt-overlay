@@ -22,6 +22,7 @@ namespace Wv2Overlay.Ui
         private Point _dragStartMouse;
         private bool _enforcing;
         private double _designHeight = DesignHeightFor(OverlayLayout.Basic);
+        private double _designWidth = DesignWidth;
 
         public MainWindow(OverlayViewModel viewModel)
         {
@@ -55,7 +56,11 @@ namespace Wv2Overlay.Ui
         {
             double keepScale = Scale; // switching layouts must not change the text size, only the height
             var vm = (OverlayViewModel)DataContext;
-            _designHeight = DesignHeightFor(layout, vm.Custom.RowCount);
+            bool custom = layout == OverlayLayout.Custom;
+            double designWidth = custom ? vm.Custom.DesignWidth : DesignWidth;      // a Row is wider and a Column narrower than the 12-column grid
+            bool widthChanged = Math.Abs(designWidth - _designWidth) > 0.5;
+            _designWidth = designWidth;
+            _designHeight = custom ? vm.Custom.DesignHeight : DesignHeightFor(layout);
             MetricsRow.Height = layout == OverlayLayout.Power || layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             TempsRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             GpuRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
@@ -63,6 +68,7 @@ namespace Wv2Overlay.Ui
             if (resize && ActualWidth > 0)
             {
                 Height = keepScale * _designHeight;
+                if (widthChanged) Width = keepScale * _designWidth;
                 Scale = keepScale; // SizeChanged recomputes the same value once the new height is laid out
             }
             else UpdateScale();
@@ -112,7 +118,7 @@ namespace Wv2Overlay.Ui
 
         private void UpdateScale()
         {
-            Scale = Math.Max(MinScale, Math.Min(ActualWidth / DesignWidth, ActualHeight / _designHeight));
+            Scale = Math.Max(MinScale, Math.Min(ActualWidth / _designWidth, ActualHeight / _designHeight));
         }
 
         // ---- Keeping the window on a monitor -------------------------------------------------
