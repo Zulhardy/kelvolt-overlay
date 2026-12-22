@@ -244,7 +244,7 @@
                             <Style TargetType="TextBlock">
                                 <Setter Property="Text" Value="&#xE785;"/>
                                 <Setter Property="Foreground" Value="#5F7085"/>
-                                <Setter Property="ToolTip" Value="Lock the overlay (click-through). Unlock: click this icon, or use the hotkey."/>
+                                <Setter Property="ToolTip" Value="Lock the overlay so you don't click or drag it by accident while gaming. Unlock: click this icon again, or use the hotkey."/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsLocked}" Value="True">
                                         <Setter Property="Text" Value="&#xE72E;"/>

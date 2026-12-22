@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (why to lock)
+
+### Added
+- The **Lock and hotkeys** card in the Edit layout window and the tooltip on the header lock icon now say why to lock: so the overlay is not clicked or dragged by accident while gaming.
+
 ## 2026-12-22 (alerts fade)
 
 ### Changed

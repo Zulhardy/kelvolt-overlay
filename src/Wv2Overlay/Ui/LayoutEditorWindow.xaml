@@ -110,6 +110,8 @@
             <Border Background="{StaticResource Card}" CornerRadius="6" Padding="14,12" Margin="0,10,0,0">
                 <StackPanel>
                     <TextBlock Text="Lock and hotkeys" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="LockReason" x:FieldModifier="public" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="Lock it before you play, so you don't click or drag it by accident while gaming."/>
                     <TextBlock x:Name="HotkeyText" x:FieldModifier="public" FontSize="11.5" Margin="0,0,0,8"/>
                     <DockPanel LastChildFill="False">
                         <Button x:Name="LockButton" x:FieldModifier="public" Content="Lock overlay and finish" Click="OnLock"
