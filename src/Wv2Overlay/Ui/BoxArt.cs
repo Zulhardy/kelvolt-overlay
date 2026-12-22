@@ -190,12 +190,14 @@ namespace Wv2Overlay.Ui
         {
             double span = trend.MeterHigh - trend.MeterLow;
             double value = double.IsNaN(trend.Value) ? double.NaN : trend.Value - trend.MeterLow;
-            double redAbove = Box?.Tile is ClockTileViewModel clock ? clock.RedAbove : span * 0.9;
-            return SegmentMeter.Segment(index, value, span, redAbove, count) switch
+            var clock = Box?.Tile as ClockTileViewModel;
+            double redAbove = clock?.RedAbove ?? span * 0.9;
+            double yellowFraction = clock != null && span > 0 ? clock.YellowAbove / span : SegmentMeter.DefaultYellowFraction;
+            return SegmentMeter.Segment(index, value, span, redAbove, count, yellowFraction) switch
             {
                 SegmentState.Lit => trend.Line,
-                SegmentState.Yellow => Yellow,
-                SegmentState.Red => Red,
+                SegmentState.Yellow => clock?.WarningBrush ?? Yellow,
+                SegmentState.Red => clock?.CriticalBrush ?? Red,
                 _ => OffBrush,
             };
         }

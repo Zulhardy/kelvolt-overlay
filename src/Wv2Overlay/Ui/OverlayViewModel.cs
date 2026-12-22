@@ -250,6 +250,13 @@ namespace Wv2Overlay.Ui
             tile.Accent = Solid(hex);
             tile.OnAccent = TextOn(hex, tile.ColourByLevel ? level : BoxLevel.Normal);
             tile.LabelBrush = tile.Fill >= 0.9 ? tile.OnAccent : Brushes.White;
+            if (tile is ClockTileViewModel clock)          // a dial shows its limits as zones, not by recolouring the lit segments
+            {
+                clock.YellowAbove = style.Warning.On ? style.Warning.Limit : SegmentMeter.DefaultYellowFraction * clock.Max;
+                clock.RedAbove = style.Critical.On ? style.Critical.Limit : clock.DefaultRedAbove;
+                clock.WarningBrush = Solid(style.Warning.Color);
+                clock.CriticalBrush = Solid(style.Critical.Color);
+            }
         }
 
         /// <summary>Gives every box the colour of the level its reading is in. Runs after each batch of readings and after a style changes.</summary>
