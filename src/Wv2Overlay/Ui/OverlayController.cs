@@ -66,7 +66,7 @@ namespace Wv2Overlay.Ui
                 ResetPlacement: ResetPlacement,
                 About: OpenAbout,
                 Quit: () => { _vm.Custom.EndEdit(); System.Windows.Application.Current.Shutdown(); },   // quitting drops unsaved edits
-                ToggleAlerts: () => _vm.Alerts = _vm.Alerts with { On = !_vm.Alerts.On }));
+                ToggleAlerts: ToggleAlerts));
 
             _tray = new NotifyIcon { Icon = MakeIcon(), Text = "WV2 Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
@@ -94,6 +94,7 @@ namespace Wv2Overlay.Ui
             }
 
             _window.LockToggleRequested += () => SetLocked(!_locked);
+            _window.AlertToggleRequested += ToggleAlerts;
             _window.HideRequested += () => Choose(AlertVisibility.Toggle(true, _vm.AlertActive, _vm.AlertShowing));
             _eye.Clicked += () => Choose(VisibleChoice.Shown);
             _alertMark.Clicked += () => Choose(VisibleChoice.Shown);
@@ -149,6 +150,8 @@ namespace Wv2Overlay.Ui
 
         private VisibleChoice _choice = VisibleChoice.Auto;
         private bool _alertsWereOn, _announceWaiting;
+
+        private void ToggleAlerts() => _vm.Alerts = _vm.Alerts with { On = !_vm.Alerts.On };
 
         private void Choose(VisibleChoice choice)
         {

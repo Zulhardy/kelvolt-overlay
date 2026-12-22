@@ -150,9 +150,12 @@ namespace Wv2Overlay.Ui
                 UpdateAlerts();
                 Restyle();
                 Repaint();
+                Raise(nameof(AlertsOn));
                 AlertSettingsChanged?.Invoke();
             }
         }
+
+        public bool AlertsOn => _alerts.On;
 
         /// <summary>The user changed an alert setting.</summary>
         public event Action? AlertSettingsChanged;

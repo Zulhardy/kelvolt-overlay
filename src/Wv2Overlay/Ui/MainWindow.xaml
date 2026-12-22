@@ -217,6 +217,22 @@
                     </Ellipse>
                     <TextBlock Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
+                    <TextBlock x:Name="AlertIcon" Text="!" FontFamily="Segoe UI" FontWeight="Bold" Padding="3,0" Margin="8,0,0,0" VerticalAlignment="Center"
+                               Cursor="Hand" Background="Transparent" MouseLeftButtonDown="OnAlertIconDown"
+                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=15}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="#5F7085"/>
+                                <Setter Property="ToolTip" Value="Alert mode is off. Click to hide the overlay until something needs attention."/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding AlertsOn}" Value="True">
+                                        <Setter Property="Foreground" Value="#F2C200"/>
+                                        <Setter Property="ToolTip" Value="Alert mode is on. Click to turn it off."/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <TextBlock x:Name="HideIcon" Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Margin="10,0,0,0" VerticalAlignment="Center"
                                Foreground="#7F93A8" Cursor="Hand" ToolTip="Hide the overlay (it becomes a small eye at the top-left of the screen)"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"

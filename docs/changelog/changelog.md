@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (alert mode button in the header)
+
+### Added
+- A **!** button in the overlay header, between the connection status and the eye. It is yellow while alert mode is on; clicking it turns alert mode on or off, the same setting as in the tray menu and the Edit layout window.
+
 ## 2026-12-22 (alert mode corner button)
 
 ### Added

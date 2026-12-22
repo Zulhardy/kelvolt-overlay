@@ -133,6 +133,9 @@ namespace Wv2Overlay.Ui
         public event Action? MenuRequested;
         public event Action? LockToggleRequested;
         public event Action? HideRequested;
+        public event Action? AlertToggleRequested;
+
+        private void OnAlertIconDown(object sender, MouseButtonEventArgs e) { AlertToggleRequested?.Invoke(); e.Handled = true; }
 
         private void OnLockIconDown(object sender, MouseButtonEventArgs e) { LockToggleRequested?.Invoke(); e.Handled = true; }
         private void OnHideIconDown(object sender, MouseButtonEventArgs e) { HideRequested?.Invoke(); e.Handled = true; }
@@ -144,7 +147,7 @@ namespace Wv2Overlay.Ui
             var source = PresentationSource.FromVisual(this);
             if (source?.CompositionTarget == null) return list;
             var toDevice = source.CompositionTarget.TransformToDevice;
-            foreach (var icon in new FrameworkElement[] { HideIcon, LockIcon })
+            foreach (var icon in new FrameworkElement[] { AlertIcon, HideIcon, LockIcon })
             {
                 if (!icon.IsVisible) continue;
                 var topLeft = icon.PointToScreen(new Point(0, 0));
