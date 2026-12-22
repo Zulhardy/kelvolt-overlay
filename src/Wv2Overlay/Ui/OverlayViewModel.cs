@@ -456,11 +456,25 @@ namespace Wv2Overlay.Ui
             set { if (Set(ref _cpuName, value)) CaptionClocks(); }
         }
 
-        /// <summary>This computer's name, shown at the left of the header.</summary>
+        /// <summary>This computer's name, shown at the left of the header unless the user named the overlay.</summary>
         public string? PcName
         {
             get => _pcName;
-            set { if (Set(ref _pcName, value)) Raise(nameof(PcHeaderVisible)); }
+            set { if (Set(ref _pcName, value)) { Raise(nameof(HeaderName)); Raise(nameof(PcHeaderVisible)); } }
+        }
+
+        private string? _overlayName;
+
+        /// <summary>The user's own name for the overlay; null (also for blank or the PC's own name) means the header shows the PC name.</summary>
+        public string? OverlayName
+        {
+            get => _overlayName;
+            set
+            {
+                var name = OverlaySettings.CleanOverlayName(value);
+                if (name == _pcName) name = null;
+                if (Set(ref _overlayName, name)) { Raise(nameof(HeaderName)); Raise(nameof(PcHeaderVisible)); }
+            }
         }
 
         /// <summary>The "Show PC name" menu setting (saved as ShowGpuName, the name the setting had when it showed the graphics card).</summary>
@@ -470,7 +484,9 @@ namespace Wv2Overlay.Ui
             set { if (Set(ref _showPcName, value)) Raise(nameof(PcHeaderVisible)); }
         }
 
-        public bool PcHeaderVisible => _showPcName && !string.IsNullOrWhiteSpace(_pcName);
+        public string? HeaderName => _overlayName ?? _pcName;
+
+        public bool PcHeaderVisible => _showPcName && !string.IsNullOrWhiteSpace(HeaderName);
 
         private void CaptionClocks()
         {

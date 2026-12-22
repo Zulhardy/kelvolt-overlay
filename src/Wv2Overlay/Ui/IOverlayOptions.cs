@@ -10,6 +10,8 @@ namespace Wv2Overlay.Ui
         bool FadeBoxContent { get; set; }
         int Decimals { get; set; }
         bool ShowPcName { get; set; }
+        /// <summary>The name in the header: the user's own, else the PC name. Set it blank to go back to the PC name.</summary>
+        string OverlayName { get; set; }
         bool Locked { get; set; }
         /// <summary>Empty means the hotkey is switched off.</summary>
         string VisibleHotkey { get; }

@@ -44,6 +44,7 @@ namespace Wv2Overlay
                 CpuName = CpuNameProvider.Detect(),
                 PcName = DeviceNames.PcName(),
                 ShowPcName = settings.ShowGpuName,   // the saved setting keeps its old name
+                OverlayName = settings.OverlayName,   // after PcName, which it is compared with
                 Decimals = settings.Decimals,
                 Layout = settings.Layout,
             };

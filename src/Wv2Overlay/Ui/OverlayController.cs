@@ -191,7 +191,7 @@ namespace Wv2Overlay.Ui
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); return new OverlaySettings(
             _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
             _vm.StyleOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, BoxStyle>(_vm.StyleOverrides),
-            _vm.ReadingOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string[]>(_vm.ReadingOverrides)); }
+            _vm.ReadingOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string[]>(_vm.ReadingOverrides), _vm.OverlayName); }
 
         public void SaveNow()
         {
@@ -293,6 +293,17 @@ namespace Wv2Overlay.Ui
         bool IOverlayOptions.FadeBoxContent { get => _fadeContent; set => SetFadeContent(value); }
         int IOverlayOptions.Decimals { get => _vm.Decimals; set => SetDecimals(value); }
         bool IOverlayOptions.ShowPcName { get => _vm.ShowPcName; set => SetShowPcName(value); }
+        string IOverlayOptions.OverlayName
+        {
+            get => _vm.HeaderName ?? "";
+            set
+            {
+                _vm.OverlayName = value;
+                if (_vm.OverlayName != null && !_vm.ShowPcName) _vm.ShowPcName = true;   // naming it means wanting to see the name
+                ScheduleSave();
+                OptionsChanged?.Invoke();
+            }
+        }
         bool IOverlayOptions.Locked { get => _locked; set => SetLocked(value); }
         string IOverlayOptions.VisibleHotkey => _visibleHotkey;
         string IOverlayOptions.LockHotkey => _lockHotkey;

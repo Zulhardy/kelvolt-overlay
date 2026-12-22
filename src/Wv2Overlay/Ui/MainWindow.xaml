@@ -196,7 +196,7 @@
                 <TextBlock Grid.Column="1" Text="{Binding TotalsText}" Foreground="#CFD8E3" Margin="12,0,0,0" TextWrapping="NoWrap"
                            VerticalAlignment="Center" Visibility="{Binding ShowTotalsLine, Converter={StaticResource BoolToVis}}"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
-                <TextBlock Grid.Column="0" Text="{Binding PcName}" Foreground="#CFD8E3" FontWeight="SemiBold"
+                <TextBlock Grid.Column="0" Text="{Binding HeaderName}" Foreground="#CFD8E3" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"
                            Visibility="{Binding PcHeaderVisible, Converter={StaticResource BoolToVis}}"/>

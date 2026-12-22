@@ -101,6 +101,7 @@ namespace Wv2Overlay.Settings
                 Layout = Enum.IsDefined(typeof(OverlayLayout), s.Layout) ? s.Layout : OverlayLayout.Basic,
                 Custom = s.Custom == null ? null : ComponentCatalog.Sanitize(s.Custom),
                 BoxStyles = CleanStyles(s.BoxStyles),
+                OverlayName = OverlaySettings.CleanOverlayName(s.OverlayName),
                 MultiReadings = CleanReadings(s.MultiReadings),
             };
         }

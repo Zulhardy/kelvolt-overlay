@@ -23,13 +23,24 @@ namespace Wv2Overlay.Settings
         HotSpotProvider HotSpot = HotSpotProvider.GpuZ,
         bool FpsSetupRequested = false,
         System.Collections.Generic.Dictionary<string, BoxStyle>? BoxStyles = null,   // only the boxes whose colours or limits the user changed
-        System.Collections.Generic.Dictionary<string, string[]>? MultiReadings = null)   // the readings each "Several readings" box draws; absent means the default
+        System.Collections.Generic.Dictionary<string, string[]>? MultiReadings = null,   // the readings each "Several readings" box draws; absent means the default
+        string? OverlayName = null)   // the user's own name for the overlay; absent means the header shows the PC name
     {
         public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L";
 
         /// <summary>The show/hide hotkey; null means the default and an empty string means disabled.</summary>
         public string EffectiveVisibleHotkey => VisibleHotkey ?? DefaultVisibleHotkey;
         public string EffectiveLockHotkey => LockHotkey ?? DefaultLockHotkey;
+
+        public const int MaxOverlayNameLength = 32;
+
+        /// <summary>A trimmed name of a sensible length, or null when there is nothing left.</summary>
+        public static string? CleanOverlayName(string? name)
+        {
+            string text = (name ?? "").Trim();
+            if (text.Length > MaxOverlayNameLength) text = text.Substring(0, MaxOverlayNameLength).TrimEnd();
+            return text.Length == 0 ? null : text;
+        }
 
         public const double MinWidth = 180;
         public const double MinHeight = 60;

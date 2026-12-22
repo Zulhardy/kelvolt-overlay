@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (rename the overlay)
+
+### Added
+- **Overlay name** on the Appearance card: the name shown at the top left of the overlay. It starts as the PC name; clear it to go back to that. Naming the overlay turns the name on if it was hidden.
+
 ## 2026-12-22 (appearance, lock and hotkeys in the editor)
 
 ### Added

@@ -103,6 +103,7 @@ namespace Wv2Overlay.Ui
             BoxSlider.Value = o.BoxOpacity;
             FadeBox.IsChecked = o.FadeBoxContent;
             PcNameBox.IsChecked = o.ShowPcName;
+            OverlayNameBox.Text = o.OverlayName;
             foreach (var button in new[] { Decimals1, Decimals2, Decimals3 })
                 button.Style = (Style)FindResource(int.Parse((string)button.Tag) == o.Decimals ? "PrimaryButton" : (object)typeof(Button));
             string Keys(string text) => string.IsNullOrEmpty(text) ? "off" : text;
@@ -127,6 +128,20 @@ namespace Wv2Overlay.Ui
         {
             _options!.Decimals = int.Parse((string)((Button)sender).Tag);
             SyncOptions();
+        }
+
+        private void OnOverlayName(object sender, RoutedEventArgs e) => CommitOverlayName();
+
+        private void OnOverlayNameKey(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter) { CommitOverlayName(); e.Handled = true; }
+        }
+
+        private void CommitOverlayName()
+        {
+            if (_options == null || OverlayNameBox.Text == _options.OverlayName) return;
+            _options.OverlayName = OverlayNameBox.Text;
+            SyncOptions();   // shows the cleaned name, or the PC name again
         }
 
         private void OnChangeHotkeys(object sender, RoutedEventArgs e) => _options!.OpenHotkeys();
@@ -381,6 +396,7 @@ namespace Wv2Overlay.Ui
         {
             if (System.Windows.Input.FocusManager.GetFocusedElement(this) is not TextBox box) return;
             if (box == NameBox) _vm.Rename(box.Text);
+            else if (box == OverlayNameBox) CommitOverlayName();
             else box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         }
 
