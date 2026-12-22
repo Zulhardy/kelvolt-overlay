@@ -102,6 +102,7 @@ namespace Wv2Overlay.Settings
                 Custom = s.Custom == null ? null : ComponentCatalog.Sanitize(s.Custom),
                 BoxStyles = CleanStyles(s.BoxStyles),
                 OverlayName = OverlaySettings.CleanOverlayName(s.OverlayName),
+                Alerts = s.Alerts?.Clean(),
                 MultiReadings = CleanReadings(s.MultiReadings),
             };
         }

@@ -75,6 +75,14 @@ namespace Wv2Overlay.Ui
             foreach (var pair in _groups) pair.Value.IsExpanded = _counts[pair.Key].Ids.Exists(_vm.IsEnabled);
             Sync();
             _vm.Changed += Sync;
+            if (_overlay != null)
+            {
+                AlertCard.Visibility = Visibility.Visible;
+                SyncAlerts();
+                _overlay.AlertSettingsChanged += SyncAlerts;
+                _vm.Changed += SyncAlerts;   // ticking a box changes how many are watched
+                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _vm.Changed -= SyncAlerts; _alertWindow?.Close(); };
+            }
             if (_options != null)
             {
                 OptionCards.Visibility = Visibility.Visible;
@@ -151,6 +159,34 @@ namespace Wv2Overlay.Ui
         {
             Close();
             _options!.Locked = true;
+        }
+
+        private AlertWindow? _alertWindow;
+
+        private void SyncAlerts()
+        {
+            var alerts = _overlay!.Alerts;
+            AlertBox.IsChecked = alerts.On;
+            AlertOptions.Visibility = alerts.On ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var button in new[] { AlertEverything, AlertTripped, AlertChosen })
+                button.Style = (Style)FindResource(int.Parse((string)button.Tag) == (int)alerts.Show ? "PrimaryButton" : (object)typeof(Button));
+            int watched = _overlay.WatchedOnScreen;
+            AlertNote.Text = watched == 0 ? "Nothing in this layout is watched, so the overlay stays visible."
+                : $"Watching {watched} {(watched == 1 ? "box" : "boxes")} in this layout.";
+        }
+
+        private void OnAlertMode(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts with { On = AlertBox.IsChecked == true };
+
+        private void OnAlertShow(object sender, RoutedEventArgs e) =>
+            _overlay!.Alerts = _overlay.Alerts with { Show = (Settings.AlertShow)int.Parse((string)((Button)sender).Tag) };
+
+        private void OnChooseAlerts(object sender, RoutedEventArgs e)
+        {
+            _alertWindow?.Close();
+            var window = new AlertWindow(_overlay!);
+            window.Closed += (_, __) => { if (_alertWindow == window) _alertWindow = null; };
+            _alertWindow = window;
+            window.Show();
         }
 
         private void AddFpsBanner(StackPanel rows, Action? setUpFps, Action? undoFpsSetup)

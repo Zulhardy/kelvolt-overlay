@@ -48,6 +48,11 @@ namespace Wv2Overlay.Ui
         /// <summary>The size the box is laid out and drawn at: the one the layout placed it at, else its own.</summary>
         public int Shown => _placed ?? _span;
 
+        private bool _alertHidden;
+
+        /// <summary>True while an alert leaves this box off the screen (it keeps its place).</summary>
+        public bool AlertHidden { get => _alertHidden; set => Set(ref _alertHidden, value); }
+
         /// <summary>Box-background override (0..1); null means Auto, i.e. follow the Box opacity menu setting.</summary>
         public double? Opacity { get => _opacity; set { if (Set(ref _opacity, value)) { Raise(nameof(OpacityTip)); Raise(nameof(OpacityText)); } } }
 

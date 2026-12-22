@@ -129,8 +129,101 @@ namespace Wv2Overlay.Ui
             Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); };
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
+            Custom.Changed += UpdateAlerts;
+            Custom.Tiles.CollectionChanged += (_, _) => UpdateAlerts();
             Render();
             Restyle();
+        }
+
+        // ---- Alert mode: stay hidden until a watched box reaches its Warning number ----
+
+        private readonly AlertMonitor _monitor = new AlertMonitor();
+        private AlertSettings _alerts = new AlertSettings();
+        private string _alertState = "";
+
+        public AlertSettings Alerts
+        {
+            get => _alerts;
+            set
+            {
+                var clean = (value ?? new AlertSettings()).Clean();
+                _alerts = clean;
+                if (!clean.On) _monitor.Reset();
+                UpdateWantsFps();
+                UpdateAlerts();
+                Restyle();
+                Repaint();
+                AlertSettingsChanged?.Invoke();
+            }
+        }
+
+        /// <summary>The user changed an alert setting.</summary>
+        public event Action? AlertSettingsChanged;
+
+        /// <summary>Alert mode or what it shows changed.</summary>
+        public event Action? AlertStateChanged;
+
+        public bool IsWatched(string id) => (_alerts.Watched ?? (System.Collections.Generic.IEnumerable<string>)AlertSettings.DefaultWatched).Contains(id);
+
+        public void SetWatched(string id, bool on)
+        {
+            var list = (_alerts.Watched ?? (System.Collections.Generic.IEnumerable<string>)AlertSettings.DefaultWatched).Where(i => i != id).ToList();
+            if (on) list.Add(id);
+            Alerts = _alerts with { Watched = list.ToArray() };
+        }
+
+        public void SetExtra(string id, bool on)
+        {
+            var list = (_alerts.Extra ?? Array.Empty<string>()).Where(i => i != id).ToList();
+            if (on) list.Add(id);
+            Alerts = _alerts with { Extra = list.ToArray() };
+        }
+
+        /// <summary>The boxes of the layout that is showing; only these can raise an alert, so whatever trips is there to be seen.</summary>
+        public System.Collections.Generic.IReadOnlyList<string> BoxesOnScreen()
+        {
+            if (_layout == OverlayLayout.Custom) return Custom.Tiles.Select(t => t.Id).ToList();
+            var ids = new System.Collections.Generic.List<string> { "pins" };
+            if (ShowMetrics) ids.AddRange(new[] { "totalCurrent", "totalPower", "avgVoltage" });
+            if (ShowTemps) ids.AddRange(new[] { "onboardIn", "onboardOut", "external1", "external2" });
+            if (ShowGpuTemps) ids.AddRange(new[] { "gpuCore", "gpuHotSpot", "gpuMemory" });
+            return ids;
+        }
+
+        public int WatchedOnScreen => BoxesOnScreen().Count(IsWatched);
+
+        /// <summary>Alert mode is on and something on screen is watched; with nothing watched the overlay stays up.</summary>
+        public bool AlertActive => _alerts.On && WatchedOnScreen > 0;
+
+        public bool AlertShowing => AlertActive && _monitor.Showing;
+
+        /// <summary>True while an alert leaves only some boxes on screen.</summary>
+        public bool AlertFocus => AlertShowing && !_isEditing && _alerts.Show != AlertShow.Everything && _layout == OverlayLayout.Custom && !Custom.TextLine;
+
+        private System.Collections.Generic.IEnumerable<AlertReading> WatchedReadings()
+        {
+            foreach (var id in BoxesOnScreen().Where(IsWatched))
+            {
+                var style = StyleOf(id);
+                double value = id == "pins"
+                    ? Tiles.Select(t => t.Value).Where(v => !double.IsNaN(v)).DefaultIfEmpty(double.NaN).Max()
+                    : ResolveTile(id)?.Trend?.Value ?? double.NaN;
+                yield return new AlertReading(id, value, style.Warning.Limit, style.HigherIsWorse, BoxStyles.UnitOf(id));
+            }
+        }
+
+        private void UpdateAlerts()
+        {
+            if (_alerts.On) _monitor.Update(WatchedReadings().ToList(), Now());
+            bool focus = AlertFocus;
+            foreach (var item in Custom.Tiles)
+                item.AlertHidden = focus && !_monitor.Ids.Contains(item.Id)
+                    && !(_alerts.Show == AlertShow.TrippedAndChosen && (_alerts.Extra?.Contains(item.Id) ?? false));
+            string state = $"{AlertActive} {AlertShowing} {focus}";
+            if (state == _alertState) return;
+            _alertState = state;
+            Raise(nameof(AlertFocus));
+            AlertStateChanged?.Invoke();
         }
 
         private static void FitToData(TileViewModel tile, double minSpan, bool zeroFloor = false)
@@ -294,6 +387,7 @@ namespace Wv2Overlay.Ui
 
         private void Paint(string id, TileViewModel tile, BoxStyle style, double value)
         {
+            if (_alerts.On && !style.Warning.On && IsWatched(id)) style = style with { Warning = style.Warning with { On = true } };
             var level = BoxStyles.Classify(style, value);
             string hex = tile.ColourByLevel ? BoxStyles.ColorFor(style, level) : style.Normal;
             tile.Level = level;
@@ -412,7 +506,7 @@ namespace Wv2Overlay.Ui
             {
                 if (!Set(ref _layout, value)) return;
                 Repaint();
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); ApplyBoxOpacity(); UpdateWantsFps();
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); ApplyBoxOpacity(); UpdateWantsFps(); UpdateAlerts();
             }
         }
 
@@ -434,7 +528,7 @@ namespace Wv2Overlay.Ui
         public bool IsLocked { get => _isLocked; set => Set(ref _isLocked, value); }
         private bool _isLocked;
 
-        public bool IsEditing { get => _isEditing; set => Set(ref _isEditing, value); }
+        public bool IsEditing { get => _isEditing; set { if (Set(ref _isEditing, value)) UpdateAlerts(); } }
 
         /// <summary>The "Total I / Total P / Avg V" header text: Basic only (Power and All show the tiles instead).</summary>
         public bool ShowTotalsLine => _layout == OverlayLayout.Basic;
@@ -542,6 +636,7 @@ namespace Wv2Overlay.Ui
             // A lost WireView link is reported only once; keep recording gaps so its graphs keep moving.
             if (_frame == null) RecordWireView(null);
             Restyle();
+            UpdateAlerts();
             Repaint();
         }
 
@@ -573,6 +668,7 @@ namespace Wv2Overlay.Ui
             FrameAverage.History.Add(Now(), reading.FrameAvgMs);
             foreach (var f in Fps) f.Trend!.UpdateScale(Now().TotalSeconds);
             Restyle();
+            UpdateAlerts();
             Repaint();
         }
 
@@ -609,6 +705,7 @@ namespace Wv2Overlay.Ui
             Render();
             RecordWireView(_frame);
             Restyle();
+            UpdateAlerts();
             Repaint();
         }
 

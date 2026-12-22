@@ -5,7 +5,7 @@
         xmlns:disp="clr-namespace:Wv2Overlay.Display"
         Title="WV2 Overlay" Width="520" Height="150" MinWidth="180" MinHeight="60"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize"
         x:Name="Root" AllowDrop="True" Drop="OnWindowDrop">
 
     <Window.Resources>
@@ -281,6 +281,11 @@
                         <Setter Property="ui:FreePanel.Box" Value="{Binding Box}"/>
                         <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnItemMouseDown"/>
                         <EventSetter Event="PreviewMouseMove" Handler="OnItemMouseMove"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding AlertHidden}" Value="True">
+                                <Setter Property="Visibility" Value="Hidden"/>
+                            </DataTrigger>
+                        </Style.Triggers>
                     </Style>
                 </ItemsControl.ItemContainerStyle>
                 <ItemsControl.ItemTemplate>

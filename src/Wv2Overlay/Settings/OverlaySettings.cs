@@ -24,7 +24,8 @@ namespace Wv2Overlay.Settings
         bool FpsSetupRequested = false,
         System.Collections.Generic.Dictionary<string, BoxStyle>? BoxStyles = null,   // only the boxes whose colours or limits the user changed
         System.Collections.Generic.Dictionary<string, string[]>? MultiReadings = null,   // the readings each "Several readings" box draws; absent means the default
-        string? OverlayName = null)   // the user's own name for the overlay; absent means the header shows the PC name
+        string? OverlayName = null,   // the user's own name for the overlay; absent means the header shows the PC name
+        AlertSettings? Alerts = null)   // alert mode; absent means off
     {
         public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L";
 

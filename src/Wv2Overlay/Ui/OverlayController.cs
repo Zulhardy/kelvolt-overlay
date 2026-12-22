@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Threading;
+using Wv2Overlay.Display;
 using Wv2Overlay.Hardware;
 using Wv2Overlay.Input;
 using Wv2Overlay.Settings;
@@ -64,7 +65,8 @@ namespace Wv2Overlay.Ui
                 Hotkeys: OpenHotkeys,
                 ResetPlacement: ResetPlacement,
                 About: OpenAbout,
-                Quit: () => { _vm.Custom.EndEdit(); System.Windows.Application.Current.Shutdown(); }));   // quitting drops unsaved edits
+                Quit: () => { _vm.Custom.EndEdit(); System.Windows.Application.Current.Shutdown(); },   // quitting drops unsaved edits
+                ToggleAlerts: () => _vm.Alerts = _vm.Alerts with { On = !_vm.Alerts.On }));
 
             _tray = new NotifyIcon { Icon = MakeIcon(), Text = "WV2 Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
@@ -92,8 +94,12 @@ namespace Wv2Overlay.Ui
             }
 
             _window.LockToggleRequested += () => SetLocked(!_locked);
-            _window.HideRequested += () => SetOverlayVisible(false);
-            _eye.Clicked += () => SetOverlayVisible(true);
+            _window.HideRequested += () => Choose(AlertVisibility.Toggle(true, _vm.AlertActive, _vm.AlertShowing));
+            _eye.Clicked += () => Choose(VisibleChoice.Shown);
+            _alertsWereOn = _vm.Alerts.On;
+            _vm.AlertSettingsChanged += OnAlertSettings;
+            _vm.AlertStateChanged += ApplyVisibility;
+            _window.Dispatcher.BeginInvoke(new Action(ApplyVisibility), DispatcherPriority.Loaded);   // after the window is first shown
             _hoverTimer.Tick += (_, __) => HoverTick();
             _hoverTimer.Start();
 
@@ -139,13 +145,55 @@ namespace Wv2Overlay.Ui
         private readonly DispatcherTimer _hoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         private bool _hoverInteractive;
 
-        private void SetOverlayVisible(bool show)
+        private VisibleChoice _choice = VisibleChoice.Auto;
+        private bool _alertsWereOn, _announceWaiting;
+
+        private void Choose(VisibleChoice choice)
         {
-            if (show == _window.IsVisible) return;
-            if (show) { _eye.Hide(); _window.Show(); return; }
+            _choice = choice;
+            ApplyVisibility();
+        }
+
+        private void OnAlertSettings()
+        {
+            if (_vm.Alerts.On != _alertsWereOn)
+            {
+                _alertsWereOn = _announceWaiting = _vm.Alerts.On;
+                _choice = VisibleChoice.Auto;   // switching alert mode starts afresh
+            }
+            ScheduleSave();
+            ApplyVisibility();
+        }
+
+        /// <summary>Shows or hides the overlay as the user's last choice and alert mode ask. Hidden by the user leaves the eye; waiting for an alert leaves nothing.</summary>
+        private void ApplyVisibility()
+        {
+            bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing);
+            _tray.Text = _vm.AlertActive ? "WV2 Overlay \u2013 alert mode" : "WV2 Overlay";
+            if (show)
+            {
+                _eye.Hide();
+                if (_window.IsVisible) return;
+                _window.Show();
+                if (_vm.AlertShowing)
+                    _window.BeginAnimation(UIElement.OpacityProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop });
+                return;
+            }
+            if (_window.IsVisible) _window.Hide();
+            if (_choice != VisibleChoice.Hidden)
+            {
+                _eye.Hide();
+                if (_announceWaiting)
+                {
+                    _announceWaiting = false;
+                    _tray.ShowBalloonTip(5000, "WV2 Overlay", "Alert mode: the overlay is hidden until a watched box needs attention."
+                        + (string.IsNullOrEmpty(_visibleHotkey) ? "" : $" {_visibleHotkey} shows it."), ToolTipIcon.None);
+                }
+                return;
+            }
             double scale = PresentationSource.FromVisual(_window)?.CompositionTarget?.TransformFromDevice.M11 ?? 1.0;
             var area = Screen.FromRectangle(new Rectangle((int)_window.Left, (int)_window.Top, Math.Max(1, (int)_window.Width), Math.Max(1, (int)_window.Height))).WorkingArea;
-            _window.Hide();
             _eye.Left = area.Left * scale + 8;
             _eye.Top = area.Top * scale + 8;
             _eye.Show();
@@ -191,7 +239,8 @@ namespace Wv2Overlay.Ui
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); return new OverlaySettings(
             _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
             _vm.StyleOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, BoxStyle>(_vm.StyleOverrides),
-            _vm.ReadingOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string[]>(_vm.ReadingOverrides), _vm.OverlayName); }
+            _vm.ReadingOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string[]>(_vm.ReadingOverrides), _vm.OverlayName,
+            _vm.Alerts == new AlertSettings() ? null : _vm.Alerts); }
 
         public void SaveNow()
         {
@@ -207,6 +256,7 @@ namespace Wv2Overlay.Ui
             if (_editor != null) { PlaceEditor(); _editor.Activate(); return; }
             _vm.Layout = OverlayLayout.Custom;
             _vm.IsEditing = true;
+            ApplyVisibility();   // every box must be there to edit, waiting for an alert or not
             ClickThrough.Set(_window, false);
             _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this);
             PlaceEditor();
@@ -215,6 +265,7 @@ namespace Wv2Overlay.Ui
                 _editor = null;
                 _vm.IsEditing = false;
                 ApplyClickThrough();
+                ApplyVisibility();
                 SaveNow();
             };
             _editor.Show();
@@ -231,10 +282,7 @@ namespace Wv2Overlay.Ui
 
         private void ScheduleSave() { _saveTimer.Stop(); _saveTimer.Start(); }
 
-        private void ToggleVisible()
-        {
-            SetOverlayVisible(!_window.IsVisible);
-        }
+        private void ToggleVisible() => Choose(AlertVisibility.Toggle(_window.IsVisible, _vm.AlertActive, _vm.AlertShowing));
 
         private void SetLocked(bool locked)
         {
@@ -367,7 +415,7 @@ namespace Wv2Overlay.Ui
 
         private MenuState MenuState() => new MenuState(_window.IsVisible, _locked, _opacity, _tileOpacity, _fadeContent,
             _hotSpot, _vm.Decimals, _vm.ShowPcName, _vm.Layout, _vm.Custom.LayoutNames, _vm.Custom.ActiveIndex,
-            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk);
+            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On);
 
         private void SetCustomLayout(int index)
         {

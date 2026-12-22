@@ -63,6 +63,25 @@
                 <TextBlock x:Name="UnsavedText" Text="&#x25CF; Unsaved changes" Foreground="#F2C200" FontSize="11" Margin="0,4,0,0"/>
             </StackPanel>
         </Border>
+        <Border x:Name="AlertCard" x:FieldModifier="public" Background="{StaticResource Card}" CornerRadius="6" Padding="14,12" Margin="0,10,0,0" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Text="Alert mode" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <CheckBox x:Name="AlertBox" x:FieldModifier="public" Style="{StaticResource Switch}" Content="Hide until something needs attention" Click="OnAlertMode"
+                          ToolTip="The overlay stays hidden until a watched box reaches its Warning number"/>
+                <StackPanel x:Name="AlertOptions" x:FieldModifier="public" Margin="0,8,0,0" Visibility="Collapsed">
+                    <TextBlock Text="When it appears, show" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,0,0,4"/>
+                    <UniformGrid Columns="3">
+                        <Button x:Name="AlertEverything" x:FieldModifier="public" Content="Everything" Tag="0" Click="OnAlertShow" Margin="0,0,4,0"/>
+                        <Button x:Name="AlertTripped" x:FieldModifier="public" Content="The warning" Tag="1" Click="OnAlertShow" Margin="0,0,4,0"
+                                ToolTip="Only the box that needs attention"/>
+                        <Button x:Name="AlertChosen" x:FieldModifier="public" Content="Plus chosen" Tag="2" Click="OnAlertShow"
+                                ToolTip="The box that needs attention and the boxes you pick"/>
+                    </UniformGrid>
+                    <TextBlock x:Name="AlertNote" x:FieldModifier="public" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,8"/>
+                    <Button x:Name="ChooseAlertsButton" x:FieldModifier="public" Content="Choose boxes…" Click="OnChooseAlerts" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
         <StackPanel x:Name="OptionCards" x:FieldModifier="public" Visibility="Collapsed">
             <Border Background="{StaticResource Card}" CornerRadius="6" Padding="14,12" Margin="0,10,0,0">
                 <StackPanel>

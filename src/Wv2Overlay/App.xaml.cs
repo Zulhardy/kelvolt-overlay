@@ -47,6 +47,7 @@ namespace Wv2Overlay
                 OverlayName = settings.OverlayName,   // after PcName, which it is compared with
                 Decimals = settings.Decimals,
                 Layout = settings.Layout,
+                Alerts = settings.Alerts ?? new AlertSettings(),
             };
 
             // A saved height that is far taller than the saved layout needs means the layout was lost

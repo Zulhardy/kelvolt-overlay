@@ -32,7 +32,7 @@ namespace Wv2Overlay.Ui
             viewModel.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(OverlayViewModel.Layout)) ShowLayout(viewModel.Layout, resize: true);
-                if (e.PropertyName == nameof(OverlayViewModel.IsEditing)) UpdateBackdrop();
+                if (e.PropertyName is nameof(OverlayViewModel.IsEditing) or nameof(OverlayViewModel.AlertFocus)) UpdateBackdrop();
             };
             viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true, onlyIfResized: true); };
             viewModel.Custom.Started += GoToShapeSpot;
@@ -90,12 +90,15 @@ namespace Wv2Overlay.Ui
 
         private bool IsFreeLayout => DataContext is OverlayViewModel { Layout: OverlayLayout.Custom } vm && vm.Custom.IsFree;
 
-        /// <summary>A Free layout has no panel behind its boxes (the gaps let clicks through), except while editing; the header keeps its own.</summary>
+        /// <summary>A Free layout has no panel behind its boxes (the gaps let clicks through), except while editing; the header keeps its own.
+        /// While an alert shows only some boxes there is no panel or header at all.</summary>
         private void UpdateBackdrop()
         {
             bool bare = IsFreeLayout && !((OverlayViewModel)DataContext).IsEditing;
-            Panel.Background = bare ? null : PanelBrush;
-            Panel.BorderBrush = bare ? null : new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+            bool focus = DataContext is OverlayViewModel { AlertFocus: true };
+            HeaderBack.Visibility = focus ? Visibility.Hidden : Visibility.Visible;
+            Panel.Background = bare || focus ? null : PanelBrush;
+            Panel.BorderBrush = bare || focus ? null : new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
             HeaderBack.Background = bare ? PanelBrush : null;
         }
 

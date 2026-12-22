@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-22 (alert mode)
+
+### Added
+- **Alert mode**: the overlay stays hidden until a watched box reaches its Warning number, then fades in. It stays at least 5 seconds and hides again once the reading is a little inside the limit. Turn it on from the tray menu or the **Alert mode** card in the Edit layout window.
+- Choose what appears: everything, only the box that needs attention, or that box plus boxes you pick. **Choose boxes...** lists the layout's boxes; the Colours and limits window has the same switch for one box. The 6-pin block, Pin max, Imbalance, Hot Spot and GPU Memory are watched to start with.
+- Only boxes in the layout that is showing are watched; with none watched the overlay stays visible. The show/hide hotkey still works: it shows the overlay while waiting, and hides an alert until you show the overlay again.
+
+### Changed
+- The overlay no longer takes keyboard focus when it appears.
+
 ## 2026-12-22 (rename the overlay)
 
 ### Added

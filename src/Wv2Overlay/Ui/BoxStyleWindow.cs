@@ -90,6 +90,9 @@ namespace Wv2Overlay.Ui
 
         public TextBox LimitBox(BoxLevel level) => _limits[level];
 
+        /// <summary>"Show the overlay when this reaches Warning", the box's alert mode switch.</summary>
+        public CheckBox AlertTick { get; private set; } = null!;
+
         /// <summary>Takes what was typed in a limit box; a number that cannot be used is put back as it was.</summary>
         public void CommitLimit(BoxLevel level)
         {
@@ -209,6 +212,13 @@ namespace Wv2Overlay.Ui
                 line.Children.Add(when); line.Children.Add(box); line.Children.Add(unit);
                 stack.Children.Add(line);
                 _refreshers.Add(() => when.Text = _editor.HigherIsWorse ? "when above" : "when below");
+                if (level == BoxLevel.Warning)
+                {
+                    AlertTick = new CheckBox { Style = (Style)FindResource("Switch"), Content = "Show the overlay when this is reached", Margin = new Thickness(0, 4, 0, 4),
+                        ToolTip = "Used by alert mode, where the overlay stays hidden until a watched box needs attention", IsChecked = _overlay.IsWatched(_editor.Id) };
+                    AlertTick.Click += (_, __) => _overlay.SetWatched(_editor.Id, AlertTick.IsChecked == true);
+                    stack.Children.Add(AlertTick);
+                }
             }
 
             stack.Children.Add(ColourPicker(level));
