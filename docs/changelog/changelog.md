@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (Free layout background)
+
+### Fixed
+- A **Free** layout now has the same panel behind its boxes as the other layouts, at your panel opacity. Before, it had none outside the editor, so the window edges could not be seen to resize it. While unlocked, the gaps between boxes now move the overlay instead of letting clicks through; lock it to click through.
+
 ## 2026-12-22 (Reset undoes unsaved changes)
 
 ### Fixed
