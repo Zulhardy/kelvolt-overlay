@@ -26,8 +26,8 @@ namespace Wv2Overlay.Ui
                     : size == 1 ? new[] { BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.DialGraph, BoxDesign.GraphDial, BoxDesign.VuGraph, BoxDesign.GraphVu }
                     : new[] { BoxDesign.Dial, BoxDesign.Vu };
             if (size == 2) return id == "gpuHotSpot"
-                ? new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard }
-                : new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard };
+                ? new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard, BoxDesign.VuGraph, BoxDesign.GraphVu }
+                : new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard, BoxDesign.VuGraph, BoxDesign.GraphVu };
             if (size == 1) return id == "gpuHotSpot" ? new[] { BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.Graph, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft }
                 : new[] { BoxDesign.HighLow, BoxDesign.Graph, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft };
             return new[] { BoxDesign.Standard };

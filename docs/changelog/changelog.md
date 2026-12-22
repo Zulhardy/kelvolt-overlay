@@ -5,6 +5,8 @@
 - A Large box now offers all the designs its smaller sizes have, after its own, on the same ⇄ button: the fill-bar box, the reading with highest and lowest, the reading with a graph on the right and on the left, and Hot Spot's gap over GPU Core. Large clocks (GPU Clock, Memory Clock, CPU Clock) also offer the dial with highest and lowest, the VU meter with highest and lowest, and the graph with the dial or VU meter on either side, plus the small dial and VU meter. The Large pin block also offers the column and bar layouts.
 - Purpose: a reading that can be shown a certain way in a Small or Medium box can be shown that way in a Large one too. Constraints: the choices are added at the end of each list, so layouts you saved keep the design they had.
 ### Changed
+- On a Large box, the fill-bar panel beside a graph (and beside highest and lowest) is now **narrow, like the clocks' dial and VU meter**, instead of taking half the box, so the graph gets the room and also shows the stats strip. Medium boxes keep their half-and-half split.
+- Large reading boxes also offer the **VU meter with the graph on either side**, as the clocks do, and the Large clock designs with the graph on the left now draw the limit lines too.
 - The bars of a reading box's VU meter now turn yellow and red at that box's own Warning and Critical numbers (from **Colours and limits**) instead of at fixed 72 % and 90 % of the scale. With both levels off the bars stay in the box colour. Clocks are unchanged, and a lower-is-worse box (FPS, voltage) has no zones because its meter fills upwards.
 
 ## 2026-12-22 (graph extras on Large boxes)

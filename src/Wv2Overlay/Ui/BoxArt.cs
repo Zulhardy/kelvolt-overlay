@@ -95,13 +95,17 @@ namespace Wv2Overlay.Ui
         private void Reading(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
         {
             // The graph extras (limit lines, stats strip, status timeline) belong to Large boxes only.
-            var extras = Box != null && Box.Span >= ComponentCatalog.Columns && BoxStyles.HasGraph(Box.Id) ? Overlay!.StyleOf(Box.Id) : null;
+            bool large = Box != null && Box.Span >= ComponentCatalog.Columns;
+            var extras = large && BoxStyles.HasGraph(Box!.Id) ? Overlay!.StyleOf(Box.Id) : null;
             switch (Design)
             {
                 case BoxDesign.HighLow:
-                    Half(dc, t, width / 2, top);
-                    Extremes(dc, trend, width * 0.75, top);
+                {
+                    double panel = PanelWidth(large, width);
+                    Half(dc, t, panel, top);
+                    Extremes(dc, trend, panel + (width - panel) / 2, top);
                     break;
+                }
                 case BoxDesign.Gap:
                     Half(dc, t, width / 2, top);
                     var gap = Overlay!.HotSpotGap;
@@ -130,17 +134,23 @@ namespace Wv2Overlay.Ui
                     Graph(dc, t.PinLabel, trend, 170, width - 170, top, compact: width - 170 < CompactBelow, extras: extras);
                     break;
                 case BoxDesign.GraphDial:
-                    Graph(dc, t.PinLabel, trend, 0, width - 170, top, compact: width - 170 < CompactBelow);
+                    Graph(dc, t.PinLabel, trend, 0, width - 170, top, compact: width - 170 < CompactBelow, extras: extras);
                     Dial(dc, t, trend, width - 85, top);
                     break;
                 case BoxDesign.HalfGraphRight:
-                    Half(dc, t, width / 2, top);
-                    Graph(dc, "", trend, width / 2, width / 2, top, compact: true);
+                {
+                    double panel = PanelWidth(large, width), graph = width - panel;
+                    Half(dc, t, panel, top);
+                    Graph(dc, large ? t.PinLabel : "", trend, panel, graph, top, compact: !large || graph < CompactBelow, extras: extras);
                     break;
+                }
                 case BoxDesign.HalfGraphLeft:
-                    Graph(dc, "", trend, 0, width / 2, top, compact: true);
-                    Half(dc, t, width / 2, top, width / 2);
+                {
+                    double panel = PanelWidth(large, width), graph = width - panel;
+                    Graph(dc, large ? t.PinLabel : "", trend, 0, graph, top, compact: !large || graph < CompactBelow, extras: extras);
+                    Half(dc, t, panel, top, graph);
                     break;
+                }
                 case BoxDesign.VuGraph:
                 {
                     double meter = VuWidth(width);
@@ -151,12 +161,18 @@ namespace Wv2Overlay.Ui
                 case BoxDesign.GraphVu:
                 {
                     double meter = VuWidth(width);
-                    Graph(dc, t.PinLabel, trend, 0, width - meter - 6, top, compact: width - meter - 6 < CompactBelow);
+                    Graph(dc, t.PinLabel, trend, 0, width - meter - 6, top, compact: width - meter - 6 < CompactBelow, extras: extras);
                     VuSmall(dc, t, trend, meter, top, width - meter);
                     break;
                 }
             }
         }
+
+        /// <summary>
+        /// Width of the panel (title, value, fill bar) beside a graph. A medium box splits in half; a Large box keeps the panel narrow, as the clocks' dial and
+        /// VU meter are, so the graph gets the room.
+        /// </summary>
+        public static double PanelWidth(bool large, double boxWidth) => large ? Math.Min(170, boxWidth / 2) : boxWidth / 2;
 
         private string Number(ReadingTrend trend, double v) => Format(trend.Unit, Overlay!.Decimals, v);
 
