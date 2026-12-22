@@ -1,0 +1,86 @@
+using System.Globalization;
+using System.Linq;
+using Wv2Overlay.Display;
+using Wv2Overlay.Settings;
+
+namespace Wv2Overlay.Ui
+{
+    /// <summary>
+    /// What the "Colours and limits" window does, without any controls so it can be tested. Every change goes straight to the
+    /// overlay (which repaints at once), so the overlay itself is the live preview.
+    /// </summary>
+    public sealed class BoxStyleEditor
+    {
+        private readonly OverlayViewModel _overlay;
+        private readonly string _id;
+
+        public BoxStyleEditor(OverlayViewModel overlay, string id)
+        {
+            _overlay = overlay;
+            _id = id;
+            Title = ComponentCatalog.Find(id)?.Title ?? id;
+        }
+
+        public string Id => _id;
+        public string Title { get; }
+        public string Unit => BoxStyles.UnitOf(_id);
+        public BoxStyle Style => _overlay.StyleOf(_id);
+        public bool HigherIsWorse => Style.HigherIsWorse;
+        public bool IsTemperature => BoxStyles.IsTemperature(_id);
+
+        /// <summary>True when both levels are on and the first one reached is not Warning (a Warning at or past Critical).</summary>
+        public bool LimitsOutOfOrder
+        {
+            get
+            {
+                var s = Style;
+                if (!s.Warning.On || !s.Critical.On) return false;
+                return s.HigherIsWorse ? s.Warning.Limit >= s.Critical.Limit : s.Warning.Limit <= s.Critical.Limit;
+            }
+        }
+
+        public string? OrderNote => LimitsOutOfOrder ? "Warning should come before Critical." : null;
+
+        public void SetNormalColour(string text)
+        {
+            if (BoxStyles.TryParseColor(text, out var hex)) Change(s => s with { Normal = hex });
+        }
+
+        public void SetLevelColour(BoxLevel level, string text)
+        {
+            if (!BoxStyles.TryParseColor(text, out var hex)) return;
+            if (level == BoxLevel.Warning) Change(s => s with { Warning = s.Warning with { Color = hex } });
+            else if (level == BoxLevel.Critical) Change(s => s with { Critical = s.Critical with { Color = hex } });
+            else SetNormalColour(text);
+        }
+
+        public void SetLevelOn(BoxLevel level, bool on)
+        {
+            if (level == BoxLevel.Warning) Change(s => s with { Warning = s.Warning with { On = on } });
+            else if (level == BoxLevel.Critical) Change(s => s with { Critical = s.Critical with { On = on } });
+        }
+
+        /// <summary>Takes a number typed with a point (invariant culture); anything else leaves the old number alone.</summary>
+        public void SetLimit(BoxLevel level, string text)
+        {
+            if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value) || value < 0) return;
+            if (level == BoxLevel.Warning) Change(s => s with { Warning = s.Warning with { Limit = value } });
+            else if (level == BoxLevel.Critical) Change(s => s with { Critical = s.Critical with { Limit = value } });
+        }
+
+        public void ApplyPreset(StylePreset preset) => Change(s => BoxStyles.Apply(preset, s, _id));
+
+        /// <summary>Gives every other temperature box this box's Warning and Critical levels; each keeps its own Normal colour. Does nothing on a box that is not a temperature.</summary>
+        public void CopyToAllTemperatureBoxes()
+        {
+            if (!IsTemperature) return;
+            var from = Style;
+            foreach (var info in ComponentCatalog.All.Where(c => c.Id != _id && BoxStyles.IsTemperature(c.Id)))
+                _overlay.SetStyle(info.Id, BoxStyles.CopyLevels(from, _overlay.StyleOf(info.Id)));
+        }
+
+        public void Reset() => _overlay.ResetStyle(_id);
+
+        private void Change(System.Func<BoxStyle, BoxStyle> edit) => _overlay.SetStyle(_id, edit(Style));
+    }
+}

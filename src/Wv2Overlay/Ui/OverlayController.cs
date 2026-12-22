@@ -80,6 +80,7 @@ namespace Wv2Overlay.Ui
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
             _vm.Custom.Changed += SaveNow;
+            _vm.StylesChanged += ScheduleSave;   // colours and limits are saved shortly after the last change
             if (_fps != null)
             {
                 _vm.FpsSetupRequested = _fpsSetupRequested;

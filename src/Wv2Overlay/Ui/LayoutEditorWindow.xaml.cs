@@ -74,7 +74,7 @@ namespace Wv2Overlay.Ui
             Sync();
             _vm.Changed += Sync;
             Closing += (_, __) => { CommitNames(); SaveOrDiscard("Do you want to save your layout?"); };
-            Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); };
+            Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); _styleWindow?.Close(); };
             if (_overlay != null)
             {
                 _overlay.PropertyChanged += OnOverlayChanged;
@@ -192,12 +192,17 @@ namespace Wv2Overlay.Ui
             else box.Content = new TextBlock { Text = info.Title, TextWrapping = TextWrapping.Wrap, MaxWidth = 290 };
             box.Checked += OnToggle; box.Unchecked += OnToggle;
             _boxes[info.Id] = box;
-            if (info.Id != "gpuHotSpot" || _overlay == null) return box;
+            if (_overlay == null) return box;
+
+            var row = new Grid();   // the colour button and the Hot Spot drop-down lie over the row rather than inside the tick box
+            row.Children.Add(box);
+            row.Children.Add(MakeColourButton(info));
+            if (info.Id != "gpuHotSpot") return row;
 
             HotSpotBox = new ComboBox
             {
                 Width = 110, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 44, 0),   // clear of the switch underneath
+                Margin = new Thickness(0, 0, 76, 0),   // clear of the colour button and the switch underneath
                 ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" },
                 SelectedIndex = (int)_overlay.HotSpotProvider,
                 ToolTip = "Where Hot Spot comes from. GPU-Z: keep it running. HWiNFO64: Shared Memory Support on. "
@@ -207,10 +212,41 @@ namespace Wv2Overlay.Ui
             {
                 if (!_syncing && HotSpotBox.SelectedIndex >= 0) _chooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex);
             };
-            var row = new Grid();   // the drop-down lies over the row rather than inside the tick box
-            row.Children.Add(box);
             row.Children.Add(HotSpotBox);
             return row;
+        }
+
+        /// <summary>One small button per row, filled with the box's own colour, that opens "Colours and limits" for that box.</summary>
+        public IReadOnlyDictionary<string, Button> ColourButtons => _colourButtons;
+        private readonly Dictionary<string, Button> _colourButtons = new Dictionary<string, Button>();
+        private BoxStyleWindow? _styleWindow;
+
+        private UIElement MakeColourButton(ComponentInfo info)
+        {
+            var swatch = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1), BorderBrush = FaultViewModel.Frozen("#8FA3B8") };
+            var button = new Button
+            {
+                Content = swatch, Width = 26, Height = 22, Padding = new Thickness(0),
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 44, 0),   // clear of the switch underneath
+                ToolTip = "Colours and limits", Tag = info.Id,
+            };
+            void Paint() => swatch.Background = FaultViewModel.Frozen(_overlay!.StyleOf(info.Id).Normal);
+            Paint();
+            _overlay!.StylesChanged += Paint;
+            Closed += (_, __) => _overlay.StylesChanged -= Paint;
+            button.Click += (_, __) => OpenStyleWindow(info.Id);
+            _colourButtons[info.Id] = button;
+            return button;
+        }
+
+        private void OpenStyleWindow(string id)
+        {
+            _styleWindow?.Close();
+            var window = new BoxStyleWindow(_overlay!, id) { Left = Left + Width + 12, Top = Top };
+            _styleWindow = window;
+            window.Closed += (_, __) => { if (_styleWindow == window) _styleWindow = null; };
+            window.Show();
         }
 
         private void OnOverlayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
