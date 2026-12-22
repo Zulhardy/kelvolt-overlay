@@ -9,15 +9,25 @@ namespace Wv2Overlay.Ui
     /// <summary>The box width picks a pair of designs (S under 6 columns, M 6 to 11, L 12); the switch button picks one of the pair.</summary>
     public static class BoxDesigns
     {
-        /// <summary>The designs a box's size offers, in the order the switch button cycles through them; medium boxes also offer a graph beside the reading, on the right and then on the left (for an overlay at the right of the screen); medium clocks offer it beside the dial and then beside the VU meter. New designs go last so saved choices keep their place.</summary>
+        /// <summary>
+        /// The designs a box's size offers, in the order the switch button cycles through them. Medium boxes also offer a graph beside the reading, on the
+        /// right and then on the left (for an overlay at the right of the screen); medium clocks offer it beside the dial and then beside the VU meter.
+        /// A Large box keeps its own designs first and then offers every medium and small design too, drawn across the full width. New designs go last so
+        /// saved choices keep their place.
+        /// </summary>
         public static BoxDesign[] Options(string id, int span)
         {
             int size = span >= ComponentCatalog.Columns ? 2 : span >= 6 ? 1 : 0;
             if (id == "pins")
-                return new[] { BoxDesign.Standard, size == 2 ? BoxDesign.PinsVolts : size == 1 ? BoxDesign.PinsColumns : BoxDesign.PinsBars };
+                return size == 2 ? new[] { BoxDesign.Standard, BoxDesign.PinsVolts, BoxDesign.PinsColumns, BoxDesign.PinsBars }
+                    : new[] { BoxDesign.Standard, size == 1 ? BoxDesign.PinsColumns : BoxDesign.PinsBars };
             if (ComponentCatalog.IsClock(id))
-                return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph } : size == 1 ? new[] { BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.DialGraph, BoxDesign.GraphDial, BoxDesign.VuGraph, BoxDesign.GraphVu } : new[] { BoxDesign.Dial, BoxDesign.Vu };
-            if (size == 2) return new[] { BoxDesign.Graph, BoxDesign.VuValue };
+                return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph, BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.GraphDial, BoxDesign.GraphVu, BoxDesign.Dial, BoxDesign.Vu }
+                    : size == 1 ? new[] { BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.DialGraph, BoxDesign.GraphDial, BoxDesign.VuGraph, BoxDesign.GraphVu }
+                    : new[] { BoxDesign.Dial, BoxDesign.Vu };
+            if (size == 2) return id == "gpuHotSpot"
+                ? new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard }
+                : new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard };
             if (size == 1) return id == "gpuHotSpot" ? new[] { BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.Graph, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft }
                 : new[] { BoxDesign.HighLow, BoxDesign.Graph, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft };
             return new[] { BoxDesign.Standard };

@@ -189,18 +189,53 @@ namespace Wv2Overlay.Ui
             Text(dc, WithUnit(trend, trend.History.Max), x, top + (CanvasHeight - top) * 0.65, 22, Brushes.White);
         }
 
+        /// <summary>
+        /// Where a meter's yellow and red segments start: the Warning and Critical limits that are switched on, measured from the bottom of the meter, with
+        /// <c>+infinity</c> for a level that is off (no zone). Meters fill upwards, so a lower-is-worse box (FPS, voltage) has no zones.
+        /// </summary>
+        public static (double YellowFraction, double RedAbove) MeterZones(BoxStyle style, double meterLow, double meterHigh)
+        {
+            double span = meterHigh - meterLow;
+            if (span <= 0 || !style.HigherIsWorse) return (double.PositiveInfinity, double.PositiveInfinity);
+            return (style.Warning.On ? (style.Warning.Limit - meterLow) / span : double.PositiveInfinity,
+                    style.Critical.On ? style.Critical.Limit - meterLow : double.PositiveInfinity);
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<string, Brush> BrushCache = new System.Collections.Generic.Dictionary<string, Brush>();
+
+        private static Brush Cached(string hex)
+        {
+            lock (BrushCache)
+            {
+                if (!BrushCache.TryGetValue(hex, out var brush)) BrushCache[hex] = brush = FaultViewModel.Frozen(hex);
+                return brush;
+            }
+        }
+
         private Brush SegmentBrush(ReadingTrend trend, int index, int count)
         {
             double span = trend.MeterHigh - trend.MeterLow;
             double value = double.IsNaN(trend.Value) ? double.NaN : trend.Value - trend.MeterLow;
-            var clock = Box?.Tile as ClockTileViewModel;
-            double redAbove = clock?.RedAbove ?? span * 0.9;
-            double yellowFraction = clock != null && span > 0 ? clock.YellowAbove / span : SegmentMeter.DefaultYellowFraction;
+            double redAbove, yellowFraction;
+            Brush warning, critical;
+            if (Box?.Tile is ClockTileViewModel clock)          // a clock's zones are kept on the box and already in the clock's own units
+            {
+                redAbove = clock.RedAbove;
+                yellowFraction = span > 0 ? clock.YellowAbove / span : SegmentMeter.DefaultYellowFraction;
+                warning = clock.WarningBrush; critical = clock.CriticalBrush;
+            }
+            else
+            {
+                var style = Box != null && Overlay != null ? Overlay.StyleOf(Box.Id) : null;
+                (yellowFraction, redAbove) = style == null ? (double.PositiveInfinity, double.PositiveInfinity) : MeterZones(style, trend.MeterLow, trend.MeterHigh);
+                warning = style == null ? Yellow : Cached(style.Warning.Color);
+                critical = style == null ? Red : Cached(style.Critical.Color);
+            }
             return SegmentMeter.Segment(index, value, span, redAbove, count, yellowFraction) switch
             {
                 SegmentState.Lit => trend.Line,
-                SegmentState.Yellow => clock?.WarningBrush ?? Yellow,
-                SegmentState.Red => clock?.CriticalBrush ?? Red,
+                SegmentState.Yellow => warning,
+                SegmentState.Red => critical,
                 _ => OffBrush,
             };
         }
@@ -250,8 +285,8 @@ namespace Wv2Overlay.Ui
                 }
                 dc.DrawGeometry(null, new Pen(SegmentBrush(trend, i, count), radius / 4.5), arc);
             }
-            Text(dc, t.ValueText, cx, cy, radius * 0.5, Brushes.White);
-            Text(dc, "MHz", cx, cy + radius * 0.4, radius * 0.24, Soft);
+            Text(dc, Number(trend, trend.Value), cx, cy, radius * 0.5, Brushes.White);
+            Text(dc, trend.Unit, cx, cy + radius * 0.4, radius * 0.24, Soft);
         }
 
         /// <summary>Axes, grid, highest and lowest as dashed lines and the last minute as a line, newest at the right.</summary>
