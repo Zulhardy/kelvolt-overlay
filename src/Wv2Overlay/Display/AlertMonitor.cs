@@ -82,6 +82,9 @@ namespace Wv2Overlay.Display
     /// <summary>What the user last asked of the overlay: leave it to alert mode, keep it up, or keep it away.</summary>
     public enum VisibleChoice { Auto, Shown, Hidden }
 
+    /// <summary>The small button left in the screen's corner while the overlay is off screen.</summary>
+    public enum CornerMark { None, Eye, Alert }
+
     public static class AlertVisibility
     {
         public static bool Wanted(VisibleChoice choice, bool alertMode, bool tripped, bool editing) =>
@@ -89,6 +92,10 @@ namespace Wv2Overlay.Display
 
         /// <summary>Closing the layout editor in alert mode goes back to waiting, even if the overlay had been shown or hidden by hand.</summary>
         public static VisibleChoice AfterEditor(VisibleChoice choice, bool alertMode) => alertMode ? VisibleChoice.Auto : choice;
+
+        /// <summary>An overlay the user hid leaves the eye; one that alert mode is holding back leaves the ! mark.</summary>
+        public static CornerMark Mark(bool overlayVisible, VisibleChoice choice, bool alertMode) =>
+            overlayVisible ? CornerMark.None : choice == VisibleChoice.Hidden ? CornerMark.Eye : alertMode ? CornerMark.Alert : CornerMark.None;
 
         /// <summary>The show/hide key: showing keeps it up; hiding goes back to waiting, or, with an alert on screen or alert mode off, keeps it away.</summary>
         public static VisibleChoice Toggle(bool visibleNow, bool alertMode, bool tripped) =>

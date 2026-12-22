@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (alert mode corner button)
+
+### Added
+- While alert mode is waiting, a small **!** button sits in the top-left corner of the screen. Click it to show the overlay; hide it again with the eye in the overlay header or the show/hide key. The eye button in the corner still means you hid the overlay yourself.
+
 ## 2026-12-22 (alert mode rests hidden)
 
 ### Changed

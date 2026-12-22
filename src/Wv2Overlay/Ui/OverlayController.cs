@@ -96,6 +96,7 @@ namespace Wv2Overlay.Ui
             _window.LockToggleRequested += () => SetLocked(!_locked);
             _window.HideRequested += () => Choose(AlertVisibility.Toggle(true, _vm.AlertActive, _vm.AlertShowing));
             _eye.Clicked += () => Choose(VisibleChoice.Shown);
+            _alertMark.Clicked += () => Choose(VisibleChoice.Shown);
             _alertsWereOn = _vm.Alerts.On;
             _vm.AlertSettingsChanged += OnAlertSettings;
             _vm.AlertStateChanged += ApplyVisibility;
@@ -142,6 +143,7 @@ namespace Wv2Overlay.Ui
         // ---- hide to an eye, and a clickable lock icon even while click-through --------------------------
 
         private readonly HiddenEyeWindow _eye = new HiddenEyeWindow();
+        private readonly HiddenEyeWindow _alertMark = HiddenEyeWindow.ForAlert();
         private readonly DispatcherTimer _hoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         private bool _hoverInteractive;
 
@@ -173,6 +175,7 @@ namespace Wv2Overlay.Ui
             if (show)
             {
                 _eye.Hide();
+                _alertMark.Hide();
                 if (_window.IsVisible) return;
                 _window.Show();
                 if (_vm.AlertShowing)
@@ -181,22 +184,31 @@ namespace Wv2Overlay.Ui
                 return;
             }
             if (_window.IsVisible) _window.Hide();
-            if (_choice != VisibleChoice.Hidden)
+            var mark = AlertVisibility.Mark(overlayVisible: false, _choice, _vm.AlertActive);
+            if (mark != CornerMark.Eye) _eye.Hide();
+            if (mark != CornerMark.Alert) _alertMark.Hide();
+            if (mark == CornerMark.None) return;
+            if (mark == CornerMark.Alert)
             {
-                _eye.Hide();
+                ShowInCorner(_alertMark);
                 if (_announceWaiting)
                 {
                     _announceWaiting = false;
                     _tray.ShowBalloonTip(5000, "WV2 Overlay", "Alert mode: the overlay is hidden until a watched box needs attention."
-                        + (string.IsNullOrEmpty(_visibleHotkey) ? "" : $" {_visibleHotkey} shows it."), ToolTipIcon.None);
+                        + (string.IsNullOrEmpty(_visibleHotkey) ? "" : $" The ! in the corner or {_visibleHotkey} shows it."), ToolTipIcon.None);
                 }
                 return;
             }
+            ShowInCorner(_eye);
+        }
+
+        private void ShowInCorner(HiddenEyeWindow button)
+        {
             double scale = PresentationSource.FromVisual(_window)?.CompositionTarget?.TransformFromDevice.M11 ?? 1.0;
             var area = Screen.FromRectangle(new Rectangle((int)_window.Left, (int)_window.Top, Math.Max(1, (int)_window.Width), Math.Max(1, (int)_window.Height))).WorkingArea;
-            _eye.Left = area.Left * scale + 8;
-            _eye.Top = area.Top * scale + 8;
-            _eye.Show();
+            button.Left = area.Left * scale + 8;
+            button.Top = area.Top * scale + 8;
+            button.Show();
         }
 
         /// <summary>Click-through follows the lock; while locked it is briefly switched off whenever the pointer is over a header icon.</summary>
@@ -461,6 +473,7 @@ namespace Wv2Overlay.Ui
             _hoverTimer.Stop();
             _hotkeys.Dispose();
             _eye.Close();
+            _alertMark.Close();
             _tray.Visible = false;
             _tray.Dispose();
             _menu.Dispose();
