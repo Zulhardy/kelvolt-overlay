@@ -14,7 +14,7 @@ namespace Wv2Overlay.Settings
     /// The last three choose what a Large box's graph adds: its limits as lines, a strip of numbers, and a band of levels over time.
     /// </summary>
     public sealed record BoxStyle(string Normal, LevelRule Warning, LevelRule Critical, bool HigherIsWorse = true,
-        bool LimitLines = true, bool StatsStrip = false, bool Timeline = false);
+        bool LimitLines = true, bool StatsStrip = true, bool Timeline = true);
 
     public enum StylePreset { Default, ColourBlindSafe, SingleColour }
 
