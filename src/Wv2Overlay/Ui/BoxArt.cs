@@ -14,6 +14,8 @@ namespace Wv2Overlay.Ui
     public sealed class BoxArt : FrameworkElement
     {
         private const double CanvasHeight = 104, Corner = 12;
+        /// <summary>A graph narrower than this (canvas units) has no room for a title line, so it shows the highest and lowest instead.</summary>
+        private const double CompactBelow = 320;
         private static readonly Brush BoxBrush = FaultViewModel.Frozen("#1E3A4A"), OffBrush = FaultViewModel.Frozen("#0E1B23"),
             Dim = FaultViewModel.Frozen("#8FA3B8"), Soft = FaultViewModel.Frozen("#B9C9D9"), GridBrush = FaultViewModel.Frozen("#2B4051"),
             AxisY = FaultViewModel.Frozen("#E5483B"), AxisX = FaultViewModel.Frozen("#2E9BD6"),
@@ -122,7 +124,19 @@ namespace Wv2Overlay.Ui
                     break;
                 case BoxDesign.DialGraph:
                     Dial(dc, t, trend, 85, top);
-                    Graph(dc, t.PinLabel, trend, 170, width - 170, top);
+                    Graph(dc, t.PinLabel, trend, 170, width - 170, top, compact: width - 170 < CompactBelow);
+                    break;
+                case BoxDesign.GraphDial:
+                    Graph(dc, t.PinLabel, trend, 0, width - 170, top, compact: width - 170 < CompactBelow);
+                    Dial(dc, t, trend, width - 85, top);
+                    break;
+                case BoxDesign.HalfGraphRight:
+                    Half(dc, t, width / 2, top);
+                    Graph(dc, "", trend, width / 2, width / 2, top, compact: true);
+                    break;
+                case BoxDesign.HalfGraphLeft:
+                    Graph(dc, "", trend, 0, width / 2, top, compact: true);
+                    Half(dc, t, width / 2, top, width / 2);
                     break;
                 case BoxDesign.VuGraph:
                     VuSmall(dc, t, trend, 200, top);
@@ -139,12 +153,12 @@ namespace Wv2Overlay.Ui
             : (v < 0 ? "" : "+") + Format("\u00B0C", Overlay!.Decimals, v) + " \u00B0C";
 
         /// <summary>The familiar fill-bar box, in the left part of the canvas.</summary>
-        private void Half(DrawingContext dc, TileViewModel t, double width, double top)
+        private void Half(DrawingContext dc, TileViewModel t, double width, double top, double x = 0)
         {
             double fill = Math.Clamp(t.Fill, 0, 1) * CanvasHeight;
-            dc.DrawRectangle(t.Accent, null, new Rect(0, CanvasHeight - fill, width, fill));
-            Text(dc, Title(t), width / 2, top + 18, 18, Brushes.White, width - 8);
-            Text(dc, t.ValueText, width / 2, 84, 24, Brushes.White, width - 8);
+            dc.DrawRectangle(t.Accent, null, new Rect(x, CanvasHeight - fill, width, fill));
+            Text(dc, Title(t), x + width / 2, top + 18, 18, Brushes.White, width - 8);
+            Text(dc, t.ValueText, x + width / 2, 84, 24, Brushes.White, width - 8);
         }
 
         private void Extremes(DrawingContext dc, ReadingTrend trend, double x, double top)
@@ -222,12 +236,17 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Axes, grid, highest and lowest as dashed lines and the last minute as a line, newest at the right.</summary>
-        private void Graph(DrawingContext dc, string name, ReadingTrend trend, double left, double width, double top)
+        private void Graph(DrawingContext dc, string name, ReadingTrend trend, double left, double width, double top, bool compact = false)
         {
             var h = trend.History;
             bool roomy = ShowsGrid(ActualHeight);
-            string extremes = $"  (min: {Number(trend, h.Min)} - max: {Number(trend, h.Max)})";
-            Text(dc, $"{name}: {WithUnit(trend, trend.Value)}{extremes}", left + 8, top + 15, 15, Brushes.White, width - 16, leftAligned: true);
+            if (compact)   // beside a reading that already shows the value: just the highest and lowest
+                Text(dc, $"max {WithUnit(trend, h.Max)}   min {WithUnit(trend, h.Min)}", left + 8, top + 15, 12, Soft, width - 16, leftAligned: true);
+            else
+            {
+                string extremes = $"  (min: {Number(trend, h.Min)} - max: {Number(trend, h.Max)})";
+                Text(dc, $"{name}: {WithUnit(trend, trend.Value)}{extremes}", left + 8, top + 15, 15, Brushes.White, width - 16, leftAligned: true);
+            }
 
             double x0 = left + (roomy ? 40 : 8), x1 = left + width - 8, y0 = top + 29, y1 = roomy ? 88 : 97;
             if (x1 - x0 < 20 || y1 - y0 < 10) return;

@@ -4,21 +4,22 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>How a Custom box is drawn. Standard is the fill-bar box (or the six tall pin boxes).</summary>
-    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, PinsBars, PinsColumns, PinsVolts }
+    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts }
 
     /// <summary>The box width picks a pair of designs (S under 6 columns, M 6 to 11, L 12); the switch button picks one of the pair.</summary>
     public static class BoxDesigns
     {
-        /// <summary>The designs a box's size offers, in the order the switch button cycles through them; medium clocks and the hot spot offer a graph as a third.</summary>
+        /// <summary>The designs a box's size offers, in the order the switch button cycles through them; medium boxes also offer a graph beside the reading, on the right and then on the left (for an overlay at the right of the screen). New designs go last so saved choices keep their place.</summary>
         public static BoxDesign[] Options(string id, int span)
         {
             int size = span >= ComponentCatalog.Columns ? 2 : span >= 6 ? 1 : 0;
             if (id == "pins")
                 return new[] { BoxDesign.Standard, size == 2 ? BoxDesign.PinsVolts : size == 1 ? BoxDesign.PinsColumns : BoxDesign.PinsBars };
             if (ComponentCatalog.IsClock(id))
-                return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph } : size == 1 ? new[] { BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph } : new[] { BoxDesign.Dial, BoxDesign.Vu };
+                return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph } : size == 1 ? new[] { BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.DialGraph, BoxDesign.GraphDial } : new[] { BoxDesign.Dial, BoxDesign.Vu };
             if (size == 2) return new[] { BoxDesign.Graph, BoxDesign.VuValue };
-            if (size == 1) return id == "gpuHotSpot" ? new[] { BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.Graph } : new[] { BoxDesign.HighLow, BoxDesign.Graph };
+            if (size == 1) return id == "gpuHotSpot" ? new[] { BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.Graph, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft }
+                : new[] { BoxDesign.HighLow, BoxDesign.Graph, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft };
             return new[] { BoxDesign.Standard };
         }
 

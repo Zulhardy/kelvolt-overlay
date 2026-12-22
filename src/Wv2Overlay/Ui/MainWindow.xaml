@@ -374,6 +374,21 @@
                                 <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.GraphDial}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.HalfGraphRight}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.HalfGraphLeft}">
+                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.PinsBars}">
                                 <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
