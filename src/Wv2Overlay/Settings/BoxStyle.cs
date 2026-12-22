@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Wv2Overlay.Display;
+
+namespace Wv2Overlay.Settings
+{
+    /// <summary>One level of a box (Warning or Critical): whether it is used, the number it starts at and its colour (<c>#RRGGBB</c>).</summary>
+    public sealed record LevelRule(bool On, double Limit, string Color);
+
+    /// <summary>A box's colours and limits. <see cref="HigherIsWorse"/> belongs to the box (FPS and voltage are the other way round) and is not chosen by the user.</summary>
+    public sealed record BoxStyle(string Normal, LevelRule Warning, LevelRule Critical, bool HigherIsWorse = true);
+
+    public enum StylePreset { Default, ColourBlindSafe, SingleColour }
+
+    /// <summary>What each box starts with, which level a reading is in, and the helpers the colour window needs.</summary>
+    public static class BoxStyles
+    {
+        private const string WarningColour = "#F2C200", CriticalColour = "#E5483B", PinBlue = "#0FA0D8";
+
+        private sealed record Entry(string Normal, double Warning, double Critical, string Unit, bool HigherIsWorse = true, bool On = false);
+
+        private static readonly Dictionary<string, Entry> Table = new Dictionary<string, Entry>
+        {
+            ["pins"] = new Entry(PinBlue, 9.5, 10, "A", On: true),
+            ["pinMax"] = new Entry(PinBlue, 9.5, 10, "A", On: true),
+            ["pinImbalance"] = new Entry("#EC407A", 1.5, 2.5, "A"),
+            ["totalCurrent"] = new Entry("#00A8E8", 40, 50, "A"),
+            ["totalPower"] = new Entry("#7E4AC8", 500, 600, "W"),
+            ["avgVoltage"] = new Entry("#D99A00", 11.8, 11.4, "V", HigherIsWorse: false),
+            ["onboardIn"] = new Entry("#2196F3", 60, 70, "\u00B0C"),
+            ["onboardOut"] = new Entry("#43A047", 60, 70, "\u00B0C"),
+            ["external1"] = new Entry("#FB8C00", 60, 70, "\u00B0C"),
+            ["external2"] = new Entry("#E5483B", 60, 70, "\u00B0C"),
+            ["gpuCore"] = new Entry("#26A69A", 80, 90, "\u00B0C"),
+            ["gpuHotSpot"] = new Entry("#EF6C00", 85, 95, "\u00B0C"),
+            ["gpuMemory"] = new Entry("#AB47BC", 90, 100, "\u00B0C"),
+            ["gpuLoad"] = new Entry("#29B6F6", 90, 99, "%"),
+            ["cpuLoad"] = new Entry("#66BB6A", 90, 99, "%"),
+            ["vramUsed"] = new Entry("#4FC3F7", 28, 30, "GB"),
+            // The dials' yellow zone starts at 72 % of the scale and the red zone at the dial's own limit: today's look.
+            ["gpuCoreClock"] = new Entry("#26A69A", 0.72 * 3500, 3100, "MHz", On: true),
+            ["gpuMemoryClock"] = new Entry("#AB47BC", 0.72 * 2000, 1800, "MHz", On: true),
+            ["cpuClock"] = new Entry("#66BB6A", 0.72 * 6000, 5500, "MHz", On: true),
+            ["fps"] = new Entry("#FFCA28", 60, 30, "FPS", HigherIsWorse: false),
+            ["fpsLow1"] = new Entry("#FFD54F", 45, 25, "FPS", HigherIsWorse: false),
+            ["fpsLow01"] = new Entry("#FFE082", 30, 20, "FPS", HigherIsWorse: false),
+            ["frameTime"] = new Entry("#FFA000", 25, 40, "ms"),
+        };
+
+        private static readonly Entry Fallback = new Entry(PinBlue, 0, 0, "");
+
+        private static readonly HashSet<string> Temperatures = new HashSet<string>
+            { "onboardIn", "onboardOut", "external1", "external2", "gpuCore", "gpuHotSpot", "gpuMemory" };
+
+        public static IReadOnlyList<string> Swatches { get; } = new[]
+        {
+            "#0FA0D8", "#2ECC71", "#F2C200", "#E5483B", "#FB8C00", "#AB47BC",
+            "#26A69A", "#EC407A", "#7E4AC8", "#66BB6A", "#8FA3B8", "#FFFFFF",
+        };
+
+        public static bool IsTemperature(string id) => Temperatures.Contains(id);
+
+        public static string UnitOf(string id) => Table.TryGetValue(id, out var e) ? e.Unit : "";
+
+        /// <summary>The style a box starts with: its colour today, and limits that match today's behaviour (pins and clock zones on, everything else off with a prefilled number).</summary>
+        public static BoxStyle Default(string id)
+        {
+            var e = Table.TryGetValue(id, out var found) ? found : Fallback;
+            return new BoxStyle(e.Normal, new LevelRule(e.On, e.Warning, WarningColour), new LevelRule(e.On, e.Critical, CriticalColour), e.HigherIsWorse);
+        }
+
+        /// <summary>Repairs a style read from a file: a missing style or rule, a bad colour or a limit that is not a number gives the default's value; the direction always comes from the box.</summary>
+        public static BoxStyle Clean(string id, BoxStyle? style)
+        {
+            var def = Default(id);
+            if (style == null) return def;
+            return new BoxStyle(
+                TryParseColor(style.Normal, out var normal) ? normal : def.Normal,
+                CleanRule(style.Warning, def.Warning),
+                CleanRule(style.Critical, def.Critical),
+                def.HigherIsWorse);
+        }
+
+        private static LevelRule CleanRule(LevelRule? rule, LevelRule fallback)
+        {
+            if (rule == null) return fallback;
+            return new LevelRule(rule.On, double.IsFinite(rule.Limit) ? rule.Limit : fallback.Limit,
+                TryParseColor(rule.Color, out var colour) ? colour : fallback.Color);
+        }
+
+        /// <summary>Normal until a switched-on limit is passed (strictly), Critical before Warning; a missing reading is always Normal.</summary>
+        public static BoxLevel Classify(BoxStyle style, double value)
+        {
+            if (double.IsNaN(value)) return BoxLevel.Normal;
+            bool Beyond(LevelRule rule) => rule.On && (style.HigherIsWorse ? value > rule.Limit : value < rule.Limit);
+            if (Beyond(style.Critical)) return BoxLevel.Critical;
+            if (Beyond(style.Warning)) return BoxLevel.Warning;
+            return BoxLevel.Normal;
+        }
+
+        public static string ColorFor(BoxStyle style, BoxLevel level) =>
+            level == BoxLevel.Critical ? style.Critical.Color : level == BoxLevel.Warning ? style.Warning.Color : style.Normal;
+
+        /// <summary>Accepts <c>#RGB</c>, <c>#RRGGBB</c> and the same without the hash; gives <c>#RRGGBB</c> in capitals.</summary>
+        public static bool TryParseColor(string? text, out string hex)
+        {
+            hex = "";
+            if (text == null) return false;
+            var t = text.Trim().TrimStart('#');
+            if (t.Length != 3 && t.Length != 6) return false;
+            if (!t.All(Uri.IsHexDigit)) return false;
+            if (t.Length == 3) t = string.Concat(t.Select(c => new string(c, 2)));
+            hex = "#" + t.ToUpperInvariant();
+            return true;
+        }
+
+        /// <summary>Mixes the colour towards white by <paramref name="amount"/> (0 to 1).</summary>
+        public static string Lighten(string hex, double amount = 0.25)
+        {
+            if (!TryParseColor(hex, out var full)) return hex;
+            int Channel(int at)
+            {
+                int c = int.Parse(full.Substring(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                return (int)Math.Round(c + (255 - c) * Math.Clamp(amount, 0, 1), MidpointRounding.AwayFromZero);
+            }
+            return $"#{Channel(1):X2}{Channel(3):X2}{Channel(5):X2}";
+        }
+
+        /// <summary>Changes the colours only; whether each level is on, and its number, stay as they are.</summary>
+        public static BoxStyle Apply(StylePreset preset, BoxStyle style, string id)
+        {
+            switch (preset)
+            {
+                case StylePreset.ColourBlindSafe:
+                    return style with { Normal = "#0072B2", Warning = style.Warning with { Color = "#E69F00" }, Critical = style.Critical with { Color = "#D55E00" } };
+                case StylePreset.SingleColour:
+                    return style with { Warning = style.Warning with { Color = style.Normal }, Critical = style.Critical with { Color = style.Normal } };
+                default:
+                    var def = Default(id);
+                    return style with { Normal = def.Normal, Warning = style.Warning with { Color = def.Warning.Color }, Critical = style.Critical with { Color = def.Critical.Color } };
+            }
+        }
+
+        /// <summary>Takes the Warning and Critical levels from <paramref name="from"/>; the box keeps its own Normal colour and direction.</summary>
+        public static BoxStyle CopyLevels(BoxStyle from, BoxStyle to) => to with { Warning = from.Warning, Critical = from.Critical };
+    }
+}

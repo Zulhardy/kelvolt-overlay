@@ -523,9 +523,9 @@ namespace Wv2Overlay.Ui
                         _ => "Disconnected",
                     };
                     StatusOk = false;
-                    foreach (var t in Tiles) { t.ValueText = Dash; t.Level = TileLevel.Blue; t.Fill = 0; t.Value = double.NaN; t.SubText = Dash; }
+                    foreach (var t in Tiles) { t.ValueText = Dash; t.Level = BoxLevel.Normal; t.Fill = 0; t.Value = double.NaN; t.SubText = Dash; }
                     TotalsText = $"Total I: {Dash}   Total P: {Dash}   Avg V: {Dash}";
-                    foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; t.SubText = ""; t.Level = TileLevel.Blue; }
+                    foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; t.SubText = ""; t.Level = BoxLevel.Normal; }
                     foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }
                     foreach (var t in new[] { PinMax, PinImbalance }) { t.ValueText = Dash; t.SubText = ""; t.Fill = 0; }
                     foreach (var f in Faults) f.Show(null, false);

@@ -46,12 +46,12 @@
                 </Grid>
             </Grid>
             <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
+                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:BoxLevel.Warning}">
                     <Setter TargetName="Bar" Property="Fill" Value="{StaticResource YellowBrush}"/>
                     <Setter TargetName="Pin" Property="Foreground" Value="#1A1A1A"/>
                     <Setter TargetName="Val" Property="Foreground" Value="#1A1A1A"/>
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Red}">
+                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:BoxLevel.Critical}">
                     <Setter TargetName="Bar" Property="Fill" Value="{StaticResource RedBrush}"/>
                 </DataTrigger>
             </DataTemplate.Triggers>
@@ -81,13 +81,13 @@
                 </Grid>
             </Grid>
             <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Yellow}">
+                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:BoxLevel.Warning}">
                     <Setter TargetName="MBar" Property="Fill" Value="{StaticResource YellowBrush}"/>
                     <Setter TargetName="MLabel" Property="Foreground" Value="#1A1A1A"/>
                     <Setter TargetName="MVal" Property="Foreground" Value="#1A1A1A"/>
                     <Setter TargetName="MSub" Property="Foreground" Value="#1A1A1A"/>
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:TileLevel.Red}">
+                <DataTrigger Binding="{Binding Level}" Value="{x:Static disp:BoxLevel.Critical}">
                     <Setter TargetName="MBar" Property="Fill" Value="{StaticResource RedBrush}"/>
                 </DataTrigger>
             </DataTemplate.Triggers>

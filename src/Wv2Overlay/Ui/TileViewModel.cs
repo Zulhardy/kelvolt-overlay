@@ -6,7 +6,7 @@ namespace Wv2Overlay.Ui
     public class TileViewModel : ObservableBase
     {
         private string _valueText = "—";
-        private TileLevel _level = TileLevel.Blue;
+        private BoxLevel _level = BoxLevel.Normal;
 
         private double _fill;
         private string _subText = "";
@@ -45,7 +45,7 @@ namespace Wv2Overlay.Ui
 
         public string PinLabel { get => _label; set => Set(ref _label, value); }
         public string ValueText { get => _valueText; set => Set(ref _valueText, value); }
-        public TileLevel Level { get => _level; set => Set(ref _level, value); }
+        public BoxLevel Level { get => _level; set => Set(ref _level, value); }
     }
 
     /// <summary>One fault line: the label plus OK / LOGGED (cleared but latched in the log) / FAULT.</summary>

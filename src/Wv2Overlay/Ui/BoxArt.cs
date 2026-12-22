@@ -316,7 +316,7 @@ namespace Wv2Overlay.Ui
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
         }
 
-        private static Brush PinBrush(TileViewModel pin) => pin.Level == TileLevel.Red ? Red : pin.Level == TileLevel.Yellow ? Yellow : Blue;
+        private static Brush PinBrush(TileViewModel pin) => pin.Level == BoxLevel.Critical ? Red : pin.Level == BoxLevel.Warning ? Yellow : Blue;
 
         private void PinsBars(DrawingContext dc, double width, double top)
         {
@@ -333,7 +333,7 @@ namespace Wv2Overlay.Ui
                 if (!double.IsNaN(pins[i].Value) && (worst < 0 || pins[i].Value > pins[worst].Value)) worst = i;
             }
             if (worst < 0) { Text(dc, "Max \u2014", width / 2, 95, 15, Brushes.White); return; }
-            var color = pins[worst].Level == TileLevel.Blue ? Brushes.White : PinBrush(pins[worst]);
+            var color = pins[worst].Level == BoxLevel.Normal ? Brushes.White : PinBrush(pins[worst]);
             Text(dc, $"Max {pins[worst].ValueText} \u00B7 Pin {worst + 1}", width / 2, 95, 15, color, width - 8);
         }
 
@@ -345,7 +345,7 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < pins.Count; i++)
             {
                 double x = i / 3 * column + 10, y = top + 3 + step * (i % 3) + step / 2, bar = column - 122;
-                var color = pins[i].Level == TileLevel.Blue ? Brushes.White : PinBrush(pins[i]);
+                var color = pins[i].Level == BoxLevel.Normal ? Brushes.White : PinBrush(pins[i]);
                 Text(dc, pins[i].PinLabel, x + 18, y, 14, Brushes.White);
                 if (bar > 4)
                 {
@@ -369,7 +369,7 @@ namespace Wv2Overlay.Ui
                 dc.PushClip(background);
                 dc.DrawRectangle(PinBrush(pin), null, new Rect(x, y + height - fill, box, fill));
                 dc.Pop();
-                var color = pin.Level == TileLevel.Yellow ? Brushes.Black : Brushes.White;
+                var color = pin.Level == BoxLevel.Warning ? Brushes.Black : Brushes.White;
                 Text(dc, pin.PinLabel, x + box / 2, y + height * 0.18, 15, color, box);
                 Text(dc, pin.ValueText, x + box / 2, y + height * 0.54, 24, color, box);
                 Text(dc, pin.SubText, x + box / 2, y + height * 0.85, 14, color, box);
