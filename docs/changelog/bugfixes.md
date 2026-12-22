@@ -1,5 +1,11 @@
 # Bug fixes
 
+## 2026-12-22 — saved layouts forgot the Large designs past the third
+- **Problem:** a layout set up with Large boxes in their later designs (for example the dial with highest and lowest, or graph with VU meter), then saved, came back with every box on its third design or earlier when the layout was loaded again.
+- **Root cause:** `LayoutItem.Chosen` clamped the saved design position to 2, a limit from when a box had at most three designs. Large boxes now have up to eleven, and loading a file (or a saved layout) ran every position through that clamp. The next save then wrote the clamped number back, so the choice was lost for good.
+- **Fix:** the clamp is now 99, which only guards against a damaged file; a position past the end of a box's list already falls back to its last design. Tests: `A_design_position_past_the_third_survives_sanitizing_and_a_save_and_load` (three positions, through `Sanitize`, a settings save and load, and the layout view-model) and `A_nonsense_design_position_is_brought_back_to_a_sane_one`.
+- **Regression risk:** layouts that were already saved and loaded with the old clamp hold the clamped designs; those boxes need their design picked again once.
+
 ## 2026-12-22 — value text unreadable on a light fill bar that was nearly empty
 - **Problem:** the value of a fill-bar box such as 0.1% low (light yellow) showed as dark text on the dark box, which was hard to read, when the reading was low and the fill a thin strip at the bottom.
 - **Root cause:** the text colour was chosen from the fill colour alone (dark text on a light fill), assuming the fill sits behind the text. The fill rises from the bottom, so a low reading leaves the text over the dark box.

@@ -11,7 +11,10 @@ namespace Wv2Overlay.Settings
     {
         /// <summary>The design position this item asks for: Variant, or 1 when only the older Alt flag is set.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
-        public int Chosen => Variant > 0 ? Math.Min(Variant, 2) : Alt ? 1 : 0;
+        public int Chosen => Variant > 0 ? Math.Min(Variant, MaxVariant) : Alt ? 1 : 0;
+
+        /// <summary>Only guards against a damaged file: a box shows its last design when the position is past the end of its list (see BoxDesigns.For).</summary>
+        public const int MaxVariant = 99;
     }
 
     /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Ids no longer in the catalogue (such as the old info lines) are dropped on load.</summary>

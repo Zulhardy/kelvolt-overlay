@@ -12,6 +12,7 @@
 - The status timeline under a Large graph now uses the same one-minute axis as the graph above it, so the two line up and slide together. Before, it stretched the readings it had over the full width, so it did not line up until a full minute had passed.
 ### Fixed
 - The value on a fill-bar box (for example 0.1% low in its light yellow) was drawn in dark text on the dark box while the fill was only a thin strip below it. It is now dark only once the fill has risen behind the text, and white until then. The pin bars follow the same rule for each of their lines. Recorded in `bugfixes.md`.
+- Saved layouts forgot every Large design past the third when they were loaded again (a leftover limit of three designs per box). All positions are kept now. Recorded in `bugfixes.md`.
 
 ## 2026-12-22 (every small and medium design on Large boxes)
 ### Added
