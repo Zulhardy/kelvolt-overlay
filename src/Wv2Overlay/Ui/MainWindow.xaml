@@ -9,165 +9,7 @@
         x:Name="Root" AllowDrop="True" Drop="OnWindowDrop">
 
     <Window.Resources>
-        <ui:ScaleToDoubleConverter x:Key="Px"/>
-        <ui:ScaleToCornerRadiusConverter x:Key="Corner"/>
-        <ui:ScaleToThicknessConverter x:Key="Pad"/>
-        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
-
-        <LinearGradientBrush x:Key="BlueBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#17A9E1" Offset="0"/><GradientStop Color="#0D8FC4" Offset="1"/>
-        </LinearGradientBrush>
-        <LinearGradientBrush x:Key="YellowBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#FFE14D" Offset="0"/><GradientStop Color="#F2C200" Offset="1"/>
-        </LinearGradientBrush>
-        <LinearGradientBrush x:Key="RedBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#E5483B" Offset="0"/><GradientStop Color="#B82E22" Offset="1"/>
-        </LinearGradientBrush>
-
-        <DataTemplate x:Key="TileTemplate" DataType="{x:Type ui:TileViewModel}">
-            <!-- Gauge box: dim track, fill rising from the bottom, pin name on top, amps at the bottom. -->
-            <Grid x:Name="Box" Background="Transparent"
-                  Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
-                  ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
-                <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
-                <Grid Opacity="{Binding ContentOpacity}">
-                <Rectangle x:Name="Bar" Fill="{Binding Accent}" RenderTransformOrigin="0,1"
-                           ui:GaugeBehavior.Fill="{Binding Fill}">
-                    <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
-                </Rectangle>
-                <TextBlock x:Name="Pin" Text="{Binding PinLabel}" Foreground="{Binding LabelBrush}" FontWeight="SemiBold"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
-                           HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
-                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
-                <TextBlock x:Name="Val" Text="{Binding ValueText}" Foreground="{Binding ValueBrush}" FontWeight="SemiBold"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"
-                           HorizontalAlignment="Center" VerticalAlignment="Bottom" TextWrapping="NoWrap"
-                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
-                </Grid>
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate x:Key="MetricTileTemplate" DataType="{x:Type ui:TileViewModel}">
-            <!-- Same box as a pin tile, but with a fixed accent colour (totals, temperatures). -->
-            <Grid x:Name="MBox" Background="Transparent"
-                  Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
-                  ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
-                <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
-                <Grid Opacity="{Binding ContentOpacity}">
-                <Rectangle x:Name="MBar" Fill="{Binding Accent}" RenderTransformOrigin="0,1" ui:GaugeBehavior.Fill="{Binding Fill}">
-                    <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
-                </Rectangle>
-                <TextBlock x:Name="MLabel" Text="{Binding PinLabel}" Foreground="{Binding LabelBrush}" FontWeight="SemiBold"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
-                           HorizontalAlignment="Center" VerticalAlignment="Top" TextWrapping="NoWrap"
-                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}"/>
-                <StackPanel x:Name="MBottom" VerticalAlignment="Bottom" HorizontalAlignment="Center"
-                            Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}">
-                    <TextBlock x:Name="MSub" Text="{Binding SubText}" Foreground="{Binding ValueBrush}" HorizontalAlignment="Center" TextWrapping="NoWrap"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"/>
-                    <TextBlock x:Name="MVal" Text="{Binding ValueText}" Foreground="{Binding ValueBrush}" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="NoWrap"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=18}"/>
-                </StackPanel>
-                </Grid>
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate x:Key="DialTileTemplate" DataType="{x:Type ui:ClockTileViewModel}">
-            <!-- Same box as a metric tile, but the value is drawn as shift lights under the title. -->
-            <Grid Background="Transparent"
-                  Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
-                  ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
-                <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
-                <Grid Opacity="{Binding ContentOpacity}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <StackPanel>
-                        <TextBlock x:Name="DLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
-                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
-                                   HorizontalAlignment="Center" TextWrapping="NoWrap"
-                                   Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,3'}"/>
-                        <!-- The chip's name (graphics card or processor), when known. -->
-                        <TextBlock Text="{Binding SubText}" Foreground="#9FB0C3" HorizontalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"
-                                   Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='4,0'}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SubText}" Value="">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                    <Viewbox x:Name="DDial" Grid.Row="1" Margin="2,0,2,1">
-                        <Grid Width="144" Height="111">
-                            <ui:ShiftLightArc Value="{Binding MHz}" Max="{Binding Max}" RedAbove="{Binding RedAbove}" YellowAbove="{Binding YellowAbove}" WarningBrush="{Binding WarningBrush}" CriticalBrush="{Binding CriticalBrush}" LitBrush="{Binding Accent}"/>
-                            <StackPanel VerticalAlignment="Top" Margin="0,38,0,0">
-                                <TextBlock Text="{Binding ValueText}" Foreground="White" FontWeight="Bold" FontStyle="Italic" FontSize="44" HorizontalAlignment="Center"/>
-                                <TextBlock Text="MHz" Foreground="#B9C9D9" FontSize="17" HorizontalAlignment="Center" Margin="0,-8,0,0"/>
-                            </StackPanel>
-                        </Grid>
-                    </Viewbox>
-                </Grid>
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate x:Key="VuTileTemplate" DataType="{x:Type ui:ClockTileViewModel}">
-            <!-- Same box as a metric tile, but the value is drawn as a VU meter under the title. -->
-            <Grid Background="Transparent"
-                  Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
-                  ui:GaugeBehavior.RoundClip="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=8}">
-                <Rectangle Fill="#1E3A4A" Opacity="{Binding BoxOpacity}" IsHitTestVisible="False"/>
-                <Grid Opacity="{Binding ContentOpacity}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <StackPanel>
-                        <TextBlock x:Name="DLabel" Text="{Binding PinLabel}" Foreground="White" FontWeight="SemiBold"
-                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
-                                   HorizontalAlignment="Center" TextWrapping="NoWrap"
-                                   Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,3'}"/>
-                        <!-- The chip's name (graphics card or processor), when known. -->
-                        <TextBlock Text="{Binding SubText}" Foreground="#9FB0C3" HorizontalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=10}"
-                                   Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='4,0'}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SubText}" Value="">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                    <Viewbox x:Name="DDial" Grid.Row="1" Margin="6,0,6,3">
-                        <StackPanel Width="185.5">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <TextBlock Text="{Binding ValueText}" Foreground="White" FontWeight="Bold" FontStyle="Italic" FontSize="34"/>
-                                <TextBlock Text="MHz" Foreground="#B9C9D9" FontSize="14" Margin="6,0,0,7" VerticalAlignment="Bottom"/>
-                            </StackPanel>
-                            <ui:VuMeter Width="185.5" Height="30" Value="{Binding MHz}" Max="{Binding Max}" RedAbove="{Binding RedAbove}" YellowAbove="{Binding YellowAbove}" WarningBrush="{Binding WarningBrush}" CriticalBrush="{Binding CriticalBrush}" LitBrush="{Binding Accent}"/>
-                        </StackPanel>
-                    </Viewbox>
-                </Grid>
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate x:Key="FaultTemplate" DataType="{x:Type ui:FaultViewModel}">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <TextBlock Text="{Binding Label}" Foreground="#CFD8E3" TextWrapping="NoWrap"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=11}"/>
-                <TextBlock Text="{Binding StateText}" Foreground="{Binding StateBrush}" FontWeight="SemiBold" Margin="4,0,0,0" TextWrapping="NoWrap"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=11}"/>
-            </StackPanel>
-        </DataTemplate>
+        <ResourceDictionary Source="/Wv2Overlay;component/Ui/BoxTemplates.xaml"/>
     </Window.Resources>
 
     <Grid>
@@ -186,22 +28,45 @@
                 <RowDefinition x:Name="FaultsRow" Height="0"/>
             </Grid.RowDefinitions>
 
-            <Border x:Name="HeaderBack" Grid.Row="0" CornerRadius="8">
+            <Border Grid.Row="0" CornerRadius="8">
             <Grid Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='10,6'}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Text="{Binding TotalsText}" Foreground="#CFD8E3" Margin="12,0,0,0" TextWrapping="NoWrap"
+                <TextBlock Grid.Column="1" Text="{Binding TotalsText}" Foreground="#CFD8E3" Margin="12,0,10,0" TextWrapping="NoWrap"
                            VerticalAlignment="Center" Visibility="{Binding ShowTotalsLine, Converter={StaticResource BoolToVis}}"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
                 <TextBlock Grid.Column="0" Text="{Binding HeaderName}" Foreground="#CFD8E3" FontWeight="SemiBold"
                            FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"
                            Visibility="{Binding PcHeaderVisible, Converter={StaticResource BoolToVis}}"/>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                    <Ellipse x:Name="Dot" VerticalAlignment="Center"
+                <!-- never wider than the header: in a narrow layout the buttons shrink rather than fall off the edge -->
+                <Viewbox x:Name="HeaderButtons" Grid.Column="2" StretchDirection="DownOnly" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='2,0'}">
+                    <Border x:Name="CloseIcon" Margin="0,0,10,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1"
+                            Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
+                            MouseLeftButtonDown="OnCloseIconDown">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="#17A9E1"/>
+                                <Setter Property="Background" Value="#1475AD"/>
+                                <Setter Property="ToolTip" Value="Close WV2 Overlay (click twice)"/>
+                                <Style.Triggers>
+                                    <Trigger Property="Tag" Value="Ready">
+                                        <Setter Property="BorderBrush" Value="#E5483B"/>
+                                        <Setter Property="Background" Value="#C0392B"/>
+                                        <Setter Property="ToolTip" Value="Click again to close WV2 Overlay"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=11}"/>
+                    </Border>
+                    <Ellipse x:Name="Dot" VerticalAlignment="Center" ToolTip="{Binding StatusText}"
                              Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=9}"
                              Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=9}">
                         <Ellipse.Style>
@@ -215,7 +80,7 @@
                             </Style>
                         </Ellipse.Style>
                     </Ellipse>
-                    <TextBlock Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap" VerticalAlignment="Center"
+                    <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap" VerticalAlignment="Center"
                                FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
                     <Border x:Name="EditIcon" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#7F93A8"
                             Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
@@ -237,22 +102,61 @@
                                         <Setter Property="BorderBrush" Value="#F2C200"/>
                                         <Setter Property="ToolTip" Value="Alert mode is on. Click to turn it off."/>
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding HidingSoon}" Value="True">
+                                        <Setter Property="ToolTip" Value="The overlay hides when this reaches zero. Click to turn alert mode off and keep it up."/>
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                        <TextBlock x:Name="AlertGlyph" Text="!" FontFamily="Segoe UI" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="#7F93A8"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding AlertsOn}" Value="True">
-                                        <Setter Property="Foreground" Value="#F2C200"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
+                        <Viewbox>
+                            <Viewbox.Style>
+                                <!-- The bell grows and fills while it counts down, so the number in it can be read. -->
+                                <Style TargetType="Viewbox">
+                                    <Setter Property="Width" Value="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=15}"/>
+                                    <Setter Property="Height" Value="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=15}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HidingSoon}" Value="True">
+                                            <Setter Property="Width" Value="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=20}"/>
+                                            <Setter Property="Height" Value="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=20}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
                                 </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                            </Viewbox.Style>
+                            <Canvas Width="24" Height="24">
+                                <Path x:Name="AlertGlyph" Data="{x:Static ui:IconArt.Bell}" StrokeThickness="2"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round">
+                                    <Path.Style>
+                                        <Style TargetType="Path">
+                                            <Setter Property="Stroke" Value="#7F93A8"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AlertsOn}" Value="True">
+                                                    <Setter Property="Stroke" Value="#F2C200"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding HidingSoon}" Value="True">
+                                                    <Setter Property="Fill" Value="#F2C200"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Path.Style>
+                                </Path>
+                                <TextBlock x:Name="AlertCount" Text="{Binding HideIn}" Width="24" TextAlignment="Center" FontWeight="Bold" Foreground="#0B131B">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Setter Property="FontSize" Value="12"/>
+                                            <Setter Property="Canvas.Top" Value="2.5"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text.Length, RelativeSource={RelativeSource Self}}" Value="2">
+                                                    <Setter Property="FontSize" Value="9.5"/>
+                                                    <Setter Property="Canvas.Top" Value="5"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding HidingSoon}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Canvas>
+                        </Viewbox>
                     </Border>
                     <Border x:Name="HideIcon" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
                             Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
@@ -300,6 +204,7 @@
                         </TextBlock>
                     </Border>
                 </StackPanel>
+                </Viewbox>
             </Grid>
             </Border>
 
@@ -341,28 +246,12 @@
                         <Setter Property="ui:FreePanel.Box" Value="{Binding Box}"/>
                         <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnItemMouseDown"/>
                         <EventSetter Event="PreviewMouseMove" Handler="OnItemMouseMove"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding AlertHidden}" Value="True">
-                                <Setter Property="Visibility" Value="Hidden"/>
-                            </DataTrigger>
-                        </Style.Triggers>
                     </Style>
                 </ItemsControl.ItemContainerStyle>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type ui:CustomItemViewModel}">
                         <Grid>
-                            <ContentPresenter x:Name="OneTile" Content="{Binding Tile}" ContentTemplate="{StaticResource MetricTileTemplate}"/>
-                            <ItemsControl x:Name="PinBlock" Visibility="Collapsed" ItemsSource="{Binding DataContext.Tiles, ElementName=Root}"
-                                          ItemTemplate="{StaticResource TileTemplate}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                            <!-- medium and large designs and the pin layouts are painted in one element -->
-                            <ui:BoxArt x:Name="Art" Visibility="Collapsed" Box="{Binding}" Design="{Binding Design}"
-                                       Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
-                                       Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"
-                                       GlideRevision="{Binding DataContext.GlideRevision, ElementName=Root}"/>
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource BoxTemplate}" Focusable="False"/>
                             <Grid x:Name="EditLayer" IsHitTestVisible="True" Background="#01000000"
                                   Visibility="{Binding DataContext.IsEditing, ElementName=Root, Converter={StaticResource BoolToVis}}">
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
@@ -398,128 +287,8 @@
                             <DataTrigger Binding="{Binding DataContext.Custom.IsFree, ElementName=Root}" Value="True">
                                 <Setter TargetName="Grips" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding Tile}" Value="{x:Null}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Tile.IsDial}" Value="True">
-                                <Setter TargetName="OneTile" Property="ContentTemplate" Value="{StaticResource DialTileTemplate}"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.Vu}">
-                                <Setter TargetName="OneTile" Property="ContentTemplate" Value="{StaticResource VuTileTemplate}"/>
-                            </DataTrigger>
                             <DataTrigger Binding="{Binding HasChoice}" Value="True">
                                 <Setter TargetName="StyleButtons" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.HighLow}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.Graph}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.Gap}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.VuValue}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.DialPeak}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.VuPeak}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.DialGraph}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.VuGraph}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.GraphDial}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.GraphVu}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.Solid}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.BarGraphRight}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.BarGraphLeft}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.Headline}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.HalfGraphRight}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.HalfGraphLeft}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.PinsBars}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.PinBarsGraphRight}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.PinBarsGraphLeft}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.PinLines}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.PinsColumns}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Design}" Value="{x:Static ui:BoxDesign.PinsVolts}">
-                                <Setter TargetName="OneTile" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="PinBlock" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Art" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>

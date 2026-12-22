@@ -19,17 +19,13 @@ namespace Wv2Overlay.Ui
         public static IReadOnlyList<TextReading> Build(OverlayViewModel vm)
         {
             var result = new List<TextReading>();
-            foreach (var item in vm.Custom.Tiles)
-            {
-                if (item.Id == "pins")
-                {
-                    foreach (var pin in vm.Tiles) result.Add(Of(pin, vm.Decimals));
-                    continue;
-                }
-                if (item.Tile != null) result.Add(Of(item.Tile, vm.Decimals));
-            }
+            foreach (var item in vm.Custom.Tiles) result.AddRange(Of(vm, item));
             return result;
         }
+
+        /// <summary>The readings of one box: one per pin for the pin box.</summary>
+        public static IEnumerable<TextReading> Of(OverlayViewModel vm, CustomItemViewModel item) =>
+            item.Id == "pins" ? vm.Tiles.Select(pin => Of(pin, vm.Decimals)) : item.Tile != null ? new[] { Of(item.Tile, vm.Decimals) } : Enumerable.Empty<TextReading>();
 
         private static TextReading Of(TileViewModel tile, int decimals)
         {

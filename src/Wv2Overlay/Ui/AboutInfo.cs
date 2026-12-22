@@ -5,7 +5,7 @@ namespace Wv2Overlay.Ui
     /// <summary>What the About dialog shows: version (from the assembly), author and licence.</summary>
     public static class AboutInfo
     {
-        public const string Author = "Zulhardy";
+        public const string Author = "Zulhardy Rahim";
 
         public static string Version
         {

@@ -19,7 +19,7 @@ namespace Wv2Overlay.Ui
         {
             _overlay = overlay;
             _id = id;
-            Title = ComponentCatalog.Find(id)?.Title ?? id;
+            Title = overlay.TileOf(id)?.PinLabel ?? ComponentCatalog.Find(id)?.Title ?? id;   // the name on the box, a renamed sensor's too
         }
 
         public string Id => _id;
@@ -68,9 +68,13 @@ namespace Wv2Overlay.Ui
             else if (level == BoxLevel.Critical) Change(s => s with { Critical = s.Critical with { On = on } });
         }
 
+        /// <summary>A level's number as its box shows it.</summary>
+        public string LimitText(BoxLevel level) => (level == BoxLevel.Critical ? Style.Critical : Style.Warning).Limit.ToString("0.##", CultureInfo.InvariantCulture);
+
         /// <summary>Takes a number typed with a point (invariant culture); anything else leaves the old number alone.</summary>
         public void SetLimit(BoxLevel level, string text)
         {
+            if (text == LimitText(level)) return;   // left as it was: a longer stored number must not be rounded
             if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value) || value < 0) return;
             if (level == BoxLevel.Warning) Change(s => s with { Warning = s.Warning with { Limit = value } });
             else if (level == BoxLevel.Critical) Change(s => s with { Critical = s.Critical with { Limit = value } });
@@ -86,6 +90,9 @@ namespace Wv2Overlay.Ui
             foreach (var info in ComponentCatalog.All.Where(c => c.Id != _id && BoxStyles.IsTemperature(c.Id)))
                 _overlay.SetStyle(info.Id, BoxStyles.CopyLevels(from, _overlay.StyleOf(info.Id)));
         }
+
+        /// <summary>Puts back only the Warning number; the colours, switches and Critical stay as they are.</summary>
+        public void ResetWarningLimit() => Change(s => s with { Warning = s.Warning with { Limit = BoxStyles.Default(_id).Warning.Limit } });
 
         public void Reset() => _overlay.ResetStyle(_id);
 

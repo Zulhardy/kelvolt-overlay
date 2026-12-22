@@ -17,7 +17,7 @@ namespace Wv2Overlay.Ui
     public sealed record MenuActions(Action<OverlayLayout> SetLayout, Action<int> SetCustom, Action ToggleVisible,
         Action ToggleLock, Action<double> SetOpacity, Action<double> SetTileOpacity, Action ToggleFade,
         Action<HotSpotProvider> SetHotSpot, Action<int> SetDecimals, Action TogglePcName, Action EditLayout,
-        Action Hotkeys, Action ResetPlacement, Action About, Action Quit, Action? ToggleAlerts = null);
+        Action Hotkeys, Action ResetPlacement, Action About, Action Quit, Action? ToggleAlerts = null, Action? Help = null);
 
     /// <summary>A menu item that also shows its current value on the right.</summary>
     public sealed class ValueMenuItem : ToolStripMenuItem
@@ -83,7 +83,7 @@ namespace Wv2Overlay.Ui
             _actions = actions;
             Prepare(Strip);
 
-            var status = Value("status", "WV2 Overlay");
+            var status = Value("status", "Overlay");
             _updates.Add(s => { status.Value = s.StatusText; status.Image = s.StatusOk ? _okDot : _offDot; });
             Strip.Items.Add(status);
             Strip.Items.Add(new ToolStripSeparator());
@@ -123,14 +123,14 @@ namespace Wv2Overlay.Ui
             var appearance = Submenu("appearance", "Appearance");
             appearance.DropDownItems.Add(Choices("panelOpacity", "Panel opacity", OpacityChoices,
                 v => "opacity." + (int)Math.Round(v * 100), Percent, Percent, _actions.SetOpacity, s => s.Opacity));
-            appearance.DropDownItems.Add(Choices("boxOpacity", "Box opacity", TileOpacityChoices,
+            appearance.DropDownItems.Add(Choices("boxOpacity", "Tile opacity", TileOpacityChoices,
                 v => "tile." + (int)Math.Round(v * 100), Percent, Percent, _actions.SetTileOpacity, s => s.TileOpacity));
             var fade = Command("fade", "Also fade text and bars", _actions.ToggleFade);
             _updates.Add(s => fade.Checked = s.FadeContent);
             appearance.DropDownItems.Add(fade);
             appearance.DropDownItems.Add(Choices("decimals", "Decimals", new[] { 1, 2, 3 },
                 d => "decimals." + d, d => d.ToString(), d => d.ToString(), _actions.SetDecimals, s => s.Decimals));
-            var pc = Command("pcName", "Show PC name", _actions.TogglePcName);
+            var pc = Command("pcName", "Show overlay name", _actions.TogglePcName);
             _updates.Add(s => pc.Checked = s.ShowPcName);
             appearance.DropDownItems.Add(pc);
             Strip.Items.Add(appearance);
@@ -145,6 +145,7 @@ namespace Wv2Overlay.Ui
             Strip.Items.Add(settings);
 
             Strip.Items.Add(new ToolStripSeparator());
+            Strip.Items.Add(Window("help", "Help", () => _actions.Help?.Invoke()));
             Strip.Items.Add(Window("about", "About", _actions.About));
             Strip.Items.Add(Window("quit", "Quit", _actions.Quit));
 

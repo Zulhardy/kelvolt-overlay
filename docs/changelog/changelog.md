@@ -1,5 +1,98 @@
 # Changelog
 
+## 2026-12-23 (alert timing and even text sizes)
+
+### Added
+- **Do not ask again** in the question that **Done** asks about locking the overlay. It keeps your answer: Yes locks the overlay each time, No leaves it unlocked. **When I click Done** on the **Lock and hotkeys** page changes it or brings the question back (**Ask me**).
+- Two readings, in the group now called **CPU and RAM**: **System RAM** (memory in use, with the total) and **System RAM Clock** (the speed the memory is set to, in MT/s, with its kind such as DDR5). They have the same Small, Medium and Large designs as **VRAM used** and the GPU clocks. System RAM's starting limits are 85 % and 95 % of your own memory.
+- A small **i** beside the name of each setting that has a hover tip, in Settings (except the **Readings** page), **Colours and limits** and **Choose readings…**. Click it to read the tip; click anywhere to close it. Beside a row of choices it explains each one.
+- **Reset to default** in the **Choose readings…** window puts back the usual warning numbers and watched boxes for the boxes listed (and clears **Also show** when that column is there). **Colours and limits** shows the same numbers, so they change there too; colours and Critical stay as they are.
+- **Alerts appear as text** on the **Alerts** page: an alert is written as a line of text on a dark strip instead of its box. Until you click it, it matches **Show as** on the **Layout** page; after that it keeps your choice, and neither setting changes the other. With **Everything** chosen it is not shown, as the whole overlay appears in its own style.
+- **Time to confirm closing** on the **Appearance** page: how long the header's **X** stays red waiting for the second click, from 1 to 10 seconds (2 to start with, as before).
+- **Wait before showing** on the **Alerts** page: how long a reading must stay past its Warning number before its alert appears, from 0 to 60 seconds. It starts at 0, which shows it right away as before. If the reading drops back during the wait, the wait starts again.
+- **Keep showing for** on the same page: how long an alert stays on screen after its reading is back to normal, from 1 to 60 seconds (5 to start with).
+
+### Changed
+- The **Power connector** group on the **Readings** page is now **Connector readings**.
+- Every built-in temperature reading now ends in **Temp**: **Onboard In Temp**, **Onboard Out Temp**, **GPU Core Temp**, **GPU RAM Temp** and **Hot Spot Temp**. **External 1** and **External 2** are now **Probe 1 Temp** and **Probe 2 Temp**; you can still rename them, and names you typed yourself stay.
+- **Memory** is now **GPU RAM Temp** and **Memory Clock** is **GPU RAM Clock**, on the tiles and in every menu.
+- The first line of the right-click menu, with the connection status, is now called **Overlay** instead of **WV2 Overlay**.
+- What the overlay shows is now called a **reading**, and its shape on screen a **tile**; both used to be "box". The **Boxes** page is now **Readings**, **Choose boxes…** is **Choose readings…**, **Compact boxes** is **Compact tiles**, and **Box opacity** is **Tile opacity**. Help and the README use the same words. Your settings are kept.
+- Settings, **Choose readings…** and **Colours and limits** now call each box by the name it shows on the overlay: **Pins**, **Avg Voltage**, **Pin max**, **Imbalance**, **Onboard In Temp**, **Onboard Out Temp**, **GPU Core Temp**, **GPU RAM Temp**, **GPU Clock**, **GPU RAM Clock** and **Hot Spot Temp**. Hover a shortened name for what it measures.
+- In **Colours and limits**, **Show the overlay when this is reached** is now **Alert me at this number**.
+- The **Help** page names your own times (closing with the X, alert wait, alert stay and the corner bell) and updates as soon as you change them in Settings.
+- On the **Alerts** page, the line with the number of watched boxes and **Choose readings…** is now right under the main switch.
+- An alert now stays for that time after its reading is back to normal, each box by itself. Before, it stayed at least 5 seconds from when it appeared, and could go the moment the reading was normal. A box you stop watching goes at once.
+- Titles, values and captions now have the same size in every box: Small, Medium and Large, in every design. Text in Small boxes follows the box's height, so it is smaller in compact rows; in the fixed layouts the values are a little larger. **Headline** keeps its big number, and the number inside a dial still fits the dial.
+- A box with a caption, such as Frame time (slowest of 1 s), shows it on its own line beside a graph too, instead of shrinking the title.
+- The pin graph's legend gets shorter in a narrow box ("3: 10.2", then "3") instead of too small to read.
+
+### Fixed
+- **Choose readings…** and **Colours and limits** show the names you gave the two probes.
+- The pins' numbers no longer run past the edges of their boxes in a Medium or Small pins box.
+- In a narrow pin graph, the "drifting" note no longer covers the time labels.
+
+## 2026-12-22 (Help)
+
+### Added
+- A **Help** page in Settings, above **About**, and **Help** in the right-click menu. It has short step-by-step topics in three groups: **Get started**, **How to** and **Fix a problem**. The steps name your own hotkeys, and most how-to topics link to the page they are about. Reading it leaves the overlay as it is.
+
+## 2026-12-22 (alerts at their own place)
+
+### Added
+- **Where it appears** on the **Alerts** page: **Top left** (the default), **Top center**, **Top right** or **My spot**. My spot shows a marker on the screen to drag to where alerts should appear.
+
+### Changed
+- With **The warning** or **Plus chosen**, an alert no longer appears where its boxes sit in the overlay. Its boxes appear at the chosen place, side by side in the order they went off, with the chosen boxes after them; at the top right they line up from right to left. When a row is full they go on below it. The overlay itself stays hidden.
+- This now works with every layout, including the fixed ones and Text line, which used to bring up the whole overlay.
+- The bell stays in the corner of the screen during an alert, and clicking it shows the whole overlay. Alerts at the top left start right beside it.
+- Every alert box fades in and out by itself, also while others are showing, and the others slide to close or open the gap. Going from the overlay to the alerts fades too.
+- Mouse clicks go through an alert's boxes. If the overlay is already up when an alert comes, it stays as it is.
+- **Show PC name** is now called **Show overlay name**, in Settings and in the right-click menu.
+
+## 2026-12-22 (countdown in the bell)
+
+### Changed
+- In alert mode, clicking the button in the corner of the screen now shows the overlay for a short time. The header's bell counts down, then the overlay hides again, unless a watched box needs attention. The show/hide hotkey and the tray icon still keep it up. With alert mode off, the overlay stays up as before.
+
+### Added
+- **Hide again after** on the **Alerts** page sets how long that countdown is, from 3 to 60 seconds (5 to start with).
+
+## 2026-12-22 (alerts guide)
+
+### Added
+- The **Alerts** page in Settings now has a five-step guide to setting up alerts.
+- The **Choose boxes…** window has each box's warning number beside it, and you can change it there. It is the same number as in the box's **Colours and limits**: changing it in one place changes it in the other. The **Watch** switch is shared in the same way.
+
+### Fixed
+- A limit typed in **Colours and limits** is now kept when you click into another window or close it with the title bar's X.
+
+## 2026-12-22 (close button)
+
+### Added
+- A blue **X** button in the overlay header, left of **Connected**, closes the app in two clicks: the first turns it red, the second closes. Left alone for 2 seconds it goes back to blue. It also works while the overlay is locked. If you are editing a layout with unsaved changes, it asks whether to save them first.
+
+### Fixed
+- In a narrow layout, such as a Column of Small boxes, the header buttons no longer run off the edge. They shrink to fit, and the status shows as its coloured dot only (hover it for the words).
+
+## 2026-12-22 (new boxes start Small)
+
+### Fixed
+- A newly added box now starts at the real **S** size, a quarter of the row. Most boxes started a little wider while their button already said S. The first layout a new user gets uses the same size. Boxes already in your layouts keep their size.
+
+## 2026-12-22 (settings window with a sidebar)
+
+### Changed
+- The Edit layout window is now called **Settings**, with a sidebar: **Layout**, **Boxes**, **Appearance**, **Alerts**, **Lock and hotkeys** and **About**. Every setting is still there, one per line, and the opacity sliders show their percentage.
+- **Reset** is now called **Revert**. While a layout has unsaved changes, **Revert** and **Save** also appear in the bar at the bottom of every page.
+- **About** is now a page in that window instead of a window of its own. **About** in the right-click menu opens it there, and reading it leaves your overlay as it is.
+- Alert mode's **!** is now a bell, in the overlay header and in the corner of the screen while the overlay waits.
+
+## 2026-12-22 (author name)
+
+### Changed
+- The author is now shown as **Zulhardy Rahim** in the About window, the app's file details and the licence.
+
 ## 2026-12-22 (lower GPU and memory use)
 
 ### Changed

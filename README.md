@@ -19,32 +19,32 @@ Four layouts, picked from the right-click menu:
 
 ![Power layout: pins plus total current, total power and average voltage](docs/images/overlay-power.png)
 
-**All** — adds the four temperatures (onboard in/out, external 1/2), the GPU temperatures (Core, Hot Spot, Memory) and the fault statuses.
+**All** — adds the four temperatures (onboard in/out, probe 1/2), the GPU temperatures (Core, Hot Spot, GPU RAM) and the fault statuses.
 
 ![All layout: pins, totals, temperatures and fault statuses](docs/images/overlay-all.png)
 
-**Custom** — you choose which components to show, in what order and how wide (see below).
+**Custom** — you choose which readings to show, in what order and how wide (see below).
 
 ![Custom layout: a user-arranged set of tiles](docs/images/overlay-custom.png)
 
-**Opacity** — the panel and the boxes can be faded separately (**Appearance** in the menu), and single boxes can be
+**Opacity** — the panel and the tiles can be faded separately (**Appearance** in the menu), and single tiles can be
 given their own opacity in edit mode. Text and bars stay solid unless *Also fade text and bars* is on. The same Custom
 layout over a running game:
 
-![One Custom layout over a game at three opacity settings: faded panel and boxes, faded text and bars, and a solid temperature row on an almost clear overlay](docs/images/overlay-opacity.png)
+![One Custom layout over a game at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](docs/images/overlay-opacity.png)
 
-The pin fill is blue, turns yellow above 9.5 A, and the whole box turns red above 10 A.
+The pin fill is blue, turns yellow above 9.5 A, and the whole tile turns red above 10 A.
 
 ### GPU temperatures
 
 | Tile | Source | Needs |
 |---|---|---|
-| GPU Core | NVIDIA driver (NVAPI) | nothing extra |
-| Memory | NVIDIA driver (NVAPI) | nothing extra |
-| Hot Spot | the tool you pick | that tool running (see below) |
+| GPU Core Temp | NVIDIA driver (NVAPI) | nothing extra |
+| GPU RAM Temp | NVIDIA driver (NVAPI) | nothing extra |
+| Hot Spot Temp | the tool you pick | that tool running (see below) |
 
 NVIDIA does not expose the hot spot temperature of RTX 50 cards through its public driver API, so the overlay
-reads it from another monitoring tool. Pick one under **Hot Spot source** in the right-click or tray menu, or from the dropdown beside *GPU Hot Spot temp* in the layout editor:
+reads it from another monitoring tool. Pick one under **Hot Spot source** in the right-click or tray menu, or from the dropdown beside *Hot Spot Temp* in the layout editor:
 
 | Source | Turn on |
 |---|---|
@@ -59,51 +59,53 @@ no hot spot on RTX 50 cards.
 
 ### GPU clocks
 
-The **GPU Core clock** and **GPU Memory clock** boxes are drawn like a race car's shift lights, or as an audio-style VU meter: in edit
-mode the **⇄** button on the box switches between the two, and each saved layout remembers it. They are in Custom
+The **GPU Clock** and **GPU RAM Clock** tiles are drawn like a race car's shift lights, or as an audio-style VU meter: in edit
+mode the **⇄** button on the tile switches between the two, and each saved layout remembers it. They are in Custom
 layouts only and come from the NVIDIA driver (NVML), so no other tool has to run. The dial ranges and the red segments
 are for looks, not safety limits. The memory clock matches GPU-Z on GDDR6X and GDDR7 cards; on plain GDDR6 cards it
 reads half of GPU-Z's figure.
 
-### Box sizes, graphs and pin layouts
+### Tile sizes, graphs and pin layouts
 
-In a Custom layout, a wider box shows more. The **⇄** button in edit mode switches between the two designs a size offers.
+In a Custom layout, a wider tile shows more. The **⇄** button in edit mode switches between the two designs a size offers.
 
-| Box | S | M | L |
+| Tile | S | M | L |
 |---|---|---|---|
 | Temperatures, current, power, voltage | value | highest and lowest, or a graph (Hot Spot: gap over GPU Core) | graph, or VU meter |
 | GPU and memory clock | shift lights or VU meter | the same with the highest reading | the same with a graph |
-| Pins 1-6 | six boxes, or compact bars | six boxes, or two columns | six boxes, or boxes with volts per pin |
+| Pins 1-6 | six tiles, or compact bars | six tiles, or two columns | six tiles, or tiles with volts per pin |
 
 Graphs show the last minute live, with the highest and lowest readings as dashed lines. Highest and lowest count from
-when the overlay starts; double-click the box to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
+when the overlay starts; double-click the tile to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
 
-![Medium boxes: highest and lowest, a power graph, the Hot Spot gap, clocks with their highest, and pins in two columns](docs/images/overlay-designs.png)
+![Medium tiles: highest and lowest, a power graph, the Hot Spot gap, clocks with their highest, and pins in two columns](docs/images/overlay-designs.png)
 
-![Large boxes: volts per pin, live graphs and a VU meter](docs/images/overlay-graphs.png)
+![Large tiles: volts per pin, live graphs and a VU meter](docs/images/overlay-graphs.png)
 
-![Small boxes: compact pin bars, shift lights, a VU meter and a plain temperature box](docs/images/overlay-compact.png)
+![Small tiles: compact pin bars, shift lights, a VU meter and a plain temperature tile](docs/images/overlay-compact.png)
 
 ### Custom layout
 
-Right-click the overlay and choose **Edit layout…**. While the editor is open the overlay is unlocked and every tile
+Right-click the overlay and choose **Edit layout…**, which opens the settings window. Its sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Lock and hotkeys**, **Help** and **About**. While the editor is open the overlay is unlocked and every tile
 has an outline with **S / M / L** buttons (a quarter, half or full row). Drag a tile onto another to reorder.
-The **◐** button at the bottom-left of a box (it shows the current value) sets that box's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one box). Switch components on or off in the list; **External 1 / 2** can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from:
+The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
-- *Power connector* (WireView Pro II) — pins, Total Current, Total Power, Average Voltage
-- *Board temps* (WireView Pro II) — Onboard In/Out, External 1/2
-- *GPU temps and clocks* (NVIDIA driver) — GPU Core, GPU Memory, GPU Core clock, GPU Memory clock, and GPU Hot Spot (needs an external tool)
+- *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage
+- *Board temps* (WireView Pro II) — Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp
+- *GPU temps and clocks* (NVIDIA driver) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, and Hot Spot Temp (needs an external tool)
+- *CPU and RAM* (Windows) — CPU Load, CPU Clock, System RAM (in use) and System RAM Clock (the speed the memory is set to, in MT/s as in Task Manager; it does not change while the PC runs)
 - *Info lines* — the totals line (header) and the fault status line (bottom), kept in their usual places
 
-You can keep several Custom layouts. The **Saved layout** drop-down at the top of the editor switches between them,
+You can keep several Custom layouts. The **Saved layout** drop-down on the **Layout** page switches between them,
 and **New**, **Duplicate** and **Delete** manage them (the last remaining layout cannot be deleted; the name box renames
-the current one). Each saved layout remembers its own components, order, widths, info lines and External 1/2 names.
+the current one). Each saved layout remembers its own readings, order, widths, info lines and probe names.
 To switch without opening the editor, right-click the overlay or the tray icon and pick one from the **Custom** submenu.
-Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1". **Reset** restores the
-default arrangement of the current layout.
+Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1". **Revert** undoes the
+changes made since you last saved.
 
-Changes in the editor are a preview until you press **Save**. **Done** (or closing the window) asks whether to save if
-anything changed, and so does switching layouts, **New** or **Duplicate**. **Cancel** drops the changes and closes, and so does
+Changes in the editor are a preview until you press **Save** (also in the bottom bar, with **Revert**, while there are unsaved changes). **Done** (or closing the window) asks whether to save if
+anything changed, and so does switching layouts, **New** or **Duplicate**. If the overlay is unlocked, **Done** then asks whether to lock it; tick **Do not ask again** to keep your answer, and change it later with
+**When I click Done** on the **Lock and hotkeys** page. **Cancel** drops the changes and closes, and so does
 quitting the app. **Delete** takes effect at once, after its own confirmation. The Hot Spot source is an app setting, so it
 applies immediately.
 
@@ -155,11 +157,11 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
 - **Right-click** the overlay or the tray icon for the menu: connection status, layout (Basic / Power / All / Custom), Edit layout…, hide/show,
-  lock (click-through), **Appearance** (panel opacity for the board, box opacity for the box backgrounds, *Also fade text and bars*, decimals 1–3, GPU name on/off), **Hot Spot source**, **Settings** (Hotkeys…, reset position & size), About (version, author, *Check for updates* against the GitHub releases), quit.
+  lock (click-through), **Appearance** (panel opacity for the board, tile opacity for the tile backgrounds, *Also fade text and bars*, decimals 1–3, GPU name on/off), **Hot Spot source**, **Settings** (Hotkeys…, reset position & size), Help (step-by-step guide), About (version, author, *Check for updates* against the GitHub releases), quit.
   The menu stays open while you try settings; click elsewhere or press Esc to close it.
   Switching layout keeps the text size and changes only the window height.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).
-- **Header icons:** the **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.
+- **Header icons:** the blue **X** closes the app in two clicks: the first turns it red, the second closes (asking first about unsaved layout changes). It stays red for 2 seconds; **Time to confirm closing** under **Appearance** in Settings changes that to anything from 1 to 10. The **bell** switches alert mode on or off (yellow when on); choose which readings it watches, and their warning numbers, under **Alerts** in Settings. While alert mode waits, clicking the small bell in the corner of the screen shows the overlay for 5 seconds (change it with **Hide again after** on the same page), counted down in the header's bell; the show/hide hotkey keeps it up. An alert's tiles appear at the top left of the screen in the order they went off; **Where it appears** moves them to the top center, the top right or a spot of your own. **Alerts appear as text** writes them as a line of text instead of tiles; until you set it, it matches the layout's **Show as**. **Wait before showing** (0 to 60 seconds, 0 to start with) is how long a reading must stay past its warning number before its alert appears, and **Keep showing for** (1 to 60 seconds, 5 to start with) is how long the alert stays once the reading is back to normal. The **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.
 - **Locked** means mouse clicks pass through the overlay. Unlock it with the padlock, the lock hotkey (below) or the **tray icon** menu.
 - **Hotkeys** (work anywhere in Windows, even with a game focused): **Ctrl+Alt+O** shows/hides the overlay and **Ctrl+Alt+L** locks/unlocks it. Change or turn them off under **Settings › Hotkeys…** in the menu: click a box and press the new combination (it must include Ctrl, Alt or Win; Backspace clears). If another program already uses a combination, the window says so and keeps your old one.
 - Left-click the tray icon to hide/show.

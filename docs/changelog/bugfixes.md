@@ -1,5 +1,40 @@
 # Bug fixes
 
+## 2026-12-23 — Box names differed between the menus and the overlay
+
+- Problem: the same box had two names, such as "GPU Core clock" in Settings and "GPU Clock" on the overlay. A renamed External sensor still showed its old name in **Choose readings…** and **Colours and limits**.
+- Root cause: `ComponentCatalog` and the tiles in `OverlayViewModel` each had their own names, and `BoxStyleEditor` read only the catalogue.
+- Fix: the catalogue uses the on-screen names, and `BoxStyleEditor` takes the name from the box itself. Test: `Menus_call_every_box_by_the_name_it_shows`.
+- Regression risk: low; names only, saved settings use ids.
+
+## 2026-12-23 — Pin numbers too big for their boxes, uneven text sizes
+
+- Problem: in a Medium pins box the currents touched or ran past the edges of the pins. Titles and values also differed in size from box to box.
+- Root cause: Small boxes and the pins used a fixed text size that ignored the box's own size, and each painted design had its own numbers (titles 13 to 18, values 24 to 32).
+- Fix: `BoxText` holds one set of sizes, used by `BoxTemplates.xaml` and `BoxArt`. Pins also limit the size by their width, and text that is still too wide shrinks to fit. Tests: `BoxTextTests`.
+- Regression risk: medium; every box's text changed a little. Set `WV2_SNAPSHOT_DIR` and run `Snapshot_of_every_design` to see them all.
+
+## 2026-12-22 — A typed limit could be lost
+
+- Problem: a number typed in **Colours and limits** was not kept if you clicked into another window or closed it with the title bar's X before pressing Enter.
+- Root cause: the number was saved on `LostFocus`, which WPF does not raise when another window takes the keyboard or the window closes.
+- Fix: `BoxStyleWindow` saves on `LostKeyboardFocus` and on closing; the new numbers in `AlertWindow` do the same. Test: `Closing_the_choose_window_keeps_a_number_still_being_typed` (covers `AlertWindow`).
+- Regression risk: low; an unusable number is still put back, and an untouched one is not rewritten.
+
+## 2026-12-22 — Header buttons cut off in narrow layouts
+
+- Problem: in a Column of Small boxes the gear, bell, eye and padlock were partly or fully off the overlay's edge.
+- Root cause: the header's status and buttons have a fixed width, wider than such a layout.
+- Fix: a `Viewbox` in `MainWindow.xaml` shrinks them to the header's width, and the status words are hidden below 240 design units. Test: `Every_header_button_fits_in_a_narrow_column`.
+- Regression risk: low; headers with room are drawn at the same size as before.
+
+## 2026-12-22 — New boxes were wider than Small
+
+- Problem: a newly added box such as GPU Memory was wider than the S boxes beside it, although its button said S.
+- Root cause: 18 of the 23 boxes had a starting width of 4 columns (a third), left over from before the S/M/L button, whose S is 3 columns. The button labels anything under 6 as S, which hid it.
+- Fix: every box except the full-width pins starts at `ComponentCatalog.Small`, which the size button uses too. Tests: `NewBoxSizeTests` (every box, every shape).
+- Regression risk: low; saved layouts keep the widths they have.
+
 ## 2026-12-22 — VRAM used graph and meter stopped at 16 GB
 
 - Problem: on an 8 GB card the graph never passed halfway; on a 32 GB card the meter showed full from 16 GB and the graph stretched only after usage went that high.

@@ -35,7 +35,7 @@ namespace Wv2Overlay.Ui
             _overlay = overlay;
             _editor = new BoxStyleEditor(overlay, id);
             Title = "Colours and limits \u2013 " + _editor.Title;
-            Width = 360; SizeToContent = SizeToContent.Height; MaxHeight = 720;
+            Width = 388; SizeToContent = SizeToContent.Height; MaxHeight = 720;
             Topmost = true; ShowInTaskbar = false; ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.Manual;
             Background = Frozen("#161F29"); Foreground = Frozen("#DFE7EF");
@@ -58,10 +58,10 @@ namespace Wv2Overlay.Ui
 
             if (_editor.IsTemperature)
             {
-                var copy = new Button { Content = "Use these limits on all temperature boxes", Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
-                copy.ToolTip = "Copies the Warning and Critical levels to every other temperature box. Each box keeps its own colour.";
+                var copy = new Button { Content = "Use these limits on all temperature readings", Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+                copy.ToolTip = "Copies the Warning and Critical levels to every other temperature reading. Each one keeps its own colour.";
                 copy.Click += (_, __) => _editor.CopyToAllTemperatureBoxes();
-                root.Children.Add(copy);
+                root.Children.Add(InfoTip.Beside(copy));
             }
 
             var footer = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = false };
@@ -76,14 +76,16 @@ namespace Wv2Overlay.Ui
             Content = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
             _overlay.StylesChanged += Refresh;
-            Closed += (_, __) => _overlay.StylesChanged -= Refresh;
+            _overlay.AlertSettingsChanged += Refresh;
+            Closing += (_, __) => { foreach (var level in _limits.Keys) _editor.SetLimit(level, _limits[level].Text); };
+            Closed += (_, __) => { _overlay.StylesChanged -= Refresh; _overlay.AlertSettingsChanged -= Refresh; };
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
             Refresh();
         }
 
         public TextBox LimitBox(BoxLevel level) => _limits[level];
 
-        /// <summary>"Show the overlay when this reaches Warning", the box's alert mode switch.</summary>
+        /// <summary>"Alert me at this number", the box's alert mode switch.</summary>
         public CheckBox AlertTick { get; private set; } = null!;
 
         /// <summary>Takes what was typed in a limit box; a number that cannot be used is put back as it was.</summary>
@@ -99,10 +101,11 @@ namespace Wv2Overlay.Ui
         private UIElement ExtrasSection()
         {
             var stack = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
-            stack.Children.Add(new TextBlock { Text = "Shown on Large boxes.", Foreground = Frozen("#8FA3B8"), FontSize = 11, Margin = new Thickness(0, 0, 0, 4) });
+            stack.Children.Add(new TextBlock { Text = "Shown on Large tiles.", Foreground = Frozen("#8FA3B8"), FontSize = 11, Margin = new Thickness(0, 0, 0, 4) });
             void Add(string key, string text, string tip, Action<bool> set)
             {
-                var tick = new CheckBox { Content = text, ToolTip = tip, Style = (Style)FindResource("Switch") };
+                var tick = new CheckBox { ToolTip = tip, Style = (Style)FindResource("Switch") };
+                tick.Content = InfoTip.Beside(new TextBlock { Text = text }, tick);
                 tick.Checked += (_, __) => { if (!_syncing) set(true); };
                 tick.Unchecked += (_, __) => { if (!_syncing) set(false); };
                 _extras[key] = tick;
@@ -128,9 +131,10 @@ namespace Wv2Overlay.Ui
                 b.Click += (_, __) => _editor.ApplyPreset(preset);
                 row.Children.Add(b);
             }
-            Add("Default colours", StylePreset.Default, "Back to this box's own colours");
+            Add("Default colours", StylePreset.Default, "Back to this reading's own colours");
             Add("Colour-blind safe", StylePreset.ColourBlindSafe, "Blue, orange and magenta instead of green, yellow and red");
             Add("One colour", StylePreset.SingleColour, "Every level in the Normal colour; the limits stay as they are");
+            row.Children.Add(new InfoTip { Of = row, Margin = new Thickness(-4, 0, 0, 0) });
             return row;
         }
 
@@ -158,7 +162,7 @@ namespace Wv2Overlay.Ui
                 var when = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = Frozen("#8FA3B8"), Margin = new Thickness(0, 0, 8, 0) };
                 var box = new TextBox { Width = 70, MaxLength = 8, ToolTip = "Type a number" };
                 box.KeyDown += (_, e) => { if (e.Key == Key.Enter) { CommitLimit(level); e.Handled = true; } };
-                box.LostFocus += (_, __) => CommitLimit(level);
+                box.LostKeyboardFocus += (_, __) => CommitLimit(level);   // also when another window is clicked
                 _limits[level] = box;
                 var unit = new TextBlock { Text = _editor.Unit, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), Foreground = Frozen("#8FA3B8") };
                 line.Children.Add(when); line.Children.Add(box); line.Children.Add(unit);
@@ -166,8 +170,9 @@ namespace Wv2Overlay.Ui
                 _refreshers.Add(() => when.Text = _editor.HigherIsWorse ? "when above" : "when below");
                 if (level == BoxLevel.Warning)
                 {
-                    AlertTick = new CheckBox { Style = (Style)FindResource("Switch"), Content = "Show the overlay when this is reached", Margin = new Thickness(0, 4, 0, 4),
-                        ToolTip = "Used by alert mode, where the overlay stays hidden until a watched box needs attention", IsChecked = _overlay.IsWatched(_editor.Id) };
+                    AlertTick = new CheckBox { Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 4, 0, 4),
+                        ToolTip = "Used by alert mode, where the overlay stays hidden until a watched reading needs attention", IsChecked = _overlay.IsWatched(_editor.Id) };
+                    AlertTick.Content = InfoTip.Beside(new TextBlock { Text = "Alert me at this number" }, AlertTick);
                     AlertTick.Click += (_, __) => _overlay.SetWatched(_editor.Id, AlertTick.IsChecked == true);
                     stack.Children.Add(AlertTick);
                 }
@@ -222,10 +227,11 @@ namespace Wv2Overlay.Ui
             foreach (var (level, box) in _limits)
             {
                 var rule = level == BoxLevel.Warning ? s.Warning : s.Critical;
-                box.Text = rule.Limit.ToString("0.##", CultureInfo.InvariantCulture);
+                box.Text = _editor.LimitText(level);
                 box.IsEnabled = rule.On;
                 _switches[level].IsChecked = rule.On;
             }
+            AlertTick.IsChecked = _overlay.IsWatched(_editor.Id);
             foreach (var refresh in _refreshers) refresh();
             if (_extras.Count > 0)
             {

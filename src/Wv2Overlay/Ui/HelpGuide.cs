@@ -1,0 +1,122 @@
+using System.Collections.Generic;
+
+namespace Wv2Overlay.Ui
+{
+    /// <summary>One question of the guide: its steps in order, an optional note, and the settings page it is about.</summary>
+    public sealed record HelpTopic(string Title, string[] Steps, string Note = "", SettingsPage? Page = null);
+
+    public sealed record HelpSection(string Title, HelpTopic[] Topics);
+
+    /// <summary>The times the Help page names, in seconds, as they are set now.</summary>
+    public sealed record HelpTimes(int Close = Settings.OverlaySettings.DefaultCloseWait, int Delay = Settings.AlertSettings.DefaultDelay,
+        int Stay = Settings.AlertSettings.DefaultStay, int Peek = Settings.AlertSettings.DefaultPeek)
+    {
+        private static string Seconds(int n) => n == 1 ? "1 second" : $"{n} seconds";
+
+        public string Fill(string text) => text.Replace("{close}", Seconds(Close)).Replace("{stay}", Seconds(Stay)).Replace("{peek}", Seconds(Peek))
+            .Replace("{delay}", Delay == 0 ? "as soon as a reading passes its warning number" : $"once a reading has been past its warning number for {Seconds(Delay)}");
+    }
+
+    /// <summary>The text of the Help page. **Double stars** mark what is written on screen; {show} and {lock} become the hotkeys, and {close}, {delay}, {stay} and
+    /// {peek} the times set in Settings (<see cref="HelpTimes"/>).</summary>
+    public static class HelpGuide
+    {
+        public static IReadOnlyList<HelpSection> Sections { get; } = new[]
+        {
+            new HelpSection("Get started", new[]
+            {
+                new HelpTopic("Set up the overlay for the first time", new[]
+                {
+                    "Drag the overlay to where you want it. Drag an edge or a corner to resize it.",
+                    "Right-click the overlay and pick a layout: **Basic**, **Power**, **All** or **Custom**.",
+                    "Lock it before you play: click the padlock at the top of the overlay, or press {lock}.",
+                }, "In your game, choose **Borderless** or **Windowed fullscreen**. The overlay can't show over exclusive fullscreen."),
+                new HelpTopic("What the buttons at the top do", new[]
+                {
+                    "**X** closes the app. The first click turns it red, and a second click within {close} closes it. To change that time, use **Time to confirm closing** on the **Appearance** page.",
+                    "**Bell** turns alert mode on or off. It is yellow when on.",
+                    "**Eye** hides the overlay. Click the small eye in the corner of the screen to bring it back.",
+                    "**Padlock** locks or unlocks the overlay. It is amber when locked.",
+                }, "These buttons work even while the overlay is locked."),
+            }),
+            new HelpSection("How to", new[]
+            {
+                new HelpTopic("Choose which readings to show", new[]
+                {
+                    "Open the **Readings** page.",
+                    "Click a group to open it, then switch readings on or off.",
+                    "Click **Save** at the bottom.",
+                }, "This changes your **Custom** layout. Basic, Power and All always show the same readings.", SettingsPage.Boxes),
+                new HelpTopic("Move and resize tiles", new[]
+                {
+                    "Open the **Layout** page. Every tile on the overlay now has small buttons.",
+                    "Drag a tile to move it.",
+                    "Click its size button to cycle through Small, Medium and Large. Bigger tiles show more.",
+                    "Click ◀ or ▶ for another design, ◐ to make the tile see-through, or ✕ to remove it.",
+                    "Click **Save** at the bottom.",
+                }, "Changed your mind? **Revert** goes back to the last save.", SettingsPage.Layout),
+                new HelpTopic("Change colours and warning limits", new[]
+                {
+                    "Open the **Readings** page.",
+                    "Click the colour beside a reading.",
+                    "Choose a colour for each level, and type the number where it starts.",
+                    "Click **Close**, then **Save**.",
+                }, Page: SettingsPage.Boxes),
+                new HelpTopic("Get an alert only when something is wrong", new[]
+                {
+                    "Open the **Alerts** page and switch on **Hide until something needs attention**.",
+                    "Pick what appears, and where on the screen. Switch on **Alerts appear as text** for a line of text instead of a tile.",
+                    "An alert appears {delay}, and stays for {stay} after the reading is back to normal. To change this, use **Wait before showing** and **Keep showing for**.",
+                    "Click **Choose readings…**, switch on **Watch** for each reading that should alert you, and check its warning number.",
+                    "Click **Done**. The overlay hides, and a small bell waits in the corner of the screen.",
+                }, "Click that bell to see the whole overlay for {peek}, or press {show} to keep it up.", SettingsPage.Alerts),
+                new HelpTopic("Show or lock the overlay with the keyboard", new[]
+                {
+                    "Press {show} to show or hide the overlay.",
+                    "Press {lock} to lock or unlock it.",
+                    "To use other keys, open the **Lock and hotkeys** page and click **Change hotkeys**.",
+                    "To choose whether **Done** asks to lock the overlay, use **When I click Done** on the same page.",
+                }, "The hotkeys also work while you are in a game.", SettingsPage.Lock),
+                new HelpTopic("Make the overlay more see-through", new[]
+                {
+                    "Open the **Appearance** page.",
+                    "Drag **Background** for the panel, or **Tiles** for the tiles on it.",
+                    "Switch on **Fade tile content too** to fade the text as well.",
+                }, "These are saved straight away.", SettingsPage.Appearance),
+            }),
+            new HelpSection("Fix a problem", new[]
+            {
+                new HelpTopic("The overlay says “Disconnected”", new[]
+                {
+                    "Check that the USB cable is firmly connected to the WireView Pro II.",
+                    "Try another USB port or cable.",
+                    "Unplug the cable, wait a few seconds and plug it back in.",
+                }, "“Unsupported device” means it is not a WireView Pro II, the only model this app can read."),
+                new HelpTopic("I can't see the overlay", new[]
+                {
+                    "Press {show}, or click the app's icon in the apps tray near the Windows clock.",
+                    "Only missing in a game? Set the game to **Borderless** or **Windowed fullscreen**.",
+                    "Still missing? Right-click the icon near the clock and choose **Settings**, then **Reset position & size**.",
+                }, "If alert mode is on, the overlay stays hidden until a watched reading needs attention. Press the alarm bell on the top left to reveal the overlay."),
+                new HelpTopic("I can't click or move the overlay", new[]
+                {
+                    "It is locked, so clicks pass through it to your game.",
+                    "Click the amber padlock at the top of the overlay, or press {lock}.",
+                }),
+                new HelpTopic("The FPS readings are empty", new[]
+                {
+                    "Open the **Readings** page and click **Game performance**.",
+                    "Click **Set up FPS** if you see it, and accept the Windows question.",
+                    "Sign out of Windows and back in once.",
+                    "Start a game. FPS only shows while something is drawing on screen.",
+                }, Page: SettingsPage.Boxes),
+                new HelpTopic("Hot Spot Temp shows no number", new[]
+                {
+                    "This reading comes from another program. Start **GPU-Z**, **HWiNFO64** or **AIDA64** and leave it running.",
+                    "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, switch on shared memory.",
+                    "Right-click the overlay, choose **Hot Spot source** and pick the program you use.",
+                }),
+            }),
+        };
+    }
+}

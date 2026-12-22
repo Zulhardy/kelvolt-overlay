@@ -43,6 +43,8 @@ namespace Wv2Overlay.Settings
             ["gpuLoad"] = new Entry("#29B6F6", 90, 99, "%"),
             ["cpuLoad"] = new Entry("#66BB6A", 90, 99, "%"),
             ["vramUsed"] = new Entry("#4FC3F7", 28, 30, "GB"),
+            ["ramUsed"] = RamUsed(Hardware.SystemMemory.TotalGB),
+            ["ramClock"] = new Entry("#5C9DED", 0.72 * 10000, 9000, "MT/s", On: true),
             // The dials' yellow zone starts at 72 % of the scale and the red zone at the dial's own limit: today's look.
             ["gpuCoreClock"] = new Entry("#26A69A", 0.72 * 3500, 3100, "MHz", On: true),
             ["gpuMemoryClock"] = new Entry("#AB47BC", 0.72 * 2000, 1800, "MHz", On: true),
@@ -52,6 +54,13 @@ namespace Wv2Overlay.Settings
             ["fpsLow01"] = new Entry("#FFE082", 30, 20, "FPS", HigherIsWorse: false),
             ["frameTime"] = new Entry("#FFA000", 25, 40, "ms"),
         };
+
+        /// <summary>PCs have very different amounts of memory, so the limits are a share of this one's: 85 % and 95 %.</summary>
+        private static Entry RamUsed(double totalGB)
+        {
+            double total = totalGB > 0 ? totalGB : 32;
+            return new Entry("#5C9DED", Math.Round(total * 0.85, 1), Math.Round(total * 0.95, 1), "GB");
+        }
 
         private static readonly Entry Fallback = new Entry(PinBlue, 0, 0, "", On: false);   // not a box: no limits
 

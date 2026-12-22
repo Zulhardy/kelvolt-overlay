@@ -32,7 +32,6 @@ namespace Wv2Overlay.Ui
             viewModel.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(OverlayViewModel.Layout)) ShowLayout(viewModel.Layout, resize: true);
-                if (e.PropertyName is nameof(OverlayViewModel.IsEditing) or nameof(OverlayViewModel.AlertFocus)) UpdateBackdrop();
             };
             viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true, onlyIfResized: true); };
             viewModel.Custom.Started += GoToShapeSpot;
@@ -74,7 +73,6 @@ namespace Wv2Overlay.Ui
             if (onlyIfResized && !widthChanged && Math.Abs(designHeight - _designHeight) < 0.5) resize = false;
             if (_givingRoom) resize = false;   // the drag sets the window's size itself
             _designHeight = designHeight;
-            UpdateBackdrop();
             MetricsRow.Height = layout == OverlayLayout.Power || layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             TempsRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             GpuRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
@@ -89,16 +87,6 @@ namespace Wv2Overlay.Ui
         }
 
         private bool IsFreeLayout => DataContext is OverlayViewModel { Layout: OverlayLayout.Custom } vm && vm.Custom.IsFree;
-
-        /// <summary>The panel sits behind every layout at the chosen opacity, except while an alert shows only some boxes:
-        /// then there is no panel or header at all.</summary>
-        private void UpdateBackdrop()
-        {
-            bool focus = DataContext is OverlayViewModel { AlertFocus: true };
-            HeaderBack.Visibility = focus ? Visibility.Hidden : Visibility.Visible;
-            Panel.Background = focus ? null : PanelBrush;
-            Panel.BorderBrush = focus ? null : new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
-        }
 
         /// <summary>Puts a starting shape in its corner or on its edge of the current screen, shrunk in proportion if it is too big for it.</summary>
         private void GoToShapeSpot(FreeStart start)
@@ -133,6 +121,31 @@ namespace Wv2Overlay.Ui
         public event Action? HideRequested;
         public event Action? AlertToggleRequested;
         public event Action? EditRequested;
+        public event Action? CloseRequested;
+
+        /// <summary>How long the close button waits for its second click before it goes back to blue.</summary>
+        public TimeSpan CloseWait { get; set; } = TimeSpan.FromSeconds(Settings.OverlaySettings.DefaultCloseWait);
+        private System.Windows.Threading.DispatcherTimer? _closeTimer;
+
+        /// <summary>The first click turns the blue X red, the second closes: one stray click must not end the app.</summary>
+        private void OnCloseIconDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            bool ready = _closeTimer != null;
+            ShowCloseReady(!ready);
+            if (ready) CloseRequested?.Invoke();
+        }
+
+        private void ShowCloseReady(bool ready)
+        {
+            _closeTimer?.Stop();
+            _closeTimer = null;
+            CloseIcon.Tag = ready ? "Ready" : null;
+            if (!ready) return;
+            _closeTimer = new System.Windows.Threading.DispatcherTimer { Interval = CloseWait };
+            _closeTimer.Tick += (_, __) => ShowCloseReady(false);
+            _closeTimer.Start();
+        }
 
         private void OnEditIconDown(object sender, MouseButtonEventArgs e) { EditRequested?.Invoke(); e.Handled = true; }
 
@@ -147,12 +160,11 @@ namespace Wv2Overlay.Ui
             var list = new List<Rect>();
             var source = PresentationSource.FromVisual(this);
             if (source?.CompositionTarget == null) return list;
-            var toDevice = source.CompositionTarget.TransformToDevice;
-            foreach (var icon in new FrameworkElement[] { EditIcon, AlertIcon, HideIcon, LockIcon })
+            foreach (var icon in new FrameworkElement[] { CloseIcon, EditIcon, AlertIcon, HideIcon, LockIcon })
             {
                 if (!icon.IsVisible) continue;
                 var topLeft = icon.PointToScreen(new Point(0, 0));
-                var size = toDevice.Transform(new Vector(icon.ActualWidth, icon.ActualHeight));
+                var size = icon.PointToScreen(new Point(icon.ActualWidth, icon.ActualHeight)) - topLeft;   // as drawn: a narrow header shrinks them
                 const double pad = 5;
                 list.Add(new Rect(topLeft.X - pad, topLeft.Y - pad, size.X + 2 * pad, size.Y + 2 * pad));
             }
@@ -161,9 +173,14 @@ namespace Wv2Overlay.Ui
 
         private void OnPanelRightUp(object sender, MouseButtonEventArgs e) => MenuRequested?.Invoke();
 
+        /// <summary>Below this design width the header has no room for the status in words; its dot stays.</summary>
+        private const double NarrowHeader = 240;
+
         private void UpdateScale()
         {
             Scale = Math.Max(MinScale, Math.Min(ActualWidth / _designWidth, ActualHeight / _designHeight));
+            HeaderButtons.MaxWidth = Math.Max(0, ActualWidth - 2 - 20 * Scale);   // the panel's border and the header's own margins
+            StatusLabel.Visibility = _designWidth < NarrowHeader ? Visibility.Collapsed : Visibility.Visible;
         }
 
         // ---- Keeping the window on a monitor -------------------------------------------------

@@ -1,0 +1,25 @@
+<Window x:Class="Wv2Overlay.Ui.LockPromptWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lock overlay" Width="420" SizeToContent="Height"
+        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="#161F29" Foreground="#DFE7EF">
+    <Window.Resources>
+        <ResourceDictionary Source="DarkTheme.xaml"/>
+    </Window.Resources>
+    <StackPanel Margin="18,16">
+        <TextBlock Text="Do you want to lock the overlay?" FontSize="15" FontWeight="SemiBold"/>
+        <TextBlock Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,14"
+                   Text="Locked, you can't click or drag it by accident while gaming. To unlock, click the lock icon or use the hotkey."/>
+        <CheckBox x:Name="DontAskBox" x:FieldModifier="public" Foreground="{StaticResource Text}" VerticalContentAlignment="Center">
+            <TextBlock Text="Do not ask again" Margin="4,0,0,0"/>
+        </CheckBox>
+        <TextBlock Foreground="{StaticResource Secondary}" FontSize="11" TextWrapping="Wrap" Margin="22,2,0,0"
+                   Text="Done will do what you pick now. To change it, open Lock and hotkeys in Settings."/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button x:Name="YesButton" x:FieldModifier="public" Content="Yes" MinWidth="76" Margin="0,0,8,0" IsDefault="True"
+                    Style="{StaticResource PrimaryButton}" Click="OnYes"/>
+            <Button x:Name="NoButton" x:FieldModifier="public" Content="No" MinWidth="76" Click="OnNo"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

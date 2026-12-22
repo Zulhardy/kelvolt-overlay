@@ -1,0 +1,38 @@
+<Window x:Class="Wv2Overlay.Ui.AlertStripWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Wv2Overlay.Ui"
+        Title="WV2 Overlay (alert)" Width="130" Height="78"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" IsHitTestVisible="False"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize"
+        x:Name="Root">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Wv2Overlay;component/Ui/BoxTemplates.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <!-- an alert is drawn as its box, or written as text -->
+            <DataTemplate x:Key="TextTemplate">
+                <ui:TextLineArt Box="{Binding}" Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"/>
+            </DataTemplate>
+            <DataTemplate x:Key="AlertTemplate">
+                <ContentControl x:Name="Look" Content="{Binding}" ContentTemplate="{StaticResource BoxTemplate}" Focusable="False"/>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsText}" Value="True">
+                        <Setter TargetName="Look" Property="ContentTemplate" Value="{StaticResource TextTemplate}"/>
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+        </ResourceDictionary>
+    </Window.Resources>
+    <ItemsControl x:Name="Boxes" ItemsSource="{Binding Shown, ElementName=Root}" ItemTemplate="{StaticResource AlertTemplate}">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><ui:FreePanel CanvasSize="{Binding CanvasSize, ElementName=Root}"/></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemContainerStyle>
+            <Style TargetType="ContentPresenter">
+                <Setter Property="ui:FreePanel.Box" Value="{Binding Box}"/>
+            </Style>
+        </ItemsControl.ItemContainerStyle>
+    </ItemsControl>
+</Window>

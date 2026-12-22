@@ -103,6 +103,8 @@ namespace Wv2Overlay.Settings
                 BoxStyles = CleanStyles(s.BoxStyles),
                 OverlayName = OverlaySettings.CleanOverlayName(s.OverlayName),
                 Alerts = s.Alerts?.Clean(),
+                CloseWaitSeconds = Math.Clamp(s.CloseWaitSeconds, OverlaySettings.MinCloseWait, OverlaySettings.MaxCloseWait),
+                LockWhenDone = Enum.IsDefined(typeof(LockWhenDone), s.LockWhenDone) ? s.LockWhenDone : LockWhenDone.Ask,
             };
         }
 
