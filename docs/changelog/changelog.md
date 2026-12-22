@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (header buttons)
+
+### Changed
+- The alert **!**, hide and lock icons in the overlay header are now matching buttons with a solid dark background and a coloured border: **!** yellow while alert mode is on, lock blue when unlocked and amber when locked. They stay clear when the panel or box opacity is turned down.
+
 ## 2026-12-22 (why to lock)
 
 ### Added
