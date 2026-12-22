@@ -10,7 +10,13 @@ namespace Wv2Overlay.Ui
     public sealed class TextLineArt : FrameworkElement
     {
         private static readonly Typeface Face = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
-        private static readonly Brush Dim = Frozen("#8FA3B8"), White = Brushes.White;
+        /// <summary>Lighter than the captions in boxes: a text line sits straight on the panel, which can be translucent over a bright background.</summary>
+        public static readonly Brush LabelBrush = Frozen("#D3DEE9");
+
+        /// <summary>A soft dark copy drawn just behind the text so it stands out on any background.</summary>
+        public static readonly Brush ShadowBrush = Frozen("#B0000000");
+
+        private static readonly Brush White = Brushes.White;
 
         public static readonly DependencyProperty OverlayProperty = DependencyProperty.Register(
             nameof(Overlay), typeof(OverlayViewModel), typeof(TextLineArt), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -43,20 +49,27 @@ namespace Wv2Overlay.Ui
             dc.Pop();
         }
 
+        private FormattedText Shadow(string text, double size, double dpi) =>
+            new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, ShadowBrush, dpi);
+
         private void DrawCell(DrawingContext dc, Rect cell, string label, string value, Brush valueBrush)
         {
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            var l = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 13, Dim, dpi);
+            var l = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 13, LabelBrush, dpi);
             var v = new FormattedText(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 15, valueBrush, dpi);
-            double room = cell.Width - 12, need = l.Width + 8 + v.Width;
+            double ls = 13, vs = 15, room = cell.Width - 12, need = l.Width + 8 + v.Width;
             if (need > room)                                                // a long label or value shrinks instead of running into the next cell
             {
                 double k = room / need;
-                l.SetFontSize(13 * k); v.SetFontSize(15 * k);
+                ls = 13 * k; vs = 15 * k; l.SetFontSize(ls); v.SetFontSize(vs);
             }
             double mid = cell.Top + cell.Height / 2;
-            dc.DrawText(l, new Point(cell.Left + 6, mid - l.Height / 2));
-            dc.DrawText(v, new Point(cell.Right - 6 - v.Width, mid - v.Height / 2));
+            var lp = new Point(cell.Left + 6, mid - l.Height / 2);
+            var vp = new Point(cell.Right - 6 - v.Width, mid - v.Height / 2);
+            dc.DrawText(Shadow(label, ls, dpi), new Point(lp.X + 1, lp.Y + 1));
+            dc.DrawText(Shadow(value, vs, dpi), new Point(vp.X + 1, vp.Y + 1));
+            dc.DrawText(l, lp);
+            dc.DrawText(v, vp);
         }
     }
 }

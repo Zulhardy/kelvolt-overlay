@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (text line is easier to read over a see-through panel)
+
+### Changed
+- In a Text line layout the labels (Pin 1, GPU Core and so on) are now a light grey instead of the muted blue-grey, and all the text has a soft dark shadow, so it stays readable when the panel opacity is turned down and a bright background shows through.
+
 ## 2026-12-22 (Show as: Tiles or Text line)
 
 ### Added
