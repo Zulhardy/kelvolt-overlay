@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -136,6 +138,9 @@ namespace Wv2Overlay.Ui
                 case BoxDesign.GraphDial:
                     Graph(dc, t.PinLabel, trend, 0, width - 170, top, compact: width - 170 < CompactBelow, extras: extras);
                     Dial(dc, t, trend, width - 85, top);
+                    break;
+                case BoxDesign.Several:
+                    Several(dc, width, top);
                     break;
                 case BoxDesign.HalfGraphRight:
                 {
@@ -356,24 +361,103 @@ namespace Wv2Overlay.Ui
             if (h.Samples.Count > 0)
             {
                 var now = h.Samples[^1].At;
-                StreamGeometry Line(ReadingHistory history)
-                {
-                    var line = new StreamGeometry();
-                    using var g = line.Open();
-                    bool drawing = false;
-                    foreach (var (at, v) in history.Samples)
-                    {
-                        if (double.IsNaN(v)) { drawing = false; continue; }
-                        var p = new Point(x1 - (now - at).TotalSeconds / ReadingHistory.Window.TotalSeconds * (x1 - x0), Y(v));
-                        if (drawing) g.LineTo(p, true, true); else g.BeginFigure(p, false, false);
-                        drawing = true;
-                    }
-                    return line;
-                }
+                StreamGeometry Line(ReadingHistory history) => PolyLine(history, now, x0, x1, Y);
                 if (trend.Secondary is { } second && second.History.Samples.Count > 0)
                     dc.DrawGeometry(null, new Pen(second.Line, 1.3) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) }, Line(second.History));
                 dc.DrawGeometry(null, new Pen(trend.Line, 2), Line(h));
                 if (!double.IsNaN(trend.Value)) dc.DrawEllipse(trend.Line, null, new Point(x1, Y(trend.Value)), 3, 3);
+            }
+            dc.DrawLine(new Pen(AxisY, 1.5), new Point(x0, y0 - 3), new Point(x0, y1));
+            dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
+        }
+
+        /// <summary>The line of a history over the last minute, ending at <paramref name="now"/>; a gap in the readings breaks the line.</summary>
+        private static StreamGeometry PolyLine(ReadingHistory history, TimeSpan now, double x0, double x1, Func<double, double> y)
+        {
+            var line = new StreamGeometry();
+            using var g = line.Open();
+            bool drawing = false;
+            foreach (var (at, v) in history.Samples)
+            {
+                if (double.IsNaN(v)) { drawing = false; continue; }
+                var p = new Point(x1 - (now - at).TotalSeconds / ReadingHistory.Window.TotalSeconds * (x1 - x0), y(v));
+                if (drawing) g.LineTo(p, true, true); else g.BeginFigure(p, false, false);
+                drawing = true;
+            }
+            return line;
+        }
+
+        /// <summary>One vertical scale that holds every one of these readings (the union of their own scales); zero to one for none.</summary>
+        public static (double Low, double High) SharedScale(IEnumerable<ReadingTrend> trends)
+        {
+            double low = double.PositiveInfinity, high = double.NegativeInfinity;
+            foreach (var trend in trends)
+            {
+                var (l, h) = ScaleOf(trend);
+                low = Math.Min(low, l); high = Math.Max(high, h);
+            }
+            return double.IsInfinity(low) ? (0, 1) : (low, high);
+        }
+
+        /// <summary>
+        /// Several readings on one graph: a legend of coloured names with their live values, then one line per reading. Readings of one unit share a scale;
+        /// FPS with frame time each keep their own, the second on the right-hand edge. The first line is drawn thicker, so a reading that matches it still shows as an edge.
+        /// </summary>
+        private void Several(DrawingContext dc, double width, double top)
+        {
+            var chosen = Overlay!.ReadingsOf(Box!.Id)
+                .Select(id => (Tile: Overlay.TileOf(id), Trend: Overlay.TrendOf(id)))
+                .Where(c => c.Tile != null && c.Trend != null).Select(c => (Tile: c.Tile!, Trend: c.Trend!)).ToList();
+            bool dual = MultiReadings.IsDual(Overlay.ReadingsOf(Box.Id));
+            bool roomy = ShowsGrid(ActualHeight);
+            double slot = (width - 16) / Math.Max(1, chosen.Count);
+            for (int i = 0; i < chosen.Count; i++)
+            {
+                var (tile, trend) = chosen[i];
+                double x = 8 + i * slot;
+                dc.DrawEllipse(trend.Line, null, new Point(x + 5, top + 15), 4, 4);
+                string name = string.IsNullOrEmpty(tile.PinLabel) ? Title(tile) : tile.PinLabel;
+                Text(dc, $"{name}: {WithUnit(trend, trend.Value)}", x + 14, top + 15, 14, trend.Line, slot - 20, leftAligned: true);
+            }
+
+            double x0 = roomy ? 40 : 8, x1 = width - (dual && roomy ? 44 : 8), y0 = top + 29, y1 = roomy ? 88 : 97;
+            if (x1 - x0 < 20 || y1 - y0 < 10) return;
+            var scales = chosen.Select(c => ScaleOf(c.Trend)).ToList();
+            var shared = SharedScale(chosen.Select(c => c.Trend));
+            (double Low, double High) ScaleFor(int i) => dual && i < scales.Count ? scales[i] : shared;
+            Func<double, double> Mapper(int i) { var (lo, hi) = ScaleFor(i); return v => y1 - (v - lo) / (hi - lo) * (y1 - y0); }
+            if (roomy)
+            {
+                var gridPen = new Pen(GridBrush, 1);
+                foreach (double k in new[] { 0.0, 0.5, 1.0 })
+                {
+                    var (lo, hi) = ScaleFor(0);
+                    double v = lo + (hi - lo) * k, y = Mapper(0)(v);
+                    if (k > 0) dc.DrawLine(gridPen, new Point(x0, y), new Point(x1, y));
+                    Text(dc, v.ToString(hi - lo < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x0 - 19, y, 13, dual ? chosen[0].Trend.Line : Dim);
+                    if (dual && chosen.Count > 1)
+                    {
+                        var (lo2, hi2) = ScaleFor(1);
+                        double v2 = lo2 + (hi2 - lo2) * k;
+                        Text(dc, v2.ToString(hi2 - lo2 < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 22, Mapper(1)(v2), 13, chosen[1].Trend.Line);
+                    }
+                }
+                for (int i = 1; i <= 3; i++) dc.DrawLine(gridPen, new Point(x0 + i * (x1 - x0) / 3, y0), new Point(x0 + i * (x1 - x0) / 3, y1));
+                Text(dc, "1 min ago", x0 + 30, 97, 12, Dim);
+                Text(dc, "now", x1 - 14, 97, 12, Dim);
+            }
+            var withSamples = chosen.Where(c => c.Trend.History.Samples.Count > 0).ToList();
+            if (withSamples.Count > 0)
+            {
+                var now = withSamples.Max(c => c.Trend.History.Samples[^1].At);
+                for (int i = 0; i < chosen.Count; i++)
+                {
+                    var trend = chosen[i].Trend;
+                    if (trend.History.Samples.Count == 0) continue;
+                    var y = Mapper(i);
+                    dc.DrawGeometry(null, new Pen(trend.Line, i == 0 ? 3.6 : Math.Max(1.5, 2.2 - 0.2 * i)), PolyLine(trend.History, now, x0, x1, y));
+                    if (!double.IsNaN(trend.Value)) dc.DrawEllipse(trend.Line, null, new Point(x1, y(trend.Value)), 3, 3);
+                }
             }
             dc.DrawLine(new Pen(AxisY, 1.5), new Point(x0, y0 - 3), new Point(x0, y1));
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
