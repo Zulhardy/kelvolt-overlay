@@ -5,19 +5,35 @@ namespace Wv2Overlay.Ui
     /// <summary>A clock box, drawn as shift lights; <see cref="TileViewModel.ValueText"/> is whole MHz without the unit.</summary>
     public sealed class ClockTileViewModel : TileViewModel
     {
-        private double _mhz = double.NaN;
+        private double _mhz = double.NaN, _redAbove, _yellowAbove;
+        private Brush _warningBrush = Brushes.Gold, _criticalBrush = Brushes.Red;
 
         public ClockTileViewModel(string title, Brush accent, double max, double redAbove) : base(title, accent)
         {
             Max = max;
-            RedAbove = redAbove;
+            DefaultRedAbove = redAbove;
+            _redAbove = redAbove;
+            _yellowAbove = SegmentMeter.DefaultYellowFraction * max;
         }
 
         public override bool IsDial => true;
 
-        /// <summary>Full scale and start of the red segments, in MHz. Looks only, not safety limits.</summary>
+        public override bool ColourByLevel => false;
+
+        /// <summary>Full scale in MHz.</summary>
         public double Max { get; }
-        public double RedAbove { get; }
+
+        /// <summary>Where the red segments start when the box has no Critical limit of its own. Looks only, not a safety limit.</summary>
+        public double DefaultRedAbove { get; }
+
+        /// <summary>Start of the red segments in MHz: the Critical limit when it is on, otherwise <see cref="DefaultRedAbove"/>.</summary>
+        public double RedAbove { get => _redAbove; set => Set(ref _redAbove, value); }
+
+        /// <summary>Start of the yellow segments in MHz: the Warning limit when it is on, otherwise 72 % of <see cref="Max"/>.</summary>
+        public double YellowAbove { get => _yellowAbove; set => Set(ref _yellowAbove, value); }
+
+        public Brush WarningBrush { get => _warningBrush; set => Set(ref _warningBrush, value); }
+        public Brush CriticalBrush { get => _criticalBrush; set => Set(ref _criticalBrush, value); }
 
         /// <summary>NaN when the clock is unavailable.</summary>
         public double MHz { get => _mhz; set => Set(ref _mhz, value); }

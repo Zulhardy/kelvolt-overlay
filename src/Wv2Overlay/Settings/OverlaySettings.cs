@@ -11,7 +11,7 @@ namespace Wv2Overlay.Settings
         double Opacity,
         bool Locked,
         int Decimals,
-        bool ShowGpuName,
+        bool ShowGpuName,   // now the "Show PC name" menu setting; the field keeps its name so saved settings still load
         OverlayLayout Layout = OverlayLayout.Basic,
         CustomLayoutSettings? Custom = null,
         NamedCustomLayout[]? CustomLayouts = null,
@@ -20,13 +20,30 @@ namespace Wv2Overlay.Settings
         string? LockHotkey = null,
         double TileOpacity = 1.0,
         bool FadeBoxContent = false,
-        HotSpotProvider HotSpot = HotSpotProvider.GpuZ)
+        HotSpotProvider HotSpot = HotSpotProvider.GpuZ,
+        bool FpsSetupRequested = false,
+        System.Collections.Generic.Dictionary<string, BoxStyle>? BoxStyles = null,   // only the boxes whose colours or limits the user changed
+        string? OverlayName = null,   // the user's own name for the overlay; absent means the header shows the PC name
+        AlertSettings? Alerts = null,   // alert mode; absent means off
+        int DesignList = 0)   // which list of box designs the saved positions count in; 0 is a file from before Several readings was removed
     {
+        public const int CurrentDesignList = 1;
+
         public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L";
 
         /// <summary>The show/hide hotkey; null means the default and an empty string means disabled.</summary>
         public string EffectiveVisibleHotkey => VisibleHotkey ?? DefaultVisibleHotkey;
         public string EffectiveLockHotkey => LockHotkey ?? DefaultLockHotkey;
+
+        public const int MaxOverlayNameLength = 32;
+
+        /// <summary>A trimmed name of a sensible length, or null when there is nothing left.</summary>
+        public static string? CleanOverlayName(string? name)
+        {
+            string text = (name ?? "").Trim();
+            if (text.Length > MaxOverlayNameLength) text = text.Substring(0, MaxOverlayNameLength).TrimEnd();
+            return text.Length == 0 ? null : text;
+        }
 
         public const double MinWidth = 180;
         public const double MinHeight = 60;
@@ -40,6 +57,6 @@ namespace Wv2Overlay.Settings
             CustomLayouts ?? (Custom == null ? null : new[] { new NamedCustomLayout("Custom 1", Custom) });
 
         public static OverlaySettings Default { get; } =
-            new OverlaySettings(200, 180, 520, 150, 0.72, false, 1, true);
+            new OverlaySettings(200, 180, 520, 150, 0.72, false, 1, true, DesignList: CurrentDesignList);
     }
 }

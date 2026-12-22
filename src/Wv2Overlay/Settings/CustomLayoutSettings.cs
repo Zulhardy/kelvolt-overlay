@@ -6,15 +6,34 @@ namespace Wv2Overlay.Settings
 {
     /// <summary>One component in the Custom layout: its catalogue id and how many of the 12 columns it spans.</summary>
     /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity.</summary>
-    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false);
+    /// <summary>Alt is the second design of a box (kept so older settings files and versions still read); Variant is the design's position when a box offers three (0 = first).</summary>
+    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null)
+    {
+        /// <summary>The design position this item asks for: Variant, or 1 when only the older Alt flag is set.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public int Chosen => Variant > 0 ? Math.Min(Variant, MaxVariant) : Alt ? 1 : 0;
 
-    /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Info lines live here too.</summary>
-    public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name);
+        /// <summary>Only guards against a damaged file: a box shows its last design when the position is past the end of its list (see BoxDesigns.For).</summary>
+        public const int MaxVariant = 99;
+    }
+
+    /// <summary>Where a box sits in the Free shape, as fractions (0..1) of the area the boxes are drawn in, so resizing the window scales the arrangement.</summary>
+    public sealed record FreeBox(double X, double Y, double W, double H);
+
+    /// <summary>How a saved layout arranges its boxes: Grid is the 12-column layout, Row one line, Column one stack, Free anywhere.</summary>
+    public enum LayoutShape { Grid = 0, Row = 1, Column = 2, Free = 3 }
+
+    /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Ids no longer in the catalogue (such as the old info lines) are dropped on load.</summary>
+    /// <summary>Shape is how the boxes are arranged; Roomy picks the taller box size over the compact one; TextLine shows every reading as plain text instead of boxes. A file from before these existed opens as a roomy grid of boxes.</summary>
+    public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name, LayoutShape Shape = LayoutShape.Grid, bool Roomy = true, bool TextLine = false,
+        double FreeWidth = 0, double FreeHeight = 0,   // the size, in design units, that the Free fractions are measured against; 0 = no free arrangement yet
+        bool SnapToGrid = true);
 
     /// <summary>One saved Custom layout: a display name plus its arrangement.</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout);
 
-    public enum ComponentGroup { WvpPower, WvpTemps, GpuTemps, GpuZReadings, InfoLines }
+    /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Board temps share the power connector's card and Hot Spot the GPU's.</summary>
+    public enum ComponentGroup { WvpPower, WvpTemps, Gpu, GpuZReadings, Cpu, Performance }
 
     public sealed record ComponentInfo(string Id, string Title, ComponentGroup Group, int DefaultSpan);
 
@@ -29,17 +48,25 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("totalCurrent", "Total Current", ComponentGroup.WvpPower, 4),
             new ComponentInfo("totalPower", "Total Power", ComponentGroup.WvpPower, 4),
             new ComponentInfo("avgVoltage", "Average Voltage", ComponentGroup.WvpPower, 4),
+            new ComponentInfo("pinMax", "Pin max (highest pin)", ComponentGroup.WvpPower, 4),
+            new ComponentInfo("pinImbalance", "Pin imbalance (highest minus lowest)", ComponentGroup.WvpPower, 4),
             new ComponentInfo("onboardIn", "Onboard In temp", ComponentGroup.WvpTemps, 3),
             new ComponentInfo("onboardOut", "Onboard Out temp", ComponentGroup.WvpTemps, 3),
             new ComponentInfo("external1", "External 1", ComponentGroup.WvpTemps, 3),
             new ComponentInfo("external2", "External 2", ComponentGroup.WvpTemps, 3),
-            new ComponentInfo("gpuCore", "GPU Core temp", ComponentGroup.GpuTemps, 4),
-            new ComponentInfo("gpuMemory", "GPU Memory temp", ComponentGroup.GpuTemps, 4),
-            new ComponentInfo("gpuCoreClock", "GPU Core clock", ComponentGroup.GpuTemps, 4),
-            new ComponentInfo("gpuMemoryClock", "GPU Memory clock", ComponentGroup.GpuTemps, 4),
+            new ComponentInfo("gpuCore", "GPU Core temp", ComponentGroup.Gpu, 4),
+            new ComponentInfo("gpuMemory", "GPU Memory temp", ComponentGroup.Gpu, 4),
+            new ComponentInfo("gpuCoreClock", "GPU Core clock", ComponentGroup.Gpu, 4),
+            new ComponentInfo("gpuMemoryClock", "GPU Memory clock", ComponentGroup.Gpu, 4),
             new ComponentInfo("gpuHotSpot", "GPU Hot Spot temp", ComponentGroup.GpuZReadings, 4),
-            new ComponentInfo("totalsLine", "Totals line (Total I, Total P, Avg V) – in header", ComponentGroup.InfoLines, 12),
-            new ComponentInfo("faultLine", "Fault status line (Over-Temp, Over-Current, …) – at bottom", ComponentGroup.InfoLines, 12),
+            new ComponentInfo("gpuLoad", "GPU Load", ComponentGroup.Gpu, 4),
+            new ComponentInfo("vramUsed", "VRAM used", ComponentGroup.Gpu, 4),
+            new ComponentInfo("cpuLoad", "CPU Load", ComponentGroup.Cpu, 4),
+            new ComponentInfo("cpuClock", "CPU Clock", ComponentGroup.Cpu, 4),
+            new ComponentInfo("fps", "FPS", ComponentGroup.Performance, 4),
+            new ComponentInfo("frameTime", "Frame time", ComponentGroup.Performance, 4),
+            new ComponentInfo("fpsLow1", "1% low", ComponentGroup.Performance, 4),
+            new ComponentInfo("fpsLow01", "0.1% low", ComponentGroup.Performance, 4),
         };
 
         /// <summary>The catalogue grouped for the editor, in group order.</summary>
@@ -48,24 +75,42 @@ namespace Wv2Overlay.Settings
                 .Select(g => (g, (IReadOnlyList<ComponentInfo>)All.Where(c => c.Group == g).ToList())).ToList();
 
         /// <summary>The boxes drawn as shift lights or a VU meter rather than a fill bar.</summary>
-        public static bool IsClock(string id) => id == "gpuCoreClock" || id == "gpuMemoryClock";
+        public static bool IsClock(string id) => id == "gpuCoreClock" || id == "gpuMemoryClock" || id == "cpuClock";
 
         public static ComponentInfo? Find(string id) => All.FirstOrDefault(c => c.Id == id);
 
         public static string GroupTitle(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower => "Power connector",
-            ComponentGroup.WvpTemps => "Board temps",
-            ComponentGroup.GpuTemps => "GPU temps and clocks",
-            ComponentGroup.GpuZReadings => "GPU temps and clocks",   // shown on the same card
-            _ => "Info lines",
+            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Power connector",   // board temps are on the same card
+            ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "GPU",                // so is Hot Spot, which another tool feeds
+            ComponentGroup.Cpu => "CPU",
+            _ => "Game performance",
+        };
+
+        /// <summary>The group whose editor card shows this group's readings.</summary>
+        public static ComponentGroup CardOf(ComponentGroup g) => g switch
+        {
+            ComponentGroup.WvpTemps => ComponentGroup.WvpPower,
+            ComponentGroup.GpuZReadings => ComponentGroup.Gpu,
+            _ => g,
+        };
+
+        /// <summary>The short label on a card for where its readings come from; empty for none. Hot Spot has a drop-down of its own for its tool.</summary>
+        public static string SourceLabel(ComponentGroup g) => CardOf(g) switch
+        {
+            ComponentGroup.WvpPower => "WireView Pro II",
+            ComponentGroup.Gpu => "NVIDIA driver",
+            ComponentGroup.Cpu or ComponentGroup.Performance => "Windows",
+            _ => "",
         };
 
         /// <summary>Where a group's readings come from, shown as its header's tooltip.</summary>
         public static string? GroupNote(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "WireView Pro II (WVP2)",
-            ComponentGroup.GpuTemps => "Read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
+            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Read from the WireView Pro II (WVP2) over USB.",
+            ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Temperatures, clocks, load and VRAM are read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
+            ComponentGroup.Cpu => "CPU load and clock are read from Windows. No extra software needed.",
+            ComponentGroup.Performance => "FPS, frame time and the lows are read from Windows. No extra software needed; FPS needs a one-time permission.",
             _ => null,
         };
 
@@ -74,13 +119,18 @@ namespace Wv2Overlay.Settings
                 .Select(id => new LayoutItem(id, Find(id)!.DefaultSpan)).ToArray(),
             DefaultExternal1, DefaultExternal2);
 
+        /// <summary>A layout with no boxes, for the editor's New button.</summary>
+        public static CustomLayoutSettings Blank => new CustomLayoutSettings(Array.Empty<LayoutItem>(), DefaultExternal1, DefaultExternal2);
+
         /// <summary>Drops unknown/duplicate ids, clamps spans to 1..12 and repairs names; null or a missing list gives the default.</summary>
         public static CustomLayoutSettings Sanitize(CustomLayoutSettings? s)
         {
+            var shape = s != null && Enum.IsDefined(typeof(LayoutShape), s.Shape) ? s.Shape : LayoutShape.Grid;
             if (s == null || s.Items == null) return Default with
             {
                 External1Name = CleanName(s?.External1Name, DefaultExternal1),
                 External2Name = CleanName(s?.External2Name, DefaultExternal2),
+                Shape = shape, Roomy = s?.Roomy ?? true, TextLine = s?.TextLine ?? false,
             };
             var seen = new HashSet<string>();
             var items = new List<LayoutItem>();
@@ -88,9 +138,19 @@ namespace Wv2Overlay.Settings
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
-                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Alt && Find(item.Id)!.Group != ComponentGroup.InfoLines));
+                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box)));
             }
-            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2));
+            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid);
+        }
+
+        private static double CleanCanvas(double v) => double.IsFinite(v) && v > 0 ? Math.Min(v, 10000) : 0;
+
+        /// <summary>Keeps a box inside the area and big enough to exist; one with a value that is not a number is dropped (it gets a new place).</summary>
+        private static FreeBox? CleanBox(FreeBox? b)
+        {
+            if (b == null || !double.IsFinite(b.X) || !double.IsFinite(b.Y) || !double.IsFinite(b.W) || !double.IsFinite(b.H)) return null;
+            double w = Math.Clamp(b.W, 0.01, 1), h = Math.Clamp(b.H, 0.01, 1);
+            return new FreeBox(Math.Clamp(b.X, 0, 1 - w), Math.Clamp(b.Y, 0, 1 - h), w, h);
         }
 
         public const int MaxLayoutNameLength = 24;

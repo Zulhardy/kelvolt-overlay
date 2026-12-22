@@ -6,7 +6,7 @@
         MouseLeftButtonUp="OnUp">
     <Border x:Name="Bubble" CornerRadius="18" Background="#CC1E2A36" BorderBrush="#66A9C2DC" BorderThickness="1"
             Cursor="Hand" ToolTip="Show the overlay">
-        <TextBlock Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="#CFD8E3"
+        <TextBlock x:Name="Glyph" Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="#CFD8E3"
                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
         <Border.Style>
             <Style TargetType="Border">

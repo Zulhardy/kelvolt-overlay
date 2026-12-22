@@ -1,7 +1,7 @@
 <Window x:Class="Wv2Overlay.Ui.LayoutEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Edit layout" Width="400" SizeToContent="Height" MaxHeight="720"
+        Title="Edit layout" Width="860" SizeToContent="Height" MaxHeight="960"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" WindowStartupLocation="Manual"
         Background="#161F29" Foreground="#DFE7EF">
     <Window.Resources>
@@ -11,16 +11,48 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Window.Resources>
-    <DockPanel Margin="14,12">
+    <DockPanel Margin="18,16">
         <TextBlock DockPanel.Dock="Top" Text="Edit layout" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,2"/>
         <TextBlock DockPanel.Dock="Top" Foreground="#8FA3B8" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"
-                   Text="Drag tiles to reorder. S / M / L set the width."/>
-        <Border DockPanel.Dock="Top" Background="{StaticResource Card}" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                   x:Name="HintText" Text="Drag tiles to reorder. The size button steps Small, Medium, Large."/>
+        <!-- settings on the left, the box list on the right with the whole height to itself -->
+        <ScrollViewer x:Name="SettingsPane" x:FieldModifier="public" DockPanel.Dock="Left" Width="370" Margin="0,0,14,0" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+        <Border Background="{StaticResource Card}" CornerRadius="6" Padding="14,12">
             <StackPanel>
                 <TextBlock Text="Saved layout" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,0,0,4"/>
                 <ComboBox x:Name="LayoutBox" SelectionChanged="OnLayoutSelected"/>
                 <TextBox x:Name="NameBox" Margin="0,6,0,0" MaxLength="24"
                          ToolTip="Rename this layout (Enter to apply)" LostFocus="OnNameCommit" KeyDown="OnNameKey"/>
+                <TextBlock Text="Shape" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
+                <UniformGrid Columns="4">
+                    <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Click="OnShape" Margin="0,0,4,0" ToolTip="Boxes on a 12-column grid, wrapping to new lines"/>
+                    <Button x:Name="ShapeRow" Content="Row" Tag="Row" Click="OnShape" Margin="0,0,4,0" ToolTip="Every box in one line"/>
+                    <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Click="OnShape" ToolTip="Every box in one stack, as wide as the widest box" Margin="0,0,4,0"/>
+                    <Button x:Name="ShapeFree" Content="Free" Tag="Free" Click="OnShape" ToolTip="Put every box wherever you like, at any size"/>
+                </UniformGrid>
+                <StackPanel x:Name="FreeTools" x:FieldModifier="public" Visibility="Collapsed">
+                    <CheckBox x:Name="SnapBox" Style="{StaticResource Switch}" Content="Snap to grid" Click="OnSnap" Margin="0,8,0,0"
+                              ToolTip="Boxes line up with each other as you move and resize them"/>
+                    <TextBlock Text="Line along a screen edge" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
+                    <UniformGrid Columns="2">
+                        <Button Content="Top row" Tag="TopRow" Click="OnStartFrom" Margin="0,0,4,4"/>
+                        <Button Content="Bottom row" Tag="BottomRow" Click="OnStartFrom" Margin="0,0,0,4"/>
+                        <Button Content="Left column" Tag="LeftColumn" Click="OnStartFrom" Margin="0,0,4,0"/>
+                        <Button Content="Right column" Tag="RightColumn" Click="OnStartFrom" Margin="0,0,0,0"/>
+                    </UniformGrid>
+                    <TextBlock Text="Drag a box to move it, or its corner to resize it. Drag the overlay's edge for more room." TextWrapping="Wrap"
+                               FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,0"/>
+                </StackPanel>
+                <StackPanel x:Name="TileTools" x:FieldModifier="public">
+                <TextBlock Text="Show as" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
+                <UniformGrid Columns="2">
+                    <Button x:Name="ShowTiles" Content="Tiles" Tag="Tiles" Click="OnShowAs" Margin="0,0,4,0" ToolTip="Every reading in its own box"/>
+                    <Button x:Name="ShowText" Content="Text line" Tag="Text" Click="OnShowAs" ToolTip="Every reading as plain text, one after another"/>
+                </UniformGrid>
+                <CheckBox x:Name="CompactBox" Style="{StaticResource Switch}" Content="Compact boxes" Click="OnCompact" Margin="0,8,0,0"
+                          ToolTip="Shorter boxes, so more fit on screen"/>
+                </StackPanel>
                 <DockPanel Margin="0,8,0,0" LastChildFill="False">
                     <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save" Click="OnSave"/>
                     <Button Content="New" Click="OnNew" Margin="0,0,6,0"/>
@@ -31,6 +63,64 @@
                 <TextBlock x:Name="UnsavedText" Text="&#x25CF; Unsaved changes" Foreground="#F2C200" FontSize="11" Margin="0,4,0,0"/>
             </StackPanel>
         </Border>
+        <Border x:Name="AlertCard" x:FieldModifier="public" Background="{StaticResource Card}" CornerRadius="6" Padding="14,12" Margin="0,10,0,0" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Text="Alert mode" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <CheckBox x:Name="AlertBox" x:FieldModifier="public" Style="{StaticResource Switch}" Content="Hide until something needs attention" Click="OnAlertMode"
+                          ToolTip="The overlay stays hidden until a watched box reaches its Warning number"/>
+                <StackPanel x:Name="AlertOptions" x:FieldModifier="public" Margin="0,8,0,0" Visibility="Collapsed">
+                    <TextBlock Text="When it appears, show" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,0,0,4"/>
+                    <UniformGrid Columns="3">
+                        <Button x:Name="AlertEverything" x:FieldModifier="public" Content="Everything" Tag="0" Click="OnAlertShow" Margin="0,0,4,0"/>
+                        <Button x:Name="AlertTripped" x:FieldModifier="public" Content="The warning" Tag="1" Click="OnAlertShow" Margin="0,0,4,0"
+                                ToolTip="Only the box that needs attention"/>
+                        <Button x:Name="AlertChosen" x:FieldModifier="public" Content="Plus chosen" Tag="2" Click="OnAlertShow"
+                                ToolTip="The box that needs attention and the boxes you pick"/>
+                    </UniformGrid>
+                    <TextBlock x:Name="AlertNote" x:FieldModifier="public" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,8"/>
+                    <Button x:Name="ChooseAlertsButton" x:FieldModifier="public" Content="Choose boxes…" Click="OnChooseAlerts" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <StackPanel x:Name="OptionCards" x:FieldModifier="public" Visibility="Collapsed">
+            <Border Background="{StaticResource Card}" CornerRadius="6" Padding="14,12" Margin="0,10,0,0">
+                <StackPanel>
+                    <TextBlock Text="Appearance" FontWeight="SemiBold"/>
+                    <TextBlock Text="For every layout, saved straight away." FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,0,0,8"/>
+                    <TextBlock Text="Background" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                    <Slider x:Name="PanelSlider" x:FieldModifier="public" Minimum="0.2" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                            ValueChanged="OnPanelOpacity" Margin="0,2,0,8" ToolTip="How solid the panel behind the boxes is"/>
+                    <TextBlock Text="Boxes" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                    <Slider x:Name="BoxSlider" x:FieldModifier="public" Minimum="0.25" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                            ValueChanged="OnBoxOpacity" Margin="0,2,0,8" ToolTip="How solid the box backgrounds are"/>
+                    <CheckBox x:Name="FadeBox" x:FieldModifier="public" Style="{StaticResource Switch}" Content="Fade box content too" Click="OnFade" Margin="0,0,0,8"
+                              ToolTip="The text and bars fade together with the box"/>
+                    <CheckBox x:Name="PcNameBox" x:FieldModifier="public" Style="{StaticResource Switch}" Content="Show PC name" Click="OnPcName" Margin="0,0,0,8"/>
+                    <TextBlock Text="Overlay name" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="OverlayNameBox" x:FieldModifier="public" MaxLength="32" Margin="0,0,0,8" LostFocus="OnOverlayName" KeyDown="OnOverlayNameKey"
+                             ToolTip="Shown at the top left of the overlay (Enter to apply). Clear it to use the PC name."/>
+                    <TextBlock Text="Decimals" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,0,0,4"/>
+                    <UniformGrid Columns="3">
+                        <Button x:Name="Decimals1" x:FieldModifier="public" Content="1" Tag="1" Click="OnDecimals" Margin="0,0,4,0"/>
+                        <Button x:Name="Decimals2" x:FieldModifier="public" Content="2" Tag="2" Click="OnDecimals" Margin="0,0,4,0"/>
+                        <Button x:Name="Decimals3" x:FieldModifier="public" Content="3" Tag="3" Click="OnDecimals"/>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+            <Border Background="{StaticResource Card}" CornerRadius="6" Padding="14,12" Margin="0,10,0,0">
+                <StackPanel>
+                    <TextBlock Text="Lock and hotkeys" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="HotkeyText" x:FieldModifier="public" FontSize="11.5" Margin="0,0,0,8"/>
+                    <DockPanel LastChildFill="False">
+                        <Button x:Name="LockButton" x:FieldModifier="public" Content="Lock overlay and finish" Click="OnLock"
+                                ToolTip="Closes the editor; clicks then pass through the overlay"/>
+                        <Button x:Name="ChangeHotkeysButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Change hotkeys" Click="OnChangeHotkeys"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        </StackPanel>
+        </ScrollViewer>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
             <Button x:Name="CancelButton" Content="Cancel" Padding="12,3" Margin="0,0,8,0" Click="OnCancel"/>
             <Button x:Name="DoneButton" Content="Done" Padding="14,3" IsDefault="True" Click="OnDone"/>

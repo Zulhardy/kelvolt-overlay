@@ -1,0 +1,75 @@
+using System;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
+using Wv2Overlay.Display;
+
+namespace Wv2Overlay.Ui
+{
+    /// <summary>Draws a Custom layout set to "Text line": every reading as a label and its value in a fixed cell, flowing as a Grid, Row or Column.</summary>
+    public sealed class TextLineArt : FrameworkElement
+    {
+        private static readonly Typeface Face = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+        /// <summary>Lighter than the captions in boxes: a text line sits straight on the panel, which can be translucent over a bright background.</summary>
+        public static readonly Brush LabelBrush = Frozen("#D3DEE9");
+
+        /// <summary>A soft dark copy drawn just behind the text so it stands out on any background.</summary>
+        public static readonly Brush ShadowBrush = Frozen("#B0000000");
+
+        private static readonly Brush White = Brushes.White;
+
+        public static readonly DependencyProperty OverlayProperty = DependencyProperty.Register(
+            nameof(Overlay), typeof(OverlayViewModel), typeof(TextLineArt), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        public static readonly DependencyProperty RevisionProperty = DependencyProperty.Register(
+            nameof(Revision), typeof(int), typeof(TextLineArt), new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public OverlayViewModel? Overlay { get => (OverlayViewModel?)GetValue(OverlayProperty); set => SetValue(OverlayProperty, value); }
+
+        /// <summary>Changes whenever a reading does, so the text is drawn again.</summary>
+        public int Revision { get => (int)GetValue(RevisionProperty); set => SetValue(RevisionProperty, value); }
+
+        private static Brush Frozen(string hex) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); b.Freeze(); return b; }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            var vm = Overlay;
+            if (vm == null || ActualWidth <= 0) return;
+            var custom = vm.Custom;
+            var readings = TextReadings.Build(vm);
+            double design = TextLineLayout.DesignWidth(custom.Shape, readings.Count) - TextLineLayout.SidePadding;
+            double s = ActualWidth / design;                               // the window scales everything alike, so draw in design units and scale once
+            dc.PushTransform(new ScaleTransform(s, s));
+            for (int i = 0; i < readings.Count; i++)
+            {
+                var cell = TextLineLayout.Cell(custom.Shape, readings.Count, i, custom.Roomy);
+                var r = readings[i];
+                var valueBrush = r.Level != BoxLevel.Normal && r.Accent != null ? r.Accent : White;
+                DrawCell(dc, cell, r.Label, r.Value, valueBrush);
+            }
+            dc.Pop();
+        }
+
+        private FormattedText Shadow(string text, double size, double dpi) =>
+            new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, ShadowBrush, dpi);
+
+        private void DrawCell(DrawingContext dc, Rect cell, string label, string value, Brush valueBrush)
+        {
+            double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            var l = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 13, LabelBrush, dpi);
+            var v = new FormattedText(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 15, valueBrush, dpi);
+            double ls = 13, vs = 15, room = cell.Width - 12, need = l.Width + 8 + v.Width;
+            if (need > room)                                                // a long label or value shrinks instead of running into the next cell
+            {
+                double k = room / need;
+                ls = 13 * k; vs = 15 * k; l.SetFontSize(ls); v.SetFontSize(vs);
+            }
+            double mid = cell.Top + cell.Height / 2;
+            var lp = new Point(cell.Left + 6, mid - l.Height / 2);
+            var vp = new Point(cell.Right - 6 - v.Width, mid - v.Height / 2);
+            dc.DrawText(Shadow(label, ls, dpi), new Point(lp.X + 1, lp.Y + 1));
+            dc.DrawText(Shadow(value, vs, dpi), new Point(vp.X + 1, vp.Y + 1));
+            dc.DrawText(l, lp);
+            dc.DrawText(v, vp);
+        }
+    }
+}

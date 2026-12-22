@@ -9,15 +9,15 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
     public sealed record MenuState(bool Visible, bool Locked, double Opacity, double TileOpacity, bool FadeContent,
-        HotSpotProvider HotSpot, int Decimals, bool ShowGpuName, OverlayLayout Layout,
+        HotSpotProvider HotSpot, int Decimals, bool ShowPcName, OverlayLayout Layout,
         IReadOnlyList<string> CustomNames, int ActiveCustom, string VisibleHotkey, string LockHotkey,
-        string StatusText, bool StatusOk);
+        string StatusText, bool StatusOk, bool AlertMode = false);
 
     /// <summary>What the right-click menu does.</summary>
     public sealed record MenuActions(Action<OverlayLayout> SetLayout, Action<int> SetCustom, Action ToggleVisible,
         Action ToggleLock, Action<double> SetOpacity, Action<double> SetTileOpacity, Action ToggleFade,
-        Action<HotSpotProvider> SetHotSpot, Action<int> SetDecimals, Action ToggleGpuName, Action EditLayout,
-        Action Hotkeys, Action ResetPlacement, Action About, Action Quit);
+        Action<HotSpotProvider> SetHotSpot, Action<int> SetDecimals, Action TogglePcName, Action EditLayout,
+        Action Hotkeys, Action ResetPlacement, Action About, Action Quit, Action? ToggleAlerts = null);
 
     /// <summary>A menu item that also shows its current value on the right.</summary>
     public sealed class ValueMenuItem : ToolStripMenuItem
@@ -115,6 +115,9 @@ namespace Wv2Overlay.Ui
             });
             Strip.Items.Add(showHide);
             Strip.Items.Add(locked);
+            var alerts = Command("alerts", "Alert mode (hide until a warning)", () => _actions.ToggleAlerts?.Invoke());
+            _updates.Add(s => alerts.Checked = s.AlertMode);
+            Strip.Items.Add(alerts);
             Strip.Items.Add(new ToolStripSeparator());
 
             var appearance = Submenu("appearance", "Appearance");
@@ -127,9 +130,9 @@ namespace Wv2Overlay.Ui
             appearance.DropDownItems.Add(fade);
             appearance.DropDownItems.Add(Choices("decimals", "Decimals", new[] { 1, 2, 3 },
                 d => "decimals." + d, d => d.ToString(), d => d.ToString(), _actions.SetDecimals, s => s.Decimals));
-            var gpu = Command("gpuName", "Show GPU name", _actions.ToggleGpuName);
-            _updates.Add(s => gpu.Checked = s.ShowGpuName);
-            appearance.DropDownItems.Add(gpu);
+            var pc = Command("pcName", "Show PC name", _actions.TogglePcName);
+            _updates.Add(s => pc.Checked = s.ShowPcName);
+            appearance.DropDownItems.Add(pc);
             Strip.Items.Add(appearance);
 
             Strip.Items.Add(Choices("hotSpot", "Hot Spot source", HotSpotChoices.Select(c => c.Value).ToArray(),

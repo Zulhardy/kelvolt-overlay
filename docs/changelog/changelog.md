@@ -1,5 +1,260 @@
 # Changelog
 
+## 2026-12-22 (alerts fade)
+
+### Changed
+- An alert now **fades in** and **fades out** instead of snapping on and off. It keeps showing only its box while it fades away. Showing or hiding the overlay yourself is still immediate.
+
+## 2026-12-22 (alert mode button in the header)
+
+### Added
+- A **!** button in the overlay header, between the connection status and the eye. It is yellow while alert mode is on; clicking it turns alert mode on or off, the same setting as in the tray menu and the Edit layout window.
+
+## 2026-12-22 (alert mode corner button)
+
+### Added
+- While alert mode is waiting, a small **!** button sits in the top-left corner of the screen. Click it to show the overlay; hide it again with the eye in the overlay header or the show/hide key. The eye button in the corner still means you hid the overlay yourself.
+
+## 2026-12-22 (alert mode rests hidden)
+
+### Changed
+- Closing the **Edit layout** window with alert mode on goes back to waiting, so nothing is on screen until an alert, even if the overlay had been shown by hand earlier.
+- When an alert triggers, **only the box that needs attention** now appears unless you choose otherwise. A saved choice is kept.
+
+## 2026-12-22 (Several readings removed)
+
+### Removed
+- The **Several readings** design (several readings on one graph) is gone from Large and Medium boxes, with its section in **Colours and limits**, its presets and the FPS with frame time two-scale graph. It was more than most people need. **Pin lines** (the six pins on one graph) stays.
+- A box that showed Several readings now shows the plain graph. Other boxes keep the design they had. Saved reading choices are dropped from `settings.json` the next time it is saved.
+
+## 2026-12-22 (graph scale on the right)
+
+### Changed
+- Graphs have the Y axis and its numbers on the right, beside the newest reading. On a graph with two scales (FPS with frame time) the first reading's scale is on the right and the second's on the left.
+
+## 2026-12-22 (alert mode)
+
+### Added
+- **Alert mode**: the overlay stays hidden until a watched box reaches its Warning number, then fades in. It stays at least 5 seconds and hides again once the reading is a little inside the limit. Turn it on from the tray menu or the **Alert mode** card in the Edit layout window.
+- Choose what appears: everything, only the box that needs attention, or that box plus boxes you pick. **Choose boxes...** lists the layout's boxes; the Colours and limits window has the same switch for one box. The 6-pin block, Pin max, Imbalance, Hot Spot and GPU Memory are watched to start with.
+- Only boxes in the layout that is showing are watched; with none watched the overlay stays visible. The show/hide hotkey still works: it shows the overlay while waiting, and hides an alert until you show the overlay again.
+
+### Changed
+- The overlay no longer takes keyboard focus when it appears.
+
+## 2026-12-22 (rename the overlay)
+
+### Added
+- **Overlay name** on the Appearance card: the name shown at the top left of the overlay. It starts as the PC name; clear it to go back to that. Naming the overlay turns the name on if it was hidden.
+
+## 2026-12-22 (appearance, lock and hotkeys in the editor)
+
+### Added
+- The Edit layout window has an **Appearance** card (background and box see-through sliders, fade box content, show PC name, decimals) and a **Lock and hotkeys** card (the two hotkeys, a button to change them, and **Lock overlay and finish**). The tray menu keeps the same settings. They apply to every layout and are saved at once, so Cancel does not undo them.
+
+## 2026-12-22 (Free starting shapes follow the screen; a roomier editor)
+
+### Added
+- A **Bottom row** and a **Right column** starting shape.
+
+### Changed
+- Choosing a starting shape gives every box the same size (the one most boxes have) and moves the overlay to that edge of the screen, shrinking it in proportion if it would not fit. The sizes used by the Grid, Row and Column shapes are kept.
+- The Edit layout window is now two columns: the layout settings on the left, and the box list on the right using the whole height. It is taller (as far as the screen allows) and has more space around its contents.
+- The "Colours and limits" window stays on screen when there is no room to the right of the editor.
+
+### Removed
+- The Triangle and Diagonal steps starting shapes.
+
+## 2026-12-22 (Free boxes snap clear of each other)
+
+### Changed
+- In the Free shape a box no longer stays on top of another. It can pass over others while being dragged; on release it snaps to the nearest free spot beside a box or an edge. A box resized into its neighbour stops at the neighbour's side, and a size-button change that would cover a neighbour moves the box clear. When there is no room, the box goes underneath and the overlay grows.
+
+## 2026-12-22 (Free placement)
+
+### Added
+- A fourth layout shape, **Free**: put every box anywhere, at any size. Switching to Free starts with the boxes exactly where they were. In the editor, drag a box to move it and drag its right side, bottom or corner to resize it; drag the overlay's edge for more room.
+- **Snap to grid** (on by default) and **Start from a shape**.
+- Outside the editor a Free layout has no panel behind the boxes, and clicks in the gaps go through to what is underneath. The header keeps its own background so the lock and hide icons stay visible.
+- A box offers the Small, Medium or Large designs according to its width. Text line and Compact boxes do not apply to Free.
+
+## 2026-12-22 (Medium bar-and-graph designs look like the Large ones)
+
+### Changed
+- The two solid-bar-and-graph designs at the end of a Medium box's list (bar on the left or on the right) are now drawn exactly like a Large box's bar and graph: the same narrow bar, the title inside the graph, and the limit lines. Before, they used the VU meter's wider panel, which looked almost like the 50/50 designs. A Medium box in a Grid now shows the same thing a box shows in a Column.
+
+## 2026-12-22 (text line is easier to read over a see-through panel)
+
+### Changed
+- In a Text line layout the labels (Pin 1, GPU Core and so on) are now a light grey instead of the muted blue-grey, and all the text has a soft dark shadow, so it stays readable when the panel opacity is turned down and a bright background shows through.
+
+## 2026-12-22 (Show as: Tiles or Text line)
+
+### Added
+- Each saved Custom layout has a **Show as** choice in the layout editor: **Tiles** (boxes, as before) or **Text line**. A text line shows every ticked reading as plain text, a label with its value, in a fixed-width cell so the window does not change size as numbers change. It follows the layout's shape: a **Grid** flows three readings to a line, a **Row** puts them all on one line, a **Column** lists them one per line. The pin box shows its six pins as six readings. A reading past its Warning or Critical limit shows its value in that level's colour. Compact boxes make the lines shorter.
+- The design buttons do nothing in a text line, because there are no boxes to restyle; switch back to Tiles to change designs.
+- Layouts saved before this open as Tiles.
+
+## 2026-12-22 (one size button, and the layout editor always opens on screen)
+
+### Changed
+- The three S / M / L buttons on each box in edit mode are now one button showing the box's size (S, M or L). Each click steps Small, Medium, Large and back round, so any size is at most three clicks away, and a Small box has room for all its editing controls.
+
+### Fixed
+- With a Row layout as wide as the screen, the layout editor opened off the right edge, so editing could not be finished. The editor now opens beside the overlay when there is room, otherwise below it, above it, or in the screen corner, on the overlay's own monitor. Choosing Edit layout again while it is open brings a lost editor back.
+
+## 2026-12-22 (layout shapes: Grid, Row and Column)
+
+### Added
+- Each saved Custom layout now has a **Shape** in the layout editor: **Grid** (the 12-column layout used so far, still the default), **Row** (every box in one line, each as wide as its size) and **Column** (every box in one stack, all as wide as the widest box in it). A box's S / M / L size still decides which designs it offers; in a Column the widest box sets the width for the whole stack, so its designs follow.
+- A **Compact boxes** switch in the editor makes the boxes shorter so more fit on screen. Off keeps today's height.
+- The overlay window resizes to fit the shape when it changes (a Row is wide and short, a Column narrow and tall), keeping the text size.
+
+### Changed
+- Layouts saved before this open as a roomy Grid, exactly as they looked.
+- Not yet: a Column does not add a second stack when the window is wide; Free placement, Text line display and edge snapping come in the next parts of this phase.
+
+## 2026-12-22 (back and forward arrows for the box design)
+
+### Changed
+- In the layout editor, the single design-switch button (⇄) on each box is now a pair of arrows: ◀ goes to the previous design and ▶ to the next, wrapping round at either end. With so many designs, a user who steps past one they liked can go straight back instead of cycling through the whole list. The hint in the box style window now points to the arrows.
+
+## 2026-12-22 (narrow solid bar beside the graph on Medium boxes)
+
+### Added
+- Two more Medium designs for every box except the pin box: the solid bar and the graph split about 25/75, with the bar on the left or on the right. The bar takes the same share of the box as the VU meter does in the VU-and-graph designs. The existing solid bar and graph designs stay 50/50 on Medium. The new ones come last in each Medium list, so saved choices keep their place; Large boxes already have a narrow bar and do not need them.
+
+## 2026-12-22 (solid bar on the clock boxes)
+
+### Added
+- The clock boxes (GPU, Memory and CPU Clock) on Medium and Large offer the solid bar design too: the solid bar with the value on it beside the graph (bar on the left, bar on the right) and on its own. The bar rises with the clock speed up to the dial's full scale. They come last in the clocks' lists, so saved choices keep their place. Small clock boxes still offer the dial and the VU meter.
+
+## 2026-12-22 (every design on Medium boxes)
+
+### Changed
+- A Medium box (6 to 11 columns) now offers every design a Large box offers, after its own, so a layout saved earlier keeps the design it had. Medium reading boxes gain the VU meter with value, the plain fill bar, the VU meter beside a graph (both ways round), Several readings and the big headline number; Medium clocks gain the dial, the VU meter, Several readings and the headline number; the Medium pin box gains the pin volts, pin bars and Pin lines.
+- The graph extras (limit lines, stats strip, status timeline) stay on Large boxes only.
+
+## 2026-12-22 (graphs redraw at the screen's refresh rate)
+
+### Changed
+- The graph lines now redraw once per display frame (up to about 60 a second) instead of about 15 a second, so a fast-moving line looks continuous and no longer stutters. Only boxes that show a graph redraw on these frames.
+- Laid-out label text is cached between redraws, which cut the cost of drawing all twelve Large graphs from about 5.5 ms to about 2 ms a frame.
+
+## 2026-12-22 (faster graphs)
+
+### Changed
+- Every graph now covers only as much time as its reading can fill, so the line travels across the graph quickly, as in MSI Afterburner. The span is about 15 readings wide and picked automatically from how often the reading updates: the WireView readings (twice a second) show 10 seconds, most GPU and CPU readings (once a second) show 15 seconds, FPS (four times a second) shows 5 seconds, and slower readings 30 or 60. Nothing to choose; the left label reads "10 s ago", "15 s ago" and so on.
+- The scale fit, the stats strip (average, seconds over Warning) and the status timeline follow the same span. Highest and lowest still run since start-up or reset.
+- Several readings and Pin lines use the slowest of their readings' spans.
+
+## 2026-12-22 (smooth left edge on graphs)
+
+### Fixed
+- Graph lines now leave through the left edge smoothly instead of disappearing in once-a-second steps. Recorded in `bugfixes.md`.
+
+## 2026-12-22 (Pin lines design)
+
+### Added
+- **Pin lines**, a new last design for the Large pin block: all six pin currents as six lines over the last minute, each in its own colour, with the live value of every pin in the legend above. When one pin carries clearly more than the rest (at least 1.5 A over the average of the others, with at least three pins reading), its line is drawn thicker and named under the graph, for example "Pin 3 drifting: 9.3 A". The graph scale fits the data and starts at zero.
+- **Pin bars with graph (right and left)**, two more Large pin designs that put the six pin bars and the "Max … · Pin n" line in a narrow panel beside the Pin lines graph, with the panel on the left or on the right, like the medium graph-right and graph-left designs.
+- The two bars-with-graph pin designs are also offered on the Medium pin box (after the pin columns), with the same panel beside the graph.
+- Every pin now keeps a one-minute history of its own, so the lines are drawn from the moment the overlay starts. A lost device leaves a gap in all six lines.
+
+### Not built
+- The 5 and 15 minute graph windows and the "All six pins" preset of Several readings were planned for this step and left out for now.
+
+## 2026-12-22 (Several readings, big headline number and smooth graphs)
+### Added
+- **Several readings** on every Large box except the pin block (press the box's ⇄ button): one graph with up to four lines, each in its reading's own colour, and a legend of coloured names with their live values. Readings that share a unit share a scale. Purpose: compare readings (for example the GPU Core, Hot Spot and Memory temperatures) on one graph instead of three boxes.
+- **FPS + frame time** is drawn on two scales, FPS on the left and frame time on the right, each in its own colour. It is the one mixed-unit set allowed. A Several readings box that includes FPS readings also turns on the frame monitor, as an FPS box does.
+- **Choosing the readings:** a collapsed **Several readings** section in the **Colours and limits** window (the coloured button on each layout-editor row) has four presets (GPU temperatures, GPU + Memory clock, CPU + GPU load, FPS + frame time) and a tick for every reading, grouped by device. Up to four. Ticking a reading in another unit starts a new graph in that unit (its tooltip says so); the last reading cannot be removed. The choice is saved per box and shared by all saved layouts; the default is the GPU temperatures. An "all six pins" preset comes with the pin lines (L3), because pins keep no history yet.
+- **Big headline number** on every Large box except the pin block: one large value, readable from across the room, with a faint graph of the last minute behind it and the highest and lowest below. Both designs are added at the end of each Large list, so saved layouts keep the design they had.
+### Changed
+- With FPS and frame time on one graph, the legend points each name at its own scale with an arrow, and the right-hand line is dashed, because the two colours are close.
+- **Graph lines now glide.** Readings arrive about once a second, so a graph used to step left once a second. The graphs now redraw about 15 times a second from a point just behind the newest reading (about 1.4 sample intervals), so the line slides continuously and its newest point is worked out between two real readings. Only the Custom layout redraws this way, and only while a box shows a graph and the overlay is visible. The cost is that a graph shows the data about a second late; a reading that stops arriving holds the graph still.
+- The status timeline under a Large graph now uses the same one-minute axis as the graph above it, so the two line up and slide together. Before, it stretched the readings it had over the full width, so it did not line up until a full minute had passed.
+### Fixed
+- The value on a fill-bar box (for example 0.1% low in its light yellow) was drawn in dark text on the dark box while the fill was only a thin strip below it. It is now dark only once the fill has risen behind the text, and white until then. The pin bars follow the same rule for each of their lines. Recorded in `bugfixes.md`.
+- Saved layouts forgot every Large design past the third when they were loaded again (a leftover limit of three designs per box). All positions are kept now. Recorded in `bugfixes.md`.
+
+## 2026-12-22 (every small and medium design on Large boxes)
+### Added
+- A Large box now offers all the designs its smaller sizes have, after its own, on the same ⇄ button: the fill-bar box, the reading with highest and lowest, the reading with a graph on the right and on the left, and Hot Spot's gap over GPU Core. Large clocks (GPU Clock, Memory Clock, CPU Clock) also offer the dial with highest and lowest, the VU meter with highest and lowest, and the graph with the dial or VU meter on either side, plus the small dial and VU meter. The Large pin block also offers the column and bar layouts.
+- Purpose: a reading that can be shown a certain way in a Small or Medium box can be shown that way in a Large one too. Constraints: the choices are added at the end of each list, so layouts you saved keep the design they had.
+### Changed
+- On a Large box, the fill-bar panel beside a graph (and beside highest and lowest) is now **narrow, like the clocks' dial and VU meter**, instead of taking half the box, so the graph gets the room and also shows the stats strip. Medium boxes keep their half-and-half split.
+- Large reading boxes also offer the **VU meter with the graph on either side**, as the clocks do, and the Large clock designs with the graph on the left now draw the limit lines too.
+- The bars of a reading box's VU meter now turn yellow and red at that box's own Warning and Critical numbers (from **Colours and limits**) instead of at fixed 72 % and 90 % of the scale. With both levels off the bars stay in the box colour. Clocks are unchanged, and a lower-is-worse box (FPS, voltage) has no zones because its meter fills upwards.
+
+## 2026-12-22 (graph extras on Large boxes)
+### Added
+- A Large box's graph can now show three extras, set per box in **Colours and limits** under a collapsed **Graph extras** section (not on the overlay itself): **Limit lines** (the Warning and Critical numbers drawn as dashed lines in their colours, with the zone beyond each lightly tinted), a **Stats strip** (now, average, highest, lowest and, when Warning is on, how many seconds the last minute spent over it) and a **Status timeline** (a thin band under the graph showing Normal, Warning and Critical over the last minute).
+- Purpose: let people who like numbers see where a reading sits against its limits without opening anything. Constraints: they show on Large boxes only; the strip and timeline need a graph wide enough for text, so they are left out beside a Large clock's dial or VU meter; a limit outside the graph's scale draws no line; the timeline uses the box's current limits for the whole minute.
+### Changed
+- **All three extras are on by default.** Every Large graph now shows its limit lines (for a box with a Warning or Critical level on), the stats strip and the status timeline. Untick any of them in **Colours and limits** under **Graph extras**. Saved layouts with Large boxes will look different until you do. Medium and Small boxes are unchanged.
+- The three extras are saved with the box's colours and limits, apply to every saved layout, and are undone by **Reset to default**.
+
+## 2026-12-22 (colours and limits for every box)
+### Added
+- Every box row in the layout editor has a small coloured button. It opens **Colours and limits** for that box: a **Normal** colour, and a **Warning** and a **Critical** level, each with its own colour and an on/off switch. The number where a level starts is already filled in, so turning a level on is one click. Colours come from 12 swatches or a typed hex code (`#RGB` or `#RRGGBB`). Changes show on the overlay straight away, are saved on their own and are not part of the layout's Save or Cancel.
+- Quick buttons in that window: **Default colours**, **Colour-blind safe** (blue, orange and magenta) and **One colour**. Temperature boxes also get **Use these limits on all temperature boxes**, which copies the two levels and leaves each box's own colour alone. **Reset to default** undoes everything for that box.
+- Boxes where lower is worse (FPS, the 1% and 0.1% lows, average voltage) turn Warning or Critical when the reading falls below the number. A box with no reading, such as an unplugged device, always stays in its Normal colour.
+- Colours and limits are one set per box and apply to every saved layout.
+### Changed
+- The pin boxes and Pin max use the same system: Warning above 9.5 A and Critical above 10 A are now just the default limits, and can be changed or switched off. Their fills are flat colours instead of the earlier soft gradient.
+- The clock dials (GPU Clock, Memory Clock, CPU Clock) show their limits as zones: the yellow segments start at the Warning number and the red segments at the Critical number, in the chosen colours. With the levels off they keep the built-in zones, so the dials look as before until you change them. The zones are for looks only.
+- A graph line is drawn in a lighter shade of the box's colour once you change that colour, and keeps its own colour until then.
+- Text on a box turns dark when the fill is light (for example yellow) and stays white otherwise.
+- Purpose: let people see at a glance what matters to them, with limits that suit their own card. Constraints: the limits colour the overlay only; they do not send alerts yet.
+
+## 2026-12-22 (VU meter beside the graph on medium clocks, and a blank New layout)
+### Added
+- Medium GPU Clock, Memory Clock and CPU Clock boxes have two more designs, after the existing ones: the **VU meter with the graph on the right**, and the **graph on the left with the VU meter on the right**. They sit beside the dial-and-graph designs, so a clock can use either a speedometer or a VU meter next to its graph. The designs are added at the end of each clock's list, so choices already saved in layouts do not change.
+- Purpose: the dial had a graph beside it but the VU meter did not. Constraints: in a narrow box the VU meter shrinks so the graph keeps some room.
+### Changed
+- **New** in the layout editor now starts with an empty layout (no boxes) instead of a copy of the default arrangement, so you tick only what you want. **Reset** still restores the default arrangement.
+- Purpose: starting from the default meant unticking boxes first. Constraints: an empty layout shows only the header until a box is ticked; saved layouts are unaffected.
+
+## 2026-12-22 (medium boxes: graph on the right or the left)
+### Added
+- Medium boxes have two more designs, reached with the existing switch-design button after the current ones: the reading with a small graph **on the right**, and the same with the graph **on the left** (handy when the overlay sits at the right edge of the screen). The graph keeps the dashed highest and lowest lines and shows "max" and "min" above it. Clock boxes keep their dial beside the graph; every other box keeps its fill bar and value.
+- The two designs are new positions at the end of each box's list, so designs already chosen in saved layouts do not change.
+
+## 2026-12-22 (info lines removed from the custom layout)
+### Removed
+- The two "Info lines" (the Total I / Total P / Avg V line in the header and the Fault status line at the bottom) are no longer options in the custom layout editor, and the editor's "Info lines" card is gone. Saved custom layouts that had them ticked simply load without them. The Basic and All layouts keep their totals and fault lines.
+
+## 2026-12-22 (readings grouped by device, with names and sources)
+### Added
+- The layout editor now groups readings by the device they belong to: **Power connector** (pins, totals, board temps), **GPU** (temps, clocks, load, VRAM and Hot Spot), **CPU** (load, clock), **Game performance** (FPS, frame time, lows) and **Info lines**. Each card has a coloured label saying where its readings come from: WireView Pro II, NVIDIA driver or Windows. The GPU and CPU cards also show the full name of the chip.
+- The GPU Clock and Memory Clock boxes show the graphics card's short name (e.g. "RTX 5090") and the CPU Clock box the processor's (e.g. "Core i7-14700K") under their titles, in the Dial and Bar designs. The Graph design already shows it in its title.
+### Changed
+- The overlay header now shows this computer's name instead of the graphics card's name. The menu item is now "Show PC name"; the saved setting keeps its old name, so nobody has to switch it on again.
+- GPU Load and VRAM used moved to the GPU card, CPU Load and CPU Clock to the CPU card. Saved layouts are unaffected because the box ids did not change.
+
+## 2026-12-22 (FPS, frame time and 1% / 0.1% lows)
+### Added
+- Four boxes for the Custom layout, off until ticked in the layout editor's Performance card: **FPS**, **Frame time**, **1% low** and **0.1% low**. They follow the usual S / M / L sizes, designs, graphs and per-box opacity. **Frame time shows the slowest frame of the last second**, so a stutter stands out; its large graph also draws the average frame time as a thin dashed line, and the FPS graph draws the 1% low the same way.
+- The numbers come from the frame events Windows itself records for every program that draws with DirectX (the same source PresentMon uses). No RTSS, no overlay hooks and no extra software are needed. The overlay follows the program you are using, or the busiest one if it has stopped drawing, and ignores itself and the Windows desktop.
+- A one-time **Set up FPS** button appears in the Performance card when Windows does not yet allow the app to read those events. It asks Windows for permission once and adds your account to the "Performance Log Users" group; after signing out of Windows and back in once, FPS works. **Undo FPS setup** removes it again. Until then the FPS boxes show a dash with "needs setup", and every other box works as before. Nothing is read while no FPS box is on the screen.
+- Purpose: show game performance next to the power connector without installing anything. Constraints: both lows need about 100 frames of the last minute before they show a number, and with fewer than 1000 frames the 0.1% low is the single slowest frame; the FPS boxes update four times a second (the other readings once a second) and trail the game by one to three seconds because Windows delivers the events in batches; games using Vulkan or OpenGL may show a dash because they may not raise these events; browsers and video players count as programs too, so FPS shows them when one is in front. The FPS graphs fit their vertical scale to the last minute (the lowest and highest values, rounded to round numbers) instead of always showing 0 to 240: the scale is re-checked every 15 seconds and eases to the new range over a few seconds, and it widens at once if a value goes outside it. The first 15 seconds use the fixed scale. When the game in front stops drawing for more than 2 seconds (compiling shaders, loading), FPS reads 0 and the frame time grows with the freeze, so the graphs keep drawing instead of breaking into dashes; after ten seconds of silence the boxes go blank again. The same self-fitting graph scale is used for the GPU, memory and CPU clocks, the GPU and connector temperatures, and total power and current (power and current keep zero at the bottom); each has a minimum range so small wobbles do not look like swings. Loads, voltage, VRAM and the pin readings keep fixed scales. Medium-sized clock boxes and the GPU hot spot box now offer a graph as a third design: the style button cycles through the designs (dial with peak, VU meter with peak, graph; and high/low, gap over the GPU core, graph for the hot spot).
+
+## 2026-12-22 (new reading boxes — load, VRAM, CPU, pin max and imbalance)
+### Added
+- Six boxes for the Custom layout, off until ticked in the layout editor: **GPU Load**, **VRAM used**, **CPU Load**, **CPU Clock**, **Pin max** (highest pin and its number) and **Pin imbalance** (highest minus lowest pin, naming both). They follow the usual S / M / L sizes, the ⇄ designs, last-minute graphs with highest and lowest, and per-box opacity. CPU Clock is drawn as a dial like the GPU clocks.
+- GPU Load and VRAM used are read from the NVIDIA driver; CPU Load and CPU Clock from Windows. None needs administrator rights or other software. The layout editor has a new "Performance" card.
+- Purpose: show more than the power connector without installing anything extra. Constraints: a value shows a dash when its source is missing (no NVIDIA driver, WireView unplugged); CPU Clock may show a dash on a Windows that is not set to English, because its counters have English names; GPU readings follow the first NVIDIA GPU. FPS, 1% lows and frame time are a later step.
+
+## 2026-12-22 (edit layout — buttons no longer cover box text)
+### Fixed
+- While editing a Custom layout, the S / M / L, switch, remove and opacity buttons now appear only while the mouse is over a box. Before, they sat on top of titles and values all the time (Total Current, Total Power, Avg Voltage, Hot Spot and others). Boxes keep their full-size text and designs while editing, and the dashed outline still shows which boxes can be edited. Details in `bugfixes.md`.
+- Purpose: the buttons hid readings while arranging boxes. Constraints: nothing changes outside edit mode; while the mouse is over a box its buttons can cover part of that one box.
+
+## Fixed
+- While editing a Custom layout, the S / M / L, switch, remove and opacity buttons no longer sit on top of box titles and values. Boxes keep a button strip along the top and bottom, rows are taller while the editor is open, and text shrinks to fit between the strips. The graph and two-part designs (such as Hot Spot) are drawn smaller between the strips. Details in `bugfixes.md`.
+- Purpose: the buttons hid readings such as Total Current, Total Power, Avg Voltage and Hot Spot while arranging boxes. Constraints: nothing changes outside edit mode; the overlay is taller while the editor is open and returns to its size when it closes. Windows narrower than about 300 px are still too small to fit text between the strips.
+
 ## 2026-12-22 (documentation — lock note)
 ### Added
 - The README opens with an important note: lock the overlay (lock icon at the top right, or Ctrl+Alt+L) so it is not moved by accident while gaming.

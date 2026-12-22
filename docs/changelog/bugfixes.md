@@ -1,5 +1,55 @@
 # Bug fixes
 
+## 2026-12-22 — A narrow Column layout reopened much too short
+
+- Problem: after restarting the app, a Column layout narrower than the normal 520 width opened with a fraction of its height.
+- Root cause: the start-up check for a too-tall saved height assumed every layout is 520 design units wide, so a narrow layout's correct height looked far too tall and was replaced.
+- Fix: the check compares against the layout's own design width and height (`MainWindow.SensibleHeight`).
+- Regression risk: low; layouts that are 520 wide are judged exactly as before.
+
+## 2026-12-22 — Layout editor opened off-screen next to a wide Row
+
+- Problem: after switching a layout to Row, the overlay spanned the screen and edit mode could not be left, because the editor window was not visible.
+- Root cause: the editor was always placed 12 px to the right of the overlay, which is outside the monitor when the overlay is as wide as the screen.
+- Fix: `PlacementMath.EditorSpot` picks a spot on the overlay's monitor (right, left, below, above, then the corner); choosing Edit layout again repositions an open editor.
+- Regression risk: low; the usual case (room on the right) places the editor exactly where it was.
+
+## 2026-12-22 — graph lines ended in steps at the left edge
+- **Problem:** the right end of a graph glides, but at the left edge (the vertical axis) the line still disappeared in once-a-second steps, so the whole graph looked like it was stepping as it scrolled.
+- **Root cause:** a reading kept exactly the last 60 seconds of samples, and the graph's left edge sits slightly earlier than that (the right edge trails the clock). The line therefore began at the oldest real sample, and that start jumped forward each time a sample dropped out.
+- **Fix:** history keeps 3 seconds more than the window, and a graph cuts its line exactly on the left edge with a point worked out between the two real readings either side of it (none across a gap), so the start slides smoothly. Tests in `GraphTimeTests`: the line starts on the edge, the start moves a little each time rather than jumping, history keeps the extra seconds, a gap is not bridged and a short history is left alone.
+- **Regression risk:** the scale fit and the stats strip now look at about 63 seconds instead of 60.
+
+## 2026-12-22 — saved layouts forgot the Large designs past the third
+- **Problem:** a layout set up with Large boxes in their later designs (for example the dial with highest and lowest, or graph with VU meter), then saved, came back with every box on its third design or earlier when the layout was loaded again.
+- **Root cause:** `LayoutItem.Chosen` clamped the saved design position to 2, a limit from when a box had at most three designs. Large boxes now have up to eleven, and loading a file (or a saved layout) ran every position through that clamp. The next save then wrote the clamped number back, so the choice was lost for good.
+- **Fix:** the clamp is now 99, which only guards against a damaged file; a position past the end of a box's list already falls back to its last design. Tests: `A_design_position_past_the_third_survives_sanitizing_and_a_save_and_load` (three positions, through `Sanitize`, a settings save and load, and the layout view-model) and `A_nonsense_design_position_is_brought_back_to_a_sane_one`.
+- **Regression risk:** layouts that were already saved and loaded with the old clamp hold the clamped designs; those boxes need their design picked again once.
+
+## 2026-12-22 — value text unreadable on a light fill bar that was nearly empty
+- **Problem:** the value of a fill-bar box such as 0.1% low (light yellow) showed as dark text on the dark box, which was hard to read, when the reading was low and the fill a thin strip at the bottom.
+- **Root cause:** the text colour was chosen from the fill colour alone (dark text on a light fill), assuming the fill sits behind the text. The fill rises from the bottom, so a low reading leaves the text over the dark box.
+- **Fix:** a new `ValueBrush` is the dark colour only once the fill has risen to the value text (45 % of the box), and white otherwise. The pin bars design applies the same rule to each of its three lines. Test: `The_value_text_turns_dark_only_when_the_fill_reaches_it`.
+- **Regression risk:** while the fill is rising through the text, part of the value can sit on the fill in white; a very light fill colour there has weaker contrast for a moment.
+
+## 2026-12-22 — FPS blanked to a dash every few seconds and its graph broke into pieces
+- **Problem:** during a game the FPS boxes showed "—" for a moment every few seconds, and their graph lines were broken into short dashes.
+- **Root cause:** Windows hands frame events to the app once a second, and each batch holds frames one to three seconds old (measured: 1.75 s on average, 2.9 s at most). The monitor decided "this program stopped drawing" from the age of the newest frame, with a 2 second limit, so late batches looked like a stopped game.
+- **Fix:** a program counts as still drawing when events from it have arrived in the last 2 seconds (our clock), however old the frames in them are. The numbers themselves are still measured from the frames' own times. Tests: `Events_delivered_in_bursts_three_seconds_late_never_blank_the_reading`, `A_program_that_stops_delivering_events_goes_blank_after_a_few_seconds`.
+- **Regression risk:** FPS shows the game as it was one to three seconds ago, because that is how old the newest frames are when Windows delivers them. This delay is in Windows' event delivery and cannot be removed without another frame source.
+
+## 2026-12-22 — FPS read lower than the real frame rate, and Frame time looked inconsistent
+- **Problem:** in a game running at about 60 FPS the FPS box showed 53 while Frame time (slowest frame of the last second) showed 17.4 ms; the slowest frame cannot be shorter than the average (1000 / 53 = 18.9 ms).
+- **Root cause:** Windows hands frame events to the app in batches, a little after each frame. The last second was measured up to the clock, so the newest, not yet delivered frames were missing and the count came out low.
+- **Fix:** `FrameStatsCalculator` now measures the last second up to the newest frame it has, and FPS is 1000 divided by the average frame time of that second, so the two always agree. Tests: `Frames_still_on_their_way_do_not_pull_the_frame_rate_down`, `The_slowest_frame_is_never_shorter_than_the_average_and_fps_matches_the_average`.
+- **Regression risk:** FPS can stay at its last value for up to 2 seconds after a game stops presenting, before the box shows a dash.
+
+## 2026-12-22 — edit-mode buttons covered box text
+- **Problem:** in the layout editor the S / M / L and opacity buttons overlapped the title and value of boxes (Total Current, Total Power, Avg Voltage, Hot Spot, and the half-width and graph designs).
+- **Root cause:** each box had five buttons drawn over it permanently, along its top and bottom, while its text and drawings used the whole box. A default custom row is 78 px tall at scale 1 and the text needs about 43 px, so the buttons (about 51 px of strips) collided with it.
+- **Fix:** first tried keeping button strips and shrinking text and drawings between them; that left the text about two thirds of its normal size, so it was replaced. The buttons now sit in a layer that is hidden until the mouse is over the box (`EditLayer` / `EditButtons` in `MainWindow.xaml`). Text, designs and row heights are the same as outside edit mode. Test: `Edit_buttons_stay_hidden_until_the_mouse_is_over_a_box`.
+- **Regression risk:** buttons are not visible until hovered, so the dashed outline is the only hint that a box is editable; while hovered the buttons can cover part of that one box.
+
 ## 2026-12-21 — a settings save could fail while another program held the file
 - **Problem:** `SettingsStore.Save` sometimes threw `UnauthorizedAccessException` from `File.Move` (seen once in about 30 test runs). In the app `SaveNow` swallows that error, so the change was lost without a message.
 - **Root cause:** Windows refuses to replace a file that is open, even by a reader that allows delete sharing. Something outside the app opens `settings.json` for a few milliseconds after it is written. On the machine tested Norton was active and no user process showed as the holder, so its file-system filter is the likely one (not proven). Measured: 170 of 20,000 replaces failed in `%TEMP%`, 125 of 5,000 in a second run, all cleared within 18 ms; 0 of 5,000 under `%APPDATA%` (a redirected copy, seen from the development tool).

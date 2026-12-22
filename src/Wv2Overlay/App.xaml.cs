@@ -13,6 +13,8 @@ namespace Wv2Overlay
         private SerialSensorTransport? _transport;
         private DevicePoller? _poller;
         private GpuSensorPoller? _gpuPoller;
+        private FpsMonitor? _fps;
+        private System.Windows.Threading.DispatcherTimer? _fpsTimer;
         private OverlayController? _controller;
 
         protected override void OnStartup(StartupEventArgs e)
@@ -20,8 +22,8 @@ namespace Wv2Overlay
             base.OnStartup(e);
 
             // A crash must not leave a ghost tray icon behind.
-            DispatcherUnhandledException += (_, __) => _controller?.Dispose();
-            AppDomain.CurrentDomain.UnhandledException += (_, __) => _controller?.Dispose();
+            DispatcherUnhandledException += (_, __) => { _controller?.Dispose(); _fps?.Dispose(); };   // an ETW session would otherwise outlive the app
+            AppDomain.CurrentDomain.UnhandledException += (_, __) => { _controller?.Dispose(); _fps?.Dispose(); };
 
             if (!SingleInstance.TryAcquire(SingleInstance.DefaultName, out _instanceLock))
             {
@@ -36,19 +38,24 @@ namespace Wv2Overlay
                          SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight)
             });
 
-            var vm = new OverlayViewModel(settings.Library(), settings.ActiveCustom)
+            var vm = new OverlayViewModel(settings.Library(), settings.ActiveCustom, settings.BoxStyles)
             {
                 GpuName = GpuNameProvider.Detect(),
-                ShowGpuName = settings.ShowGpuName,
+                CpuName = CpuNameProvider.Detect(),
+                PcName = DeviceNames.PcName(),
+                ShowPcName = settings.ShowGpuName,   // the saved setting keeps its old name
+                OverlayName = settings.OverlayName,   // after PcName, which it is compared with
                 Decimals = settings.Decimals,
                 Layout = settings.Layout,
+                Alerts = settings.Alerts ?? new AlertSettings(),
             };
 
             // A saved height that is far taller than the saved layout needs means the layout was lost
             // (e.g. the file was rewritten by an older build): fall back to that layout's own height.
-            double height = settings.Height;
-            double expected = Ui.MainWindow.DesignHeightFor(settings.Layout, vm.Custom.RowCount, vm.Custom.ShowFaultLine) * settings.Width / Ui.MainWindow.DesignWidth;
-            if (height > expected * 1.5) height = expected;
+            bool custom = settings.Layout == OverlayLayout.Custom;
+            double height = Ui.MainWindow.SensibleHeight(settings.Height, settings.Width,
+                custom ? vm.Custom.DesignWidth : Ui.MainWindow.DesignWidth,
+                custom ? vm.Custom.DesignHeight : Ui.MainWindow.DesignHeightFor(settings.Layout));
 
             var window = new MainWindow(vm)
             {
@@ -56,7 +63,8 @@ namespace Wv2Overlay
             };
             window.Show();
             window.EnforceOnScreen();
-            _controller = new OverlayController(window, vm, store, settings);
+            _fps = new FpsMonitor();
+            _controller = new OverlayController(window, vm, store, settings, _fps);
 
             _transport = new SerialSensorTransport();
             _poller = new DevicePoller(_transport, TimeSpan.FromMilliseconds(500));
@@ -65,15 +73,22 @@ namespace Wv2Overlay
 
             var hotSpot = SelectableHotSpotSource.CreateDefault(settings.HotSpot);
             _controller.HotSpotChanged += value => hotSpot.Selected = value;
-            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), hotSpot }, TimeSpan.FromSeconds(1));
+            _gpuPoller = new GpuSensorPoller(new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), new NvmlUsageSource(), new CpuSensorSource(), hotSpot }, TimeSpan.FromSeconds(1));
             _gpuPoller.Updated += reading => Dispatcher.BeginInvoke(new Action(() => vm.ApplyGpu(reading)));
             _gpuPoller.Start();
+
+            // Frame statistics refresh four times a second (the other readings once a second) so the FPS graphs do not move in visible steps.
+            _fpsTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            _fpsTimer.Tick += (_, __) => { if (vm.WantsFps) vm.ApplyFps(_fps.Read()); };
+            _fpsTimer.Start();
         }
 
         protected override void OnExit(ExitEventArgs e)
         {
             _poller?.Dispose();
             _gpuPoller?.Dispose();
+            _fpsTimer?.Stop();
+            _fps?.Dispose();
             _transport?.Dispose();
             _controller?.Dispose();
             _instanceLock?.Dispose();

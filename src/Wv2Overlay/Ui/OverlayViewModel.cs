@@ -1,5 +1,8 @@
 using System;
 using System.Globalization;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Media;
 using Wv2Overlay.Device;
 using Wv2Overlay.Display;
 using Wv2Overlay.Hardware;
@@ -10,8 +13,8 @@ namespace Wv2Overlay.Ui
     public sealed class OverlayViewModel : ObservableBase
     {
         private const string Dash = "—";
-        private string? _gpuName;
-        private bool _showGpuName = true;
+        private string? _gpuName, _cpuName, _pcName;
+        private bool _showPcName = true;
         private string _statusText = "Disconnected";
         private bool _statusOk;
         private int _decimals = 1;
@@ -31,8 +34,12 @@ namespace Wv2Overlay.Ui
         public OverlayViewModel(CustomLayoutSettings? custom = null)
             : this(custom == null ? null : new[] { new NamedCustomLayout("Custom 1", custom) }, 0) { }
 
-        public OverlayViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? customLayouts, int activeCustom)
+        public OverlayViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? customLayouts, int activeCustom,
+            IReadOnlyDictionary<string, BoxStyle>? styles = null)
         {
+            if (styles != null)
+                foreach (var (id, style) in styles)
+                    if (ComponentCatalog.Find(id) != null && BoxStyles.Clean(id, style) is var clean && clean != BoxStyles.Default(id)) _styleOverrides[id] = clean;
             var tiles = new TileViewModel[SensorParser.PinCount];
             for (int i = 0; i < tiles.Length; i++) tiles[i] = new TileViewModel($"Pin {i + 1}");
             Tiles = tiles;
@@ -61,6 +68,37 @@ namespace Wv2Overlay.Ui
                 new ClockTileViewModel("GPU Clock", FaultViewModel.Frozen("#26A69A"), 3500, 3100),
                 new ClockTileViewModel("Memory Clock", FaultViewModel.Frozen("#AB47BC"), 2000, 1800),
             };
+            Performance = new[]
+            {
+                new TileViewModel("GPU Load", FaultViewModel.Frozen("#29B6F6")),
+                new TileViewModel("VRAM used", FaultViewModel.Frozen("#4FC3F7")),
+                new TileViewModel("CPU Load", FaultViewModel.Frozen("#66BB6A")),
+            };
+            CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
+            Fps = new[]
+            {
+                new TileViewModel("FPS", FaultViewModel.Frozen("#FFCA28")),
+                new TileViewModel("Frame time", FaultViewModel.Frozen("#FFA000")),
+                new TileViewModel("1% low", FaultViewModel.Frozen("#FFD54F")),
+                new TileViewModel("0.1% low", FaultViewModel.Frozen("#FFE082")),
+            };
+            PinMax = new TileViewModel("Pin max", FaultViewModel.Frozen("#FFA726"));
+            PinImbalance = new TileViewModel("Imbalance", FaultViewModel.Frozen("#EC407A"));
+            Trend(Performance[0], "%", 0, 100, "#5BC8FA");
+            Trend(Performance[1], "GB", 0, 16, "#7FD4FB");
+            Trend(Performance[2], "%", 0, 100, "#8BD48F");
+            Trend(CpuClock, "MHz", 0, 6000, "#8BD48F");
+            Trend(Fps[0], "FPS", 0, 240, "#FFD966");
+            Trend(Fps[1], "ms", 0, 50, "#FFB74D");
+            Trend(Fps[2], "FPS", 0, 240, "#FFE082");
+            Trend(Fps[3], "FPS", 0, 240, "#FFECB3");
+            foreach (var f in Fps) f.Trend!.AutoScale = true;   // 20-40 FPS on a 0-240 axis is a flat line
+            Fps[1].Trend!.ZeroFloor = true;
+            Fps[0].Trend!.Secondary = Fps[2].Trend;
+            FrameAverage = new ReadingTrend("ms", 0, 50, "#FFE0B2");
+            Fps[1].Trend!.Secondary = FrameAverage;
+            Trend(PinMax, "A", 0, 12, "#FFC266");
+            Trend(PinImbalance, "A", 0, 3, "#F2709C");
             Trend(Metrics[0], "A", 0, MaxCurrentA, "#35C8F5");
             Trend(Metrics[1], "W", 0, MaxPowerW, "#B58CFF");
             Trend(Metrics[2], "V", 11.6, 12.2, "#FFD84D", 11.4, 12.6);
@@ -73,18 +111,141 @@ namespace Wv2Overlay.Ui
             Trend(GpuTemps[2], "\u00B0C", 20, 100, "#D97BEA");
             Trend(Clocks[0], "MHz", 0, 3500, "#3FE0C5");
             Trend(Clocks[1], "MHz", 0, 2000, "#D97BEA");
+            // Readings that sit in a narrow band of a wide fixed scale draw as a flat line; these fit their scale to the last minute too.
+            // MinSpan keeps small wobbles from looking like swings. Percentages, voltage, VRAM and the pin readings keep fixed scales: their limits matter.
+            FitToData(Clocks[0], 200); FitToData(Clocks[1], 200); FitToData(CpuClock, 400);
+            foreach (var t in GpuTemps) FitToData(t, 15);
+            foreach (var t in Temps) FitToData(t, 10);
+            FitToData(Metrics[0], 5, zeroFloor: true);       // total current, A
+            FitToData(Metrics[1], 50, zeroFloor: true);      // total power, W
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile);
-            Custom.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(CustomLayoutViewModel.ShowTotalsLine)) Raise(nameof(ShowTotalsLine));
-                if (e.PropertyName == nameof(CustomLayoutViewModel.ShowFaultLine)) Raise(nameof(ShowFaults));
-            };
             Custom.Changed += ApplyBoxOpacity;
+            Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); };
+            Custom.Changed += UpdateWantsFps;
+            Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
+            Custom.Changed += UpdateAlerts;
+            Custom.Tiles.CollectionChanged += (_, _) => UpdateAlerts();
             Render();
+            Restyle();
         }
+
+        // ---- Alert mode: stay hidden until a watched box reaches its Warning number ----
+
+        private readonly AlertMonitor _monitor = new AlertMonitor();
+        private AlertSettings _alerts = new AlertSettings();
+        private string _alertState = "";
+
+        public AlertSettings Alerts
+        {
+            get => _alerts;
+            set
+            {
+                var clean = (value ?? new AlertSettings()).Clean();
+                _alerts = clean;
+                if (!clean.On) _monitor.Reset();
+                UpdateWantsFps();
+                UpdateAlerts();
+                Restyle();
+                Repaint();
+                Raise(nameof(AlertsOn));
+                AlertSettingsChanged?.Invoke();
+            }
+        }
+
+        public bool AlertsOn => _alerts.On;
+
+        /// <summary>The user changed an alert setting.</summary>
+        public event Action? AlertSettingsChanged;
+
+        /// <summary>Alert mode or what it shows changed.</summary>
+        public event Action? AlertStateChanged;
+
+        public bool IsWatched(string id) => (_alerts.Watched ?? (System.Collections.Generic.IEnumerable<string>)AlertSettings.DefaultWatched).Contains(id);
+
+        public void SetWatched(string id, bool on)
+        {
+            var list = (_alerts.Watched ?? (System.Collections.Generic.IEnumerable<string>)AlertSettings.DefaultWatched).Where(i => i != id).ToList();
+            if (on) list.Add(id);
+            Alerts = _alerts with { Watched = list.ToArray() };
+        }
+
+        public void SetExtra(string id, bool on)
+        {
+            var list = (_alerts.Extra ?? Array.Empty<string>()).Where(i => i != id).ToList();
+            if (on) list.Add(id);
+            Alerts = _alerts with { Extra = list.ToArray() };
+        }
+
+        /// <summary>The boxes of the layout that is showing; only these can raise an alert, so whatever trips is there to be seen.</summary>
+        public System.Collections.Generic.IReadOnlyList<string> BoxesOnScreen()
+        {
+            if (_layout == OverlayLayout.Custom) return Custom.Tiles.Select(t => t.Id).ToList();
+            var ids = new System.Collections.Generic.List<string> { "pins" };
+            if (ShowMetrics) ids.AddRange(new[] { "totalCurrent", "totalPower", "avgVoltage" });
+            if (ShowTemps) ids.AddRange(new[] { "onboardIn", "onboardOut", "external1", "external2" });
+            if (ShowGpuTemps) ids.AddRange(new[] { "gpuCore", "gpuHotSpot", "gpuMemory" });
+            return ids;
+        }
+
+        public int WatchedOnScreen => BoxesOnScreen().Count(IsWatched);
+
+        /// <summary>Alert mode is on and something on screen is watched; with nothing watched the overlay stays up.</summary>
+        public bool AlertActive => _alerts.On && WatchedOnScreen > 0;
+
+        public bool AlertShowing => AlertActive && _monitor.Showing;
+
+        /// <summary>True while an alert leaves only some boxes on screen.</summary>
+        public bool AlertFocus => _focus;
+
+        private bool _focus, _holdAlertLayout;
+
+        /// <summary>Set while nobody has asked for the overlay: once an alert clears, its cards stay as they were, so the other boxes do not
+        /// pop back while it fades away.</summary>
+        public bool HoldAlertLayout { get => _holdAlertLayout; set { if (_holdAlertLayout != value) { _holdAlertLayout = value; UpdateAlerts(); } } }
+
+        private System.Collections.Generic.IEnumerable<AlertReading> WatchedReadings()
+        {
+            foreach (var id in BoxesOnScreen().Where(IsWatched))
+            {
+                var style = StyleOf(id);
+                double value = id == "pins"
+                    ? Tiles.Select(t => t.Value).Where(v => !double.IsNaN(v)).DefaultIfEmpty(double.NaN).Max()
+                    : ResolveTile(id)?.Trend?.Value ?? double.NaN;
+                yield return new AlertReading(id, value, style.Warning.Limit, style.HigherIsWorse, BoxStyles.UnitOf(id));
+            }
+        }
+
+        private void UpdateAlerts()
+        {
+            if (_alerts.On) _monitor.Update(WatchedReadings().ToList(), Now());
+            bool canFocus = !_isEditing && _alerts.Show != AlertShow.Everything && _layout == OverlayLayout.Custom && !Custom.TextLine;
+            bool holding = _holdAlertLayout && _focus && canFocus && AlertActive && !AlertShowing;
+            bool focus = holding || (canFocus && AlertShowing);
+            _focus = focus;
+            if (!holding)
+                foreach (var item in Custom.Tiles)
+                    item.AlertHidden = focus && !_monitor.Ids.Contains(item.Id)
+                        && !(_alerts.Show == AlertShow.TrippedAndChosen && (_alerts.Extra?.Contains(item.Id) ?? false));
+            string state = $"{AlertActive} {AlertShowing} {focus}";
+            if (state == _alertState) return;
+            _alertState = state;
+            Raise(nameof(AlertFocus));
+            AlertStateChanged?.Invoke();
+        }
+
+        private static void FitToData(TileViewModel tile, double minSpan, bool zeroFloor = false)
+        {
+            tile.Trend!.AutoScale = true;
+            tile.Trend.MinSpan = minSpan;
+            tile.Trend.ZeroFloor = zeroFloor;
+        }
+
+        /// <summary>One history per connector pin (current in amps), so the Pin lines design can draw how each pin moved over the last minute.</summary>
+        public IReadOnlyList<ReadingTrend> PinTrends { get; } = new[] { "#4FC3F7", "#81C784", "#FFB74D", "#BA68C8", "#F06292", "#FFF176" }
+            .Select(color => new ReadingTrend("A", 0, 12, color) { AutoScale = true, ZeroFloor = true, MinSpan = 4 }).ToArray();
 
         private static void Trend(TileViewModel tile, string unit, double low, double high, string color, double? meterLow = null, double? meterHigh = null)
             => tile.Trend = new ReadingTrend(unit, low, high, color, meterLow, meterHigh);
@@ -108,6 +269,16 @@ namespace Wv2Overlay.Ui
 
         private void Repaint() { if (_visible) Revision++; }
 
+        /// <summary>True while a box shows a graph that should glide: the Custom layout is showing and the overlay is visible.</summary>
+        public bool NeedsGlide => _visible && _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => BoxDesigns.ShowsGraph(t.Design));
+
+        /// <summary>Counts glide frames; only the boxes that show a graph redraw on it (see <see cref="BoxArt.GlideRevision"/>).</summary>
+        public int GlideRevision { get => _glideRevision; private set => Set(ref _glideRevision, value); }
+        private int _glideRevision;
+
+        /// <summary>One frame of the glide: each graph moves on a little between readings. The other boxes do not redraw.</summary>
+        public void Glide() { if (NeedsGlide) GlideRevision++; }
+
         /// <summary>Starts highest and lowest again for one reading (and the Hot Spot gap with Hot Spot).</summary>
         public void ResetExtremes(ReadingTrend trend)
         {
@@ -116,7 +287,11 @@ namespace Wv2Overlay.Ui
             Repaint();
         }
 
-        private void Record(TileViewModel tile, double value) => tile.Trend!.History.Add(Now(), value);
+        private void Record(TileViewModel tile, double value)
+        {
+            tile.Trend!.History.Add(Now(), value);
+            tile.Trend.UpdateScale(Now().TotalSeconds);   // does nothing unless the graph fits its scale to the data
+        }
 
         private TileViewModel? ResolveTile(string id) => id switch
         {
@@ -132,10 +307,109 @@ namespace Wv2Overlay.Ui
             "gpuMemory" => GpuTemps[2],
             "gpuCoreClock" => Clocks[0],
             "gpuMemoryClock" => Clocks[1],
+            "gpuLoad" => Performance[0],
+            "vramUsed" => Performance[1],
+            "cpuLoad" => Performance[2],
+            "cpuClock" => CpuClock,
+            "fps" => Fps[0],
+            "frameTime" => Fps[1],
+            "fpsLow1" => Fps[2],
+            "fpsLow01" => Fps[3],
+            "pinMax" => PinMax,
+            "pinImbalance" => PinImbalance,
             _ => null, // pins render from Tiles; info lines are not tiles
         };
 
         public CustomLayoutViewModel Custom { get; }
+
+        // ---- Colours and limits ----
+        private readonly Dictionary<string, BoxStyle> _styleOverrides = new Dictionary<string, BoxStyle>();
+        private static readonly Dictionary<string, Brush> BrushCache = new Dictionary<string, Brush>();
+        private static readonly Brush DarkText = FaultViewModel.Frozen("#1A1A1A");
+
+        /// <summary>Only the boxes whose colours or limits differ from the default.</summary>
+        public IReadOnlyDictionary<string, BoxStyle> StyleOverrides => _styleOverrides;
+
+        public event Action? StylesChanged;
+
+        public TileViewModel? TileOf(string id) => ResolveTile(id);
+
+        public ReadingTrend? TrendOf(string id) => ResolveTile(id)?.Trend;
+
+        public BoxStyle StyleOf(string id) => _styleOverrides.TryGetValue(id, out var s) ? s : BoxStyles.Default(id);
+
+        public void SetStyle(string id, BoxStyle style)
+        {
+            if (ComponentCatalog.Find(id) == null) return;
+            var clean = BoxStyles.Clean(id, style);
+            if (clean == BoxStyles.Default(id)) _styleOverrides.Remove(id); else _styleOverrides[id] = clean;
+            Restyle();
+            StylesChanged?.Invoke();
+            Repaint();
+        }
+
+        public void ResetStyle(string id) => SetStyle(id, BoxStyles.Default(id));
+
+        private static string Hex(Brush brush) => brush is SolidColorBrush s ? $"#{s.Color.R:X2}{s.Color.G:X2}{s.Color.B:X2}" : "";
+
+        private static Brush Solid(string hex)
+        {
+            lock (BrushCache)
+            {
+                if (!BrushCache.TryGetValue(hex, out var brush)) BrushCache[hex] = brush = FaultViewModel.Frozen(hex);
+                return brush;
+            }
+        }
+
+        /// <summary>Text on a fill: white, unless the fill is light. A Warning or Critical fill turns the text dark sooner, so a yellow fill reads.</summary>
+        private static Brush TextOn(string hex, BoxLevel level)
+        {
+            int Channel(int at) => int.Parse(hex.Substring(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            double luminance = 0.299 * Channel(1) + 0.587 * Channel(3) + 0.114 * Channel(5);
+            return luminance > (level == BoxLevel.Normal ? 205 : 150) ? DarkText : Brushes.White;
+        }
+
+        /// <summary>How far the fill must rise for it to be behind the value text, which sits at the bottom of the box.</summary>
+        private const double ValueReach = 0.45;
+
+        private void Paint(string id, TileViewModel tile, BoxStyle style, double value)
+        {
+            if (_alerts.On && !style.Warning.On && IsWatched(id)) style = style with { Warning = style.Warning with { On = true } };
+            var level = BoxStyles.Classify(style, value);
+            string hex = tile.ColourByLevel ? BoxStyles.ColorFor(style, level) : style.Normal;
+            tile.Level = level;
+            tile.Accent = Solid(hex);
+            tile.OnAccent = TextOn(hex, tile.ColourByLevel ? level : BoxLevel.Normal);
+            tile.LabelBrush = tile.Fill >= 0.9 ? tile.OnAccent : Brushes.White;
+            tile.ValueBrush = tile.Fill >= ValueReach ? tile.OnAccent : Brushes.White;
+            if (tile.Trend is { } trend)                   // a box in its own colour keeps its built-in line colour; any other colour gets a lighter line
+            {
+                string line = style.Normal == BoxStyles.Default(id).Normal ? trend.DefaultLineColor : BoxStyles.Lighten(style.Normal);
+                if (Hex(trend.Line) != line) trend.SetLine(line);
+            }
+            if (tile is ClockTileViewModel clock)          // a dial shows its limits as zones, not by recolouring the lit segments
+            {
+                clock.YellowAbove = style.Warning.On ? style.Warning.Limit : SegmentMeter.DefaultYellowFraction * clock.Max;
+                clock.RedAbove = style.Critical.On ? style.Critical.Limit : clock.DefaultRedAbove;
+                clock.WarningBrush = Solid(style.Warning.Color);
+                clock.CriticalBrush = Solid(style.Critical.Color);
+            }
+        }
+
+        /// <summary>Gives every box the colour of the level its reading is in. Runs after each batch of readings and after a style changes.</summary>
+        private void Restyle()
+        {
+            foreach (var info in ComponentCatalog.All)
+            {
+                var style = StyleOf(info.Id);
+                if (info.Id == "pins")
+                {
+                    foreach (var pin in Tiles) Paint(info.Id, pin, style, pin.Value);
+                    continue;
+                }
+                if (ResolveTile(info.Id) is { } tile) Paint(info.Id, tile, style, tile.Trend?.Value ?? double.NaN);
+            }
+        }
 
         private double _tileOpacity = 1.0;
         private bool _fadeContent;
@@ -153,11 +427,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Global value for every tile, then each Custom override on top while the Custom layout is showing.</summary>
         private void ApplyBoxOpacity()
         {
-            foreach (var t in Tiles) t.BoxOpacity = _tileOpacity;
-            foreach (var t in Metrics) t.BoxOpacity = _tileOpacity;
-            foreach (var t in Temps) t.BoxOpacity = _tileOpacity;
-            foreach (var t in GpuTemps) t.BoxOpacity = _tileOpacity;
-            foreach (var t in Clocks) t.BoxOpacity = _tileOpacity;
+            foreach (var t in AllTiles()) t.BoxOpacity = _tileOpacity;
             if (_layout == OverlayLayout.Custom)
             {
                 foreach (var item in Custom.Tiles)
@@ -167,19 +437,53 @@ namespace Wv2Overlay.Ui
                     else if (ResolveTile(item.Id) is { } tile) tile.BoxOpacity = o;
                 }
             }
-            foreach (var t in Tiles) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
-            foreach (var t in Metrics) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
-            foreach (var t in Temps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
-            foreach (var t in GpuTemps) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
-            foreach (var t in Clocks) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            foreach (var t in AllTiles()) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
             Repaint();
         }
+
+        private System.Collections.Generic.IEnumerable<TileViewModel> AllTiles() =>
+            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(CpuClock).Append(PinMax).Append(PinImbalance);
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Temps { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> GpuTemps { get; }
         public System.Collections.Generic.IReadOnlyList<ClockTileViewModel> Clocks { get; }
+
+        /// <summary>GPU Load, VRAM used and CPU Load, in that order.</summary>
+        public System.Collections.Generic.IReadOnlyList<TileViewModel> Performance { get; }
+        public ClockTileViewModel CpuClock { get; }
+
+        /// <summary>FPS, Frame time (slowest frame of the last second), 1% low and 0.1% low, in that order.</summary>
+        public System.Collections.Generic.IReadOnlyList<TileViewModel> Fps { get; }
+
+        /// <summary>The average frame time of the last second, drawn behind the slowest frame on the Frame time graph (not a box of its own).</summary>
+        public ReadingTrend FrameAverage { get; }
+
+        private SetupStatus _fpsStatus = SetupStatus.Ready;
+
+        /// <summary>Why the FPS boxes are empty, if they are: shown as their small caption and in the editor.</summary>
+        public SetupStatus FpsStatus { get => _fpsStatus; set { if (Set(ref _fpsStatus, value)) RenderFps(); } }
+
+        private bool _fpsSetupRequested;
+
+        /// <summary>True once the user pressed Set up FPS (saved in the settings); lets the editor offer Undo and say "sign out and in".</summary>
+        public bool FpsSetupRequested { get => _fpsSetupRequested; set => Set(ref _fpsSetupRequested, value); }
+
+        private bool _wantsFps;
+
+        /// <summary>True while the Custom layout is showing and has an FPS box: only then does the app listen for frame events.</summary>
+        public bool WantsFps => _wantsFps;
+
+        private static readonly string[] FpsIds = { "fps", "frameTime", "fpsLow1", "fpsLow01" };
+
+        private void UpdateWantsFps()
+        {
+            bool wants = _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => FpsIds.Contains(t.Id));
+            if (wants != _wantsFps) { _wantsFps = wants; Raise(nameof(WantsFps)); }
+        }
+        public TileViewModel PinMax { get; }
+        public TileViewModel PinImbalance { get; }
         public System.Collections.Generic.IReadOnlyList<FaultViewModel> Faults { get; }
 
         public OverlayLayout Layout
@@ -189,45 +493,89 @@ namespace Wv2Overlay.Ui
             {
                 if (!Set(ref _layout, value)) return;
                 Repaint();
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); ApplyBoxOpacity();
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowTotalsLine)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); ApplyBoxOpacity(); UpdateWantsFps(); UpdateAlerts();
             }
         }
 
         public bool ShowMetrics => _layout == OverlayLayout.Power || _layout == OverlayLayout.All;
         public bool ShowTemps => _layout == OverlayLayout.All;
-        public bool ShowFaults => _layout == OverlayLayout.All || (_layout == OverlayLayout.Custom && Custom.ShowFaultLine);
+        public bool ShowFaults => _layout == OverlayLayout.All;
         public bool ShowGpuTemps => _layout == OverlayLayout.All;
 
         /// <summary>The fixed six-pin row (Basic/Power/All); Custom draws its own.</summary>
         public bool ShowFixedPins => _layout != OverlayLayout.Custom;
         public bool ShowCustom => _layout == OverlayLayout.Custom;
 
+        /// <summary>The Custom layout as boxes, or as a text line when the layout is set to Text line; never both.</summary>
+        public bool ShowCustomTiles => ShowCustom && !Custom.TextLine;
+        public bool ShowCustomText => ShowCustom && Custom.TextLine;
+
         /// <summary>True while the layout editor is open: tiles can be dragged and resized.</summary>
         /// <summary>True while the overlay is click-through; shown in the header so it is clear why clicks do nothing.</summary>
         public bool IsLocked { get => _isLocked; set => Set(ref _isLocked, value); }
         private bool _isLocked;
 
-        public bool IsEditing { get => _isEditing; set => Set(ref _isEditing, value); }
+        public bool IsEditing { get => _isEditing; set { if (Set(ref _isEditing, value)) UpdateAlerts(); } }
 
         /// <summary>The "Total I / Total P / Avg V" header text: Basic only (Power and All show the tiles instead).</summary>
-        public bool ShowTotalsLine => _layout == OverlayLayout.Basic || (_layout == OverlayLayout.Custom && Custom.ShowTotalsLine);
+        public bool ShowTotalsLine => _layout == OverlayLayout.Basic;
 
         /// <summary>"Total I: 5.21 A   Total P: 62.747 W   Avg V: 12.044 V", shown in the header of every layout.</summary>
         public string TotalsText { get => _totalsText; private set => Set(ref _totalsText, value); }
 
+        /// <summary>The graphics card's full name; its short form captions the GPU clock boxes and the editor's GPU card names it.</summary>
         public string? GpuName
         {
             get => _gpuName;
-            set { if (Set(ref _gpuName, value)) Raise(nameof(GpuHeaderVisible)); }
+            set { if (Set(ref _gpuName, value)) CaptionClocks(); }
         }
 
-        public bool ShowGpuName
+        /// <summary>The processor's full name; its short form captions the CPU clock box.</summary>
+        public string? CpuName
         {
-            get => _showGpuName;
-            set { if (Set(ref _showGpuName, value)) Raise(nameof(GpuHeaderVisible)); }
+            get => _cpuName;
+            set { if (Set(ref _cpuName, value)) CaptionClocks(); }
         }
 
-        public bool GpuHeaderVisible => _showGpuName && !string.IsNullOrWhiteSpace(_gpuName);
+        /// <summary>This computer's name, shown at the left of the header unless the user named the overlay.</summary>
+        public string? PcName
+        {
+            get => _pcName;
+            set { if (Set(ref _pcName, value)) { Raise(nameof(HeaderName)); Raise(nameof(PcHeaderVisible)); } }
+        }
+
+        private string? _overlayName;
+
+        /// <summary>The user's own name for the overlay; null (also for blank or the PC's own name) means the header shows the PC name.</summary>
+        public string? OverlayName
+        {
+            get => _overlayName;
+            set
+            {
+                var name = OverlaySettings.CleanOverlayName(value);
+                if (name == _pcName) name = null;
+                if (Set(ref _overlayName, name)) { Raise(nameof(HeaderName)); Raise(nameof(PcHeaderVisible)); }
+            }
+        }
+
+        /// <summary>The "Show PC name" menu setting (saved as ShowGpuName, the name the setting had when it showed the graphics card).</summary>
+        public bool ShowPcName
+        {
+            get => _showPcName;
+            set { if (Set(ref _showPcName, value)) Raise(nameof(PcHeaderVisible)); }
+        }
+
+        public string? HeaderName => _overlayName ?? _pcName;
+
+        public bool PcHeaderVisible => _showPcName && !string.IsNullOrWhiteSpace(HeaderName);
+
+        private void CaptionClocks()
+        {
+            string gpu = DeviceNames.ShortGpu(_gpuName);
+            Clocks[0].SubText = gpu;
+            Clocks[1].SubText = gpu;
+            CpuClock.SubText = DeviceNames.ShortCpu(_cpuName);
+        }
         public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
         public bool StatusOk { get => _statusOk; private set => Set(ref _statusOk, value); }
 
@@ -267,9 +615,15 @@ namespace Wv2Overlay.Ui
             Record(GpuTemps[2], reading.MemoryC);
             Record(Clocks[0], reading.CoreMHz);
             Record(Clocks[1], reading.MemoryMHz);
+            Record(Performance[0], reading.GpuLoadPct);
+            Record(Performance[1], reading.VramUsedMiB / 1024);
+            Record(Performance[2], reading.CpuLoadPct);
+            Record(CpuClock, reading.CpuMHz);
             HotSpotGap.Add(Now(), reading.HotSpotC - reading.CoreC);
             // A lost WireView link is reported only once; keep recording gaps so its graphs keep moving.
             if (_frame == null) RecordWireView(null);
+            Restyle();
+            UpdateAlerts();
             Repaint();
         }
 
@@ -281,6 +635,48 @@ namespace Wv2Overlay.Ui
             Show(GpuTemps[2], _gpu.MemoryC, MaxGpuTempC, format, "°C");
             ShowClock(Clocks[0], _gpu.CoreMHz);
             ShowClock(Clocks[1], _gpu.MemoryMHz);
+            Show(Performance[0], _gpu.GpuLoadPct, 100, "0", "%");
+            Show(Performance[2], _gpu.CpuLoadPct, 100, "0", "%");
+            ShowVram(Performance[1], _gpu.VramUsedMiB, _gpu.VramTotalMiB, format);
+            ShowClock(CpuClock, _gpu.CpuMHz);
+        }
+
+        private GpuSensorReading _fpsReading = GpuSensorReading.Unavailable;
+
+        /// <summary>Frame statistics arrive on their own, faster clock than the other readings (several times a second), so the FPS graphs move smoothly.</summary>
+        public void ApplyFps(GpuSensorReading reading)
+        {
+            _fpsReading = reading;
+            RenderFps();
+            Record(Fps[0], reading.Fps);
+            Record(Fps[1], reading.FrameTimeMs);
+            Record(Fps[2], reading.FpsLow1);
+            Record(Fps[3], reading.FpsLow01);
+            FrameAverage.History.Add(Now(), reading.FrameAvgMs);
+            foreach (var f in Fps) f.Trend!.UpdateScale(Now().TotalSeconds);
+            Restyle();
+            UpdateAlerts();
+            Repaint();
+        }
+
+        private void RenderFps()
+        {
+            string format = "0." + new string('0', _decimals);
+            string why = _fpsStatus switch { SetupStatus.NeedsSetup => "needs setup", SetupStatus.NeedsSignOut => "sign out and in", SetupStatus.Unavailable => "unavailable", _ => "" };
+            Show(Fps[0], _fpsReading.Fps, 240, "0", "FPS");
+            Show(Fps[1], _fpsReading.FrameTimeMs, 50, format, "ms");
+            Show(Fps[2], _fpsReading.FpsLow1, 240, "0", "FPS");
+            Show(Fps[3], _fpsReading.FpsLow01, 240, "0", "FPS");
+            var fpsValues = new[] { _fpsReading.Fps, _fpsReading.FrameTimeMs, _fpsReading.FpsLow1, _fpsReading.FpsLow01 };
+            for (int i = 0; i < Fps.Count; i++)
+                Fps[i].SubText = double.IsNaN(fpsValues[i]) ? why : i == 1 ? "slowest of 1 s" : "";
+        }
+
+        private static void ShowVram(TileViewModel t, double usedMiB, double totalMiB, string format)
+        {
+            t.ValueText = Num(usedMiB / 1024, format, "GB");
+            t.SubText = double.IsNaN(totalMiB) || totalMiB <= 0 ? "" : "of " + Num(totalMiB / 1024, format, "GB");
+            t.Fill = double.IsNaN(usedMiB) || double.IsNaN(totalMiB) || usedMiB <= 0 || totalMiB <= 0 ? 0 : System.Math.Min(1, usedMiB / totalMiB);
         }
 
         private static void ShowClock(ClockTileViewModel t, double mhz)
@@ -295,6 +691,8 @@ namespace Wv2Overlay.Ui
             _frame = state == LinkState.Connected ? frame : null;
             Render();
             RecordWireView(_frame);
+            Restyle();
+            UpdateAlerts();
             Repaint();
         }
 
@@ -303,6 +701,14 @@ namespace Wv2Overlay.Ui
             Record(Metrics[0], f?.TotalCurrentA ?? double.NaN);
             Record(Metrics[1], f?.TotalPowerW ?? double.NaN);
             Record(Metrics[2], f?.AvgVoltageV ?? double.NaN);
+            var pins = f == null ? new PinStats(-1, double.NaN, -1, double.NaN) : PinStats.Of(f.PinCurrentA);
+            Record(PinMax, pins.MaxA);
+            Record(PinImbalance, pins.ImbalanceA);
+            for (int i = 0; i < PinTrends.Count; i++)
+            {
+                PinTrends[i].History.Add(Now(), f != null && i < f.PinCurrentA.Length ? f.PinCurrentA[i] : double.NaN);
+                PinTrends[i].UpdateScale(Now().TotalSeconds);
+            }
             for (int i = 0; i < Temps.Count; i++)
                 Record(Temps[i], f?.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN);
         }
@@ -331,6 +737,7 @@ namespace Wv2Overlay.Ui
         private void Render()
         {
             RenderGpu();
+            RenderFps();
             switch (_state)
             {
                 case LinkState.Connected when _frame != null:
@@ -341,12 +748,18 @@ namespace Wv2Overlay.Ui
                     {
                         double a = _frame.PinCurrentA[i];
                         Tiles[i].ValueText = a.ToString(format, CultureInfo.InvariantCulture) + " A";
-                        Tiles[i].Level = TileClassifier.Classify(a);
                         Tiles[i].Fill = TileClassifier.Fraction(a);
                         Tiles[i].Value = a;
                         double v = i < _frame.PinVoltageV.Length ? _frame.PinVoltageV[i] : double.NaN;
                         Tiles[i].SubText = Num(v, "0.00", "V");
                     }
+                    var stats = PinStats.Of(_frame.PinCurrentA);
+                    PinMax.ValueText = Num(stats.MaxA, format, "A");
+                    PinMax.SubText = stats.MaxIndex < 0 ? "" : $"Pin {stats.MaxIndex + 1}";
+                    PinMax.Fill = TileClassifier.Fraction(stats.MaxA);
+                    PinImbalance.ValueText = Num(stats.ImbalanceA, format, "A");
+                    PinImbalance.SubText = stats.MaxIndex < 0 ? "" : $"Pin {stats.MaxIndex + 1} vs Pin {stats.MinIndex + 1}";
+                    PinImbalance.Fill = double.IsNaN(stats.ImbalanceA) ? 0 : System.Math.Min(1, stats.ImbalanceA / 3);
                     RenderTotals(_frame, format);
                     break;
                 default:
@@ -357,10 +770,11 @@ namespace Wv2Overlay.Ui
                         _ => "Disconnected",
                     };
                     StatusOk = false;
-                    foreach (var t in Tiles) { t.ValueText = Dash; t.Level = TileLevel.Blue; t.Fill = 0; t.Value = double.NaN; t.SubText = Dash; }
+                    foreach (var t in Tiles) { t.ValueText = Dash; t.Level = BoxLevel.Normal; t.Fill = 0; t.Value = double.NaN; t.SubText = Dash; }
                     TotalsText = $"Total I: {Dash}   Total P: {Dash}   Avg V: {Dash}";
-                    foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; t.SubText = ""; t.Level = TileLevel.Blue; }
+                    foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; t.SubText = ""; t.Level = BoxLevel.Normal; }
                     foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }
+                    foreach (var t in new[] { PinMax, PinImbalance }) { t.ValueText = Dash; t.SubText = ""; t.Fill = 0; }
                     foreach (var f in Faults) f.Show(null, false);
                     break;
             }
