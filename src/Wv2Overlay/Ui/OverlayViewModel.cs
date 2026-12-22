@@ -198,7 +198,13 @@ namespace Wv2Overlay.Ui
         public bool AlertShowing => AlertActive && _monitor.Showing;
 
         /// <summary>True while an alert leaves only some boxes on screen.</summary>
-        public bool AlertFocus => AlertShowing && !_isEditing && _alerts.Show != AlertShow.Everything && _layout == OverlayLayout.Custom && !Custom.TextLine;
+        public bool AlertFocus => _focus;
+
+        private bool _focus, _holdAlertLayout;
+
+        /// <summary>Set while nobody has asked for the overlay: once an alert clears, its cards stay as they were, so the other boxes do not
+        /// pop back while it fades away.</summary>
+        public bool HoldAlertLayout { get => _holdAlertLayout; set { if (_holdAlertLayout != value) { _holdAlertLayout = value; UpdateAlerts(); } } }
 
         private System.Collections.Generic.IEnumerable<AlertReading> WatchedReadings()
         {
@@ -215,10 +221,14 @@ namespace Wv2Overlay.Ui
         private void UpdateAlerts()
         {
             if (_alerts.On) _monitor.Update(WatchedReadings().ToList(), Now());
-            bool focus = AlertFocus;
-            foreach (var item in Custom.Tiles)
-                item.AlertHidden = focus && !_monitor.Ids.Contains(item.Id)
-                    && !(_alerts.Show == AlertShow.TrippedAndChosen && (_alerts.Extra?.Contains(item.Id) ?? false));
+            bool canFocus = !_isEditing && _alerts.Show != AlertShow.Everything && _layout == OverlayLayout.Custom && !Custom.TextLine;
+            bool holding = _holdAlertLayout && _focus && canFocus && AlertActive && !AlertShowing;
+            bool focus = holding || (canFocus && AlertShowing);
+            _focus = focus;
+            if (!holding)
+                foreach (var item in Custom.Tiles)
+                    item.AlertHidden = focus && !_monitor.Ids.Contains(item.Id)
+                        && !(_alerts.Show == AlertShow.TrippedAndChosen && (_alerts.Extra?.Contains(item.Id) ?? false));
             string state = $"{AlertActive} {AlertShowing} {focus}";
             if (state == _alertState) return;
             _alertState = state;

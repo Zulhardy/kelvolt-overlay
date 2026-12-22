@@ -71,6 +71,8 @@ namespace Wv2Overlay.Ui
             _tray = new NotifyIcon { Icon = MakeIcon(), Text = "WV2 Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
 
+            _fade = new WindowFade(_window);
+            _vm.HoldAlertLayout = true;
             _window.SetPanelOpacity(_opacity);
             _window.SetTileOpacity(_tileOpacity);
             _window.SetFadeBoxContent(_fadeContent);
@@ -149,6 +151,7 @@ namespace Wv2Overlay.Ui
         private bool _hoverInteractive;
 
         private VisibleChoice _choice = VisibleChoice.Auto;
+        private readonly WindowFade _fade;
         private bool _alertsWereOn, _announceWaiting;
 
         private void ToggleAlerts() => _vm.Alerts = _vm.Alerts with { On = !_vm.Alerts.On };
@@ -156,6 +159,7 @@ namespace Wv2Overlay.Ui
         private void Choose(VisibleChoice choice)
         {
             _choice = choice;
+            _vm.HoldAlertLayout = choice == VisibleChoice.Auto;   // asked for or put away by hand: every box again
             ApplyVisibility();
         }
 
@@ -165,6 +169,7 @@ namespace Wv2Overlay.Ui
             {
                 _alertsWereOn = _announceWaiting = _vm.Alerts.On;
                 _choice = VisibleChoice.Auto;   // switching alert mode starts afresh
+                _vm.HoldAlertLayout = true;
             }
             ScheduleSave();
             ApplyVisibility();
@@ -179,14 +184,10 @@ namespace Wv2Overlay.Ui
             {
                 _eye.Hide();
                 _alertMark.Hide();
-                if (_window.IsVisible) return;
-                _window.Show();
-                if (_vm.AlertShowing)
-                    _window.BeginAnimation(UIElement.OpacityProperty,
-                        new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop });
+                _fade.Show(fade: _vm.AlertShowing && !_vm.IsEditing && _choice == VisibleChoice.Auto);
                 return;
             }
-            if (_window.IsVisible) _window.Hide();
+            _fade.Hide(fade: _choice == VisibleChoice.Auto && _vm.AlertActive);   // hiding by hand is immediate
             var mark = AlertVisibility.Mark(overlayVisible: false, _choice, _vm.AlertActive);
             if (mark != CornerMark.Eye) _eye.Hide();
             if (mark != CornerMark.Alert) _alertMark.Hide();
@@ -280,6 +281,7 @@ namespace Wv2Overlay.Ui
                 _editor = null;
                 _vm.IsEditing = false;
                 _choice = AlertVisibility.AfterEditor(_choice, _vm.Alerts.On);
+                _vm.HoldAlertLayout = _choice == VisibleChoice.Auto;
                 ApplyClickThrough();
                 ApplyVisibility();
                 SaveNow();
@@ -298,7 +300,7 @@ namespace Wv2Overlay.Ui
 
         private void ScheduleSave() { _saveTimer.Stop(); _saveTimer.Start(); }
 
-        private void ToggleVisible() => Choose(AlertVisibility.Toggle(_window.IsVisible, _vm.AlertActive, _vm.AlertShowing));
+        private void ToggleVisible() => Choose(AlertVisibility.Toggle(_window.IsVisible && !_fade.Leaving, _vm.AlertActive, _vm.AlertShowing));
 
         private void SetLocked(bool locked)
         {

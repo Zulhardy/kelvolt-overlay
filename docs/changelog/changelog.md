@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (alerts fade)
+
+### Changed
+- An alert now **fades in** and **fades out** instead of snapping on and off. It keeps showing only its box while it fades away. Showing or hiding the overlay yourself is still immediate.
+
 ## 2026-12-22 (alert mode button in the header)
 
 ### Added
