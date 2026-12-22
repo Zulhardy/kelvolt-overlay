@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (medium boxes: graph on the right or the left)
+### Added
+- Medium boxes have two more designs, reached with the existing switch-design button after the current ones: the reading with a small graph **on the right**, and the same with the graph **on the left** (handy when the overlay sits at the right edge of the screen). The graph keeps the dashed highest and lowest lines and shows "max" and "min" above it. Clock boxes keep their dial beside the graph; every other box keeps its fill bar and value.
+- The two designs are new positions at the end of each box's list, so designs already chosen in saved layouts do not change.
+
 ## 2026-12-22 (info lines removed from the custom layout)
 ### Removed
 - The two "Info lines" (the Total I / Total P / Avg V line in the header and the Fault status line at the bottom) are no longer options in the custom layout editor, and the editor's "Info lines" card is gone. Saved custom layouts that had them ticked simply load without them. The Basic and All layouts keep their totals and fault lines.
