@@ -653,6 +653,10 @@ namespace Wv2Overlay.Ui
             Record(Fps[2], reading.FpsLow1);
             Record(Fps[3], reading.FpsLow01);
             FrameAverage.History.Add(Now(), reading.FrameAvgMs);
+            var clock = Now();
+            var frames = reading.Frames ?? Array.Empty<(double SecondsAgo, double Ms)>();
+            Fps[0].Trend!.Frames = frames.Select(f => (clock - TimeSpan.FromSeconds(f.SecondsAgo), 1000 / f.Ms)).ToArray();
+            Fps[1].Trend!.Frames = frames.Select(f => (clock - TimeSpan.FromSeconds(f.SecondsAgo), f.Ms)).ToArray();
             foreach (var f in Fps) f.Trend!.UpdateScale(Now().TotalSeconds);
             Restyle();
             UpdateAlerts();

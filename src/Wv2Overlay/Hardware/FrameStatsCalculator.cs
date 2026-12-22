@@ -56,6 +56,10 @@ namespace Wv2Overlay.Hardware
                 Low(times, 0.01, MinFramesFor1Percent), Low(times, 0.001, MinFramesFor01Percent));
         }
 
+        /// <summary>Every frame drawn in the last <paramref name="seconds"/>, oldest first: how long ago it was presented and how long it took.</summary>
+        public IReadOnlyList<(double SecondsAgo, double Ms)> Recent(double nowSeconds, double seconds) =>
+            _frames.Where(f => f.At > nowSeconds - seconds).Select(f => (nowSeconds - f.At, f.Ms)).ToList();
+
         /// <summary>True when the last ten seconds before the newest frame held at least 100 frames, so a silence after it is a freeze, not an idle window.</summary>
         public bool WasDrawing => !double.IsNaN(_last) && _frames.Count(f => f.At > _last - 10) >= 100;
 

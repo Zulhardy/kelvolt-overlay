@@ -20,8 +20,11 @@ namespace Wv2Overlay.Ui
 
         public ReadingHistory History { get; } = new ReadingHistory();
 
-        /// <summary>The time the graph of this reading covers; follows how fast the reading updates (see <see cref="GraphTime.SpanOf"/>).</summary>
-        public TimeSpan Span => GraphTime.SpanOf(History);
+        /// <summary>The time the graph of this reading covers: ten seconds when it plots every frame, else it follows how fast the reading updates.</summary>
+        public TimeSpan Span => Frames.Count > 1 ? GraphTime.FrameSpan : GraphTime.SpanOf(History);
+
+        /// <summary>One point per frame, oldest first, drawn in place of the history's line; empty for readings that are not per frame.</summary>
+        public System.Collections.Generic.IReadOnlyList<(TimeSpan At, double Value)> Frames { get; set; } = Array.Empty<(TimeSpan, double)>();
         public string Unit { get; }
 
         /// <summary>Graph scale; widened when the data goes outside it.</summary>
@@ -119,6 +122,15 @@ namespace Wv2Overlay.Ui
                     if (double.IsNaN(min) || v < min) min = v;
                     if (double.IsNaN(max) || v > max) max = v;
                 }
+            }
+            if (Frames.Count > 1)
+            {
+                // the frames are on the graph too; the odd wild one (1 % each end) is left to run off it
+                var values = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(Frames, f => f.Value));
+                Array.Sort(values);
+                double near = values[values.Length / 100], far = values[values.Length - 1 - values.Length / 100];
+                if (double.IsNaN(min) || near < min) min = near;
+                if (double.IsNaN(max) || far > max) max = far;
             }
             if (double.IsNaN(min)) return null;
             double low = ZeroFloor ? 0 : min, high = max;

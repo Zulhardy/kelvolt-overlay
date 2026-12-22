@@ -395,9 +395,10 @@ namespace Wv2Overlay.Ui
                     Text(dc, Ago(span), x0 + 30, timeline ? 98 : 97, 12, Dim);
                     Text(dc, "now", x1 - 14, timeline ? 98 : 97, 12, Dim);
                 }
-                if (timeline) Timeline(dc, h, extras!, GraphTime.DisplayTime(h, Overlay!.Now()), span, x0, x1, y1 + 2.5);
+                if (timeline) Timeline(dc, h, extras!, trend.Frames.Count > 1 ? Overlay!.Now() - GraphTime.FrameLag : GraphTime.DisplayTime(h, Overlay!.Now()), span, x0, x1, y1 + 2.5);
             }
-            var now = GraphTime.DisplayTime(h, Overlay!.Now());
+            bool everyFrame = trend.Frames.Count > 1;
+            var now = everyFrame ? Overlay!.Now() - GraphTime.FrameLag : GraphTime.DisplayTime(h, Overlay!.Now());
             if (extras is { LimitLines: true } && roomy) LimitLines(dc, extras, low, high, x0, x1, y0, y1);
             void Dashed(double v, Brush brush)
             {
@@ -415,9 +416,30 @@ namespace Wv2Overlay.Ui
                 StreamGeometry Line(IReadOnlyList<(TimeSpan At, double Value)> points) => PolyLine(points, now, span, x0, x1, Y);
                 if (trend.Secondary is { } second && second.History.Samples.Count > 0)
                     dc.DrawGeometry(null, new Pen(second.Line, 1.3) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) }, Line(GraphTime.Visible(second.History, now, span)));
-                var shown = GraphTime.Visible(h, now, span);
-                dc.DrawGeometry(null, new Pen(trend.Line, 2), Line(shown));
-                if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) dc.DrawEllipse(trend.Line, null, XOf(shown[^1].At, now, span, x0, x1, shown[^1].Value, Y), 3, 3);
+                if (everyFrame)
+                {
+                    var frames = GraphTime.Thin(trend.Frames.Where(f => f.At >= now - span && f.At <= now).ToList(), span / 300);
+                    if (frames.Count > 1)
+                    {
+                        var area = new StreamGeometry();
+                        using (var g = area.Open())
+                        {
+                            g.BeginFigure(new Point(XOf(frames[0].At, now, span, x0, x1, 0, _ => 0).X, y1), true, true);
+                            foreach (var (at, v) in frames) g.LineTo(XOf(at, now, span, x0, x1, v, Y), false, false);
+                            g.LineTo(new Point(XOf(frames[^1].At, now, span, x0, x1, 0, _ => 0).X, y1), false, false);
+                        }
+                        dc.PushOpacity(0.3);
+                        dc.DrawGeometry(trend.Line, null, area);
+                        dc.Pop();
+                        dc.DrawGeometry(null, new Pen(trend.Line, 1), Line(frames));
+                    }
+                }
+                else
+                {
+                    var shown = GraphTime.Visible(h, now, span);
+                    dc.DrawGeometry(null, new Pen(trend.Line, 2), Line(shown));
+                    if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) dc.DrawEllipse(trend.Line, null, XOf(shown[^1].At, now, span, x0, x1, shown[^1].Value, Y), 3, 3);
+                }
                 dc.Pop();
             }
         }

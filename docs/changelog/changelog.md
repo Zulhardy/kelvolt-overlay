@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (every frame on the FPS graphs)
+
+### Changed
+- The **FPS** and **Frame time** graphs now plot every frame over the last 10 seconds, filled underneath, so stutters show as spikes. Before, they drew 4 summary points a second over a longer time. The numbers, and the 1% and 0.1% lows, are worked out as before.
+
 ## 2026-12-22 (graph numbers, limits on by default)
 
 ### Changed

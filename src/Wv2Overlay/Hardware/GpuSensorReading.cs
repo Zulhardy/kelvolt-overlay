@@ -8,6 +8,9 @@ namespace Wv2Overlay.Hardware
         double Fps = double.NaN, double FrameTimeMs = double.NaN, double FrameAvgMs = double.NaN, double FpsLow1 = double.NaN, double FpsLow01 = double.NaN)
     {
         public static GpuSensorReading Unavailable { get; } = new(double.NaN, double.NaN, double.NaN);
+
+        /// <summary>The program's latest frames for the graphs that plot every one; null when there are none.</summary>
+        public System.Collections.Generic.IReadOnlyList<(double SecondsAgo, double Ms)>? Frames { get; init; }
     }
 
     /// <summary>One source of GPU values; fills what it knows and leaves the rest NaN. Must never throw.</summary>
