@@ -31,12 +31,19 @@
                 <StackPanel x:Name="FreeTools" x:FieldModifier="public" Visibility="Collapsed">
                     <CheckBox x:Name="SnapBox" Style="{StaticResource Switch}" Content="Snap to grid" Click="OnSnap" Margin="0,8,0,0"
                               ToolTip="Boxes line up with each other as you move and resize them"/>
-                    <TextBlock Text="Start from a shape" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
+                    <TextBlock Text="Triangle in a screen corner" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
                     <UniformGrid Columns="2">
-                        <Button Content="Triangle" Tag="Triangle" Click="OnStartFrom" Margin="0,0,4,4"/>
-                        <Button Content="Diagonal steps" Tag="DiagonalSteps" Click="OnStartFrom" Margin="0,0,0,4"/>
-                        <Button Content="Top row" Tag="TopRow" Click="OnStartFrom" Margin="0,0,4,0"/>
-                        <Button Content="Left column" Tag="LeftColumn" Click="OnStartFrom"/>
+                        <Button Content="Top left" Tag="TriangleTopLeft" Click="OnStartFrom" Margin="0,0,4,4"/>
+                        <Button Content="Top right" Tag="TriangleTopRight" Click="OnStartFrom" Margin="0,0,0,4"/>
+                        <Button Content="Bottom left" Tag="TriangleBottomLeft" Click="OnStartFrom" Margin="0,0,4,0"/>
+                        <Button Content="Bottom right" Tag="TriangleBottomRight" Click="OnStartFrom" Margin="0,0,0,0"/>
+                    </UniformGrid>
+                    <TextBlock Text="Line along a screen edge" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,4"/>
+                    <UniformGrid Columns="2">
+                        <Button Content="Top row" Tag="TopRow" Click="OnStartFrom" Margin="0,0,4,4"/>
+                        <Button Content="Bottom row" Tag="BottomRow" Click="OnStartFrom" Margin="0,0,0,4"/>
+                        <Button Content="Left column" Tag="LeftColumn" Click="OnStartFrom" Margin="0,0,4,0"/>
+                        <Button Content="Right column" Tag="RightColumn" Click="OnStartFrom" Margin="0,0,0,0"/>
                     </UniformGrid>
                     <TextBlock Text="Drag a box to move it, or its corner to resize it. Drag the overlay's edge for more room." TextWrapping="Wrap"
                                FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,8,0,0"/>

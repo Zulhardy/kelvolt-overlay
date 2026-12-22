@@ -35,6 +35,7 @@ namespace Wv2Overlay.Ui
                 if (e.PropertyName == nameof(OverlayViewModel.IsEditing)) UpdateBackdrop();
             };
             viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true, onlyIfResized: true); };
+            viewModel.Custom.Started += GoToShapeSpot;
             IsVisibleChanged += (_, __) => viewModel.IsOverlayVisible = IsVisible;
             SizeChanged += (_, __) => { UpdateScale(); EnforceOnScreen(); };
             LocationChanged += (_, __) => EnforceOnScreen();
@@ -96,6 +97,19 @@ namespace Wv2Overlay.Ui
             Panel.Background = bare ? null : PanelBrush;
             Panel.BorderBrush = bare ? null : new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
             HeaderBack.Background = bare ? PanelBrush : null;
+        }
+
+        /// <summary>Puts a starting shape in its corner or on its edge of the current screen, shrunk in proportion if it is too big for it.</summary>
+        private void GoToShapeSpot(FreeStart start)
+        {
+            if (!IsFreeLayout) return;
+            var area = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip());
+            double scale = Math.Min(Scale, Math.Min(area.Width / _designWidth, area.Height / _designHeight));
+            var size = new Size(Math.Max(MinWidth, scale * _designWidth), Math.Max(MinHeight, scale * _designHeight));
+            var spot = PlacementMath.ShapeSpot(start, size, area);
+            _enforcing = true;   // the four values are set one at a time
+            try { Apply(new Rect(spot, size)); }
+            finally { _enforcing = false; }
         }
 
         /// <summary>Text and tile sizes scale with the smaller of width/height versus the 520x150 design size.</summary>

@@ -350,10 +350,17 @@ namespace Wv2Overlay.Ui
         public void StartFrom(FreeStart start)
         {
             if (!IsFree) return;
-            (var boxes, _canvas) = FreeLayout.Arrange(start, Tiles.Select(t => t.Box.Size).ToList());
+            // one size for all, so the shape comes out even: the size most boxes have now (a tie goes to the bigger)
+            int span = Tiles.GroupBy(t => t.Shown).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key).Select(g => g.Key).FirstOrDefault();
+            var size = new Size(span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow);
+            (var boxes, _canvas) = FreeLayout.Arrange(start, Tiles.Select(_ => size).ToList());
             for (int i = 0; i < Tiles.Count; i++) Tiles[i].Free = boxes[i];
             Touched();
+            Started?.Invoke(start);
         }
+
+        /// <summary>A starting shape was chosen: the window moves to the corner or edge of the screen it is meant for.</summary>
+        public event Action<FreeStart>? Started;
 
         /// <summary>A size button press in Free: the standard size, growing the canvas if it has to.</summary>
         private void ResizeToStandard(CustomItemViewModel item, int span)

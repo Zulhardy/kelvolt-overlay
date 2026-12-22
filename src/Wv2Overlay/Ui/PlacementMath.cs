@@ -45,6 +45,24 @@ namespace Wv2Overlay.Ui
             return new Point(area.Right - w, area.Top);
         }
 
+        /// <summary>Where on a screen a Free starting shape belongs: its corner, or the middle of its edge.</summary>
+        public static Point ShapeSpot(FreeStart start, Size window, Rect area)
+        {
+            double middleX = area.Left + (area.Width - window.Width) / 2, middleY = area.Top + (area.Height - window.Height) / 2;
+            double right = area.Right - window.Width, bottom = area.Bottom - window.Height;
+            return start switch
+            {
+                FreeStart.TriangleTopLeft => area.TopLeft,
+                FreeStart.TriangleTopRight => new Point(right, area.Top),
+                FreeStart.TriangleBottomLeft => new Point(area.Left, bottom),
+                FreeStart.TriangleBottomRight => new Point(right, bottom),
+                FreeStart.TopRow => new Point(middleX, area.Top),
+                FreeStart.BottomRow => new Point(middleX, bottom),
+                FreeStart.LeftColumn => new Point(area.Left, middleY),
+                _ => new Point(right, middleY),
+            };
+        }
+
         /// <summary>The monitor work area the window overlaps most, or the nearest one if it overlaps none.</summary>
         public static Rect PickArea(Rect window, IReadOnlyList<Rect> workAreas)
         {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-22 (Free starting shapes follow the screen)
+
+### Added
+- A triangle for each of the four screen corners, a **Bottom row** and a **Right column**. A triangle is a staircase of boxes hugging its corner, with the widest boxes on the long side.
+
+### Changed
+- Choosing a starting shape gives every box the same size (the one most boxes have), so the shape comes out even. The sizes used by the Grid, Row and Column shapes are kept.
+- Choosing a starting shape now also moves the overlay to its corner or edge of the screen, shrinking it in proportion if it would not fit.
+
+### Removed
+- The centred Triangle and Diagonal steps starting shapes.
+
 ## 2026-12-22 (Free boxes snap clear of each other)
 
 ### Changed
