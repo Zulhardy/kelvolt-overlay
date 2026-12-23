@@ -36,6 +36,7 @@ namespace Wv2Overlay.Ui
             viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true, onlyIfResized: true); };
             viewModel.Custom.Started += GoToShapeSpot;
             IsVisibleChanged += (_, __) => viewModel.IsOverlayVisible = IsVisible;
+            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.StatusOk)) ShowLostDot(); };
             SizeChanged += (_, __) => { UpdateScale(); EnforceOnScreen(); };
             LocationChanged += (_, __) => EnforceOnScreen();
             StateChanged += (_, __) => { if (WindowState != WindowState.Normal) WindowState = WindowState.Normal; };
@@ -79,7 +80,7 @@ namespace Wv2Overlay.Ui
             FaultsRow.Height = vm.ShowFaults ? GridLength.Auto : new GridLength(0);
             if (resize && ActualWidth > 0)
             {
-                Height = keepScale * _designHeight;
+                Height = keepScale * ShownDesignHeight;
                 if (widthChanged) Width = keepScale * _designWidth;
                 Scale = keepScale; // SizeChanged recomputes the same value once the new height is laid out
             }
@@ -154,6 +155,110 @@ namespace Wv2Overlay.Ui
         private void OnLockIconDown(object sender, MouseButtonEventArgs e) { LockToggleRequested?.Invoke(); e.Handled = true; }
         private void OnHideIconDown(object sender, MouseButtonEventArgs e) { HideRequested?.Invoke(); e.Handled = true; }
 
+        // ---- The fading top row ------------------------------------------------------------------
+
+        private bool _headerHidden;
+        private const double FullMinHeight = 60;
+        private static readonly TimeSpan HeaderFade = TimeSpan.FromMilliseconds(150);
+
+        private double ShownDesignHeight => _designHeight - (_headerHidden ? ShapeLayout.HiddenHeaderSaves : 0);
+
+        /// <summary>A drag or resize is under way, so the top row must not go.</summary>
+        public bool IsDragging => _dragEdge != ResizeEdge.None;
+
+        public double HeaderPixels => Header.ActualHeight;
+
+        /// <summary>The window in device pixels, as the pointer is reported.</summary>
+        public Rect OnScreenPixels() =>
+            PresentationSource.FromVisual(this) == null ? Rect.Empty : new Rect(PointToScreen(new Point(0, 0)), PointToScreen(new Point(ActualWidth, ActualHeight)));
+
+        /// <summary>How far the pointer is into the wake delay, 0 to 1: the line along the bottom edge.</summary>
+        public double WakeProgress
+        {
+            get => _wakeProgress;
+            set { _wakeProgress = value; WakeLine.Width = Math.Max(0, (ActualWidth - 20) * value); }
+        }
+        private double _wakeProgress;
+
+        /// <summary>
+        /// Where the window is with the top row showing, which is what gets saved. The row goes on top and the readings move down;
+        /// with no room below it the window grows upward instead.
+        /// </summary>
+        public Rect ShownBounds
+        {
+            get
+            {
+                if (!_headerHidden) return new Rect(Left, Top, Width, Height);
+                double height = Height + ShapeLayout.HiddenHeaderSaves * Scale;
+                var area = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip());
+                return new Rect(Left, Math.Max(area.Top, Math.Min(Top, area.Bottom - height)), Width, height);
+            }
+        }
+
+        public bool HeaderHidden
+        {
+            get => _headerHidden;
+            set
+            {
+                if (value == _headerHidden) return;
+                double scale = Scale, saves = ShapeLayout.HiddenHeaderSaves * scale;
+                var shown = ShownBounds;
+                var area = PlacementMath.PickArea(shown, WorkAreasDip());
+                bool onBottom = Math.Abs(shown.Bottom - area.Bottom) < 2;   // an overlay on the bottom edge stays on it
+                _headerHidden = value;
+                _enforcing = true;       // the height and the place are set one at a time
+                try
+                {
+                    HeaderContent.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
+                    Header.Height = value ? ShapeLayout.HiddenHeaderPad * scale : double.NaN;
+                    if (value)
+                    {
+                        MinHeight = 14;
+                        Height = shown.Height - saves;
+                        if (onBottom) Top = shown.Top + saves;
+                    }
+                    else
+                    {
+                        Top = shown.Top;
+                        Height = shown.Height;
+                        MinHeight = FullMinHeight;
+                    }
+                    Scale = scale;
+                }
+                finally { _enforcing = false; }
+                ShowLostDot();
+            }
+        }
+
+        /// <summary>Hides or brings back the row with a short fade; the window changes height after it has faded out, and before it fades in.</summary>
+        public void SetHeaderHidden(bool hidden)
+        {
+            if (hidden == _headerWanted) return;
+            _headerWanted = hidden;
+            HeaderContent.BeginAnimation(OpacityProperty, null);
+            if (!hidden)
+            {
+                HeaderHidden = false;
+                HeaderContent.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, HeaderFade));
+                return;
+            }
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, HeaderFade);
+            fade.Completed += (_, __) => FinishHiding();
+            HeaderContent.BeginAnimation(OpacityProperty, fade);
+        }
+        private bool _headerWanted;
+
+        /// <summary>Does the rest of a hide now, without waiting for the fade.</summary>
+        public void FinishHiding()
+        {
+            if (!_headerWanted) return;
+            HeaderHidden = true;
+            HeaderContent.BeginAnimation(OpacityProperty, null);
+        }
+
+        private void ShowLostDot() =>
+            LostDot.Visibility = _headerHidden && !((OverlayViewModel)DataContext).StatusOk ? Visibility.Visible : Visibility.Collapsed;
+
         /// <summary>Screen rectangles (device pixels, slightly padded) of the header icons; used to make a locked overlay clickable only there.</summary>
         public IReadOnlyList<Rect> HotspotsOnScreen()
         {
@@ -178,7 +283,8 @@ namespace Wv2Overlay.Ui
 
         private void UpdateScale()
         {
-            Scale = Math.Max(MinScale, Math.Min(ActualWidth / _designWidth, ActualHeight / _designHeight));
+            Scale = Math.Max(MinScale, Math.Min(ActualWidth / _designWidth, ActualHeight / ShownDesignHeight));
+            if (_headerHidden) Header.Height = ShapeLayout.HiddenHeaderPad * Scale;
             HeaderButtons.MaxWidth = Math.Max(0, ActualWidth - 2 - 20 * Scale);   // the panel's border and the header's own margins
             bool narrow = _designWidth < NarrowHeader;
             bool tight = ActualWidth < _designWidth * Scale - 1;   // the text has stopped shrinking (MinScale): the name needs the room more than the status in words

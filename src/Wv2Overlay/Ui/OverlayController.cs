@@ -34,6 +34,7 @@ namespace Wv2Overlay.Ui
         private bool? _hideHeader;       // null until the user chooses
         private double _wakeSeconds;
         private bool HidesHeader => _hideHeader ?? false;
+        private bool _passing;           // clicks go through because the top row is hidden
         private LockWhenDone _lockWhenDone;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
         private string _visibleHotkey, _lockHotkey;
@@ -122,7 +123,7 @@ namespace Wv2Overlay.Ui
             _vm.AlertSettingsChanged += OnAlertSettings;
             _vm.AlertStateChanged += ApplyVisibility;
             _window.Dispatcher.BeginInvoke(new Action(ApplyVisibility), DispatcherPriority.Loaded);   // after the window is first shown
-            _hoverTimer.Tick += (_, __) => HoverTick();
+            _hoverTimer.Tick += (_, __) => HoverTick(_pointerClock.Elapsed, new System.Windows.Point(Cursor.Position.X, Cursor.Position.Y));
             _hoverTimer.Start();
 
             _hotkeys.Pressed += id => { if (id == VisibleHotkeyId) ToggleVisible(); else if (id == LockHotkeyId) SetLocked(!_locked); };
@@ -279,14 +280,38 @@ namespace Wv2Overlay.Ui
         private void ApplyClickThrough()
         {
             _hoverInteractive = false;
-            ClickThrough.Set(_window, _locked && !_vm.IsEditing);
+            ClickThrough.Set(_window, _passing || (_locked && !_vm.IsEditing));
         }
 
-        private void HoverTick()
+        private readonly System.Diagnostics.Stopwatch _pointerClock = System.Diagnostics.Stopwatch.StartNew();
+        private readonly HeaderReveal _reveal = new HeaderReveal();
+
+        /// <summary>Follows the pointer: wakes or hides the top row, and lets a locked overlay take clicks over its buttons only.</summary>
+        public void HoverTick(TimeSpan now, System.Windows.Point pt)
         {
-            if (!_locked || !_window.IsVisible || _vm.IsEditing) return;
-            var p = Cursor.Position;
-            var pt = new System.Windows.Point(p.X, p.Y);
+            if (!_window.IsVisible) return;
+            if (HidesHeader)
+            {
+                _reveal.Wake = TimeSpan.FromSeconds(_wakeSeconds);
+                bool held = _vm.IsEditing || _window.IsDragging || _menu.Strip.Visible;
+                bool was = _reveal.Shown;
+                _reveal.Tick(now, _window.OnScreenPixels().Contains(pt), held);
+                _window.WakeProgress = _reveal.Progress;
+                _window.SetHeaderHidden(!_reveal.Shown);
+                if (!_reveal.Shown)
+                {
+                    if (was || !_passing) { _passing = true; _hoverInteractive = false; ClickThrough.Set(_window, true); }   // nothing is caught until the row is back
+                    return;
+                }
+            }
+            else
+            {
+                _reveal.Reset();
+                _window.WakeProgress = 0;
+                _window.SetHeaderHidden(false);
+            }
+            if (_passing) { _passing = false; ApplyClickThrough(); }
+            if (!_locked || _vm.IsEditing) return;
             bool over = false;
             foreach (var r in _window.HotspotsOnScreen()) if (r.Contains(pt)) { over = true; break; }
             if (over == _hoverInteractive) return;
@@ -302,8 +327,8 @@ namespace Wv2Overlay.Ui
             _hotkeysWindow.Show();
         }
 
-        public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); return new OverlaySettings(
-            _window.Left, _window.Top, _window.Width, _window.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
+        public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); var bounds = _window.ShownBounds; return new OverlaySettings(
+            bounds.X, bounds.Y, bounds.Width, bounds.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
             _vm.StyleOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, BoxStyle>(_vm.StyleOverrides),
             _vm.OverlayName,
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 — A top row that fades away
+
+### Added
+- **Hide the top row until I point at the overlay** (Settings, off by default). The name, close, status, settings, alert, hide and lock row fades away and the overlay takes less room. Rest the pointer on the overlay for 1 second (0.5 to 3, adjustable) to bring it back; a line along the bottom fills while you wait, and clicks go to the game until then. It fades again 2 seconds after you leave. A small red dot shows while the row is hidden and the WireView is disconnected.
+
 ## 2026-12-23 — Box style: Flat, Depth, Glow
 
 ### Added
