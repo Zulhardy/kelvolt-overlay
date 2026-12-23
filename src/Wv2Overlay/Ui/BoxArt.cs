@@ -442,13 +442,14 @@ namespace Wv2Overlay.Ui
             foreach (double k in AxisSteps(roomy))
             {
                 double v = low + (high - low) * k;
-                if (roomy && k > 0 && !Flowing) dc.DrawLine(new Pen(GridBrush, 1), new Point(x0, Y(v)), new Point(x1, Y(v)));
+                if (roomy && k > 0 && Grid) dc.DrawLine(new Pen(GridBrush, 1), new Point(x0, Y(v)), new Point(x1, Y(v)));
                 Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 20, Math.Min(Y(v), CanvasHeight - 12), roomy ? 13 : 17, Dim);   // the bottom number stays inside the box
             }
             if (roomy)
             {
                 var gridPen = new Pen(GridBrush, 1);
-                if (!Flowing) for (int i = 1; i <= 3; i++)
+                if (Grid && Flowing) _movingParts.Add(d => MovingGrid(d, GraphTime.DisplayTime(h, Overlay!.Now()), x0, x1, y0, y1));
+                else if (Grid) for (int i = 1; i <= 3; i++)
                 {
                     double x = x0 + i * (x1 - x0) / 3;
                     dc.DrawLine(gridPen, new Point(x, y0), new Point(x, y1));
@@ -493,6 +494,8 @@ namespace Wv2Overlay.Ui
 
         private bool Flowing => Overlay!.FlowingGraphs;
 
+        private bool Grid => Overlay!.GraphGrid;
+
         private TimeSpan SpanFor(TimeSpan own) => Flowing ? FlowingGraph.Window : own;
 
         /// <summary>A reading's line as it stands at <paramref name="now"/>, and the point at its newest end (null when there is none to mark).</summary>
@@ -521,6 +524,18 @@ namespace Wv2Overlay.Ui
         private static void Head(DrawingContext d, Point? head, Brush line)
         {
             if (head is { } p) d.DrawEllipse(line, null, p, 3, 3);
+        }
+
+        /// <summary>The upright grid lines of a flowing graph, which move and bunch up as the readings do.</summary>
+        private void MovingGrid(DrawingContext d, TimeSpan now, double x0, double x1, double y0, double y1)
+        {
+            var pen = new Pen(GridBrush, 1);
+            double seconds = now.TotalSeconds, window = FlowingGraph.Window.TotalSeconds;
+            for (double at = Math.Floor(seconds / FlowingGraph.GridSeconds) * FlowingGraph.GridSeconds; at > seconds - window; at -= FlowingGraph.GridSeconds)
+            {
+                double x = x1 - FlowingGraph.Position((seconds - at) / window) * (x1 - x0);
+                d.DrawLine(pen, new Point(x, y0), new Point(x, y1));
+            }
         }
 
         private List<Point> Points(IReadOnlyList<(TimeSpan At, double Value)> samples, TimeSpan now, TimeSpan span, double x0, double x1, Func<double, double> y)
@@ -682,13 +697,13 @@ namespace Wv2Overlay.Ui
             foreach (double k in AxisSteps(roomy))
             {
                 double v = low + (high - low) * k, y = Y(v);
-                if (roomy && k > 0 && !Flowing) dc.DrawLine(new Pen(GridBrush, 1), new Point(x0, y), new Point(x1, y));
+                if (roomy && k > 0 && Grid) dc.DrawLine(new Pen(GridBrush, 1), new Point(x0, y), new Point(x1, y));
                 Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 20, Math.Min(y, CanvasHeight - 12), roomy ? 13 : 17, Dim);
             }
             if (roomy)
             {
                 var gridPen = new Pen(GridBrush, 1);
-                if (!Flowing) for (int i = 1; i <= 3; i++) dc.DrawLine(gridPen, new Point(x0 + i * (x1 - x0) / 3, y0), new Point(x0 + i * (x1 - x0) / 3, y1));
+                if (Grid && !Flowing) for (int i = 1; i <= 3; i++) dc.DrawLine(gridPen, new Point(x0 + i * (x1 - x0) / 3, y0), new Point(x0 + i * (x1 - x0) / 3, y1));
                 if (note == null || width >= CompactBelow)          // a narrow graph has room for the note or the times, not both
                 {
                     Text(dc, Ago(withSpan), x0 + 30, 97, 12, Dim);
@@ -708,6 +723,7 @@ namespace Wv2Overlay.Ui
                     var clock = Overlay!.Now();
                     var now = lines.Min(l => GraphTime.DisplayTime(l.History, clock));   // the slowest reading sets the pace, so none runs out of data
                     d.PushTransform(new TranslateTransform(left, 0));
+                    if (Grid && Flowing && roomy) MovingGrid(d, now, x0, x1, y0, y1);
                     d.PushClip(plot);
                     var heads = new List<(Point? At, Brush Line)>();
                     foreach (var (history, pen) in lines)

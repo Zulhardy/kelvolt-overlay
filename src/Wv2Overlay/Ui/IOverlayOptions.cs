@@ -18,6 +18,8 @@ namespace Wv2Overlay.Ui
         Settings.GraphMotion GraphMotion { get; set; }
         /// <summary>Line graphs show a minute with the newest readings stretched out, as smooth lines.</summary>
         bool FlowingGraphs { get; set; }
+        /// <summary>Grid lines behind the line graphs.</summary>
+        bool GraphGrid { get; set; }
         bool Locked { get; set; }
         /// <summary>Whether Done asks to lock the overlay, or does the same thing each time without asking.</summary>
         Settings.LockWhenDone LockWhenDone { get; set; }

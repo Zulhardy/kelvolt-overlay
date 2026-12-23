@@ -126,7 +126,9 @@ applies immediately.
 
 ### Flowing graphs
 
-Turn on **Flowing graphs** on the **Appearance** page to see the last minute on each line graph, with the newest readings stretched out: they move quickly as they arrive and slow down as they age. The lines are rounded and a dot marks the newest reading. It is off by default, and uses more of your processor.
+**Flowing graphs**, on the **Appearance** page, shows the last minute on each line graph, with the newest readings stretched out: they move quickly as they arrive and slow down as they age. The lines are rounded and a dot marks the newest reading. It is on by default. It uses more of your processor, so turn it off there if you want the plain graphs.
+
+Line graphs have no grid lines unless you turn on **Graph grid**, just below. It applies with Flowing graphs on or off.
 
 **This app is using**, at the bottom left of Settings, shows the overlay's own processor and memory use, updated every 2 seconds and counted the way Task Manager does.
 
