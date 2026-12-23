@@ -61,6 +61,9 @@ namespace Wv2Overlay.Ui
             _ => 150,
         };
 
+        private double? _beforeFit;     // the scale a bar had to give up to fit the screen, while nobody has resized it
+        private double _fitted;
+
         private void ShowLayout(OverlayLayout layout, bool resize, bool onlyIfResized = false)
         {
             double keepScale = Scale; // switching layouts must not change the text size, only the height
@@ -80,8 +83,14 @@ namespace Wv2Overlay.Ui
             FaultsRow.Height = vm.ShowFaults ? GridLength.Auto : new GridLength(0);
             if (resize && ActualWidth > 0)
             {
-                if (custom && vm.Custom.Bar)    // a bar is never cut off: it shrinks to the screen it is on
-                    keepScale = Math.Min(keepScale, PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / designWidth);
+                // a bar is never cut off: it shrinks to the screen it is on, and the size from before comes back afterwards
+                if (_beforeFit is { } before && Math.Abs(keepScale - _fitted) < 0.01) keepScale = before;
+                _beforeFit = null;
+                if (custom && vm.Custom.Bar)
+                {
+                    double most = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / designWidth;
+                    if (most < keepScale) { _beforeFit = keepScale; keepScale = _fitted = most; }
+                }
                 Height = keepScale * ShownDesignHeight;
                 if (widthChanged) Width = keepScale * _designWidth;
                 Scale = keepScale; // SizeChanged recomputes the same value once the new height is laid out

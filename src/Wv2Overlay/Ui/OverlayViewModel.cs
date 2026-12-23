@@ -680,7 +680,12 @@ namespace Wv2Overlay.Ui
         public int Decimals
         {
             get => _decimals;
-            set { if (Set(ref _decimals, System.Math.Min(3, System.Math.Max(1, value)))) { Render(); Repaint(); } }
+            set
+            {
+                if (!Set(ref _decimals, System.Math.Min(3, System.Math.Max(1, value)))) return;
+                Render(); Repaint();
+                if (Custom.Bar) Custom.Remeasure();     // longer numbers take wider places
+            }
         }
 
         private HotSpotProvider _hotSpot = HotSpotProvider.GpuZ;

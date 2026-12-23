@@ -19,14 +19,14 @@ namespace Wv2Overlay.Ui
 
         private static readonly (string Name, string Colour, Slot[] Slots)[] Groups =
         {
-            ("FPS", "#F2C200", new Slot[] { new("fps", BarKind.Large, "", "FPS", 888), new("frameTime", BarKind.Graph, "", "ms", 88),
+            ("FPS", "#F2C200", new Slot[] { new("fps", BarKind.Large, "", "FPS", 8888), new("frameTime", BarKind.Graph, "", "ms", 88),
                 new("fpsLow1", BarKind.Small, "1%", "FPS", 888), new("fpsLow01", BarKind.Small, "0.1%", "FPS", 888) }),
             ("GPU", "#4ADE80", new Slot[] { new("gpuLoad", BarKind.Large, "", "%", 100), new("gpuCore", BarKind.Large, "", "\u00B0C", 88),
                 new("gpuCoreClock", BarKind.Small, "", "MHz", 8888), new("gpuHotSpot", BarKind.Small, "Hot", "\u00B0C", 188), new("gpuMemory", BarKind.Small, "Mem", "\u00B0C", 188) }),
             ("CPU", "#FF7B72", new Slot[] { new("cpuLoad", BarKind.Large, "", "%", 100), new("cpuClock", BarKind.Small, "", "MHz", 8888) }),
             ("VRAM", "#B4E45C", new Slot[] { new("vramUsed", BarKind.Large, "", "GB", 88), new("gpuMemoryClock", BarKind.Small, "", "MHz", 8888) }),
             ("RAM", "#FF9C8A", new Slot[] { new("ramUsed", BarKind.Large, "", "GB", 188), new("ramClock", BarKind.Small, "", "MT/s", 8888) }),
-            ("PWR", "#FFA726", new Slot[] { new("totalPower", BarKind.Large, "", "W", 888), new("totalCurrent", BarKind.Small, "", "A", 88),
+            ("PWR", "#FFA726", new Slot[] { new("totalPower", BarKind.Large, "", "W", 1888), new("totalCurrent", BarKind.Small, "", "A", 88),
                 new("avgVoltage", BarKind.Small, "", "V", 88) }),
             ("PINS", "#17A9E1", new Slot[] { new("pins", BarKind.Pins, "", "A", 88), new("pinMax", BarKind.Large, "", "A", 88),
                 new("pinImbalance", BarKind.Small, "\u0394", "A", 88) }),
@@ -54,6 +54,7 @@ namespace Wv2Overlay.Ui
             int space = reading.Value.LastIndexOf(' ');
             string value = space < 0 ? reading.Value : reading.Value[..space], unit = space < 0 ? "" : reading.Value[(space + 1)..];
             string symbol = slot.Unit;
+            if (value == "\u2014" && unit.Length == 0) unit = symbol;       // a lone dash would not say what is missing
             if (slot.Id == "fps") unit = symbol = "";        // the group is already named FPS
             string label = slot.Id is "external1" or "external2" ? reading.Label : slot.Label;
             return new BarPart(slot.Kind, slot.Id, label, value, unit, widest, symbol, reading.Level, reading.Accent);

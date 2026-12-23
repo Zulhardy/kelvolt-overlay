@@ -43,8 +43,10 @@ namespace Wv2Overlay.Ui
         {
             var vm = Overlay;
             if (vm == null || ActualWidth <= 0 || !vm.ShowCustomBar) return;
-            var placed = BarLayout.Place(BarModel.Build(vm));
-            double s = ActualWidth / (BarLayout.Width(BarModel.Build(vm)) - BarLayout.SidePadding);
+            var groups = BarModel.Build(vm);
+            var placed = BarLayout.Place(groups);
+            // whichever runs out first: a window wider than the bar's shape must not push the bottom out of sight
+            double s = Math.Min(ActualWidth / (BarLayout.Width(groups) - BarLayout.SidePadding), ActualHeight / BarLayout.Height);
             dc.PushTransform(new ScaleTransform(s, s));
             var look = vm.Look;
             if (look != BoxLook.Flat && placed.Count > 0)

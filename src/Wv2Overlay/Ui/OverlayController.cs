@@ -100,6 +100,13 @@ namespace Wv2Overlay.Ui
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
+            bool wasBar = _vm.ShowCustomBar;      // a bar hides the top row by default, so Settings has to show that switch afresh
+            _vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(OverlayViewModel.ShowCustomBar) || _vm.ShowCustomBar == wasBar) return;
+                wasBar = _vm.ShowCustomBar;
+                OptionsChanged?.Invoke();
+            };
             _vm.StylesChanged += ScheduleSave;   // colours and limits are saved shortly after the last change
             if (_fps != null)
             {

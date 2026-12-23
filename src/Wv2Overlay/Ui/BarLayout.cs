@@ -9,7 +9,7 @@ namespace Wv2Overlay.Ui
     /// <summary>Sizes and places for the bar. Every value has a slot wide enough for its longest reading, so the window never jumps.</summary>
     public static class BarLayout
     {
-        public const double Height = 30, DesignHeight = 70, SidePadding = 12;
+        public const double Height = 30, DesignHeight = 70, SidePadding = 12, MinWidth = 180;      // the window goes no narrower
         public const double GroupPad = 9, Gap = 7, NameSize = 15, LargeSize = 18, SmallSize = 10, UnitSize = 9, GraphWidth = 56, PinWidth = 6, PinGap = 2;
 
         public static readonly Typeface Face = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
@@ -55,6 +55,6 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The window's design width for these groups.</summary>
         public static double Width(IReadOnlyList<BarGroup> groups) =>
-            SidePadding + (Place(groups) is { Count: > 0 } placed ? placed[^1].X + placed[^1].Width : 150);
+            System.Math.Max(MinWidth, SidePadding + (Place(groups) is { Count: > 0 } placed ? placed[^1].X + placed[^1].Width : 0));
     }
 }
