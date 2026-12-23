@@ -69,110 +69,131 @@
             <Grid Margin="22,16,22,12">
                 <StackPanel x:Name="PageLayout" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Layout" Style="{StaticResource PageTitle}"/>
-                    <TextBlock x:Name="HintText" x:FieldModifier="public" Style="{StaticResource PageNote}" Text="Drag tiles to reorder. The size button steps Small, Medium, Large."/>
+                    <TextBlock x:Name="HintText" x:FieldModifier="public" Style="{StaticResource PageNote}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <Border Style="{StaticResource FirstLine}">
-                                <DockPanel>
-                                    <ComboBox x:Name="LayoutBox" DockPanel.Dock="Right" Width="230" SelectionChanged="OnLayoutSelected"/>
-                                    <TextBlock Text="Saved layout" VerticalAlignment="Center"/>
-                                </DockPanel>
+                                <Grid>
+                                    <DockPanel x:Name="PickLine">
+                                        <Button x:Name="MoreButton" DockPanel.Dock="Right" Content="&#x22EF;" Click="OnMore" Margin="6,0,0,0" ToolTip="New, duplicate, delete"
+                                                AutomationProperties.Name="More layout actions"/>
+                                        <Button x:Name="RenameButton" DockPanel.Dock="Right" Content="Rename" Click="OnRename" Margin="8,0,0,0" ToolTipService.ShowOnDisabled="True"/>
+                                        <ComboBox x:Name="LayoutBox" DockPanel.Dock="Right" Width="230" SelectionChanged="OnLayoutSelected" AutomationProperties.Name="Layout"/>
+                                        <TextBlock Text="Layout" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <DockPanel x:Name="RenameLine" Visibility="Collapsed">
+                                        <Button x:Name="RenameOk" DockPanel.Dock="Right" Content="OK" Click="OnNameCommit" Margin="8,0,0,0" Padding="14,3"/>
+                                        <TextBox x:Name="NameBox" DockPanel.Dock="Right" Width="230" MaxLength="24" LostFocus="OnNameCommit" KeyDown="OnNameKey"
+                                                 AutomationProperties.Name="Layout name"/>
+                                        <TextBlock Text="New name" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Grid>
                             </Border>
-                            <Border Style="{StaticResource Line}">
-                                <DockPanel>
-                                    <TextBox x:Name="NameBox" DockPanel.Dock="Right" Width="230" MaxLength="24"
-                                             ToolTip="Rename this layout (Enter to apply)" LostFocus="OnNameCommit" KeyDown="OnNameKey"/>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Name"/>
-                                        <ui:InfoTip Of="{Binding ElementName=NameBox}"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <Border Style="{StaticResource Line}">
-                                <DockPanel LastChildFill="False">
-                                    <Button Content="New" Click="OnNew" Margin="0,0,6,0"/>
-                                    <Button Content="Duplicate" Click="OnDuplicate" Margin="0,0,6,0"/>
-                                    <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="0,0,6,0"/>
-                                    <Button x:Name="RestoreButton" Content="Restore preset" Click="OnRestore" ToolTip="Put this preset back as it came with the app"/>
-                                </DockPanel>
+                            <Border x:Name="MoreTools" Style="{StaticResource Line}" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button x:Name="NewButton" Content="New" Click="OnNew"/>
+                                    <Button x:Name="DuplicateButton" Content="Duplicate" Click="OnDuplicate" Margin="6,0,0,0"/>
+                                    <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="6,0,0,0"/>
+                                    <Button x:Name="RestoreButton" Content="Restore preset" Click="OnRestore" Margin="6,0,0,0" ToolTip="Put this preset back as it came with the app"/>
+                                </StackPanel>
                             </Border>
                         </StackPanel>
                     </Border>
+                    <TextBlock Text="Show as" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
-                            <Border Style="{StaticResource FirstLine}">
-                                <StackPanel>
-                                <DockPanel>
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
-                                        <UniformGrid x:Name="ShapeChoices" Columns="4" Width="280">
-                                            <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Click="OnShape" ToolTip="Tiles on a 12-column grid, wrapping to new lines"/>
-                                            <Button x:Name="ShapeRow" Content="Row" Tag="Row" Click="OnShape" ToolTip="Every tile in one line"/>
-                                            <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Click="OnShape" ToolTip="Every tile in one stack, as wide as the widest tile"/>
-                                            <Button x:Name="ShapeFree" Content="Free" Tag="Free" Click="OnShape" ToolTip="Put every tile wherever you like, at any size"/>
-                                        </UniformGrid>
-                                    </Border>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Shape"/>
-                                        <ui:InfoTip Of="{Binding ElementName=ShapeChoices}"/>
+                            <UniformGrid Columns="3" Margin="-4,8,-4,8">
+                                <Button x:Name="ShowTiles" x:FieldModifier="public" Tag="Tiles" Click="OnShowAs" AutomationProperties.Name="Tiles">
+                                    <StackPanel>
+                                        <Canvas Width="128" Height="44">
+                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#0FA0D8" Canvas.Left="2" Canvas.Top="3"/>
+                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="45" Canvas.Top="3"/>
+                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="88" Canvas.Top="3"/>
+                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="2" Canvas.Top="25"/>
+                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#2ECC71" Canvas.Left="45" Canvas.Top="25"/>
+                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#5C9DED" Canvas.Left="88" Canvas.Top="25"/>
+                                        </Canvas>
+                                        <TextBlock Text="Tiles" HorizontalAlignment="Center" Margin="0,6,0,0"/>
                                     </StackPanel>
-                                </DockPanel>
-                                <TextBlock x:Name="BarShapeNote" x:FieldModifier="public" Text="(Grid, Row and Column do not affect Bar layout. Free switches the Bar off.)"
-                                           Visibility="Collapsed" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,4,0,0"/>
+                                </Button>
+                                <Button x:Name="ShowBar" x:FieldModifier="public" Tag="Bar" Click="OnShowAs" AutomationProperties.Name="Bar">
+                                    <StackPanel>
+                                        <Canvas Width="128" Height="44">
+                                            <Rectangle Width="124" Height="16" RadiusX="3" RadiusY="3" Fill="#33445A" Canvas.Left="2" Canvas.Top="15"/>
+                                            <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#2ECC71" Canvas.Left="8" Canvas.Top="20"/>
+                                            <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="38" Canvas.Top="20"/>
+                                            <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="68" Canvas.Top="20"/>
+                                            <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="98" Canvas.Top="20"/>
+                                        </Canvas>
+                                        <TextBlock Text="Bar" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="ShowText" x:FieldModifier="public" Tag="Text" Click="OnShowAs" AutomationProperties.Name="Text line">
+                                    <StackPanel>
+                                        <Canvas Width="128" Height="44">
+                                            <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="8"/>
+                                            <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="8"/>
+                                            <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="21"/>
+                                            <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="21"/>
+                                            <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="34"/>
+                                            <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="34"/>
+                                        </Canvas>
+                                        <TextBlock Text="Text line" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                            </UniformGrid>
+                            <Border x:Name="BarNote" x:FieldModifier="public" Style="{StaticResource Line}">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Everything on one line, in groups"/>
+                                    <TextBlock Text="Drag a group on the overlay to move it left or right. Size and shape do not apply here, so they are not shown."
+                                               TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                 </StackPanel>
                             </Border>
-                            <StackPanel x:Name="FreeTools" x:FieldModifier="public" Visibility="Collapsed">
-                                <Border Style="{StaticResource Line}">
-                                    <ui:SwitchBox x:Name="SnapBox" Style="{StaticResource Switch}" Click="OnSnap"
-                                              ToolTip="Tiles line up with each other as you move and resize them">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Snap to grid"/>
-                                            <ui:InfoTip Of="{Binding ElementName=SnapBox}"/>
-                                        </StackPanel>
-                                    </ui:SwitchBox>
-                                </Border>
-                                <Border Style="{StaticResource Line}">
-                                    <DockPanel>
-                                        <UniformGrid DockPanel.Dock="Right" Columns="2" Width="230">
-                                            <Button Content="Top row" Tag="TopRow" Click="OnStartFrom" Margin="0,0,4,4"/>
-                                            <Button Content="Bottom row" Tag="BottomRow" Click="OnStartFrom" Margin="0,0,0,4"/>
-                                            <Button Content="Left column" Tag="LeftColumn" Click="OnStartFrom" Margin="0,0,4,0"/>
-                                            <Button Content="Right column" Tag="RightColumn" Click="OnStartFrom"/>
+                            <Border x:Name="ArrangeLine" x:FieldModifier="public" Style="{StaticResource Line}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                        <UniformGrid Rows="1">
+                                            <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Width="70" Click="OnShape"/>
+                                            <Button x:Name="ShapeRow" Content="Row" Tag="Row" Width="70" Click="OnShape"/>
+                                            <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Width="70" Click="OnShape"/>
+                                            <Button x:Name="ShapeFree" Content="Free" Tag="Free" Width="70" Click="OnShape"/>
                                         </UniformGrid>
-                                        <TextBlock Text="Line along a screen edge" VerticalAlignment="Center"/>
-                                    </DockPanel>
-                                </Border>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Arrange"/>
+                                        <TextBlock x:Name="ArrangeNote" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <StackPanel x:Name="FreeTools" x:FieldModifier="public">
                                 <Border Style="{StaticResource Line}">
-                                    <TextBlock Text="Drag a tile to move it, or its corner to resize it. Drag the overlay's edge for more room." TextWrapping="Wrap"
-                                               FontSize="11" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
-                                </Border>
-                            </StackPanel>
-                            <StackPanel x:Name="TileTools" x:FieldModifier="public">
-                                <Border Style="{StaticResource Line}">
-                                    <DockPanel>
-                                        <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
-                                            <UniformGrid x:Name="ShowAsChoices" Columns="3" Width="240">
-                                                <Button x:Name="ShowTiles" x:FieldModifier="public" Content="Tiles" Tag="Tiles" Click="OnShowAs" ToolTip="Every reading in its own tile"/>
-                                                <Button x:Name="ShowText" x:FieldModifier="public" Content="Text line" Tag="Text" Click="OnShowAs" ToolTip="Every reading as plain text, one after another"/>
-                                                <Button x:Name="ShowBar" x:FieldModifier="public" Content="Bar" Tag="Bar" Click="OnShowAs" ToolTip="Every reading on one line, grouped"/>
-                                            </UniformGrid>
-                                        </Border>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="Show as"/>
-                                            <ui:InfoTip Of="{Binding ElementName=ShowAsChoices}"/>
-                                        </StackPanel>
-                                    </DockPanel>
-                                </Border>
-                                <Border Style="{StaticResource Line}">
-                                    <ui:SwitchBox x:Name="CompactBox" Style="{StaticResource Switch}" Click="OnCompact">
+                                    <ui:SwitchBox x:Name="SnapBox" Style="{StaticResource Switch}" Click="OnSnap" AutomationProperties.Name="Snap to grid">
                                         <StackPanel>
-                                            <TextBlock Text="Compact tiles"/>
-                                            <TextBlock Text="Shorter tiles, so more fit on screen" FontSize="11" Foreground="{StaticResource Secondary}"/>
-                                            <TextBlock x:Name="BarCompactNote" x:FieldModifier="public" Text="(does not affect Bar layout)" Visibility="Collapsed"
-                                                       FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                            <TextBlock Text="Snap to grid"/>
+                                            <TextBlock Text="Tiles line up with each other as you move them" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                         </StackPanel>
                                     </ui:SwitchBox>
                                 </Border>
+                                <Border Style="{StaticResource Line}">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="Top" Tag="TopRow" Click="OnStartFrom"/>
+                                            <Button Content="Bottom" Tag="BottomRow" Click="OnStartFrom" Margin="6,0,0,0"/>
+                                            <Button Content="Left" Tag="LeftColumn" Click="OnStartFrom" Margin="6,0,0,0"/>
+                                            <Button Content="Right" Tag="RightColumn" Click="OnStartFrom" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Line up along a screen edge" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Border>
                             </StackPanel>
+                            <Border x:Name="CompactLine" x:FieldModifier="public" Style="{StaticResource Line}">
+                                <ui:SwitchBox x:Name="CompactBox" Style="{StaticResource Switch}" Click="OnCompact" AutomationProperties.Name="{Binding Text, ElementName=CompactText}">
+                                    <StackPanel>
+                                        <TextBlock x:Name="CompactText"/>
+                                        <TextBlock Text="Shorter, so more fit on screen" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </ui:SwitchBox>
+                            </Border>
                         </StackPanel>
                     </Border>
                 </StackPanel>

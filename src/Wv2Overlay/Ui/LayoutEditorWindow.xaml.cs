@@ -668,24 +668,37 @@ namespace Wv2Overlay.Ui
             foreach (var (count, ids) in _counts.Values) count.Text = $"{ids.FindAll(_vm.IsEnabled).Count} of {ids.Count}";
             LayoutBox.ItemsSource = _vm.LayoutNames;
             LayoutBox.SelectedIndex = _vm.ActiveIndex;
-            NameBox.Text = _vm.ActiveName;
             bool preset = _vm.Preset != null;
-            NameBox.IsEnabled = !preset;
+            RenameButton.IsEnabled = !preset;
+            RenameButton.ToolTip = preset ? "Presets keep their names. Duplicate this one to name your own." : null;
             DeleteButton.IsEnabled = !preset && _vm.LayoutNames.Count > 1;
             RestoreButton.Visibility = preset ? Visibility.Visible : Visibility.Collapsed;
             RestoreButton.IsEnabled = _vm.PresetChanged;
             foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column), (ShapeFree, LayoutShape.Free) })
                 Choose(button, _vm.Shape == shape);
-            Choose(ShowTiles, !_vm.TextLine && !_vm.Bar);
-            Choose(ShowBar, _vm.Bar);
-            Choose(ShowText, _vm.TextLine);
+            foreach (var (button, on) in new[] { (ShowTiles, !_vm.TextLine && !_vm.Bar), (ShowBar, _vm.Bar), (ShowText, _vm.TextLine) })
+                button.Style = (Style)FindResource(on ? "PictureOn" : "Picture");
             CompactBox.IsChecked = !_vm.Roomy;
-            FreeTools.Visibility = _vm.IsFree ? Visibility.Visible : Visibility.Collapsed;
-            TileTools.Visibility = _vm.IsFree ? Visibility.Collapsed : Visibility.Visible;
+            CompactText.Text = _vm.TextLine ? "Compact lines" : "Compact tiles";
             SnapBox.IsChecked = _vm.SnapToGrid;
-            BarShapeNote.Visibility = BarCompactNote.Visibility = _vm.Bar ? Visibility.Visible : Visibility.Collapsed;
-            HintText.Text = _vm.Bar ? "Drag a group on the overlay to move it left or right. The size button does not affect the Bar layout."
-                : (_vm.IsFree ? "Drag tiles anywhere." : "Drag tiles to reorder.") + " The size button steps Small, Medium, Large.";
+            // only what works with the way the layout is shown
+            static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+            BarNote.Visibility = When(_vm.Bar);
+            ArrangeLine.Visibility = When(!_vm.Bar);
+            ShapeFree.Visibility = When(!_vm.TextLine);
+            FreeTools.Visibility = When(_vm.IsFree);
+            CompactLine.Visibility = When(!_vm.Bar && !_vm.IsFree);
+            ArrangeNote.Text = _vm.Shape switch
+            {
+                LayoutShape.Row => "All in one line",
+                LayoutShape.Column => "All in one stack",
+                LayoutShape.Free => "Put each tile anywhere, at any size",
+                _ => _vm.TextLine ? "Three to a line" : "Wraps to new lines",
+            };
+            HintText.Text = _vm.Bar ? "How the overlay is arranged."
+                : _vm.TextLine ? "How the overlay is arranged. Every reading is a line of text."
+                : _vm.IsFree ? "Drag a tile to move it, or its corner to resize it. Drag the overlay's edge for more room."
+                : "Drag tiles on the overlay to reorder them. Their size button steps Small, Medium, Large.";
             bool unsaved = _vm.HasUnsavedChanges;
             UnsavedText.Text = $"\u201C{_vm.ActiveName}\u201D has unsaved changes";
             UnsavedTools.Visibility = unsaved ? Visibility.Visible : Visibility.Collapsed;
@@ -700,6 +713,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Switches layout, asking about unsaved changes first. Also used by the tray menu.</summary>
         public void SwitchLayout(int index)
         {
+            EndRename(keep: true);   // a name still being typed belongs to the layout that is being left
             var names = _vm.LayoutNames;
             if (index < 0 || index >= names.Count || index == _vm.ActiveIndex) return;
             string target = names[index];
@@ -742,7 +756,7 @@ namespace Wv2Overlay.Ui
         private void CommitNames()
         {
             if (System.Windows.Input.FocusManager.GetFocusedElement(this) is not TextBox box) return;
-            if (box == NameBox) _vm.Rename(box.Text);
+            if (box == NameBox) EndRename(keep: true);
             else if (box == OverlayNameBox) CommitOverlayName();
             else box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         }
@@ -769,15 +783,35 @@ namespace Wv2Overlay.Ui
 
         private void OnRestore(object sender, RoutedEventArgs e) => _vm.RestorePreset();
 
-        private void OnNameCommit(object sender, RoutedEventArgs e)
+        private void OnMore(object sender, RoutedEventArgs e) =>
+            MoreTools.Visibility = MoreTools.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+
+        /// <summary>The list becomes a box to type the new name in.</summary>
+        private void OnRename(object sender, RoutedEventArgs e)
         {
-            _vm.Rename(NameBox.Text);
+            PickLine.Visibility = Visibility.Hidden;   // it keeps its room, so nothing below moves
+            RenameLine.Visibility = Visibility.Visible;
             NameBox.Text = _vm.ActiveName;
+            NameBox.SelectAll();
+            NameBox.Focus();
         }
+
+        private void EndRename(bool keep)
+        {
+            if (RenameLine.Visibility != Visibility.Visible) return;   // hiding the box takes its focus away, which comes back here
+            RenameLine.Visibility = Visibility.Collapsed;
+            PickLine.Visibility = Visibility.Visible;
+            if (keep) _vm.Rename(NameBox.Text);
+        }
+
+        private void OnNameCommit(object sender, RoutedEventArgs e) => EndRename(keep: true);
 
         private void OnNameKey(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (e.Key == System.Windows.Input.Key.Enter) { OnNameCommit(sender, e); e.Handled = true; }
+            if (e.Key is not (System.Windows.Input.Key.Enter or System.Windows.Input.Key.Escape)) return;
+            EndRename(keep: e.Key == System.Windows.Input.Key.Enter);
+            RenameButton.Focus();
+            e.Handled = true;
         }
 
         private void OnShape(object sender, RoutedEventArgs e) =>
@@ -786,6 +820,7 @@ namespace Wv2Overlay.Ui
         private void OnShowAs(object sender, RoutedEventArgs e)
         {
             string tag = (string)((Button)sender).Tag;
+            if (tag != "Tiles" && _vm.IsFree) _vm.Shape = LayoutShape.Grid;   // a bar or lines of text cannot be placed freely
             if (tag == "Bar") _vm.Bar = true;
             else { _vm.Bar = false; _vm.TextLine = tag == "Text"; }
         }

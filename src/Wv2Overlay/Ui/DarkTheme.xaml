@@ -88,6 +88,19 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
+    <!-- The same choice as a picture with its name below. -->
+    <Style x:Key="Picture" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="{StaticResource Input}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
+        <Setter Property="Padding" Value="8,8"/>
+        <Setter Property="Margin" Value="4,0"/>
+    </Style>
+    <Style x:Key="PictureOn" TargetType="Button" BasedOn="{StaticResource Picture}">
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+    </Style>
+
     <!-- The settings window: page headings, cards and one setting per line. -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="18"/>
@@ -97,6 +110,10 @@
         <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Margin" Value="0,2,0,12"/>
+    </Style>
+    <Style x:Key="CardTitle" TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="2,4,0,6"/>
     </Style>
     <Style x:Key="CardBox" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource Card}"/>
