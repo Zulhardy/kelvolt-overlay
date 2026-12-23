@@ -69,30 +69,34 @@ no hot spot on RTX 50 cards.
 
 ### GPU clocks
 
-The **GPU Clock** and **GPU RAM Clock** tiles are drawn like a race car's shift lights, or as an audio-style VU meter: in edit
-mode the **◀ ▶** buttons on the tile switch between the two, and each saved layout remembers it. They are in Custom
-layouts only and come from the NVIDIA driver (NVML), so no other tool has to run. The dial ranges and the red segments
-are for looks, not safety limits. The memory clock matches GPU-Z on GDDR6X and GDDR7 cards; on plain GDDR6 cards it
-reads half of GPU-Z's figure.
+The **GPU Clock** and **GPU RAM Clock** tiles are in Custom layouts only and come from the NVIDIA driver (NVML), so no
+other tool has to run. Their meter ranges and yellow and red parts are for looks, not safety limits, unless you set a
+Warning or Critical level. The memory clock matches GPU-Z on GDDR6X and GDDR7 cards; on plain GDDR6 cards it reads half
+of GPU-Z's figure.
 
-### Tile sizes, graphs and pin layouts
+### Tile sizes and designs
 
-In a Custom layout, a wider tile shows more. The **◀ ▶** buttons in edit mode step through the designs a size offers; the main ones are:
+In a Custom layout, a wider tile has more designs. The **◀ ▶** buttons in edit mode step through them, every reading has
+the same ones, and each saved layout remembers the choice. Meters turn yellow and red where the reading's Warning and
+Critical levels are.
 
-| Tile | S | M | L |
-|---|---|---|---|
-| Temperatures, current, power, voltage | value | highest and lowest, or a graph (Hot Spot: gap over GPU Core) | graph, or VU meter |
-| Clocks | shift lights or VU meter | the same with the highest reading | the same with a graph (System RAM Clock: a plain number, because it does not change) |
-| Pins 1-6 | six tiles, or compact bars | six tiles, or two columns | six tiles, or tiles with volts per pin |
+| Size | Designs |
+|---|---|
+| S (9) | fill, shift lights, VU meter, thermometer or gauge, ring, monitor readout, trace, needle dial, plain number |
+| M (16) | a full fill tile; six of the small designs beside the highest and lowest; five of them beside a graph; a graph; a large number; full-width shift lights; full-width VU meter |
+| L (10) | level bar, rev strip, peak-hold meter, lying gauge, ring set, tuner dial, on-screen readout, history columns, graph and time spent, low-now-high |
+
+On the two-part M designs, **⇄** (Swap sides) in edit mode puts the halves the other way round. **Pins 1-6** has the same
+designs, drawn for all six wires at once.
 
 Graphs move live and cover the last 5 to 60 seconds, depending on how often the reading updates, with the highest and lowest readings as dashed lines. Highest and lowest count from
 when the overlay starts; double-click the tile to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
 
-![Medium tiles: highest and lowest, power and FPS graphs, the Hot Spot gap, system RAM, clocks with their highest, and pins in two columns](docs/images/overlay-designs.png)
+![Medium tiles: a fill tile beside a graph, a power graph, gauges and rings beside the highest and lowest, a large number and the six pins](docs/images/overlay-designs.png)
 
-![Large tiles: volts per pin, live graphs and a VU meter](docs/images/overlay-graphs.png)
+![Large tiles: the six pins with lowest and highest, a graph with time spent, a peak-hold meter, a rev strip and a ring set](docs/images/overlay-graphs.png)
 
-![Small tiles: compact pin bars, shift lights, a VU meter and a plain temperature tile](docs/images/overlay-compact.png)
+![Small tiles: pin shift lights, shift lights, a VU meter and a thermometer](docs/images/overlay-compact.png)
 
 ### Custom layout
 

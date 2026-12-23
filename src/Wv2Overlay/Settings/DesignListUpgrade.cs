@@ -19,6 +19,7 @@ namespace Wv2Overlay.Settings
                 if (from < 1) layout = layout with { Items = layout.Items.Select(RemoveSeveralReadings).ToArray() };
                 if (from < 2) layout = MoveSmall(layout);
                 if (from < 3) layout = MoveMedium(layout);
+                if (from < 4) layout = MoveLarge(layout);
                 return layout;
             }
             return s with
@@ -45,6 +46,10 @@ namespace Wv2Overlay.Settings
             var (design, swapped) = LegacyDesigns.MapMedium(Old(item, shown));
             return To(item, shown, design) with { Swapped = swapped };
         });
+
+        /// <summary>Step 3 to 4: a box drawn Large moves to the closest of the ten.</summary>
+        private static CustomLayoutSettings MoveLarge(CustomLayoutSettings layout) => Move(layout, (item, shown) =>
+            shown < ComponentCatalog.Columns ? item : To(item, shown, LegacyDesigns.MapLarge(Old(item, shown))));
 
         /// <summary>Changes each item, given the size it is drawn at.</summary>
         private static CustomLayoutSettings Move(CustomLayoutSettings layout, Func<LayoutItem, int, LayoutItem> change)

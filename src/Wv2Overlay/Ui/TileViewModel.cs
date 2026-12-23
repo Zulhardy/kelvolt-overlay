@@ -40,9 +40,6 @@ namespace Wv2Overlay.Ui
         /// <summary>False for boxes that keep their Normal colour at every level (the clock dials show their limits as zones instead).</summary>
         public virtual bool ColourByLevel => true;
 
-        /// <summary>True for boxes drawn as a dial instead of a fill bar.</summary>
-        public virtual bool IsDial => false;
-
         /// <summary>History and scales for the graph and meter designs; null for the pin tiles.</summary>
         public ReadingTrend? Trend { get; set; }
 

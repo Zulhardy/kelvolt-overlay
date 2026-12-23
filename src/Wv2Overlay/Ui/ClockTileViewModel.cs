@@ -5,6 +5,9 @@ namespace Wv2Overlay.Ui
     /// <summary>A clock box, drawn as shift lights; <see cref="TileViewModel.ValueText"/> is whole MHz without the unit.</summary>
     public sealed class ClockTileViewModel : TileViewModel
     {
+        /// <summary>Where the yellow zone starts when nothing else is said: 72 % of the scale.</summary>
+        public const double DefaultYellowFraction = 0.72;
+
         private double _mhz = double.NaN, _redAbove, _yellowAbove;
         private Brush _warningBrush = Brushes.Gold, _criticalBrush = Brushes.Red;
 
@@ -13,13 +16,12 @@ namespace Wv2Overlay.Ui
             Max = max;
             DefaultRedAbove = redAbove;
             _redAbove = redAbove;
-            _yellowAbove = SegmentMeter.DefaultYellowFraction * max;
+            _yellowAbove = DefaultYellowFraction * max;
         }
 
         /// <summary>What the number is in; <see cref="MHz"/> holds it whatever the unit.</summary>
         public string Unit { get; init; } = "MHz";
 
-        public override bool IsDial => true;
 
         public override bool ColourByLevel => false;
 

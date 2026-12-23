@@ -61,6 +61,17 @@ namespace Wv2Overlay.Settings
             _ => (Ui.BoxDesign.MFill, false),
         };
 
+        /// <summary>What a Large box showing this becomes.</summary>
+        public static Ui.BoxDesign MapLarge(OldDesign old) => old switch
+        {
+            OldDesign.Standard or OldDesign.Solid or OldDesign.PinsColumns or OldDesign.PinsBars => Ui.BoxDesign.LLevel,
+            OldDesign.HighLow or OldDesign.Gap or OldDesign.PinsVolts => Ui.BoxDesign.LLowNowHigh,
+            OldDesign.VuValue or OldDesign.Vu or OldDesign.VuPeak => Ui.BoxDesign.LPeakHold,
+            OldDesign.Dial or OldDesign.DialPeak => Ui.BoxDesign.LRev,
+            OldDesign.Headline => Ui.BoxDesign.LReadout,
+            _ => Ui.BoxDesign.LGraphSpent,
+        };
+
         /// <summary>The colour these boxes started with before they turned green; a saved style that still has it was never chosen.</summary>
         public static readonly System.Collections.Generic.IReadOnlyDictionary<string, string> OldColours =
             new System.Collections.Generic.Dictionary<string, string> { ["fps"] = "#FFCA28", ["fpsLow1"] = "#FFD54F", ["fpsLow01"] = "#FFE082", ["avgVoltage"] = "#D99A00" };

@@ -481,7 +481,7 @@ namespace Wv2Overlay.Ui
             }
             if (tile is ClockTileViewModel clock)          // a dial shows its limits as zones, not by recolouring the lit segments
             {
-                clock.YellowAbove = style.Warning.On ? style.Warning.Limit : SegmentMeter.DefaultYellowFraction * clock.Max;
+                clock.YellowAbove = style.Warning.On ? style.Warning.Limit : ClockTileViewModel.DefaultYellowFraction * clock.Max;
                 clock.RedAbove = style.Critical.On ? style.Critical.Limit : clock.DefaultRedAbove;
                 clock.WarningBrush = Solid(style.Warning.Color);
                 clock.CriticalBrush = Solid(style.Critical.Color);
