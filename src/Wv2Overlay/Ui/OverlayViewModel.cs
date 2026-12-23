@@ -131,7 +131,7 @@ namespace Wv2Overlay.Ui
             Faults = faults;
             Checks = new TileViewModel("WireView checks");
             Trend(Checks, "", 0, FaultLabels.Length, "#2ECC71");
-            Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile);
+            Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile) { WithoutWireView = true };
             Custom.BarWidth = () => BarLayout.Width(BarModel.Build(this));
             Custom.Changed += ApplyBoxOpacity;
             Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
@@ -754,6 +754,7 @@ namespace Wv2Overlay.Ui
         public void ApplyGpu(GpuSensorReading reading)
         {
             _gpu = reading;
+            NoteMissingWireView();
             if (reading.GpuDriver.Length > 0) GpuSource = reading.GpuDriver;
             RenderGpu();
             Record(GpuTemps[0], reading.CoreC);
@@ -857,7 +858,15 @@ namespace Wv2Overlay.Ui
             UpdateAlerts();
             Repaint();
             if (was != WireViewConnected) Raise(nameof(WireViewConnected));
+            if (was && !WireViewConnected) _wireViewLost = Now();
+            NoteMissingWireView();
         }
+
+        private static readonly TimeSpan MissingAfter = TimeSpan.FromSeconds(10);
+        private TimeSpan _wireViewLost = -MissingAfter;
+
+        /// <summary>A short break in the link does not take tiles away: that needs it gone for a while, or not found yet.</summary>
+        private void NoteMissingWireView() => Custom.WithoutWireView = !WireViewConnected && Now() - _wireViewLost >= MissingAfter;
 
         private void RecordWireView(SensorFrame? f)
         {
