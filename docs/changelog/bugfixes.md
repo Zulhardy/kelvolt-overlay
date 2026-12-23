@@ -1,5 +1,17 @@
 # Bug fixes
 
+## 2026-12-23 — Flowing graphs: peaks ran off the top, and lines passed the Y axis
+
+Both found while trying Flowing graphs, before it was released.
+
+- Problem: peaks still on screen ran off the top of a graph that fits its scale to the data.
+- Root cause: the scale was fitted to what a normal graph shows (about 15 seconds), and a flowing graph shows 60.
+- Fix: `ReadingTrend.UpdateScale` covers the whole minute for flowing graphs, and refits at once when the switch changes. Frame Time spikes beyond five times the usual value still run off the top, as before.
+- Problem: a line showed a little past the Y axis.
+- Root cause: the plot was cut 4 units past the axis, and a flowing line runs on to readings it has not reached yet.
+- Fix: a flowing line is cut exactly at the axis (`BoxArt.PlotClip`).
+- Regression risk: low; graphs with the switch off are unchanged.
+
 ## 2026-12-23 — An empty Free layout could not be resized
 
 - Problem: with **Free** chosen and no tiles, dragging the overlay's edge did nothing while Settings was open for editing.

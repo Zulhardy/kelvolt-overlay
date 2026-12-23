@@ -124,6 +124,10 @@ applies immediately.
 
 **Graph motion** on the **Appearance** page sets how often graph lines move. **Balanced** (the default) moves them about 15 times a second, and **Smooth** about 30, which uses more of your processor. **Off** moves them only when a new reading arrives.
 
+### Flowing graphs
+
+Turn on **Flowing graphs** on the **Appearance** page to see the last minute on each line graph, with the newest readings stretched out: they move quickly as they arrive and slow down as they age. The lines are rounded and a dot marks the newest reading. It is off by default, and uses more of your processor.
+
 **This app is using**, at the bottom left of Settings, shows the overlay's own processor and memory use, updated every 2 seconds and counted the way Task Manager does.
 
 ### Alerts

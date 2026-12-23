@@ -16,6 +16,8 @@ namespace Wv2Overlay.Ui
         int CloseWaitSeconds { get; set; }
         /// <summary>How often the graph lines move; fewer moves use less processor time.</summary>
         Settings.GraphMotion GraphMotion { get; set; }
+        /// <summary>Line graphs show a minute with the newest readings stretched out, as smooth lines.</summary>
+        bool FlowingGraphs { get; set; }
         bool Locked { get; set; }
         /// <summary>Whether Done asks to lock the overlay, or does the same thing each time without asking.</summary>
         Settings.LockWhenDone LockWhenDone { get; set; }
