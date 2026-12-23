@@ -72,7 +72,7 @@
             <Grid Margin="22,16,22,12">
                 <StackPanel x:Name="PageLayout" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Layout" Style="{StaticResource PageTitle}"/>
-                    <TextBlock x:Name="HintText" Style="{StaticResource PageNote}" Text="Drag tiles to reorder. The size button steps Small, Medium, Large."/>
+                    <TextBlock x:Name="HintText" x:FieldModifier="public" Style="{StaticResource PageNote}" Text="Drag tiles to reorder. The size button steps Small, Medium, Large."/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <Border Style="{StaticResource FirstLine}">
@@ -105,6 +105,7 @@
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <Border Style="{StaticResource FirstLine}">
+                                <StackPanel>
                                 <DockPanel>
                                     <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                         <UniformGrid x:Name="ShapeChoices" Columns="4" Width="280">
@@ -119,6 +120,9 @@
                                         <ui:InfoTip Of="{Binding ElementName=ShapeChoices}"/>
                                     </StackPanel>
                                 </DockPanel>
+                                <TextBlock x:Name="BarShapeNote" x:FieldModifier="public" Text="(Grid, Row and Column do not affect Bar layout. Free switches the Bar off.)"
+                                           Visibility="Collapsed" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}" Margin="0,4,0,0"/>
+                                </StackPanel>
                             </Border>
                             <StackPanel x:Name="FreeTools" x:FieldModifier="public" Visibility="Collapsed">
                                 <Border Style="{StaticResource Line}">
@@ -167,6 +171,8 @@
                                         <StackPanel>
                                             <TextBlock Text="Compact tiles"/>
                                             <TextBlock Text="Shorter tiles, so more fit on screen" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                            <TextBlock x:Name="BarCompactNote" x:FieldModifier="public" Text="(does not affect Bar layout)" Visibility="Collapsed"
+                                                       FontSize="11" Foreground="{StaticResource Secondary}"/>
                                         </StackPanel>
                                     </ui:SwitchBox>
                                 </Border>

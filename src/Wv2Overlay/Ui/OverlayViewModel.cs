@@ -619,7 +619,7 @@ namespace Wv2Overlay.Ui
         public bool IsLocked { get => _isLocked; set => Set(ref _isLocked, value); }
         private bool _isLocked;
 
-        public bool IsEditing { get => _isEditing; set { if (Set(ref _isEditing, value)) UpdateAlerts(); } }
+        public bool IsEditing { get => _isEditing; set { if (Set(ref _isEditing, value)) { UpdateAlerts(); if (Custom.Bar) Repaint(); } } }
 
         /// <summary>The graphics card's full name; its short form captions the GPU clock boxes and the editor's GPU card names it.</summary>
         public string? GpuName

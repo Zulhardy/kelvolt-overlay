@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using Wv2Overlay.Display;
 using Wv2Overlay.Settings;
@@ -39,6 +40,90 @@ namespace Wv2Overlay.Ui
             return halo;
         }
 
+        private string? _grabbed, _over;
+        private static readonly Pen Mark = FrozenPen(Blue, 1.5), Editing = FrozenPen(FaultViewModel.Frozen("#AA17A9E1"), 1, DashStyles.Dash);
+
+        private static Pen FrozenPen(Brush brush, double width, DashStyle? dashes = null)
+        {
+            var pen = new Pen(brush, width) { DashStyle = dashes ?? DashStyles.Solid };
+            pen.Freeze();
+            return pen;
+        }
+
+        private double Fit(IReadOnlyList<BarGroup> groups) =>
+            Math.Min(ActualWidth / (BarLayout.Width(groups) - BarLayout.SidePadding), ActualHeight / BarLayout.Height);
+
+        private (List<(string Id, Rect Area)> Spots, double Scale) Where()
+        {
+            var groups = BarModel.Build(Overlay!);
+            return (BarLayout.Spots(BarLayout.Place(groups)).ToList(), Fit(groups));
+        }
+
+        /// <summary>The middle of a reading's place, in this element's own units.</summary>
+        public Point Spot(string id)
+        {
+            var (spots, s) = Where();
+            var area = spots.Last(x => x.Id == id).Area;
+            return new Point((area.X + area.Width / 2) * s, (area.Y + area.Height / 2) * s);
+        }
+
+        /// <summary>Takes hold of the reading at a point, while the layout is being edited.</summary>
+        public bool Grab(Point at)
+        {
+            if (Overlay is not { IsEditing: true, ShowCustomBar: true }) return false;
+            var (spots, s) = Where();
+            _grabbed = _over = spots.FirstOrDefault(x => x.Area.Contains(new Point(at.X / s, at.Y / s))).Id;
+            return _grabbed != null;
+        }
+
+        public void DragTo(Point at)
+        {
+            if (_grabbed == null) return;
+            var (spots, s) = Where();
+            var p = new Point(at.X / s, at.Y / s);
+            // past either end, or above or below, the nearest place still counts
+            static double Off(double v, double from, double to) => v < from ? from - v : v > to ? v - to : 0;
+            string over = spots.OrderBy(x => Off(p.X, x.Area.Left, x.Area.Right)).ThenBy(x => Off(p.Y, x.Area.Top, x.Area.Bottom)).First().Id;
+            if (over == _over) return;
+            _over = over;
+            InvalidateVisual();
+        }
+
+        public void Drop()
+        {
+            string? id = _grabbed, target = _over;
+            _grabbed = _over = null;
+            if (id != null && target != null) Overlay?.Custom.MoveOnBar(id, target);
+            InvalidateVisual();
+        }
+
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+            if (!Grab(e.GetPosition(this))) return;
+            CaptureMouse();
+            e.Handled = true;      // or the press would move the window
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            Cursor = Overlay?.IsEditing == true ? Cursors.SizeWE : null;
+            DragTo(e.GetPosition(this));
+        }
+
+        protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+        {
+            if (_grabbed == null) return;
+            Drop();
+            ReleaseMouseCapture();
+        }
+
+        protected override void OnLostMouseCapture(MouseEventArgs e)
+        {
+            if (_grabbed == null) return;      // a drag cut short changes nothing
+            _grabbed = _over = null;
+            InvalidateVisual();
+        }
+
         protected override void OnRender(DrawingContext dc)
         {
             var vm = Overlay;
@@ -46,7 +131,8 @@ namespace Wv2Overlay.Ui
             var groups = BarModel.Build(vm);
             var placed = BarLayout.Place(groups);
             // whichever runs out first: a window wider than the bar's shape must not push the bottom out of sight
-            double s = Math.Min(ActualWidth / (BarLayout.Width(groups) - BarLayout.SidePadding), ActualHeight / BarLayout.Height);
+            double s = Fit(groups);
+            if (vm.IsEditing) dc.DrawRectangle(Brushes.Transparent, Editing, new Rect(0, 0, ActualWidth, ActualHeight));
             dc.PushTransform(new ScaleTransform(s, s));
             var look = vm.Look;
             if (look != BoxLook.Flat && placed.Count > 0)
@@ -58,7 +144,17 @@ namespace Wv2Overlay.Ui
                 Write(dc, group.Group.Name, group.X + BarLayout.GroupPad, BarLayout.Height / 2, BarLayout.NameSize, colour, glow: look == BoxLook.Glow);
                 foreach (var block in group.Blocks) Draw(dc, vm, block, look);
             }
+            if (_grabbed != null && _over != null && _over != _grabbed) MarkPlace(dc, placed);
             dc.Pop();
+        }
+
+        /// <summary>Outlines what the held reading would take the place of: a reading in its own group, or another whole group.</summary>
+        private void MarkPlace(DrawingContext dc, IReadOnlyList<BarLayout.Placed> placed)
+        {
+            string group = BarModel.GroupOf(_over!);
+            var area = BarModel.GroupOf(_grabbed!) == group ? BarLayout.Spots(placed).Last(x => x.Id == _over).Area
+                : placed.Where(g => g.Group.Name == group).Select(g => new Rect(g.X, 0, g.Width, BarLayout.Height)).First();
+            dc.DrawRoundedRectangle(null, Mark, Rect.Inflate(area, -1, -1), 3, 3);
         }
 
         private void Draw(DrawingContext dc, OverlayViewModel vm, BarLayout.Block block, BoxLook look)

@@ -602,7 +602,9 @@ namespace Wv2Overlay.Ui
             FreeTools.Visibility = _vm.IsFree ? Visibility.Visible : Visibility.Collapsed;
             TileTools.Visibility = _vm.IsFree ? Visibility.Collapsed : Visibility.Visible;
             SnapBox.IsChecked = _vm.SnapToGrid;
-            HintText.Text = (_vm.IsFree ? "Drag tiles anywhere." : "Drag tiles to reorder.") + " The size button steps Small, Medium, Large.";
+            BarShapeNote.Visibility = BarCompactNote.Visibility = _vm.Bar ? Visibility.Visible : Visibility.Collapsed;
+            HintText.Text = _vm.Bar ? "Drag readings on the overlay to move them left or right. The size button does not affect the Bar layout."
+                : (_vm.IsFree ? "Drag tiles anywhere." : "Drag tiles to reorder.") + " The size button steps Small, Medium, Large.";
             bool unsaved = _vm.HasUnsavedChanges;
             SaveButton.IsEnabled = unsaved;
             ResetButton.IsEnabled = unsaved;

@@ -39,18 +39,41 @@ namespace Wv2Overlay.Ui
                     blocks.Add(new Block(at, width, large, pins, graph, small ?? System.Array.Empty<BarPart>()));
                     at += width;
                 }
-                foreach (var p in group.Parts)
+                for (int i = 0; i < group.Parts.Count; i++)
+                {
+                    var p = group.Parts[i];
                     if (p.Kind == BarKind.Pins) Add(6 * PinWidth + 5 * PinGap, pins: p);
                     else if (p.Kind == BarKind.Large) Add(Measure(p.Widest, LargeSize) + 1 + Measure(p.UnitSlot, UnitSize), large: p);
-                // the frame time is written with the other small figures; its graph follows them
-                foreach (var pair in group.Parts.Where(p => p.Kind is BarKind.Small or BarKind.Graph).Chunk(2))
-                    Add(pair.Max(SmallWidth), small: pair);
-                if (group.Parts.FirstOrDefault(p => p.Kind == BarKind.Graph) is { } graphed) Add(GraphWidth, graph: graphed);
+                    else
+                    {
+                        // small figures share a column two at a time; the frame time's graph follows its column
+                        var pair = new List<BarPart> { p };
+                        if (i + 1 < group.Parts.Count && group.Parts[i + 1].Kind is BarKind.Small or BarKind.Graph) pair.Add(group.Parts[++i]);
+                        Add(pair.Max(SmallWidth), small: pair);
+                        if (pair.FirstOrDefault(s => s.Kind == BarKind.Graph) is { } graphed) Add(GraphWidth, graph: graphed);
+                    }
+                }
                 double width = at + GroupPad - x;
                 placed.Add(new Placed(group, x, width, blocks));
                 x += width;
             }
             return placed;
+        }
+
+        /// <summary>Where each reading can be taken hold of, in design units. A group's name stands for its first reading.</summary>
+        public static IEnumerable<(string Id, Rect Area)> Spots(IReadOnlyList<Placed> placed)
+        {
+            foreach (var group in placed)
+            {
+                if (group.Blocks.Count > 0) yield return (group.Group.Parts[0].Id, new Rect(group.X, 0, group.Blocks[0].X - group.X, Height));
+                foreach (var block in group.Blocks)
+                {
+                    if ((block.Large ?? block.Pins ?? block.Graph) is { } one) yield return (one.Id, new Rect(block.X, 0, block.Width, Height));
+                    else
+                        for (int i = 0; i < block.Small.Count; i++)
+                            yield return (block.Small[i].Id, new Rect(block.X, i * Height / block.Small.Count, block.Width, Height / block.Small.Count));
+                }
+            }
         }
 
         /// <summary>The window's design width for these groups.</summary>

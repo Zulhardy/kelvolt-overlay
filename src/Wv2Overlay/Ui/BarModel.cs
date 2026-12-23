@@ -12,7 +12,7 @@ namespace Wv2Overlay.Ui
 
     public sealed record BarGroup(string Name, string Colour, IReadOnlyList<BarPart> Parts);
 
-    /// <summary>Gathers the readings added to the Custom layout into the bar's groups, whatever order they were added in.</summary>
+    /// <summary>Gathers the readings added to the Custom layout into the bar's groups. Groups, and the readings in each, run in the layout's own order.</summary>
     public static class BarModel
     {
         private sealed record Slot(string Id, BarKind Kind, string Label, string Unit, double Most);
@@ -34,17 +34,15 @@ namespace Wv2Overlay.Ui
                 new("external1", BarKind.Small, "", "\u00B0C", 188), new("external2", BarKind.Small, "", "\u00B0C", 188) }),
         };
 
-        public static IReadOnlyList<BarGroup> Build(OverlayViewModel vm)
-        {
-            var added = vm.Custom.Tiles.ToDictionary(t => t.Id);
-            var groups = new List<BarGroup>();
-            foreach (var (name, colour, slots) in Groups)
+        /// <summary>The name of the group a reading sits in.</summary>
+        public static string GroupOf(string id) => Groups.First(g => g.Slots.Any(s => s.Id == id)).Name;
+
+        public static IReadOnlyList<BarGroup> Build(OverlayViewModel vm) =>
+            vm.Custom.Tiles.GroupBy(t => GroupOf(t.Id)).Select(added =>
             {
-                var parts = slots.Where(s => added.ContainsKey(s.Id)).Select(s => Part(vm, added[s.Id], s)).ToList();
-                if (parts.Count > 0) groups.Add(new BarGroup(name, colour, parts));
-            }
-            return groups;
-        }
+                var (name, colour, slots) = Groups.First(g => g.Name == added.Key);
+                return new BarGroup(name, colour, added.Select(t => Part(vm, t, slots.First(s => s.Id == t.Id))).ToList());
+            }).ToList();
 
         private static BarPart Part(OverlayViewModel vm, CustomItemViewModel item, Slot slot)
         {
@@ -55,7 +53,7 @@ namespace Wv2Overlay.Ui
             string value = space < 0 ? reading.Value : reading.Value[..space], unit = space < 0 ? "" : reading.Value[(space + 1)..];
             string symbol = slot.Unit;
             if (value == "\u2014" && unit.Length == 0) unit = symbol;       // a lone dash would not say what is missing
-            if (slot.Id == "fps") unit = symbol = "";        // the group is already named FPS
+            if (slot.Unit == "FPS") unit = symbol = "";       // the group is already named FPS
             string label = slot.Id is "external1" or "external2" ? reading.Label : slot.Label;
             return new BarPart(slot.Kind, slot.Id, label, value, unit, widest, symbol, reading.Level, reading.Accent);
         }

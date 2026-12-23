@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-24 — Arranging the Bar
+
+### Added
+- While Settings is open, drag a reading along the Bar: within its group it takes the other reading's place; onto another group, its whole group moves there.
+
+### Changed
+- The Bar's groups and readings now run left to right in the order you added them, not in a fixed order.
+- The FPS group's 1% and 0.1% lows no longer repeat "FPS".
+- Settings says which of its choices do not affect the Bar.
+
 ## 2026-12-24 — The Bar
 
 ### Added
