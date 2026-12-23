@@ -15,7 +15,7 @@ namespace Wv2Overlay.Ui
         private const string Dash = "—";
         private string? _gpuName, _cpuName, _pcName;
         private bool _showPcName = true;
-        private string _statusText = "Disconnected";
+        private string _statusText = "WVP2 not detected";
         private bool _statusOk;
         private int _decimals = 1;
         private LinkState _state = LinkState.Disconnected;
@@ -697,15 +697,53 @@ namespace Wv2Overlay.Ui
             set
             {
                 if (!Set(ref _hotSpot, value)) return;
-                GpuTemps[1].SubText = "via " + value switch
-                {
-                    HotSpotProvider.HwInfo => "HWiNFO",
-                    HotSpotProvider.Aida64 => "AIDA64",
-                    _ => "GPU-Z",
-                };
-                ApplyGpu(_gpu with { HotSpotC = double.NaN });   // don't show the old tool's number under the new name
-                ResetExtremes(GpuTemps[1].Trend!);               // nor its highest and lowest
+                GpuTemps[1].SubText = "via " + ToolName;
+                // don't show the old tool's numbers under the new name, nor their highest and lowest
+                ApplyGpu(_gpu with { HotSpotC = double.NaN, ConnectorW = double.NaN, ConnectorV = double.NaN, ConnectorA = double.NaN });
+                ResetExtremes(GpuTemps[1].Trend!);
+                if (!WireViewConnected) ResetConnectorExtremes();
             }
+        }
+
+        private string ToolName => _hotSpot switch
+        {
+            HotSpotProvider.HwInfo => "HWiNFO",
+            HotSpotProvider.Aida64 => "AIDA64",
+            _ => "GPU-Z",
+        };
+
+        /// <summary>True while the readings come from the WireView; otherwise the three totals come from the GPU tool.</summary>
+        public bool WireViewConnected => _state == LinkState.Connected;
+
+        private void ResetConnectorExtremes()
+        {
+            foreach (var t in Metrics)
+            {
+                Record(t, double.NaN);   // a gap: highest and lowest start again from the newest sample, which was the other source's
+                ResetExtremes(t.Trend!);
+            }
+        }
+
+        /// <summary>The three totals from the chosen tool's 16-pin readings, each naming the tool; a dash, unnamed, without one.</summary>
+        private void RenderFallback(string format)
+        {
+            Fallback(Metrics[0], _gpu.ConnectorA, MaxCurrentA, format, "A");
+            Fallback(Metrics[1], _gpu.ConnectorW, MaxPowerW, format, "W");
+            Fallback(Metrics[2], _gpu.ConnectorV, MaxVoltageV, "0.000", "V");
+        }
+
+        private void Fallback(TileViewModel t, double v, double max, string format, string unit)
+        {
+            Show(t, v, max, format, unit);
+            Name(t, double.IsNaN(v) ? "" : "via " + ToolName);
+        }
+
+        /// <summary>A name coming or going changes how wide the bar is.</summary>
+        private void Name(TileViewModel t, string source)
+        {
+            if ((t.SubText ?? "") == source) return;
+            t.SubText = source;
+            Custom.Remeasure();
         }
 
         /// <summary>GPU temperatures arrive independently of the WireView link; NaN shows as a dash.</summary>
@@ -752,6 +790,7 @@ namespace Wv2Overlay.Ui
             ShowClock(CpuClock, _gpu.CpuMHz);
             ShowUsed(RamUsed, _gpu.RamUsedMiB, _gpu.RamTotalMiB, format);
             ShowClock(RamClock, _gpu.RamSpeedMTs);
+            if (!WireViewConnected) RenderFallback(format);
         }
 
         private GpuSensorReading _fpsReading = GpuSensorReading.Unavailable;
@@ -801,20 +840,24 @@ namespace Wv2Overlay.Ui
 
         public void Apply(LinkState state, SensorFrame? frame)
         {
+            bool was = WireViewConnected;
             _state = state;
             _frame = state == LinkState.Connected ? frame : null;
+            if (was != WireViewConnected) ResetConnectorExtremes();   // one source's highest and lowest are not the other's
             Render();
             RecordWireView(_frame);
             Restyle();
             UpdateAlerts();
             Repaint();
+            if (was != WireViewConnected) Raise(nameof(WireViewConnected));
         }
 
         private void RecordWireView(SensorFrame? f)
         {
-            Record(Metrics[0], f?.TotalCurrentA ?? double.NaN);
-            Record(Metrics[1], f?.TotalPowerW ?? double.NaN);
-            Record(Metrics[2], f?.AvgVoltageV ?? double.NaN);
+            bool tool = !WireViewConnected;
+            Record(Metrics[0], f?.TotalCurrentA ?? (tool ? _gpu.ConnectorA : double.NaN));
+            Record(Metrics[1], f?.TotalPowerW ?? (tool ? _gpu.ConnectorW : double.NaN));
+            Record(Metrics[2], f?.AvgVoltageV ?? (tool ? _gpu.ConnectorV : double.NaN));
             var pins = f == null ? new PinStats(-1, double.NaN, -1, double.NaN) : PinStats.Of(f.PinCurrentA);
             Record(PinMax, pins.MaxA);
             Record(PinImbalance, pins.ImbalanceA);
@@ -838,6 +881,7 @@ namespace Wv2Overlay.Ui
 
         private void RenderTotals(SensorFrame f, string format)
         {
+            foreach (var t in Metrics) Name(t, "");
             Show(Metrics[0], f.TotalCurrentA, MaxCurrentA, format, "A");
             Show(Metrics[1], f.TotalPowerW, MaxPowerW, format, "W");
             Show(Metrics[2], f.AvgVoltageV, MaxVoltageV, "0.000", "V"); // voltage always at full precision
@@ -854,7 +898,7 @@ namespace Wv2Overlay.Ui
             switch (_state)
             {
                 case LinkState.Connected when _frame != null:
-                    StatusText = "Connected";
+                    StatusText = "WVP2 connected";
                     StatusOk = true;
                     string format = "0." + new string('0', _decimals);
                     for (int i = 0; i < Tiles.Count; i++)
@@ -880,11 +924,10 @@ namespace Wv2Overlay.Ui
                     {
                         LinkState.Unsupported => "Unsupported device",
                         LinkState.LockDenied => "USB lock blocked (WireView2 runs as another user?)",
-                        _ => "Disconnected",
+                        _ => "WVP2 not detected",
                     };
                     StatusOk = false;
                     foreach (var t in Tiles) { t.ValueText = Dash; t.Level = BoxLevel.Normal; t.Fill = 0; t.Value = double.NaN; t.SubText = Dash; }
-                    foreach (var t in Metrics) { t.ValueText = Dash; t.Fill = 0; t.SubText = ""; t.Level = BoxLevel.Normal; }
                     foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }
                     foreach (var t in new[] { PinMax, PinImbalance }) { t.ValueText = Dash; t.SubText = ""; t.Fill = 0; }
                     foreach (var f in Faults) f.Show(null, false);

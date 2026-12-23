@@ -25,7 +25,18 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The readings of one box: one per pin for the pin box.</summary>
         public static IEnumerable<TextReading> Of(OverlayViewModel vm, CustomItemViewModel item) =>
-            item.Id == "pins" ? vm.Tiles.Select(pin => Of(pin, vm.Decimals)) : item.Tile != null ? new[] { Of(item.Tile, vm.Decimals) } : Enumerable.Empty<TextReading>();
+            item.Id == "pins" ? vm.Tiles.Select(pin => Of(pin, vm.Decimals)) : item.Tile != null ? new[] { Named(item.Id, item.Tile, vm.Decimals) } : Enumerable.Empty<TextReading>();
+
+        /// <summary>The tool a total comes from while the WireView is not detected; empty otherwise.</summary>
+        public static string Tool(string id, TileViewModel? tile) =>
+            id is "totalCurrent" or "totalPower" or "avgVoltage" && tile?.SubText is { } s && s.StartsWith("via ", System.StringComparison.Ordinal) ? s[4..] : "";
+
+        private static TextReading Named(string id, TileViewModel tile, int decimals)
+        {
+            var reading = Of(tile, decimals);
+            string tool = Tool(id, tile);
+            return tool.Length == 0 ? reading : reading with { Label = $"{reading.Label} ({tool})" };
+        }
 
         private static TextReading Of(TileViewModel tile, int decimals)
         {
