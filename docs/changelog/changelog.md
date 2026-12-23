@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 (README: using the overlay without a WireView Pro II)
+
+### Changed
+- The README now says that the overlay also works without a WireView Pro II, and which readings are missing then.
+
 ## 2026-12-23 (v1.8.1 — fixes)
 
 Version 1.8.1 holds everything below, down to v1.8.0. The main points:

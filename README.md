@@ -7,6 +7,10 @@ Thermal Grizzly **WireView Pro II**, the GPU name, the connection status and the
 power and average voltage. It reads the device directly over USB serial, so **WireView2 (WV2)
 does not need to be running** — but the two can run side by side.
 
+**No WireView Pro II?** The overlay still works, just without the WireView readings: wire currents, total current and
+power, voltage, and the connector and probe temperatures. Those tiles show "—" and the status says "Disconnected". You can still
+show FPS, GPU, CPU and memory readings in a **Custom** layout, and switch the WireView readings off there. GPU temperatures and clocks need an NVIDIA card.
+
 > **⚠️ Important:** Lock the overlay in place so you don't accidentally move it while gaming — click the **lock icon** at the top right, or press **Ctrl+Alt+L**.
 
 Four layouts, picked from the right-click menu:
