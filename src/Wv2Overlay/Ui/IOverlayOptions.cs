@@ -30,7 +30,11 @@ namespace Wv2Overlay.Ui
         /// <summary>Empty means the hotkey is switched off.</summary>
         string VisibleHotkey { get; }
         string LockHotkey { get; }
-        void OpenHotkeys();
+        /// <summary>Puts both hotkeys in force, or neither: false for one that another program already uses, or that is the same as the other.</summary>
+        (bool VisibleOk, bool LockOk) SetHotkeys(string visible, string lockKey);
+        /// <summary>While new keys are being pressed the hotkeys do nothing.</summary>
+        bool HotkeysPaused { set; }
+        void ResetPosition();
         /// <summary>A setting was changed, here or from the tray menu.</summary>
         event Action? Changed;
     }

@@ -512,21 +512,15 @@
 
                 <StackPanel x:Name="PageControls" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Controls" Style="{StaticResource PageTitle}"/>
-                    <TextBlock x:Name="LockReason" x:FieldModifier="public" Style="{StaticResource PageNote}"
-                               Text="Lock it before you play, so you don't click or drag it by accident while gaming."/>
+                    <TextBlock Text="Hotkeys, locking, and the buttons on the overlay." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Hotkeys" Style="{StaticResource CardTitle}"/>
+                    <ui:HotkeysCard x:Name="Hotkeys" x:FieldModifier="public"/>
+                    <TextBlock Text="Lock" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <Border Style="{StaticResource FirstLine}">
-                                <DockPanel>
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource KeyCap}"><TextBlock x:Name="ShowKeyText" x:FieldModifier="public"/></Border>
-                                    <TextBlock Text="Show or hide" VerticalAlignment="Center"/>
-                                </DockPanel>
-                            </Border>
-                            <Border Style="{StaticResource Line}">
-                                <DockPanel>
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource KeyCap}"><TextBlock x:Name="LockKeyText" x:FieldModifier="public"/></Border>
-                                    <TextBlock Text="Lock or unlock" VerticalAlignment="Center"/>
-                                </DockPanel>
+                                <TextBlock x:Name="LockReason" x:FieldModifier="public" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource Secondary}"
+                                           Text="Lock it before you play, so you don't click or drag it by accident while gaming. Use the padlock on the overlay, its menu or the hotkey."/>
                             </Border>
                             <Border Style="{StaticResource Line}">
                                 <DockPanel>
@@ -543,16 +537,9 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border Style="{StaticResource Line}">
-                                <DockPanel LastChildFill="False">
-                                    <Button x:Name="ChangeHotkeysButton" x:FieldModifier="public" Content="Change hotkeys" Click="OnChangeHotkeys"/>
-                                    <Button x:Name="LockButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Lock overlay and finish" Click="OnLock"
-                                            ToolTip="Closes this window; clicks then pass through the overlay"/>
-                                </DockPanel>
-                            </Border>
                         </StackPanel>
                     </Border>
-                    <TextBlock Text="Top row" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Top row of the overlay" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <Border Style="{StaticResource FirstLine}">
@@ -560,7 +547,7 @@
                                               ToolTip="The top row (name, close, settings, lock) fades away and the overlay takes less room. Rest the pointer on the overlay to bring it back; until then clicks go to the game.">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Hide the top row until I point at the overlay"/>
+                                            <TextBlock Text="Hide it until I point at the overlay"/>
                                             <ui:InfoTip Of="{Binding ElementName=HideHeaderBox}"/>
                                         </StackPanel>
                                         <TextBlock Text="Rest the pointer on it to bring the buttons back" FontSize="11" Foreground="{StaticResource Secondary}"/>
@@ -574,7 +561,7 @@
                                             TickFrequency="0.5" SmallChange="0.5" LargeChange="0.5" IsSnapToTickEnabled="True" ValueChanged="OnWake" ToolTip="How long the pointer rests on the overlay before the top row comes back."/>
                                     <StackPanel VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Wake delay"/>
+                                            <TextBlock Text="Bring it back after"/>
                                             <ui:InfoTip Of="{Binding ElementName=WakeSlider}"/>
                                         </StackPanel>
                                     </StackPanel>
@@ -595,6 +582,15 @@
                                 </DockPanel>
                             </Border>
                         </StackPanel>
+                    </Border>
+                    <TextBlock Text="Position" Style="{StaticResource CardTitle}"/>
+                    <Border Style="{StaticResource CardBox}">
+                        <Border Style="{StaticResource FirstLine}">
+                            <DockPanel>
+                                <Button x:Name="ResetPositionButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Reset position and size" Click="OnResetPosition"/>
+                                <TextBlock Text="Overlay in the wrong place?" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
                     </Border>
                 </StackPanel>
 

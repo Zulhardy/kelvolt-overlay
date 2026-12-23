@@ -171,10 +171,15 @@ namespace Wv2Overlay.Ui
             return (v, l);
         }
 
-        /// <summary>All-or-nothing: if either combination cannot be registered the previous ones stay in force.</summary>
+        /// <summary>
+        /// All-or-nothing: if a new combination cannot be registered the previous ones stay in force. One that is not new may fail: another program had
+        /// it already, and that must not stand in the way of changing the other.
+        /// </summary>
         private (bool VisibleOk, bool LockOk) TryApplyHotkeys(string visible, string lockKey)
         {
             var result = RegisterHotkeys(visible, lockKey);
+            bool same = HotkeyGesture.TryParse(visible, out var v) && HotkeyGesture.TryParse(lockKey, out var l) && v == l;
+            result = (result.VisibleOk || visible == _visibleHotkey, result.LockOk || (lockKey == _lockHotkey && !same));
             if (result.VisibleOk && result.LockOk)
             {
                 _visibleHotkey = visible; _lockHotkey = lockKey;
@@ -184,8 +189,6 @@ namespace Wv2Overlay.Ui
             else RegisterHotkeys(_visibleHotkey, _lockHotkey);
             return result;
         }
-
-        private HotkeysWindow? _hotkeysWindow;
 
         // ---- hide to an eye, and a clickable lock icon even while click-through --------------------------
 
@@ -383,10 +386,7 @@ namespace Wv2Overlay.Ui
 
         private void OpenHotkeys()
         {
-            if (_hotkeysWindow != null) { _hotkeysWindow.Activate(); return; }
-            _hotkeysWindow = new HotkeysWindow(_visibleHotkey, _lockHotkey, TryApplyHotkeys);
-            _hotkeysWindow.Closed += (_, __) => _hotkeysWindow = null;
-            _hotkeysWindow.Show();
+            OpenSettings(SettingsPage.Controls);
         }
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); var bounds = _window.SavedBounds; return new OverlaySettings(
@@ -625,7 +625,17 @@ namespace Wv2Overlay.Ui
         }
         string IOverlayOptions.VisibleHotkey => _visibleHotkey;
         string IOverlayOptions.LockHotkey => _lockHotkey;
-        void IOverlayOptions.OpenHotkeys() => OpenHotkeys();
+        (bool VisibleOk, bool LockOk) IOverlayOptions.SetHotkeys(string visible, string lockKey) => TryApplyHotkeys(visible, lockKey);
+
+        bool IOverlayOptions.HotkeysPaused
+        {
+            set
+            {
+                if (!value) { RegisterHotkeys(_visibleHotkey, _lockHotkey); return; }
+                _hotkeys.Unregister(VisibleHotkeyId);
+                _hotkeys.Unregister(LockHotkeyId);
+            }
+        }
 
         private void SetDecimals(int decimals)
         {

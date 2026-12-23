@@ -118,6 +118,8 @@ namespace Wv2Overlay.Ui
             if (_options != null)
             {
                 NavAppearance.Visibility = NavControls.Visibility = Visibility.Visible;
+                Hotkeys.Attach(_options);
+                Closed += (_, __) => Hotkeys.Stop();
                 SyncOptions();
                 _options.Changed += SyncOptions;
                 Closed += (_, __) => _options.Changed -= SyncOptions;
@@ -239,9 +241,7 @@ namespace Wv2Overlay.Ui
                 Choose(button, int.Parse((string)button.Tag) == (int)o.Look);
             foreach (var button in new[] { DoneAsks, DoneLocks, DoneLeaves })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
-            string Keys(string text) => string.IsNullOrEmpty(text) ? "off" : text;
-            ShowKeyText.Text = Keys(o.VisibleHotkey);
-            LockKeyText.Text = Keys(o.LockHotkey);
+            Hotkeys.Sync();
             PageHelp.SetHotkeys(o.VisibleHotkey ?? "", o.LockHotkey ?? "");
             SyncGuide();
             _showingOptions = false;
@@ -318,14 +318,7 @@ namespace Wv2Overlay.Ui
             SyncOptions();
         }
 
-        private void OnChangeHotkeys(object sender, RoutedEventArgs e) => _options!.OpenHotkeys();
-
-        /// <summary>Editing needs the mouse, so the editor closes first (asking about unsaved changes) and then the overlay locks.</summary>
-        private void OnLock(object sender, RoutedEventArgs e)
-        {
-            Close();
-            _options!.Locked = true;
-        }
+        private void OnResetPosition(object sender, RoutedEventArgs e) => _options!.ResetPosition();
 
         private AlertWindow? _alertWindow;
 
