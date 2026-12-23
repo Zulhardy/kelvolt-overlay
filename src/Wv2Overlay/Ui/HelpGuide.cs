@@ -28,7 +28,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
                     "Drag the overlay to where you want it. Drag an edge or a corner to resize it.",
-                    "Right-click the overlay and pick a layout: **Basic**, **Power**, **All** or **Custom**.",
+                    "Right-click the overlay and open **Layout**, then pick **Gaming**, **WireView Pro 2** or **Temperatures**.",
                     "Lock it before you play: click the padlock at the top of the overlay, or press {lock}.",
                 }, "In your game, choose **Borderless** or **Windowed fullscreen**. The overlay can't show over exclusive fullscreen."),
                 new HelpTopic("What the buttons at the top do", new[]
@@ -46,7 +46,7 @@ namespace Wv2Overlay.Ui
                     "Open the **Readings** page.",
                     "Click a group to open it, then switch readings on or off.",
                     "Click **Save** at the bottom.",
-                }, "This changes your **Custom** layout. Basic, Power and All always show the same readings.", SettingsPage.Boxes),
+                }, "This changes the layout that is showing. To put Gaming, WireView Pro 2 or Temperatures back as it was, click **Restore preset** on the **Layout** page.", SettingsPage.Boxes),
                 new HelpTopic("Move and resize tiles", new[]
                 {
                     "Open the **Layout** page. Every tile on the overlay now has small buttons.",
@@ -112,7 +112,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("The FPS readings are empty", new[]
                 {
                     "Open the **Readings** page and click **Game performance**.",
-                    "Click **Set up FPS** if you see it, and accept the Windows question.",
+                    "Click **Set up FPS** if you see it (it is on the Bar too), and accept the Windows question.",
                     "Sign out of Windows and back in once.",
                     "Start a game. FPS only shows while something is drawing on screen.",
                 }, Page: SettingsPage.Boxes),
