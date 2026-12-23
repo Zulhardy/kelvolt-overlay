@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Media;
 using Wv2Overlay.Display;
+using Wv2Overlay.Hardware;
 
 namespace Wv2Overlay.Ui
 {
-    public enum BarKind { Large, Small, Graph, Pins }
+    public enum BarKind { Large, Small, Graph, Pins, Button }
 
     /// <summary>One reading on the bar. Widest is the longest its value is expected to get, so its place never changes size.</summary>
     public sealed record BarPart(BarKind Kind, string Id, string Label, string Value, string Unit, string Widest, string UnitSlot, BoxLevel Level, Brush? Accent);
@@ -34,6 +35,9 @@ namespace Wv2Overlay.Ui
                 new("external1", BarKind.Small, "", "\u00B0C", 188), new("external2", BarKind.Small, "", "\u00B0C", 188) }),
         };
 
+        /// <summary>What the FPS group says, as a button, until the one-time permission is given.</summary>
+        private const string SetUpFps = "Set up FPS";
+
         /// <summary>The name of the group a reading sits in.</summary>
         public static string GroupOf(string id) => Groups.First(g => g.Slots.Any(s => s.Id == id)).Name;
 
@@ -41,6 +45,8 @@ namespace Wv2Overlay.Ui
             vm.Custom.Tiles.GroupBy(t => GroupOf(t.Id)).Select(added =>
             {
                 var (name, colour, slots) = Groups.First(g => g.Name == added.Key);
+                if (name == "FPS" && vm.FpsStatus == SetupStatus.NeedsSetup)
+                    return new BarGroup(name, colour, new[] { new BarPart(BarKind.Button, added.First().Id, "", SetUpFps, "", SetUpFps, "", BoxLevel.Normal, null) });
                 return new BarGroup(name, colour, added.Select(t => Part(vm, t, slots.First(s => s.Id == t.Id))).ToList());
             }).ToList();
 

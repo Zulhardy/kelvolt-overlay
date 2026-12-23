@@ -28,6 +28,7 @@ namespace Wv2Overlay.Ui
         {
             DataContext = viewModel;
             InitializeComponent();
+            CustomBar.SetUpFpsClicked += () => SetUpFpsRequested?.Invoke();
             ShowLayout(resize: false);
             viewModel.Custom.Changed += () => ShowLayout(resize: true);
             viewModel.Custom.Started += GoToShapeSpot;
@@ -124,6 +125,7 @@ namespace Wv2Overlay.Ui
         public event Action? AlertToggleRequested;
         public event Action? EditRequested;
         public event Action? CloseRequested;
+        public event Action? SetUpFpsRequested;
 
         /// <summary>How long the close button waits for its second click before it goes back to blue.</summary>
         public TimeSpan CloseWait { get; set; } = TimeSpan.FromSeconds(Settings.OverlaySettings.DefaultCloseWait);
@@ -266,6 +268,7 @@ namespace Wv2Overlay.Ui
             var list = new List<Rect>();
             var source = PresentationSource.FromVisual(this);
             if (source?.CompositionTarget == null) return list;
+            if (SetUpFpsOnScreen() is { } button) list.Add(button);
             foreach (var icon in new FrameworkElement[] { CloseIcon, EditIcon, AlertIcon, HideIcon, LockIcon })
             {
                 if (!icon.IsVisible) continue;
@@ -276,6 +279,10 @@ namespace Wv2Overlay.Ui
             }
             return list;
         }
+
+        /// <summary>The bar's "Set up FPS" button in device pixels; null when it is not there.</summary>
+        public Rect? SetUpFpsOnScreen() => CustomBar.IsVisible && PresentationSource.FromVisual(CustomBar) != null && CustomBar.SetUpFpsArea is { } area
+            ? new Rect(CustomBar.PointToScreen(area.TopLeft), CustomBar.PointToScreen(area.BottomRight)) : null;
 
         private void OnPanelRightUp(object sender, MouseButtonEventArgs e) => MenuRequested?.Invoke();
 

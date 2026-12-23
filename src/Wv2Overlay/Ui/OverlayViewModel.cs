@@ -558,7 +558,7 @@ namespace Wv2Overlay.Ui
         private SetupStatus _fpsStatus = SetupStatus.Ready;
 
         /// <summary>Why the FPS boxes are empty, if they are: shown as their small caption and in the editor.</summary>
-        public SetupStatus FpsStatus { get => _fpsStatus; set { if (Set(ref _fpsStatus, value)) RenderFps(); } }
+        public SetupStatus FpsStatus { get => _fpsStatus; set { if (!Set(ref _fpsStatus, value)) return; RenderFps(); if (Custom.Bar) Custom.Remeasure(); } }      // the bar has a button there instead
 
         private bool _fpsSetupRequested;
 

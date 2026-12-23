@@ -119,6 +119,7 @@ namespace Wv2Overlay.Ui
             _window.LockToggleRequested += () => SetLocked(!_locked);
             _window.AlertToggleRequested += ToggleAlerts;
             _window.EditRequested += OpenEditor;
+            _window.SetUpFpsRequested += () => OpenSettings(SettingsPage.Boxes);
             _window.Closed += (_, __) => _ended = true;
             _window.CloseRequested += Quit;
             _window.HideRequested += () => Choose(AlertVisibility.Toggle(true, _vm.AlertActive, _vm.AlertShowing));
@@ -338,6 +339,7 @@ namespace Wv2Overlay.Ui
                 if (!_reveal.Shown)
                 {
                     if (was || !_passing) { _passing = true; _hoverInteractive = false; ClickThrough.Set(_window, true); }   // nothing is caught until the row is back
+                    TakeClicks(pointerShowing && _window.SetUpFpsOnScreen()?.Contains(pt) == true);      // but a button in plain sight must work
                     return;
                 }
                 if (_passing && !held && now - _shownAt < FadeInGrace) return;   // nothing is clicked while it is still appearing
@@ -352,6 +354,12 @@ namespace Wv2Overlay.Ui
             if (!_locked || _vm.IsEditing) return;
             bool over = false;
             foreach (var r in _window.HotspotsOnScreen()) if (r.Contains(pt)) { over = true; break; }
+            TakeClicks(over);
+        }
+
+        /// <summary>Lets an overlay that passes clicks through take them, while the pointer is over a button.</summary>
+        private void TakeClicks(bool over)
+        {
             if (over == _hoverInteractive) return;
             _hoverInteractive = over;
             ClickThrough.Set(_window, !over);

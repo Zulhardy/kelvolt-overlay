@@ -10,15 +10,18 @@ namespace Wv2Overlay.Ui
     public static class BarLayout
     {
         public const double Height = 30, DesignHeight = 70, SidePadding = 12, MinWidth = 180;      // the window goes no narrower
-        public const double GroupPad = 9, Gap = 7, NameSize = 15, LargeSize = 18, SmallSize = 10, UnitSize = 9, GraphWidth = 56, PinWidth = 6, PinGap = 2;
+        public const double GroupPad = 9, Gap = 7, NameSize = 15, LargeSize = 18, SmallSize = 10, UnitSize = 9, LabelSize = 12, GraphWidth = 56, PinWidth = 6, PinGap = 2;
 
         public static readonly Typeface Face = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
         public static double Measure(string text, double size) => text.Length == 0 ? 0 :
             new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, Brushes.White, 1.0).WidthIncludingTrailingWhitespace;
 
-        /// <summary>One thing across a group: a large reading, the pin bars, the frame-time graph, or a column of up to two small figures.</summary>
-        public sealed record Block(double X, double Width, BarPart? Large, BarPart? Pins, BarPart? Graph, IReadOnlyList<BarPart> Small);
+        /// <summary>The room a button has on either side of its words.</summary>
+        public const double ButtonPad = 8;
+
+        /// <summary>One thing across a group: a button in place of all of it, a large reading, the pin bars, the frame-time graph, or a column of up to two small figures.</summary>
+        public sealed record Block(double X, double Width, BarPart? Large, BarPart? Pins, BarPart? Graph, IReadOnlyList<BarPart> Small, BarPart? Button = null);
 
         public sealed record Placed(BarGroup Group, double X, double Width, IReadOnlyList<Block> Blocks);
 
@@ -32,6 +35,14 @@ namespace Wv2Overlay.Ui
             foreach (var group in groups)
             {
                 var blocks = new List<Block>();
+                if (group.Parts is [{ Kind: BarKind.Button } button])
+                {
+                    double wide = Measure(button.Value, LabelSize) + 2 * ButtonPad;
+                    blocks.Add(new Block(x + GroupPad, wide, null, null, null, System.Array.Empty<BarPart>(), button));
+                    placed.Add(new Placed(group, x, wide + 2 * GroupPad, blocks));
+                    x += wide + 2 * GroupPad;
+                    continue;
+                }
                 double at = x + GroupPad + Measure(group.Name, NameSize);
                 void Add(double width, BarPart? large = null, BarPart? pins = null, BarPart? graph = null, IReadOnlyList<BarPart>? small = null)
                 {
