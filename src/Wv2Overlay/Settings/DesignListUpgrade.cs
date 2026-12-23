@@ -13,23 +13,53 @@ namespace Wv2Overlay.Settings
         public static OverlaySettings Apply(OverlaySettings s)
         {
             if (s.DesignList >= OverlaySettings.CurrentDesignList) return s;
+            int from = s.DesignList;
+            CustomLayoutSettings Steps(CustomLayoutSettings layout)
+            {
+                if (from < 1) layout = layout with { Items = layout.Items.Select(RemoveSeveralReadings).ToArray() };
+                if (from < 2) layout = MoveSmall(layout);
+                return layout;
+            }
             return s with
             {
-                Custom = s.Custom == null ? null : Upgrade(s.Custom),
-                CustomLayouts = s.CustomLayouts?.Select(l => l with { Layout = Upgrade(l.Layout) }).ToArray(),
+                Custom = s.Custom == null ? null : Steps(s.Custom),
+                CustomLayouts = s.CustomLayouts?.Select(l => l with { Layout = Steps(l.Layout) }).ToArray(),
+                BoxStyles = from < 2 ? s.BoxStyles?.ToDictionary(p => p.Key, p => Green(p.Key, p.Value)) : s.BoxStyles,
                 DesignList = OverlaySettings.CurrentDesignList,
             };
         }
 
-        private static CustomLayoutSettings Upgrade(CustomLayoutSettings layout) => layout with { Items = layout.Items.Select(Upgrade).ToArray() };
+        private static BoxStyle Green(string id, BoxStyle style) =>
+            LegacyDesigns.OldColours.TryGetValue(id, out var old) && string.Equals(style.Normal, old, StringComparison.OrdinalIgnoreCase)
+                ? style with { Normal = BoxStyles.Default(id).Normal } : style;
 
-        private static LayoutItem Upgrade(LayoutItem item)
+        /// <summary>Step 1 to 2: a box drawn Small moves from its old design to the closest of the nine.</summary>
+        private static CustomLayoutSettings MoveSmall(CustomLayoutSettings layout)
         {
-            var options = BoxDesigns.Options(item.Id, item.Span);
-            int removed = Array.IndexOf(options, BoxDesign.Headline);   // where Several readings was
+            var spans = ShapeLayout.Placed(layout.Shape, layout.Items.Select(i => i.Span).ToArray());
+            return layout with
+            {
+                Items = layout.Items.Select((item, n) =>
+                {
+                    // in the Free shape a box's width says which size it is drawn at
+                    int shown = layout.Shape == LayoutShape.Free && item.Box != null && layout.FreeWidth > 0 ? FreeLayout.SpanFor(item.Box.W * layout.FreeWidth) : spans[n];
+                    if (shown >= 6) return item;
+                    var old = LegacyDesigns.Options(item.Id, shown);
+                    var design = LegacyDesigns.MapSmall(old[Math.Min(item.Chosen, old.Length - 1)]);
+                    return At(item, Array.IndexOf(BoxDesigns.Options(item.Id, shown), design));
+                }).ToArray(),
+            };
+        }
+
+        private static LayoutItem At(LayoutItem item, int position) => item with { Variant = position, Alt = position == 1 };
+
+        private static LayoutItem RemoveSeveralReadings(LayoutItem item)
+        {
+            var options = LegacyDesigns.Options(item.Id, item.Span);
+            int removed = Array.IndexOf(options, OldDesign.Headline);   // where Several readings was
             if (removed < 0 || item.Chosen < removed) return item;
-            int position = item.Chosen == removed ? Array.IndexOf(options, BoxDesign.Graph) : item.Chosen - 1;
-            return item with { Variant = position, Alt = position == 1 };
+            int position = item.Chosen == removed ? Array.IndexOf(options, OldDesign.Graph) : item.Chosen - 1;
+            return At(item, position);
         }
     }
 }

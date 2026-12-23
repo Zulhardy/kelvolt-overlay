@@ -44,7 +44,23 @@ namespace Wv2Overlay.Settings
             {
                 _unread = true;
             }
-            return s == null ? OverlaySettings.Default : DesignListUpgrade.Apply(Sanitize(s, screens));
+            if (s == null) return OverlaySettings.Default;
+            if (s.DesignList < OverlaySettings.CurrentDesignList) KeepCopy(s.DesignList);
+            return DesignListUpgrade.Apply(Sanitize(s, screens));
+        }
+
+        /// <summary>Saved boxes are about to move to new designs: keep the file as it was, once, so the change can be undone.</summary>
+        private void KeepCopy(int designList)
+        {
+            string copy = $"{_path}.designs{designList}.bak";
+            try
+            {
+                if (!File.Exists(copy)) File.Copy(_path, copy);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // not worth stopping the overlay for
+            }
         }
 
         public void Save(OverlaySettings s)

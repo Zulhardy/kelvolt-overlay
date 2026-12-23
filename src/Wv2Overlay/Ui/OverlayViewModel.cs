@@ -48,7 +48,7 @@ namespace Wv2Overlay.Ui
             {
                 new TileViewModel("Total Current", FaultViewModel.Frozen("#00A8E8")),
                 new TileViewModel("Total Power", FaultViewModel.Frozen("#7E4AC8")),
-                new TileViewModel("Avg Voltage", FaultViewModel.Frozen("#D99A00")),
+                new TileViewModel("Avg Voltage", FaultViewModel.Frozen("#2ECC71")),
             };
             Temps = new[]
             {
@@ -79,10 +79,10 @@ namespace Wv2Overlay.Ui
             RamClock = new ClockTileViewModel("System RAM Clock", FaultViewModel.Frozen("#5C9DED"), 10000, 9000) { Unit = "MT/s" };
             Fps = new[]
             {
-                new TileViewModel("FPS", FaultViewModel.Frozen("#FFCA28")),
+                new TileViewModel("FPS", FaultViewModel.Frozen("#2ECC71")),
                 new TileViewModel("Frame Time", FaultViewModel.Frozen("#FFA000")),
-                new TileViewModel("1% Low", FaultViewModel.Frozen("#FFD54F")),
-                new TileViewModel("0.1% Low", FaultViewModel.Frozen("#FFE082")),
+                new TileViewModel("1% Low", FaultViewModel.Frozen("#2ECC71")),
+                new TileViewModel("0.1% Low", FaultViewModel.Frozen("#2ECC71")),
             };
             PinMax = new TileViewModel("Pin Max", FaultViewModel.Frozen("#FFA726"));
             PinImbalance = new TileViewModel("Imbalance", FaultViewModel.Frozen("#EC407A"));
@@ -92,10 +92,10 @@ namespace Wv2Overlay.Ui
             Trend(CpuClock, "MHz", 0, 6000, "#8BD48F");
             Trend(RamUsed, "GB", 0, 32, "#8DBBF5");
             Trend(RamClock, "MT/s", 0, 10000, "#8DBBF5");
-            Trend(Fps[0], "FPS", 0, 240, "#FFD966");
+            Trend(Fps[0], "FPS", 0, 240, "#2ECC71");
             Trend(Fps[1], "ms", 0, 50, "#FFB74D");
-            Trend(Fps[2], "FPS", 0, 240, "#FFE082");
-            Trend(Fps[3], "FPS", 0, 240, "#FFECB3");
+            Trend(Fps[2], "FPS", 0, 240, "#8BE8B0");
+            Trend(Fps[3], "FPS", 0, 240, "#B8F2CF");
             foreach (var f in Fps) f.Trend!.AutoScale = true;   // 20-40 FPS on a 0-240 axis is a flat line
             Fps[1].Trend!.ZeroFloor = true;
             Fps[1].Trend!.SpikeFloor = 50;
@@ -106,7 +106,7 @@ namespace Wv2Overlay.Ui
             Trend(PinImbalance, "A", 0, 3, "#F2709C");
             Trend(Metrics[0], "A", 0, MaxCurrentA, "#35C8F5");
             Trend(Metrics[1], "W", 0, MaxPowerW, "#B58CFF");
-            Trend(Metrics[2], "V", 11.6, 12.2, "#FFD84D", 11.4, 12.6);
+            Trend(Metrics[2], "V", 11.6, 12.2, "#2ECC71", 11.4, 12.6);
             Trend(Temps[0], "\u00B0C", 20, 80, "#5AB6FF");
             Trend(Temps[1], "\u00B0C", 20, 80, "#6FD675");
             Trend(Temps[2], "\u00B0C", 20, 80, "#FFB02E");

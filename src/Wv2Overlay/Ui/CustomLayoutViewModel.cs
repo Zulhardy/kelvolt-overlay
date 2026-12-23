@@ -17,18 +17,20 @@ namespace Wv2Overlay.Ui
         private int _variant;
 
         /// <summary>Which of the designs the box's size offers is chosen: 0 the first, 1 the second, 2 the third where there is one (see <see cref="BoxDesigns"/>).</summary>
-        public int Variant { get => _variant; set { if (Set(ref _variant, value)) { Raise(nameof(Design)); Raise(nameof(IsAlt)); } } }
+        public int Variant { get => _variant; set { if (Set(ref _variant, value)) { Raise(nameof(Design)); Raise(nameof(Painted)); Raise(nameof(IsAlt)); } } }
 
         /// <summary>True when the second design is chosen.</summary>
         public bool IsAlt { get => _variant == 1; set => Variant = value ? 1 : 0; }
 
         public BoxDesign Design => BoxDesigns.For(Id, Shown, _variant);
+        /// <summary>True when the box's design is painted rather than built from a tile template.</summary>
+        public bool Painted => BoxDesigns.UsesBoxArt(Design);
         public bool HasChoice => BoxDesigns.HasChoice(Id, Shown);
 
         private int? _placed;
 
         /// <summary>The size the layout shape gives the box (a Column makes every box the column's width); null until the layout has placed it.</summary>
-        public int? Placed { get => _placed; set { if (Set(ref _placed, value)) { Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(HasChoice)); RaiseSize(); } } }
+        public int? Placed { get => _placed; set { if (Set(ref _placed, value)) { Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(Painted)); Raise(nameof(HasChoice)); RaiseSize(); } } }
 
         private Rect? _free;
 
@@ -69,7 +71,7 @@ namespace Wv2Overlay.Ui
         public string Title { get; }
         /// <summary>Null for the pins block, which renders from <see cref="OverlayViewModel.Tiles"/>.</summary>
         public TileViewModel? Tile { get; }
-        public int Span { get => _span; set { if (Set(ref _span, value)) { _placed = null; Raise(nameof(SizeText)); Raise(nameof(SizeTip)); Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(HasChoice)); } } }
+        public int Span { get => _span; set { if (Set(ref _span, value)) { _placed = null; Raise(nameof(SizeText)); Raise(nameof(SizeTip)); Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(Painted)); Raise(nameof(HasChoice)); } } }
     }
 
     /// <summary>The user-arranged layout: the ordered tiles.</summary>

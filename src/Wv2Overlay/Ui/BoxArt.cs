@@ -14,7 +14,7 @@ namespace Wv2Overlay.Ui
     /// Paints the medium and large box designs and the pin layouts. Everything is laid out in a canvas 104 units high whose
     /// width follows the box, then scaled to the box.
     /// </summary>
-    public sealed class BoxArt : FrameworkElement
+    public sealed partial class BoxArt : FrameworkElement
     {
         private const double CanvasHeight = BoxText.BoxHeight, Corner = 12;
         /// <summary>A graph narrower than this (canvas units) has no room for a title line, so it shows the highest and lowest instead.</summary>
@@ -33,7 +33,9 @@ namespace Wv2Overlay.Ui
 
         public static readonly DependencyProperty BoxProperty = Register<CustomItemViewModel?>(nameof(Box), null);
         public static readonly DependencyProperty OverlayProperty = Register<OverlayViewModel?>(nameof(Overlay), null);
-        public static readonly DependencyProperty RevisionProperty = Register(nameof(Revision), 0);
+        /// <summary>Changes on every poll, whether or not a reading did.</summary>
+        public static readonly DependencyProperty RevisionProperty = DependencyProperty.Register(
+            nameof(Revision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => ((BoxArt)d).Repaint()));
         public static readonly DependencyProperty DesignProperty = Register(nameof(Design), BoxDesign.Standard);
 
         /// <summary>Changes on every glide frame; only a box that shows a graph follows it, and of that box only the moving lines are drawn again.</summary>
@@ -42,7 +44,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Changes when only the FPS readings did, which is more often than the others; the other boxes stand still.</summary>
         public static readonly DependencyProperty FpsRevisionProperty = DependencyProperty.Register(
-            nameof(FpsRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt { Box: { } box } art && OverlayViewModel.IsFps(box.Id)) art.InvalidateVisual(); }));
+            nameof(FpsRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt { Box: { } box } art && OverlayViewModel.IsFps(box.Id)) art.Repaint(); }));
         public int FpsRevision { get => (int)GetValue(FpsRevisionProperty); set => SetValue(FpsRevisionProperty, value); }
 
         public int GlideRevision { get => (int)GetValue(GlideRevisionProperty); set => SetValue(GlideRevisionProperty, value); }
@@ -141,6 +143,7 @@ namespace Wv2Overlay.Ui
             const double top = 0;
             switch (Design)
             {
+                case >= BoxDesign.SFill: PaintSmall(width); break;
                 case BoxDesign.PinsBars: PinsBars(dc, width, top); break;
                 case BoxDesign.PinLines: PinLines(dc, width, top, 0, width); break;
                 case BoxDesign.PinBarsGraphRight:
@@ -841,7 +844,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Text centred on (x, y), or starting at x when <paramref name="leftAligned"/>; shrunk to fit <paramref name="maxWidth"/>.</summary>
-        private void Text(DrawingContext dc, string text, double x, double y, double size, Brush brush, double maxWidth = 0, bool leftAligned = false)
+        private void Text(DrawingContext dc, string text, double x, double y, double size, Brush brush, double maxWidth = 0, bool leftAligned = false, bool rightAligned = false)
         {
             if (string.IsNullOrEmpty(text) || size <= 0) return;
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
@@ -853,7 +856,7 @@ namespace Wv2Overlay.Ui
                 if (_textCache.Count >= 600) _textCache.Clear();   // values change as readings move; start again rather than grow
                 _textCache[key] = f;
             }
-            dc.DrawText(f, new Point(leftAligned ? x : x - f.Width / 2, y - f.Height / 2));
+            dc.DrawText(f, new Point(leftAligned ? x : rightAligned ? x - f.Width : x - f.Width / 2, y - f.Height / 2));
         }
 
         /// <summary>Laying text out is the costly part of a redraw, and a graph redraws every display frame while most of its labels never change, so each laid-out label is kept.</summary>
