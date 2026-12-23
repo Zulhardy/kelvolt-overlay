@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-23 (eight fixes from a code and security review)
+
+### Security
+- **Set up FPS** now starts Windows' own `net.exe` by its full path. Before, a file with that name in the folder the app was started from could have run as administrator instead.
+
+### Changed
+- Limits can be typed with a decimal comma, such as `9,2`. A comma before exactly three digits, such as `2,700`, is still ignored because it could mean two things.
+- Locking the overlay while Settings is open for editing takes effect when Settings closes, so the tiles can still be clicked.
+
+### Fixed
+- Saved layouts are no longer lost when the settings file is damaged or in use as the app starts. The app tries again, and keeps a copy named `settings.unread-<date>.json` before it saves new settings.
+- The bell and the eye appear on the same monitor as the overlay when Windows display scaling is on.
+- Turning FPS readings off can no longer freeze the app for two seconds.
+- FPS readings use far less processor time in games running at several hundred FPS or more.
+- Dragging a tile saves the layout once afterwards instead of at every step, which could make the drag stutter.
+
 ## 2026-12-23 (seven fixes from click testing)
 
 ### Changed

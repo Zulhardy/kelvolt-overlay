@@ -59,6 +59,9 @@ namespace Wv2Overlay.Ui
             };
         }
 
+        /// <summary>Where the eye or bell goes: the top left corner of the monitor that has most of the overlay.</summary>
+        public static Point CornerSpot(Rect overlay, IReadOnlyList<Rect> workAreas) => PickArea(overlay, workAreas).TopLeft + new Vector(8, 8);
+
         /// <summary>The monitor work area the window overlaps most, or the nearest one if it overlaps none.</summary>
         public static Rect PickArea(Rect window, IReadOnlyList<Rect> workAreas)
         {

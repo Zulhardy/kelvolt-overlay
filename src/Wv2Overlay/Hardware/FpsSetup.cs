@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Security.Principal;
 
 namespace Wv2Overlay.Hardware
@@ -56,12 +57,16 @@ namespace Wv2Overlay.Hardware
             }
         }
 
+        /// <summary>The full path matters: by name alone Windows looks in the current folder first, and a planted <c>net.exe</c> there would run as administrator.</summary>
+        public static ProcessStartInfo Elevated(string arguments) =>
+            new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "net.exe"), arguments) { WorkingDirectory = Environment.SystemDirectory, Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden };
+
         /// <summary>Runs <c>net.exe</c> with the given arguments after one Windows permission prompt. False if the prompt is declined or the command fails; never throws.</summary>
         public static bool RunElevated(string arguments)
         {
             try
             {
-                using var process = Process.Start(new ProcessStartInfo("net.exe", arguments) { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
+                using var process = Process.Start(Elevated(arguments));
                 if (process == null) return false;
                 process.WaitForExit();
                 return process.ExitCode == 0;

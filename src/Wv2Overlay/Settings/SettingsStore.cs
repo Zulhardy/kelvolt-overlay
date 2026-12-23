@@ -15,6 +15,7 @@ namespace Wv2Overlay.Settings
         private static readonly JsonSerializerOptions Json = new JsonSerializerOptions { WriteIndented = true };
         private readonly string _path;
         private readonly Action<int> _wait;
+        private bool _unread;   // there is a file, but Load could not use it: it is copied before it is replaced
 
         public SettingsStore(string path, Action<int>? wait = null)
         {
@@ -27,14 +28,21 @@ namespace Wv2Overlay.Settings
 
         public OverlaySettings Load(IReadOnlyList<Rect> screens)
         {
-            OverlaySettings? s;
+            OverlaySettings? s = null;
+            _unread = false;
             try
             {
-                s = File.Exists(_path) ? JsonSerializer.Deserialize<OverlaySettings>(File.ReadAllText(_path)) : null;
+                if (File.Exists(_path))
+                {
+                    string text = "";
+                    Retry(() => text = File.ReadAllText(_path));
+                    s = JsonSerializer.Deserialize<OverlaySettings>(text);
+                    _unread = s == null;
+                }
             }
             catch (Exception ex) when (ex is JsonException || ex is IOException || ex is UnauthorizedAccessException)
             {
-                s = null;
+                _unread = true;
             }
             return s == null ? OverlaySettings.Default : DesignListUpgrade.Apply(Sanitize(s, screens));
         }
@@ -44,20 +52,29 @@ namespace Wv2Overlay.Settings
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             string tmp = _path + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(s with { DesignList = OverlaySettings.CurrentDesignList }, Json));
-            Replace(tmp);
+            if (_unread)
+            {
+                // the layouts in it may still be good, so the defaults never replace the only copy
+                if (File.Exists(_path)) Retry(() => File.Copy(_path, UnreadPath(), overwrite: false));
+                _unread = false;
+            }
+            Retry(() => File.Move(tmp, _path, overwrite: true));
         }
 
+        private string UnreadPath() => Path.Combine(Path.GetDirectoryName(_path)!,
+            $"{Path.GetFileNameWithoutExtension(_path)}.unread-{DateTime.Now:yyyyMMdd-HHmmss-fff}{Path.GetExtension(_path)}");
+
         /// <summary>
-        /// Antivirus and search indexers hold a just-written file open for a few milliseconds, and Windows refuses to
-        /// replace an open file (reported as access denied). Retries for about 0.3 s, then lets the error through.
+        /// Antivirus and search indexers hold a file open for a few milliseconds, and Windows then refuses to
+        /// read or replace it (reported as in use or access denied). Retries for about 0.3 s, then lets the error through.
         /// </summary>
-        private void Replace(string tmp)
+        private void Retry(Action action)
         {
             for (int delayMs = 5; ; delayMs *= 2)
             {
                 try
                 {
-                    File.Move(tmp, _path, overwrite: true);
+                    action();
                     return;
                 }
                 catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && delayMs <= 160)

@@ -1,5 +1,45 @@
 # Bug fixes
 
+## 2026-12-23 — Eight problems found by a code and security review
+
+Tests for all eight: `ReviewFindingsTests`.
+
+**Saved layouts could be lost**
+- Problem: a damaged settings file, or one another program held open at start, made the app start with the defaults. The next save then replaced the file.
+- Root cause: `SettingsStore.Load` treated every read error as "no file", with no retry and no copy.
+- Fix: reading is retried for about 0.3 s, like saving. If the file still cannot be used, `Save` copies it to `settings.unread-<date>.json` first, and saves nothing if that copy fails.
+
+**FPS setup could run another program as administrator (CWE-427)**
+- Problem: a `net.exe` in the current folder was started instead of the one in Windows. Shown without administrator rights; the permission prompt itself was not tested.
+- Root cause: `FpsSetup.RunElevated` gave only the name, and Windows looks in the current folder first.
+- Fix: the full path in the Windows system folder.
+
+**Decimal commas were ignored**
+- Root cause: `BoxStyleEditor.SetLimit` read numbers with a point only, and put the old number back without a word.
+- Fix: a single comma counts as the decimal point, except before exactly three digits.
+
+**Locking during editing let clicks through**
+- Root cause: `ApplyClickThrough` looked only at the lock, not at whether Settings was editing.
+- Fix: clicks pass through only when locked and not editing.
+
+**Bell or eye on the wrong monitor**
+- Root cause: `ShowInCorner` passed WPF units to `Screen.FromRectangle`, which expects pixels. They differ when display scaling is on.
+- Fix: `PlacementMath.CornerSpot` uses the monitor areas in WPF units. Tested by calculation, not on two real monitors.
+
+**Two second freeze when FPS readings go off**
+- Root cause: `FpsMonitor` held its lock while waiting for the listener's thread, which could be waiting for the same lock.
+- Fix: the listener is stopped after the lock is released. A second lock keeps starts and stops in order.
+
+**FPS readings slow at high frame rates**
+- Root cause: `FrameStatsCalculator` moved a minute of frames along in a list for every new frame, about 18 % of a processor core at 1,000 FPS.
+- Fix: a queue.
+
+**Settings saved at every step of a drag**
+- Root cause: `Custom.Changed` saved at once. A step took 377 ms while another program had the file open.
+- Fix: saved half a second after the last change, as colours and limits already are. Closing Settings and quitting still save at once.
+
+- Regression risk: low to medium. A crash within half a second of a layout change loses that change. The saved file's format is unchanged.
+
 ## 2026-12-23 — Seven bugs found by clicking through the app at random
 
 A test program clicked through the real windows in random order and through every pair of layout choices. Tests for all seven: `ClickRobotFindingsTests`; quitting for real is in `QuitTests` (`WV2_QUIT=asking`).

@@ -17,7 +17,7 @@ namespace Wv2Overlay.Hardware
         // Both lows need 100 frames. With fewer than 1000 frames in the minute (a game crawling at a few frames a second) the 0.1 % low is the single slowest frame,
         // which keeps its line unbroken instead of vanishing whenever the frame rate falls.
         private const int MinFramesFor1Percent = 100, MinFramesFor01Percent = 100;
-        private readonly List<(double At, double Ms)> _frames = new();
+        private readonly Queue<(double At, double Ms)> _frames = new();   // a queue drops old frames without moving the rest along
         private double _last = double.NaN;
 
         /// <summary>One present, in seconds; times that do not move forward are ignored.</summary>
@@ -26,10 +26,8 @@ namespace Wv2Overlay.Hardware
             if (!double.IsNaN(_last))
             {
                 if (seconds <= _last) return;
-                _frames.Add((seconds, (seconds - _last) * 1000));
-                int old = 0;
-                while (old < _frames.Count && seconds - _frames[old].At > LowsWindow) old++;
-                if (old > 0) _frames.RemoveRange(0, old);
+                _frames.Enqueue((seconds, (seconds - _last) * 1000));
+                while (seconds - _frames.Peek().At > LowsWindow) _frames.Dequeue();   // stops at the newest at the latest
             }
             _last = seconds;
         }
