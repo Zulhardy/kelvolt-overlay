@@ -76,7 +76,7 @@ namespace Wv2Overlay.Ui
                 TogglePcName: () => SetShowPcName(!_vm.ShowPcName),
                 EditLayout: OpenEditor,
                 Hotkeys: OpenHotkeys,
-                ResetPlacement: ResetPlacement,
+                ResetPlacement: ResetPosition,
                 About: () => OpenSettings(SettingsPage.About),
                 Quit: Quit,
                 ToggleAlerts: ToggleAlerts,
@@ -123,7 +123,8 @@ namespace Wv2Overlay.Ui
             _vm.AlertSettingsChanged += OnAlertSettings;
             _vm.AlertStateChanged += ApplyVisibility;
             _window.Dispatcher.BeginInvoke(new Action(ApplyVisibility), DispatcherPriority.Loaded);   // after the window is first shown
-            _hoverTimer.Tick += (_, __) => HoverTick(_pointerClock.Elapsed, new System.Windows.Point(Cursor.Position.X, Cursor.Position.Y));
+            _hoverTimer.Tick += (_, __) => HoverTick(_pointerClock.Elapsed, new System.Windows.Point(Cursor.Position.X, Cursor.Position.Y),
+                Control.MouseButtons != MouseButtons.None, PointerShowing());
             _hoverTimer.Start();
 
             _hotkeys.Pressed += id => { if (id == VisibleHotkeyId) ToggleVisible(); else if (id == LockHotkeyId) SetLocked(!_locked); };
@@ -285,17 +286,46 @@ namespace Wv2Overlay.Ui
 
         private readonly System.Diagnostics.Stopwatch _pointerClock = System.Diagnostics.Stopwatch.StartNew();
         private readonly HeaderReveal _reveal = new HeaderReveal();
+        /// <summary>Device pixels a resting hand may wander without the wait starting again.</summary>
+        private const double StillWithin = 10;
+        private static readonly TimeSpan FadeInGrace = TimeSpan.FromMilliseconds(150);
+        private System.Windows.Point? _restingAt;
+        private TimeSpan _shownAt;
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct CursorInfo { public int Size, Flags; public IntPtr Cursor; public int X, Y; }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetCursorInfo(ref CursorInfo info);
+
+        /// <summary>False when a game has hidden the pointer; wherever it was left is then not someone pointing.</summary>
+        private static bool PointerShowing()
+        {
+            var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
+            return !GetCursorInfo(ref info) || (info.Flags & 1) != 0;
+        }
 
         /// <summary>Follows the pointer: wakes or hides the top row, and lets a locked overlay take clicks over its buttons only.</summary>
-        public void HoverTick(TimeSpan now, System.Windows.Point pt)
+        public void HoverTick(TimeSpan now, System.Windows.Point pt, bool buttonDown = false, bool pointerShowing = true)
         {
-            if (!_window.IsVisible) return;
+            if (!_window.IsVisible)
+            {
+                if (!_reveal.Shown) _reveal.Reset();      // a wait cut short does not carry over to the next time the overlay is up
+                return;
+            }
             if (HidesHeader)
             {
                 _reveal.Wake = TimeSpan.FromSeconds(_wakeSeconds);
                 bool held = _vm.IsEditing || _window.IsDragging || _menu.Strip.Visible;
                 bool was = _reveal.Shown;
-                _reveal.Tick(now, _window.OnScreenPixels().Contains(pt), held);
+                bool resting = _window.OnScreenPixels().Contains(pt);
+                if (!was && !held)
+                {
+                    // waking takes a pointer that can be seen, resting, with nothing pressed: anything else is someone playing
+                    if (!resting || buttonDown || !pointerShowing) { _restingAt = null; resting = false; }
+                    else if (_restingAt is { } at && (pt - at).Length > StillWithin) { _restingAt = pt; resting = false; }
+                    else _restingAt ??= pt;
+                }
+                _reveal.Tick(now, resting, held);
+                if (!was && _reveal.Shown) _shownAt = now;
                 _window.WakeProgress = _reveal.Progress;
                 _window.SetHeaderHidden(!_reveal.Shown);
                 if (!_reveal.Shown)
@@ -303,6 +333,7 @@ namespace Wv2Overlay.Ui
                     if (was || !_passing) { _passing = true; _hoverInteractive = false; ClickThrough.Set(_window, true); }   // nothing is caught until the row is back
                     return;
                 }
+                if (_passing && !held && now - _shownAt < FadeInGrace) return;   // nothing is clicked while it is still appearing
             }
             else
             {
@@ -599,8 +630,11 @@ namespace Wv2Overlay.Ui
             OptionsChanged?.Invoke();
         }
 
-        private void ResetPlacement()
+        /// <summary>Puts the overlay back at its starting place and size.</summary>
+        public void ResetPosition()
         {
+            _reveal.Reset();                  // the full height is set here, so the top row has to be there
+            _window.SetHeaderHidden(false);
             var d = OverlaySettings.Default;
             bool custom = _vm.Layout == OverlayLayout.Custom;
             _window.Left = d.Left; _window.Top = d.Top;

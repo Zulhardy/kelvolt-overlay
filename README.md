@@ -87,7 +87,7 @@ Critical levels are.
 | L (10) | level bar, rev strip, peak-hold meter, lying gauge, ring set, tuner dial, on-screen readout, history columns, graph and time spent, low-now-high |
 
 **Hide the top row until I point at the overlay** in Settings fades the top row away so the overlay takes less room.
-Rest the pointer on the overlay for a second to bring it back; until then clicks pass through to the game. The show/hide
+Rest the pointer on the overlay for a second, holding it still with no button pressed, to bring it back; until then clicks pass through to the game. The show/hide
 and lock hotkeys and the tray icon work as before.
 
 **Box style** in Settings shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft
