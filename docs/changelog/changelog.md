@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 (v1.9.0 re-released: Flowing graphs on by default)
+
+### Changed
+- **Flowing graphs** is now on unless it has been switched off. Settings from v1.8.1 and earlier load with it on. The v1.9.0 release was replaced with this build under the same number.
+
 ## 2026-12-23 (v1.9.0 — Flowing graphs)
 
 Version 1.9.0 adds the **Flowing graphs** switch, described below. Nothing changes until it is turned on. Settings and layouts from v1.8.1 still load.
