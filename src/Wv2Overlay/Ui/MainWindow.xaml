@@ -220,6 +220,10 @@
             <ui:TextLineArt x:Name="CustomText" Grid.Row="1" Visibility="{Binding ShowCustomText, Converter={StaticResource BoolToVis}}"
                             Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}"
                             Overlay="{Binding}" Revision="{Binding Revision}"/>
+            <ui:BarArt x:Name="CustomBar" Grid.Row="1" Visibility="{Binding ShowCustomBar, Converter={StaticResource BoolToVis}}" VerticalAlignment="Top"
+                       Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=30}"
+                       Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}"
+                       Overlay="{Binding}" Revision="{Binding Revision}"/>
             <ItemsControl x:Name="CustomItems" Grid.Row="1" ItemsSource="{Binding Custom.Tiles}"
                           Visibility="{Binding ShowCustomTiles, Converter={StaticResource BoolToVis}}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">

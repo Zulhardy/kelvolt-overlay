@@ -241,7 +241,26 @@ namespace Wv2Overlay.Ui
         public event Action? Changed;
 
         private LayoutShape _shape = LayoutShape.Grid;
-        private bool _roomy = true, _textLine;
+        private bool _roomy = true, _textLine, _bar;
+
+        /// <summary>The design width of the bar, which the view model knows how to measure.</summary>
+        public Func<double>? BarWidth { get; set; }
+
+        /// <summary>True when the readings are shown as a one-line bar.</summary>
+        public bool Bar
+        {
+            get => _bar;
+            set
+            {
+                if (_bar == value || (value && IsFree)) return;
+                _bar = value;
+                if (value && _textLine) { _textLine = false; Raise(nameof(TextLine)); }
+                Raise(nameof(Bar)); Touched();
+            }
+        }
+
+        /// <summary>Something that changes how wide the content is, with nothing for the layout itself to save.</summary>
+        public void Remeasure() { Raise(nameof(DesignWidth)); Changed?.Invoke(); }
 
         /// <summary>How this layout arranges its boxes: Grid, Row or Column.</summary>
         public LayoutShape Shape
@@ -254,6 +273,7 @@ namespace Wv2Overlay.Ui
                 {
                     if (Tiles.All(t => t.Free == null)) FreeFromCurrent();
                     if (_textLine) { _textLine = false; Raise(nameof(TextLine)); }
+                    if (_bar) { _bar = false; Raise(nameof(Bar)); }
                 }
                 _shape = value; Raise(nameof(Shape)); Raise(nameof(IsFree)); Touched();
             }
@@ -270,7 +290,13 @@ namespace Wv2Overlay.Ui
         public bool TextLine
         {
             get => _textLine;
-            set { if (_textLine == value || (value && IsFree)) return; _textLine = value; Raise(nameof(TextLine)); Touched(); }
+            set
+            {
+                if (_textLine == value || (value && IsFree)) return;
+                _textLine = value;
+                if (value && _bar) { _bar = false; Raise(nameof(Bar)); }
+                Raise(nameof(TextLine)); Touched();
+            }
         }
 
         // ---- Free placement -----------------------------------------------------------------------------
@@ -404,8 +430,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Grid columns the panel lays out on: 12, the sum of a Row, or a Column's width.</summary>
         public int Columns => ShapeLayout.Columns(_shape, Spans());
         public int RowCount => ShapeLayout.Rows(_shape, Spans());
-        public double DesignWidth => IsFree ? _canvas.Width : _textLine ? TextLineLayout.DesignWidth(_shape, ReadingCount) : ShapeLayout.DesignWidth(_shape, Spans());
-        public double DesignHeight => IsFree ? ShapeLayout.HeaderAndPadding + _canvas.Height : _textLine ? TextLineLayout.DesignHeight(_shape, ReadingCount, _roomy) : ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
+        public double DesignWidth => IsFree ? _canvas.Width : _bar && BarWidth != null ? BarWidth() : _textLine ? TextLineLayout.DesignWidth(_shape, ReadingCount) : ShapeLayout.DesignWidth(_shape, Spans());
+        public double DesignHeight => IsFree ? ShapeLayout.HeaderAndPadding + _canvas.Height : _bar ? BarLayout.DesignHeight : _textLine ? TextLineLayout.DesignHeight(_shape, ReadingCount, _roomy) : ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
 
         /// <summary>Gives every box the size its shape puts it at.</summary>
         private void Place()
@@ -505,7 +531,7 @@ namespace Wv2Overlay.Ui
         public CustomLayoutSettings ToSettings()
         {
             var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free), t.Swapped)).ToArray();
-            return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy, _textLine, _canvas.Width, _canvas.Height, _snap);
+            return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy, _textLine, _canvas.Width, _canvas.Height, _snap, _bar);
         }
 
         private FreeBox? Fractions(Rect? box) => box is Rect b && HasCanvas
@@ -523,10 +549,10 @@ namespace Wv2Overlay.Ui
             }
             // a Free layout from a file without places is laid out afresh, as a grid
             if (s.Shape == LayoutShape.Free && Tiles.Count > 0 && Tiles.All(t => t.Free == null)) _canvas = new Size();
-            _shape = s.Shape; _roomy = s.Roomy; _textLine = s.TextLine && s.Shape != LayoutShape.Free; _snap = s.SnapToGrid;
+            _shape = s.Shape; _roomy = s.Roomy; _textLine = s.TextLine && s.Shape != LayoutShape.Free; _bar = s.Bar && s.Shape != LayoutShape.Free; _snap = s.SnapToGrid;
             Place();
             Raise(nameof(IsFree)); Raise(nameof(SnapToGrid)); Raise(nameof(CanvasSize));
-            Raise(nameof(Shape)); Raise(nameof(Roomy)); Raise(nameof(TextLine)); Raise(nameof(ReadingCount)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight));
+            Raise(nameof(Shape)); Raise(nameof(Roomy)); Raise(nameof(TextLine)); Raise(nameof(Bar)); Raise(nameof(ReadingCount)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight));
             _name1 = s.External1Name; _name2 = s.External2Name;
             ApplyName("external1", _name1); ApplyName("external2", _name2);
             Raise(nameof(External1Name)); Raise(nameof(External2Name));

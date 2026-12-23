@@ -1,4 +1,4 @@
-<Window x:Class="Wv2Overlay.Ui.LayoutEditorWindow"
+﻿<Window x:Class="Wv2Overlay.Ui.LayoutEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:Wv2Overlay.Ui"
@@ -150,9 +150,10 @@
                                 <Border Style="{StaticResource Line}">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
-                                            <UniformGrid x:Name="ShowAsChoices" Columns="2" Width="170">
-                                                <Button x:Name="ShowTiles" Content="Tiles" Tag="Tiles" Click="OnShowAs" ToolTip="Every reading in its own tile"/>
-                                                <Button x:Name="ShowText" Content="Text line" Tag="Text" Click="OnShowAs" ToolTip="Every reading as plain text, one after another"/>
+                                            <UniformGrid x:Name="ShowAsChoices" Columns="3" Width="240">
+                                                <Button x:Name="ShowTiles" x:FieldModifier="public" Content="Tiles" Tag="Tiles" Click="OnShowAs" ToolTip="Every reading in its own tile"/>
+                                                <Button x:Name="ShowText" x:FieldModifier="public" Content="Text line" Tag="Text" Click="OnShowAs" ToolTip="Every reading as plain text, one after another"/>
+                                                <Button x:Name="ShowBar" x:FieldModifier="public" Content="Bar" Tag="Bar" Click="OnShowAs" ToolTip="Every reading on one line, grouped"/>
                                             </UniformGrid>
                                         </Border>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

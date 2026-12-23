@@ -127,8 +127,9 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile);
+            Custom.BarWidth = () => BarLayout.Width(BarModel.Build(this));
             Custom.Changed += ApplyBoxOpacity;
-            Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); };
+            Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
             Custom.Changed += UpdateAlerts;
@@ -165,7 +166,7 @@ namespace Wv2Overlay.Ui
         public bool AlertsOn => _alerts.On;
 
         /// <summary>Alerts are written as text: the user's own choice, or, until they make one, whatever the layout is shown as.</summary>
-        public bool AlertsAsText => _alerts.AsText ?? ShowCustomText;
+        public bool AlertsAsText => _alerts.AsText ?? (ShowCustomText || ShowCustomBar);
 
         private int _hideIn;
 
@@ -250,7 +251,7 @@ namespace Wv2Overlay.Ui
             int span = own?.Shown ?? info.DefaultSpan;
             var size = new System.Windows.Size(span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow);
             if (own != null && Custom.IsFree && own.Free is System.Windows.Rect free) size = free.Size;
-            else if (own != null && !Custom.TextLine) size.Height = (Custom.DesignHeight - ShapeLayout.HeaderAndPadding) / Math.Max(1, Custom.RowCount);
+            else if (own != null && !Custom.TextLine && !Custom.Bar) size.Height = (Custom.DesignHeight - ShapeLayout.HeaderAndPadding) / Math.Max(1, Custom.RowCount);
             if (AlertsAsText) size = TextLineLayout.AlertSize(TextReadings.Count(new[] { id }), Custom.Roomy);
             return new CustomItemViewModel(id, info.Title, span, ResolveTile(id), own?.Opacity, own?.Variant ?? 0, own?.Swapped ?? false) { IsText = AlertsAsText, Free = new System.Windows.Rect(size) };
         }
@@ -331,7 +332,7 @@ namespace Wv2Overlay.Ui
         public bool FlowingGraphs { get => _flowingGraphs; set { if (Set(ref _flowingGraphs, value)) Repaint(); } }
 
         /// <summary>True while a box on screen shows a graph that should glide: in the Custom layout or in an alert.</summary>
-        public bool NeedsGlide => (_visible && _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => BoxDesigns.ShowsGraph(t.Design)))
+        public bool NeedsGlide => (_visible && ShowCustomTiles && Custom.Tiles.Any(t => BoxDesigns.ShowsGraph(t.Design)))
             || (_stripVisible && AlertBoxes.Any(t => !t.IsText && BoxDesigns.ShowsGraph(t.Design)));
 
         /// <summary>Counts FPS readings: four a second, so only their own boxes redraw on them.</summary>
@@ -595,7 +596,7 @@ namespace Wv2Overlay.Ui
             {
                 if (!Set(ref _layout, value)) return;
                 Repaint();
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); ApplyBoxOpacity(); UpdateWantsFps(); UpdateAlerts();
+                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); ApplyBoxOpacity(); UpdateWantsFps(); UpdateAlerts();
             }
         }
 
@@ -609,8 +610,9 @@ namespace Wv2Overlay.Ui
         public bool ShowCustom => _layout == OverlayLayout.Custom;
 
         /// <summary>The Custom layout as boxes, or as a text line when the layout is set to Text line; never both.</summary>
-        public bool ShowCustomTiles => ShowCustom && !Custom.TextLine;
+        public bool ShowCustomTiles => ShowCustom && !Custom.TextLine && !Custom.Bar;
         public bool ShowCustomText => ShowCustom && Custom.TextLine;
+        public bool ShowCustomBar => ShowCustom && Custom.Bar;
 
         /// <summary>True while the layout editor is open: tiles can be dragged and resized.</summary>
         /// <summary>True while the overlay is click-through; shown in the header so it is clear why clicks do nothing.</summary>
@@ -762,7 +764,7 @@ namespace Wv2Overlay.Ui
             foreach (var f in Fps) f.Trend!.UpdateScale(Now().TotalSeconds, FlowingGraphs);
             Restyle();
             UpdateAlerts();
-            if (_stripVisible || Custom.TextLine) Repaint();        // text lines are drawn as one
+            if (_stripVisible || Custom.TextLine || Custom.Bar) Repaint();        // text lines are drawn as one
             else if (_visible) FpsRevision++;
         }
 

@@ -33,7 +33,7 @@ namespace Wv2Overlay.Ui
         private bool _locked;
         private bool? _hideHeader;       // null until the user chooses
         private double _wakeSeconds;
-        private bool HidesHeader => _hideHeader ?? false;
+        private bool HidesHeader => _hideHeader ?? _vm.ShowCustomBar;
         private bool _passing;           // clicks go through because the top row is hidden
         private LockWhenDone _lockWhenDone;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();

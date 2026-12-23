@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -24,10 +24,10 @@ namespace Wv2Overlay.Settings
     public enum LayoutShape { Grid = 0, Row = 1, Column = 2, Free = 3 }
 
     /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Ids no longer in the catalogue (such as the old info lines) are dropped on load.</summary>
-    /// <summary>Shape is how the boxes are arranged; Roomy picks the taller box size over the compact one; TextLine shows every reading as plain text instead of boxes. A file from before these existed opens as a roomy grid of boxes.</summary>
+    /// <summary>Shape is how the boxes are arranged; Roomy picks the taller box size over the compact one; TextLine shows every reading as plain text instead of boxes, and Bar as a one-line bar. A file from before these existed opens as a roomy grid of boxes.</summary>
     public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name, LayoutShape Shape = LayoutShape.Grid, bool Roomy = true, bool TextLine = false,
         double FreeWidth = 0, double FreeHeight = 0,   // the size, in design units, that the Free fractions are measured against; 0 = no free arrangement yet
-        bool SnapToGrid = true);
+        bool SnapToGrid = true, bool Bar = false);
 
     /// <summary>One saved Custom layout: a display name plus its arrangement.</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout);
@@ -136,7 +136,7 @@ namespace Wv2Overlay.Settings
             {
                 External1Name = CleanName(s?.External1Name, DefaultExternal1),
                 External2Name = CleanName(s?.External2Name, DefaultExternal2),
-                Shape = shape, Roomy = s?.Roomy ?? true, TextLine = s?.TextLine ?? false,
+                Shape = shape, Roomy = s?.Roomy ?? true, TextLine = s?.TextLine ?? false, Bar = s?.Bar ?? false,
             };
             var seen = new HashSet<string>();
             var items = new List<LayoutItem>();
@@ -146,7 +146,7 @@ namespace Wv2Overlay.Settings
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
                 items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box), item.Swapped));
             }
-            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid);
+            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid, s.Bar && shape != LayoutShape.Free);
         }
 
         /// <summary>Far wider than every reading at Large in one row (13,000), so only a damaged file is cut.</summary>

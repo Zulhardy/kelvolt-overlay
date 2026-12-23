@@ -8,7 +8,7 @@ namespace Wv2Overlay.Ui
     public enum BarKind { Large, Small, Graph, Pins }
 
     /// <summary>One reading on the bar. Widest is the longest its value is expected to get, so its place never changes size.</summary>
-    public sealed record BarPart(BarKind Kind, string Id, string Label, string Value, string Unit, string Widest, BoxLevel Level, Brush? Accent);
+    public sealed record BarPart(BarKind Kind, string Id, string Label, string Value, string Unit, string Widest, string UnitSlot, BoxLevel Level, Brush? Accent);
 
     public sealed record BarGroup(string Name, string Colour, IReadOnlyList<BarPart> Parts);
 
@@ -49,12 +49,14 @@ namespace Wv2Overlay.Ui
         private static BarPart Part(OverlayViewModel vm, CustomItemViewModel item, Slot slot)
         {
             string widest = BoxArt.Format(slot.Unit, vm.Decimals, slot.Most);
-            if (slot.Kind == BarKind.Pins) return new BarPart(slot.Kind, slot.Id, "", "", slot.Unit, widest, BoxLevel.Normal, null);
+            if (slot.Kind == BarKind.Pins) return new BarPart(slot.Kind, slot.Id, "", "", slot.Unit, widest, slot.Unit, BoxLevel.Normal, null);
             var reading = TextReadings.Of(vm, item).First();
             int space = reading.Value.LastIndexOf(' ');
             string value = space < 0 ? reading.Value : reading.Value[..space], unit = space < 0 ? "" : reading.Value[(space + 1)..];
+            string symbol = slot.Unit;
+            if (slot.Id == "fps") unit = symbol = "";        // the group is already named FPS
             string label = slot.Id is "external1" or "external2" ? reading.Label : slot.Label;
-            return new BarPart(slot.Kind, slot.Id, label, value, unit, widest, reading.Level, reading.Accent);
+            return new BarPart(slot.Kind, slot.Id, label, value, unit, widest, symbol, reading.Level, reading.Accent);
         }
     }
 }

@@ -80,6 +80,8 @@ namespace Wv2Overlay.Ui
             FaultsRow.Height = vm.ShowFaults ? GridLength.Auto : new GridLength(0);
             if (resize && ActualWidth > 0)
             {
+                if (custom && vm.Custom.Bar)    // a bar is never cut off: it shrinks to the screen it is on
+                    keepScale = Math.Min(keepScale, PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / designWidth);
                 Height = keepScale * ShownDesignHeight;
                 if (widthChanged) Width = keepScale * _designWidth;
                 Scale = keepScale; // SizeChanged recomputes the same value once the new height is laid out
