@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 (placeholder icon in the repository)
+
+### Changed
+- The repository now holds a plain placeholder app icon: three grey bars. The real icon is kept out of it, in a local `branding` folder that git ignores, and a build uses it when that folder is there.
+- The README pictures show the placeholder.
+
+## Fixed
+- A **Free** layout without tiles can be resized by dragging its edges. It keeps that size when it is saved, when the first tile is added, and when the last one is removed.
+
 ## 2026-12-23 (eight fixes from a code and security review)
 
 ### Security

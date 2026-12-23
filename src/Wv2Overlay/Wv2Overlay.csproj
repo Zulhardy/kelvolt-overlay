@@ -8,7 +8,10 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Wv2Overlay</RootNamespace>
     <AssemblyName>KelVolt</AssemblyName>
-    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <!-- The repository holds a placeholder icon. The real one is kept out of it, in branding\ at the top of the checkout, and is used when it is there. -->
+    <IconDir>Assets\</IconDir>
+    <IconDir Condition="Exists('..\..\branding\app.ico') And Exists('..\..\branding\AppMark.xaml')">..\..\branding\</IconDir>
+    <ApplicationIcon>$(IconDir)app.ico</ApplicationIcon>
     <Version>1.8.0</Version>
     <Authors>Zulhardy Rahim</Authors>
     <Product>KelVolt Overlay</Product>
@@ -16,7 +19,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\app.ico" />
+    <Resource Include="$(IconDir)app.ico" Link="Assets\app.ico" />
+    <Page Remove="Assets\AppMark.xaml" />
+    <Page Include="$(IconDir)AppMark.xaml" Link="Assets\AppMark.xaml" />
   </ItemGroup>
 
   <ItemGroup>

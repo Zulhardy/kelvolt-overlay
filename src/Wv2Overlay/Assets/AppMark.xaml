@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- The placeholder icon in the overlay header, the same shapes as app.svg. -->
+    <DrawingImage x:Key="AppMark">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#0E1621" Geometry="M58,6 H198 A52,52 0 0 1 250,58 V198 A52,52 0 0 1 198,250 H58 A52,52 0 0 1 6,198 V58 A52,52 0 0 1 58,6 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#2C4058" Thickness="12"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#9FB0C3" Geometry="M56,140 H96 V196 H56 Z M108,100 H148 V196 H108 Z M160,60 H200 V196 H160 Z"/>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+</ResourceDictionary>
