@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 (v1.8.1 — fixes)
+
+Version 1.8.1 holds everything below, down to v1.8.0. The main points:
+
+- **Security:** **Set up FPS** can no longer run a planted file as administrator.
+- **Fixed:** three crashes, layouts lost when the settings file could not be read, and an empty **Free** layout that could not be resized.
+- **Changed:** limits accept a decimal comma, and choosing **Basic**, **Power** or **All** in the menu closes Settings first.
+- Settings and layouts from v1.8.0 still load.
+
 ## 2026-12-23 (placeholder icon in the repository)
 
 ### Changed
