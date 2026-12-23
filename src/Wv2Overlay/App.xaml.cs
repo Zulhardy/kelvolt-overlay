@@ -59,17 +59,10 @@ namespace Wv2Overlay
                 Alerts = settings.Alerts ?? new AlertSettings(),
             };
 
-            // A saved height that is far taller than the saved layout needs means the layout was lost
-            // (e.g. the file was rewritten by an older build): fall back to that layout's own height.
-            double height = Ui.MainWindow.SensibleHeight(settings.Height, settings.Width, vm.Custom.DesignWidth, vm.Custom.DesignHeight);
-
-            var window = new MainWindow(vm)
-            {
-                Left = settings.Left, Top = settings.Top, Width = settings.Width, Height = height,
-            };
+            _fps = new FpsMonitor();
+            var window = OverlayController.CreateWindow(vm, _fps, settings);
             window.Show();
             window.EnforceOnScreen();
-            _fps = new FpsMonitor();
             _controller = new OverlayController(window, vm, store, settings, _fps);
             if (store.FirstStart)
             {

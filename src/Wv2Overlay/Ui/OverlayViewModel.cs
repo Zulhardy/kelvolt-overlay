@@ -133,6 +133,7 @@ namespace Wv2Overlay.Ui
             Trend(Checks, "", 0, FaultLabels.Length, "#2ECC71");
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile) { WithoutWireView = true };
             Custom.BarWidth = () => BarLayout.Width(BarModel.Build(this));
+            Custom.FullBarWidth = () => BarLayout.Width(BarModel.BuildFull(this));
             Custom.Changed += ApplyBoxOpacity;
             Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
             Custom.Changed += UpdateWantsFps;

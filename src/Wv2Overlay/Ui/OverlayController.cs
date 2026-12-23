@@ -41,6 +41,22 @@ namespace Wv2Overlay.Ui
         private string _visibleHotkey, _lockHotkey;
         private const int VisibleHotkeyId = 1, LockHotkeyId = 2;
 
+        /// <summary>The overlay's window where and as large as it was saved.</summary>
+        public static MainWindow CreateWindow(OverlayViewModel vm, FpsMonitor fps, OverlaySettings settings)
+        {
+            // Known before the window is measured: a bar shows a button instead of its FPS readings until they are set up.
+            fps.Enabled = vm.WantsFps;
+            vm.FpsStatus = FpsSetup.Describe(fps.State, settings.FpsSetupRequested, FpsSetup.TokenHasGroup());
+
+            // A saved height that is far taller than the saved layout needs means the layout was lost
+            // (e.g. the file was rewritten by an older build): fall back to that layout's own height.
+            var full = vm.Custom.FullDesignSize;
+            double height = MainWindow.SensibleHeight(settings.Height, settings.Width, full.Width, full.Height);
+            var window = new MainWindow(vm);
+            window.StartAt(new Rect(settings.Left, settings.Top, settings.Width, height));
+            return window;
+        }
+
         public OverlayController(MainWindow window, OverlayViewModel vm, SettingsStore store, OverlaySettings initial, FpsMonitor? fps = null)
         {
             _window = window; _vm = vm; _store = store;
@@ -373,7 +389,7 @@ namespace Wv2Overlay.Ui
             _hotkeysWindow.Show();
         }
 
-        public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); var bounds = _window.ShownBounds; return new OverlaySettings(
+        public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); var bounds = _window.SavedBounds; return new OverlaySettings(
             bounds.X, bounds.Y, bounds.Width, bounds.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, OverlayLayout.Custom, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
             _vm.StyleOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, BoxStyle>(_vm.StyleOverrides),
             _vm.OverlayName,

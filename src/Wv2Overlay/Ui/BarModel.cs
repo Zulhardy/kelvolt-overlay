@@ -41,11 +41,16 @@ namespace Wv2Overlay.Ui
         /// <summary>The name of the group a reading sits in.</summary>
         public static string GroupOf(string id) => Groups.First(g => g.Slots.Any(s => s.Id == id)).Name;
 
-        public static IReadOnlyList<BarGroup> Build(OverlayViewModel vm) =>
-            vm.Custom.Tiles.GroupBy(t => GroupOf(t.Id)).Select(added =>
+        public static IReadOnlyList<BarGroup> Build(OverlayViewModel vm) => Build(vm, vm.Custom.Tiles, vm.FpsStatus == SetupStatus.NeedsSetup);
+
+        /// <summary>The bar with nothing left out: every tile of the layout, and the FPS readings instead of the button.</summary>
+        public static IReadOnlyList<BarGroup> BuildFull(OverlayViewModel vm) => Build(vm, vm.Custom.AllTiles(), setUpFps: false);
+
+        private static IReadOnlyList<BarGroup> Build(OverlayViewModel vm, IEnumerable<CustomItemViewModel> tiles, bool setUpFps) =>
+            tiles.GroupBy(t => GroupOf(t.Id)).Select(added =>
             {
                 var (name, colour, slots) = Groups.First(g => g.Name == added.Key);
-                if (name == "FPS" && vm.FpsStatus == SetupStatus.NeedsSetup)
+                if (name == "FPS" && setUpFps)
                     return new BarGroup(name, colour, new[] { new BarPart(BarKind.Button, added.First().Id, "", SetUpFps, "", SetUpFps, "", BoxLevel.Normal, null) });
                 return new BarGroup(name, colour, added.Select(t => Part(vm, t, slots.First(s => s.Id == t.Id))).ToList());
             }).ToList();

@@ -1,5 +1,17 @@
 # Bug fixes
 
+## 2026-12-24 — Presets: the window's size wore away, found in review
+
+Both found by a code review before release.
+
+- Problem: until FPS was set up, the Bar (the Gaming preset) opened smaller at every start, down to half size.
+- Root cause: the window was saved at the width it has with the **Set up FPS** button, but opened at the wider one the readings need, so its scale dropped each time.
+- Problem: on Temperatures, a window stretched out of its normal proportions lost its size when the WireView tiles left or came back, at each start with a WireView and each time Settings opened without one. An overlay on the bottom edge of the screen did not stay on it.
+- Root cause: every change of the layout's size set the window's height anew from the scale.
+- Fix: the window is saved with room for everything the layout has (`FullDesignSize`), and opens without the room for what is left out. When that changes, only that much room is added or taken, and a window on the right or bottom edge stays there. FPS is now checked before the window opens.
+- Tests: `StartSizeTests` (local only), which start the app several times in a row.
+- Regression risk: low to medium. It touches how every window opens, but where nothing is left out the size is the saved one, as before.
+
 ## 2026-12-24 — Any graphics card: four problems found in review
 
 All found by a code review before release. No AMD or Intel Arc card was at hand, so the fixes are checked with made-up readings only.

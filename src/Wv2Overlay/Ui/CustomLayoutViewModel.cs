@@ -287,7 +287,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Every tile of the layout, the hidden ones in their places.</summary>
-        private System.Collections.Generic.List<CustomItemViewModel> AllTiles()
+        public System.Collections.Generic.List<CustomItemViewModel> AllTiles()
         {
             var all = Tiles.ToList();
             foreach (var (at, tile) in _hidden) all.Insert(Math.Min(at, all.Count), tile);
@@ -310,6 +310,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The design width of the bar, which the view model knows how to measure.</summary>
         public Func<double>? BarWidth { get; set; }
+
+        /// <summary>The same with nothing left out (see <see cref="FullDesignSize"/>).</summary>
+        public Func<double>? FullBarWidth { get; set; }
 
         /// <summary>True when the readings are shown as a one-line bar.</summary>
         public bool Bar
@@ -497,6 +500,24 @@ namespace Wv2Overlay.Ui
         public int RowCount => ShapeLayout.Rows(_shape, Spans());
         public double DesignWidth => IsFree ? _canvas.Width : _bar && BarWidth != null ? BarWidth() : _textLine ? TextLineLayout.DesignWidth(_shape, ReadingCount) : ShapeLayout.DesignWidth(_shape, Spans());
         public double DesignHeight => IsFree ? ShapeLayout.HeaderAndPadding + _canvas.Height : _bar ? BarLayout.DesignHeight : _textLine ? TextLineLayout.DesignHeight(_shape, ReadingCount, _roomy) : ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
+
+        /// <summary>
+        /// The design size with everything the layout has, also what is left out for now: the WireView tiles without a WireView, and a bar's FPS readings
+        /// before they are set up. The window is saved at this size, so what happens to be missing never wears it away.
+        /// </summary>
+        public Size FullDesignSize
+        {
+            get
+            {
+                if (IsFree) return new Size(DesignWidth, DesignHeight);
+                if (_bar && FullBarWidth != null) return new Size(FullBarWidth(), DesignHeight);
+                var tiles = AllTiles();
+                var spans = tiles.Select(t => t.Span).ToList();
+                int readings = TextReadings.Count(tiles.Select(t => t.Id));
+                return _textLine ? new Size(TextLineLayout.DesignWidth(_shape, readings), TextLineLayout.DesignHeight(_shape, readings, _roomy))
+                    : new Size(ShapeLayout.DesignWidth(_shape, spans), ShapeLayout.DesignHeight(_shape, spans, _roomy));
+            }
+        }
 
         /// <summary>Gives every box the size its shape puts it at.</summary>
         private void Place()
