@@ -86,12 +86,12 @@ namespace Wv2Overlay.Ui
             }),
             new HelpSection("Fix a problem", new[]
             {
-                new HelpTopic("The overlay says “Disconnected”", new[]
+                new HelpTopic("The overlay says “WVP2 not detected”", new[]
                 {
                     "Check that the USB cable is firmly connected to the WireView Pro II.",
                     "Try another USB port or cable.",
                     "Unplug the cable, wait a few seconds and plug it back in.",
-                }, "“Unsupported device” means it is not a WireView Pro II, the only model this app can read."),
+                }, "No WireView? Total Power, Total Current and Avg Voltage can come from GPU-Z, HWiNFO64 or AIDA64: right-click and choose **GPU tool source**. “Unsupported device” means it is not a WireView Pro II, the only model this app can read."),
                 new HelpTopic("I can't see the overlay", new[]
                 {
                     "Press {show}, or click the app's icon in the apps tray near the Windows clock.",
@@ -120,7 +120,7 @@ namespace Wv2Overlay.Ui
                 {
                     "This reading comes from another program. Start **GPU-Z**, **HWiNFO64** or **AIDA64** and leave it running.",
                     "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, switch on shared memory.",
-                    "Right-click the overlay, choose **Hot Spot source** and pick the program you use.",
+                    "Right-click the overlay, choose **GPU tool source** and pick the program you use.",
                 }),
             }),
         };

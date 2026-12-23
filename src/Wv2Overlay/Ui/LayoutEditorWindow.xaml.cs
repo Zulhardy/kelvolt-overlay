@@ -35,6 +35,8 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The name of the device a card is about (the graphics card, the processor); empty for none.</summary>
         public string DeviceText(ComponentGroup group) => _labels[group].Device.Text;
+        private readonly Dictionary<string, TextBlock> _notes = new Dictionary<string, TextBlock>();
+        public string NoteText(string id) => _notes[id].Text;
         private readonly OverlayViewModel? _overlay;
         private readonly Action<HotSpotProvider>? _chooseHotSpot;
 
@@ -90,6 +92,13 @@ namespace Wv2Overlay.Ui
             }
             if (_overlay != null && _groups.TryGetValue(ComponentGroup.Performance, out var performance))
                 AddFpsBanner((StackPanel)performance.Content, setUpFps, undoFpsSetup);
+            if (_overlay != null && _groups.TryGetValue(ComponentGroup.WvpPower, out var connector))
+                ((StackPanel)connector.Content).Children.Add(new TextBlock
+                {
+                    Text = "Without a WVP2, read from the tool picked for Hot Spot Temp", FontSize = 11, Opacity = 0.65,
+                    TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0),
+                });
+            UpdateConnectorSources();
             // Decided once: afterwards only a click on a header opens or closes a card.
             foreach (var pair in _groups) pair.Value.IsExpanded = _counts[pair.Key].Ids.Exists(_vm.IsEnabled);
             Sync();
@@ -473,6 +482,7 @@ namespace Wv2Overlay.Ui
         {
             "WireView Pro II" => (Frozen("#4A2F12"), Frozen("#FFB45E")),
             "NVIDIA driver" => (Frozen("#16401F"), Frozen("#7BE08F")),
+            "WVP2 not detected" => (Frozen("#2C3B4A"), Frozen("#B6C3CF")),
             _ => (Frozen("#16324F"), Frozen("#7CC0FF")),
         };
 
@@ -502,6 +512,12 @@ namespace Wv2Overlay.Ui
                 box.Content = name;
             }
             else box.Content = new TextBlock { Text = info.Title, ToolTip = info.Tip, TextWrapping = TextWrapping.Wrap, MaxWidth = 290 };
+            if (_overlay != null && ComponentCatalog.CardOf(info.Group) == ComponentGroup.WvpPower)
+            {
+                var name = (UIElement)box.Content;
+                box.Content = null;   // an element can only have one parent
+                box.Content = WithNote(info.Id, name);
+            }
             box.Checked += OnToggle; box.Unchecked += OnToggle;
             _boxes[info.Id] = box;
             if (_overlay == null) return box;
@@ -526,6 +542,41 @@ namespace Wv2Overlay.Ui
             };
             row.Children.Add(HotSpotBox);
             return row;
+        }
+
+        /// <summary>A small outlined label after a connector reading's name, saying where its value comes from.</summary>
+        private UIElement WithNote(string id, UIElement name)
+        {
+            var text = new TextBlock { FontSize = 11, Opacity = 0.75 };
+            var note = new Border
+            {
+                Child = text, BorderBrush = Frozen("#3C5266"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(8, 0, 8, 1), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+            };
+            _notes[id] = text;
+            var line = new StackPanel { Orientation = Orientation.Horizontal };
+            line.Children.Add(name);
+            line.Children.Add(note);
+            return line;
+        }
+
+        /// <summary>The connector card says whether the WireView is there, and each of its rows where the value comes from.</summary>
+        private void UpdateConnectorSources()
+        {
+            if (_overlay == null) return;
+            if (_labels.TryGetValue(ComponentGroup.WvpPower, out var card))
+            {
+                // the status, without the lock message's long explanation
+                card.Source.Text = _overlay.WireViewConnected ? ComponentCatalog.SourceLabel(ComponentGroup.WvpPower) : _overlay.StatusText.Split(" (")[0];
+                var (back, front) = SourceColors(_overlay.WireViewConnected ? card.Source.Text : "WVP2 not detected");
+                card.Source.Foreground = front;
+                if (card.Source.Parent is Border pill) pill.Background = back;
+            }
+            foreach (var pair in _notes)
+            {
+                pair.Value.Text = ComponentCatalog.ConnectorNote(pair.Key, _overlay.WireViewConnected, _overlay.ToolName);
+                ((Border)pair.Value.Parent).Visibility = pair.Value.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
         }
 
         /// <summary>One small button per row, filled with the box's own colour, that opens "Colours and limits" for that box.</summary>
@@ -568,6 +619,7 @@ namespace Wv2Overlay.Ui
         private void OnOverlayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(OverlayViewModel.FpsStatus) || e.PropertyName == nameof(OverlayViewModel.FpsSetupRequested)) UpdateFpsBanner();
+            if (e.PropertyName == nameof(OverlayViewModel.WireViewConnected) || e.PropertyName == nameof(OverlayViewModel.StatusText) || e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) UpdateConnectorSources();
             if (e.PropertyName == nameof(OverlayViewModel.GpuName) || e.PropertyName == nameof(OverlayViewModel.CpuName)) UpdateDeviceNames();
             if (e.PropertyName == nameof(OverlayViewModel.Layout)) SyncAlerts();   // what is watched, and alerts as text, follow the layout on show
             if (e.PropertyName != nameof(OverlayViewModel.HotSpotProvider) || HotSpotBox == null) return;

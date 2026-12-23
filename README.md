@@ -7,8 +7,9 @@ Thermal Grizzly **WireView Pro II**, the GPU name, the connection status and the
 power and average voltage. It reads the device directly over USB serial, so **WireView2 (WV2)
 does not need to be running** — but the two can run side by side.
 
-**No WireView Pro II?** The overlay still works, just without the WireView readings: wire currents, total current and
-power, voltage, and the connector and probe temperatures. Those tiles show "—" and the status says "Disconnected". You can still
+**No WireView Pro II?** The overlay still works. Total power, total current and voltage can come from your graphics card
+through GPU-Z, HWiNFO64 or AIDA64 (see [Without a WireView](#without-a-wireview)). The wire currents and the connector and
+probe temperatures show "—", and the status says "WVP2 not detected". You can still
 show FPS, GPU, CPU and memory readings in a **Custom** layout, and switch the WireView readings off there. GPU temperatures and clocks need an NVIDIA card.
 
 > **⚠️ Important:** Lock the overlay in place so you don't accidentally move it while gaming — click the **lock icon** at the top right, or press **Ctrl+Alt+L**.
@@ -54,7 +55,7 @@ The pin fill is blue, turns yellow above 9.5 A, and the whole tile turns red abo
 | Hot Spot Temp | the tool you pick | that tool running (see below) |
 
 NVIDIA does not expose the hot spot temperature of RTX 50 cards through its public driver API, so the overlay
-reads it from another monitoring tool. Pick one under **Hot Spot source** in the right-click or tray menu, or from the dropdown beside *Hot Spot Temp* in the layout editor:
+reads it from another monitoring tool. Pick one under **GPU tool source** in the right-click or tray menu, or from the dropdown beside *Hot Spot Temp* in the layout editor:
 
 | Source | Turn on |
 |---|---|
@@ -66,6 +67,17 @@ The tile shows "—" when the chosen tool isn't available. The overlay only read
 network. The GPU-Z and HWiNFO layouts are unofficial and may change between versions. HWMonitor is not supported
 because it offers no documented way to read its values, and LibreHardwareMonitor is not supported because it reports
 no hot spot on RTX 50 cards.
+
+### Without a WireView
+
+When no WireView is detected (none fitted, unplugged, unsupported or its USB lock blocked), **Total Power**, **Total
+Current** and **Avg Voltage** come from the graphics card's 16-pin readings, through the tool picked as **GPU tool
+source** above. Each says **via GPU-Z** (or HWiNFO, AIDA64), and the status reads **WVP2 not detected**. Pins, Pin Max,
+Imbalance and the WireView's temperatures show "—". It switches back by itself.
+
+These figures are the card's own and can differ from the WireView's (57.9 W against 66.3 W at idle in one reading), so
+a limit you set on them may trigger later. GPU-Z and HWiNFO64 current is worked out as power ÷ voltage. Only checked
+on an RTX 5090; a card with no 16-pin connector shows "—".
 
 ### GPU clocks
 
@@ -129,7 +141,7 @@ changes made since you last saved.
 Changes in the editor are a preview until you press **Save** (also in the bottom bar, with **Revert**, while there are unsaved changes). **Done** (or closing the window) asks whether to save if
 anything changed, and so does switching layouts, **New** or **Duplicate**. If the overlay is unlocked, **Done** then asks whether to lock it; tick **Do not ask again** to keep your answer, and change it later with
 **When I click Done** on the **Lock and hotkeys** page. **Cancel** drops the changes and closes, and so does
-quitting the app. **Delete** takes effect at once, after its own confirmation. The Hot Spot source is an app setting, so it
+quitting the app. **Delete** takes effect at once, after its own confirmation. The GPU tool source is an app setting, so it
 applies immediately.
 
 ![The Settings window on its Readings page, beside an overlay in edit mode with the size, opacity, design and remove buttons showing on the FPS tile](docs/images/layout-editor.png)
@@ -207,7 +219,7 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
 - **Right-click** the overlay or the tray icon for the menu: connection status, layout (Basic / Power / All / Custom), Edit layout…, hide/show,
-  lock (click-through), **Appearance** (panel opacity for the board, tile opacity for the tile backgrounds, *Also fade text and bars*, decimals 1–3, GPU name on/off), **Hot Spot source**, **Settings** (Hotkeys…, reset position & size), Help (step-by-step guide), About (version, author, *Check for updates* against the GitHub releases), quit.
+  lock (click-through), **Appearance** (panel opacity for the board, tile opacity for the tile backgrounds, *Also fade text and bars*, decimals 1–3, GPU name on/off), **GPU tool source**, **Settings** (Hotkeys…, reset position & size), Help (step-by-step guide), About (version, author, *Check for updates* against the GitHub releases), quit.
   The menu stays open while you try settings; click elsewhere or press Esc to close it.
   Switching layout keeps the text size and changes only the window height.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).

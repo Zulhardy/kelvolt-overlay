@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-24 — Readings without a WireView
+
+### Added
+- When no WireView is detected, Total Power, Total Current and Avg Voltage come from GPU-Z, HWiNFO64 or AIDA64 (the card's 16-pin readings), marked with the tool's name.
+- The Readings page says where each connector reading comes from.
+
+### Changed
+- The status reads "WVP2 connected" or "WVP2 not detected".
+- "Hot Spot source" in the menu is now "GPU tool source".
+
 ## 2026-12-24 — Arranging the Bar
 
 ### Added

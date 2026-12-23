@@ -43,7 +43,7 @@ namespace Wv2Overlay.Ui
                 {
                     var p = group.Parts[i];
                     if (p.Kind == BarKind.Pins) Add(6 * PinWidth + 5 * PinGap, pins: p);
-                    else if (p.Kind == BarKind.Large) Add(Measure(p.Widest, LargeSize) + 1 + Measure(p.UnitSlot, UnitSize), large: p);
+                    else if (p.Kind == BarKind.Large) Add(LabelWidth(p) + Measure(p.Widest, LargeSize) + 1 + Measure(p.UnitSlot, UnitSize), large: p);
                     else
                     {
                         // small figures share a column two at a time; the frame time's graph follows its column

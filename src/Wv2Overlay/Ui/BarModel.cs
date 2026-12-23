@@ -54,7 +54,8 @@ namespace Wv2Overlay.Ui
             string symbol = slot.Unit;
             if (value == "\u2014" && unit.Length == 0) unit = symbol;       // a lone dash would not say what is missing
             if (slot.Unit == "FPS") unit = symbol = "";       // the group is already named FPS
-            string label = slot.Id is "external1" or "external2" ? reading.Label : slot.Label;
+            string tool = TextReadings.Tool(slot.Id, item.Tile);
+            string label = slot.Id is "external1" or "external2" ? reading.Label : tool.Length > 0 ? tool : slot.Label;
             return new BarPart(slot.Kind, slot.Id, label, value, unit, widest, symbol, reading.Level, reading.Accent);
         }
     }

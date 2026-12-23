@@ -110,10 +110,18 @@ namespace Wv2Overlay.Settings
             _ => "",
         };
 
+        /// <summary>What a connector reading's row on the Readings page says about its source; empty for nothing to say.</summary>
+        public static string ConnectorNote(string id, bool connected, string tool)
+        {
+            if (Find(id) is not { Group: ComponentGroup.WvpPower or ComponentGroup.WvpTemps }) return "";
+            bool backed = id is "totalCurrent" or "totalPower" or "avgVoltage";
+            return connected ? (backed ? $"+ {tool} backup" : "") : backed ? "from " + tool : "needs WVP2";
+        }
+
         /// <summary>Where a group's readings come from, shown as its header's tooltip.</summary>
         public static string? GroupNote(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Read from the WireView Pro II (WVP2) over USB.",
+            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Read from the WireView Pro II (WVP2) over USB. Without it, Total Power, Total Current and Avg Voltage come from the tool picked for Hot Spot.",
             ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Temperatures, clocks, load and GPU RAM are read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
             ComponentGroup.Cpu => "CPU load and clock, and system RAM, are read from Windows. No extra software needed.",
             ComponentGroup.Performance => "FPS, frame time and the lows are read from Windows. No extra software needed; FPS needs a one-time permission.",
