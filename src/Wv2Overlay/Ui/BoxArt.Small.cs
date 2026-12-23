@@ -10,22 +10,55 @@ namespace Wv2Overlay.Ui
 {
     public sealed partial class BoxArt
     {
+        /// <summary>The narrowest canvas the designs are laid out for.</summary>
+        private const double Narrowest = 70;
+
+        private string _painted = "";
+
+        /// <summary>Everything a Small box's picture depends on, so a poll that changes none of it paints nothing.</summary>
+        private string Showing()
+        {
+            var parts = new List<object?> { Design, Box?.Id, Overlay!.Decimals };
+            var tiles = Box?.Tile is { } one ? new[] { one } : Overlay.Tiles.ToArray();
+            if (Box?.Id == "pinImbalance") tiles = tiles.Concat(Overlay.Tiles).ToArray();
+            foreach (var t in tiles) parts.AddRange(new object?[] { t.PinLabel, t.SubText, t.ValueText, t.Value, t.BoxOpacity, t.ContentOpacity, t.Trend?.Value });
+            parts.Add(Overlay.StyleOf(Box?.Tile == null ? "pins" : Box.Id));
+            // a trace moves with time even when the number stands still
+            if (Design == BoxDesign.STrace)
+                foreach (var trend in Box?.Tile?.Trend is { } own ? new[] { own } : Overlay.PinTrends.ToArray())
+                    parts.Add(trend.History.Samples.Count > 0 ? trend.History.Samples[^1].At : null);
+            return string.Join("|", parts);
+        }
+
+        /// <summary>Paints again, unless this is a Small box that would come out the same.</summary>
+        private void Repaint()
+        {
+            if (Box != null && Overlay != null && BoxDesigns.IsSmall(Design) && _painted == Showing()) return;
+            InvalidateVisual();
+        }
+
         /// <summary>The nine designs of a Small box. All of it is drawn on the moving layer, so the meters can glide.</summary>
         private void PaintSmall(double width)
         {
             bool pins = Box!.Tile == null;
             var gauges = pins ? PinGauges() : Box.Tile!.Trend is { } trend ? new List<Gauge> { GaugeOf(Box.Tile, trend, Box.Id) } : null;
-            if (gauges == null || width < 70) return;   // too narrow for any of them, as a Row is for a moment before the overlay grows
+            _painted = Showing();
+            if (gauges == null) return;
+            // a box much taller than it is wide gets the same design, smaller and in the middle
+            double shrink = Math.Min(1, width / Narrowest);
+            width = Math.Max(width, Narrowest);
             Aim(gauges.Select(g => g.Value).ToArray());
             for (int i = 0; i < gauges.Count; i++) { int at = i; gauges[i].Shown = () => _glide!.At(at, Step); }
             var design = Design;
             _movingParts.Add(dc =>
             {
-                dc.PushClip(new RectangleGeometry(new Rect(0, 0, width, CanvasHeight), Corner, Corner));
+                dc.PushClip(new RectangleGeometry(new Rect(0, 0, width * shrink, CanvasHeight), Corner, Corner));
+                dc.PushTransform(new TranslateTransform(0, CanvasHeight * (1 - shrink) / 2));
+                dc.PushTransform(new ScaleTransform(shrink, shrink));
                 if (pins) SmallPins(dc, gauges, design, width);
                 else if (Box.Id == "pinImbalance") SmallImbalance(dc, gauges[0], design, width);
                 else Small(dc, gauges[0], design, width, CanvasHeight);
-                dc.Pop();
+                dc.Pop(); dc.Pop(); dc.Pop();
             });
         }
 
@@ -49,19 +82,21 @@ namespace Wv2Overlay.Ui
             {
                 case BoxDesign.SFill:
                 {
-                    var filled = new Rect(0, h * (1 - g.Level), w, h * g.Level);
-                    Brush under = g.Colour;
-                    if (g.Style.HigherIsWorse) { if (filled.Height > 0) dc.DrawRectangle(g.Colour, null, filled); }
+                    // one block in the level's colour; where low is bad, a band for each zone the fill has reached
+                    var bands = new List<(Rect Area, Brush Fill)>();
+                    if (g.Style.HigherIsWorse) { if (g.Level > 0) bands.Add((new Rect(0, h * (1 - g.Level), w, h * g.Level), g.Colour)); }
                     else
                         foreach (var (from, to, level) in g.Zones)
                         {
                             double up = Math.Min(to, g.Level);
-                            if (up > from) dc.DrawRectangle(under = g.ZoneColour(level), null, new Rect(0, h * (1 - up), w, h * (up - from)));
+                            if (up > from) bands.Add((new Rect(0, h * (1 - up), w, h * (up - from)), g.ZoneColour(level)));
                         }
-                    // white on the dark box; where the fill has risen behind it, the colour that reads on the fill
+                    foreach (var (area, fill) in bands) dc.DrawRectangle(fill, null, area);
+                    var bare = new Rect(0, 0, w, h * (1 - g.Level));
+                    // white on the dark box; over each band, the colour that reads on it
                     void Over(string text, double y, double size)
                     {
-                        foreach (var (area, brush) in new[] { (new Rect(0, 0, w, filled.Y), (Brush)Brushes.White), (filled, TextOn(under)) })
+                        foreach (var (area, brush) in bands.Select(b => (b.Area, TextOn(b.Fill))).Prepend((bare, Brushes.White)))
                         {
                             dc.PushClip(new RectangleGeometry(area));
                             Text(dc, text, mid, y, size, brush, fit);
@@ -117,7 +152,7 @@ namespace Wv2Overlay.Ui
                 case BoxDesign.SNeedle:
                 {
                     Heading(Brushes.White);
-                    double radius = Math.Max(10, Math.Min(mid - 10, h - top - 22));
+                    double radius = Math.Max(10, Math.Min(mid - 10, h - top - 28));   // the value goes under the hub
                     var centre = new Point(mid, top + radius + 3);
                     Needle(dc, g, centre, radius);
                     Text(dc, g.ValueText, mid, h - 10, 17, g.Ink, fit);

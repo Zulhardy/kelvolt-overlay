@@ -33,7 +33,9 @@ namespace Wv2Overlay.Ui
 
         public static readonly DependencyProperty BoxProperty = Register<CustomItemViewModel?>(nameof(Box), null);
         public static readonly DependencyProperty OverlayProperty = Register<OverlayViewModel?>(nameof(Overlay), null);
-        public static readonly DependencyProperty RevisionProperty = Register(nameof(Revision), 0);
+        /// <summary>Changes on every poll, whether or not a reading did.</summary>
+        public static readonly DependencyProperty RevisionProperty = DependencyProperty.Register(
+            nameof(Revision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => ((BoxArt)d).Repaint()));
         public static readonly DependencyProperty DesignProperty = Register(nameof(Design), BoxDesign.Standard);
 
         /// <summary>Changes on every glide frame; only a box that shows a graph follows it, and of that box only the moving lines are drawn again.</summary>
@@ -42,7 +44,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Changes when only the FPS readings did, which is more often than the others; the other boxes stand still.</summary>
         public static readonly DependencyProperty FpsRevisionProperty = DependencyProperty.Register(
-            nameof(FpsRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt { Box: { } box } art && OverlayViewModel.IsFps(box.Id)) art.InvalidateVisual(); }));
+            nameof(FpsRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt { Box: { } box } art && OverlayViewModel.IsFps(box.Id)) art.Repaint(); }));
         public int FpsRevision { get => (int)GetValue(FpsRevisionProperty); set => SetValue(FpsRevisionProperty, value); }
 
         public int GlideRevision { get => (int)GetValue(GlideRevisionProperty); set => SetValue(GlideRevisionProperty, value); }

@@ -62,6 +62,9 @@ namespace Wv2Overlay.Ui
         public static bool ShowsGraph(BoxDesign design) => design is BoxDesign.Graph or BoxDesign.DialGraph or BoxDesign.VuGraph or BoxDesign.GraphDial
             or BoxDesign.GraphVu or BoxDesign.HalfGraphRight or BoxDesign.HalfGraphLeft or BoxDesign.PinLines or BoxDesign.PinBarsGraphRight or BoxDesign.PinBarsGraphLeft or BoxDesign.BarGraphRight or BoxDesign.BarGraphLeft;
 
+        /// <summary>True for the nine designs of a Small box.</summary>
+        public static bool IsSmall(BoxDesign design) => design is >= BoxDesign.SFill and <= BoxDesign.SPlain;
+
         public static int Count(string id, int span) => Options(id, span).Length;
 
         public static bool HasChoice(string id, int span) => Options(id, span).Length > 1;
