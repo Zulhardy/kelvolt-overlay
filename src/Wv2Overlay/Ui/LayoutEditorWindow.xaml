@@ -264,6 +264,24 @@
                                 </DockPanel>
                             </Border>
                             <Border Style="{StaticResource Line}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                        <UniformGrid x:Name="LookChoices" Columns="3" Width="250" ToolTip="Flat is plain colour. Depth shades the boxes and meters. Glow shades them and adds a soft light around what is lit. Depth and Glow use more of your processor.">
+                                            <Button x:Name="LookFlat" x:FieldModifier="public" Content="Flat" Tag="0" Click="OnLook"/>
+                                            <Button x:Name="LookDepth" x:FieldModifier="public" Content="Depth" Tag="1" Click="OnLook"/>
+                                            <Button x:Name="LookGlow" x:FieldModifier="public" Content="Glow" Tag="2" Click="OnLook"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Box style"/>
+                                            <ui:InfoTip Of="{Binding ElementName=LookChoices}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="For every box; Flat uses the least processor" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Line}">
                                 <ui:SwitchBox x:Name="FlowingBox" x:FieldModifier="public" Style="{StaticResource Switch}" Click="OnFlowing"
                                               ToolTip="Line graphs show the last minute. The newest readings are stretched out, so they move quickly and slow down as they age, and the lines are rounded.">
                                     <StackPanel>

@@ -9,6 +9,9 @@ namespace Wv2Overlay.Settings
     /// <summary>How often the graph lines move between readings: about 15 times a second, about 30, or only when a reading arrives.</summary>
     public enum GraphMotion { Balanced = 0, Smooth = 1, Off = 2 }
 
+    /// <summary>How boxes are shaded: today's flat colours, shaded ones, or shaded with a soft light around them.</summary>
+    public enum BoxLook { Flat = 0, Depth = 1, Glow = 2 }
+
     public sealed record OverlaySettings(
         double Left,
         double Top,
@@ -37,7 +40,8 @@ namespace Wv2Overlay.Settings
         GraphMotion GraphMotion = GraphMotion.Balanced,
         double GpuRamGB = 0,   // the graphics card's memory the saved GPU RAM limits belong to; 0 is not known yet
         bool FlowingGraphs = true,   // a minute on each line graph, newest stretched, smooth lines
-        bool GraphGrid = false)   // grid lines behind the line graphs
+        bool GraphGrid = false,   // grid lines behind the line graphs
+        BoxLook Look = BoxLook.Flat)   // one style for every box
     {
         public const int CurrentDesignList = 4;
 

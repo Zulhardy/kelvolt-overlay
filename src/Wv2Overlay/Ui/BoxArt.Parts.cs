@@ -44,6 +44,7 @@ namespace Wv2Overlay.Ui
             public double High { get; init; }
             public required BoxStyle Style { get; init; }
             public required ReadingTrend Trend { get; init; }
+            public BoxLook Look { get; init; }
             /// <summary>Where the meter is drawn right now, which trails <see cref="Value"/> while it glides.</summary>
             public Func<double> Shown { get; set; } = () => double.NaN;
 
@@ -78,6 +79,7 @@ namespace Wv2Overlay.Ui
                 High = clock?.Max ?? trend.MeterHigh,
                 Style = Overlay!.StyleOf(id),
                 Trend = trend,
+                Look = Look,
             };
         }
 
@@ -93,6 +95,7 @@ namespace Wv2Overlay.Ui
                 High = Overlay.PinTrends[i].MeterHigh,
                 Style = style,
                 Trend = Overlay.PinTrends[i],
+                Look = Look,
             }).ToList();
         }
 
@@ -107,9 +110,9 @@ namespace Wv2Overlay.Ui
                 dc.DrawRectangle(g.Faint(level), null, new Rect(r.X + from * r.Width, r.Y, (to - from) * r.Width, r.Height));
                 if (g.Style.HigherIsWorse) continue;
                 double lit = Math.Min(to, g.Level) - from;   // where low is bad the bar fills in bands, red first
-                if (lit > 0) dc.DrawRectangle(g.ZoneColour(level), null, new Rect(r.X + from * r.Width, r.Y, lit * r.Width, r.Height));
+                if (lit > 0) Lit(dc, g.Look, g.ZoneColour(level), new Rect(r.X + from * r.Width, r.Y, lit * r.Width, r.Height));
             }
-            if (g.Style.HigherIsWorse && g.Level > 0) dc.DrawRectangle(g.Colour, null, new Rect(r.X, r.Y, g.Level * r.Width, r.Height));
+            if (g.Style.HigherIsWorse && g.Level > 0) Lit(dc, g.Look, g.Colour, new Rect(r.X, r.Y, g.Level * r.Width, r.Height));
         }
 
         private static Brush Segment(Gauge g, int i, int count)
@@ -123,7 +126,7 @@ namespace Wv2Overlay.Ui
         {
             double pitch = r.Width / count;
             for (int i = 0; i < count; i++)
-                dc.DrawRoundedRectangle(Segment(g, i, count), null, new Rect(r.X + i * pitch, r.Y, Math.Max(1, pitch - 2), r.Height), 1, 1);
+                MeterCell(dc, g, i, count, new Rect(r.X + i * pitch, r.Y, Math.Max(1, pitch - 2), r.Height), 1);
         }
 
         /// <summary>A point on a circle; 0 degrees is straight up and angles run clockwise.</summary>
@@ -133,7 +136,7 @@ namespace Wv2Overlay.Ui
             return new Point(centre.X + radius * Math.Cos(a), centre.Y + radius * Math.Sin(a));
         }
 
-        private static void Arc(DrawingContext dc, Point centre, double radius, double from, double to, Brush brush, double thickness)
+        private static void Arc(DrawingContext dc, Point centre, double radius, double from, double to, Brush brush, double thickness, BoxLook look = BoxLook.Flat)
         {
             if (to - from < 0.1 || radius <= 0) return;
             var arc = new StreamGeometry();
@@ -142,7 +145,7 @@ namespace Wv2Overlay.Ui
                 g.BeginFigure(On(centre, radius, from), false, false);
                 g.ArcTo(On(centre, radius, to), new Size(radius, radius), 0, to - from > 180, SweepDirection.Clockwise, true, false);
             }
-            dc.DrawGeometry(null, new Pen(brush, thickness), arc);
+            Stroke(dc, look, arc, new Pen(Shade(look, brush), thickness), brush);
         }
 
         private static void Lights(DrawingContext dc, Gauge g, Point centre, double radius, int count, double length)
@@ -150,7 +153,7 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < count; i++)
             {
                 double angle = -120 + i * 240.0 / (count - 1);
-                dc.DrawLine(new Pen(Segment(g, i, count), Math.Max(2, radius * 0.12)), On(centre, radius - length, angle), On(centre, radius, angle));
+                Stroke(dc, i < g.Level * count ? g.Look : BoxLook.Flat, Segment(g, i, count), Math.Max(2, radius * 0.12), On(centre, radius - length, angle), On(centre, radius, angle));
             }
         }
 
@@ -160,16 +163,16 @@ namespace Wv2Overlay.Ui
             foreach (var (from, to, level) in g.Zones)
             {
                 Arc(dc, centre, radius, start + from * sweep, start + to * sweep, g.Faint(level), thickness);
-                if (!g.Style.HigherIsWorse) Arc(dc, centre, radius, start + from * sweep, start + Math.Min(to, g.Level) * sweep, g.ZoneColour(level), thickness);
+                if (!g.Style.HigherIsWorse) Arc(dc, centre, radius, start + from * sweep, start + Math.Min(to, g.Level) * sweep, g.ZoneColour(level), thickness, g.Look);
             }
-            if (g.Style.HigherIsWorse) Arc(dc, centre, radius, start, start + g.Level * sweep, g.Colour, thickness);
+            if (g.Style.HigherIsWorse) Arc(dc, centre, radius, start, start + g.Level * sweep, g.Colour, thickness, g.Look);
         }
 
         private static void Needle(DrawingContext dc, Gauge g, Point centre, double radius)
         {
             foreach (var (from, to, level) in g.Zones)
-                Arc(dc, centre, radius, -90 + from * 180, -90 + to * 180, g.ZoneColour(level), Math.Max(3, radius * 0.16));
-            dc.DrawLine(new Pen(Brushes.White, Math.Max(2, radius * 0.07)), centre, On(centre, radius * 0.82, -90 + g.Level * 180));
+                Arc(dc, centre, radius, -90 + from * 180, -90 + to * 180, g.ZoneColour(level), Math.Max(3, radius * 0.16), g.Look);
+            Stroke(dc, g.Look, Brushes.White, Math.Max(2, radius * 0.07), centre, On(centre, radius * 0.82, -90 + g.Level * 180));
             dc.DrawEllipse(Brushes.White, null, centre, Math.Max(2, radius * 0.1), Math.Max(2, radius * 0.1));
         }
 
@@ -184,7 +187,7 @@ namespace Wv2Overlay.Ui
             var h = g.Trend.History;
             if (h.Samples.Count < 2) return;
             dc.PushClip(new RectangleGeometry(r));
-            dc.DrawGeometry(null, new Pen(g.Normal, 1.5), PolyLine(h.Samples, GraphTime.DisplayTime(h, Overlay!.Now()), SpanFor(g.Trend.Span), r.X, r.Right, Y));
+            Stroke(dc, g.Look, PolyLine(h.Samples, GraphTime.DisplayTime(h, Overlay!.Now()), SpanFor(g.Trend.Span), r.X, r.Right, Y), new Pen(g.Normal, 1.5));
             dc.Pop();
         }
 
@@ -208,6 +211,7 @@ namespace Wv2Overlay.Ui
             dc.PushTransform(new TranslateTransform(r.X + (r.Width - bounds.Width * scale) / 2, r.Y + (r.Height - bounds.Height * scale) / 2));
             dc.PushTransform(new ScaleTransform(scale, scale));
             dc.PushTransform(new TranslateTransform(-bounds.X, -bounds.Y));
+            if (g.Look == BoxLook.Glow) dc.DrawGeometry(null, new Pen(Halo(g.Colour), 12), shape);
             dc.DrawGeometry(Track, new Pen(Outline, 4), shape);
             dc.PushClip(shape);
             // a thermometer's scale is its stem; the bulb under it is always full
@@ -217,7 +221,7 @@ namespace Wv2Overlay.Ui
             foreach (var (from, to, level) in g.Zones)
                 if (level != ZoneLevel.Normal)
                     dc.DrawRectangle(g.Faint(level), null, new Rect(bounds.X, to >= 1 ? bounds.Top : Y(to), bounds.Width, Math.Max(0, Y(from) - (to >= 1 ? bounds.Top : Y(to)))));
-            if (!double.IsNaN(g.Value)) dc.DrawRectangle(g.Colour, null, new Rect(bounds.X, Y(g.Level), bounds.Width, Math.Max(0, bounds.Bottom - Y(g.Level))));
+            if (!double.IsNaN(g.Value)) Lit(dc, g.Look, g.Colour, new Rect(bounds.X, Y(g.Level), bounds.Width, Math.Max(0, bounds.Bottom - Y(g.Level))));
             dc.Pop();
             dc.Pop(); dc.Pop(); dc.Pop();
         }

@@ -162,7 +162,7 @@ namespace Wv2Overlay.Ui
             var tile = Box.Tile ?? Overlay.Tiles[0];                 // the pin block follows the pin boxes' opacity
             double width = Begin(dc);
             dc.PushOpacity(tile.BoxOpacity);
-            dc.DrawRectangle(BoxBrush, null, new Rect(0, 0, width, CanvasHeight));
+            dc.DrawRectangle(Look == BoxLook.Flat ? BoxBrush : ShadedBox, null, new Rect(0, 0, width, CanvasHeight));
             dc.Pop();
             dc.PushOpacity(tile.ContentOpacity);
             if (Design >= BoxDesign.LLevel) PaintLarge(dc, width);
@@ -187,7 +187,7 @@ namespace Wv2Overlay.Ui
             double level = clock != null && trend != null ? (double.IsNaN(trend.Value) ? 0 : trend.Value / clock.Max) : t.Fill;
             string value = clock != null && trend != null ? WithUnit(trend, trend.Value) : t.ValueText;
             double fill = Math.Clamp(level, 0, 1) * CanvasHeight;
-            dc.DrawRectangle(t.Accent, null, new Rect(x, CanvasHeight - fill, width, fill));
+            Flood(dc, Look, t.Accent ?? Blue, new Rect(x, CanvasHeight - fill, width, fill));
             bool named = !string.IsNullOrEmpty(t.SubText);              // on a line of its own, so a long one does not shrink the title
             var above = new Rect(x, 0, width, CanvasHeight - fill);
             var over = new Rect(x, CanvasHeight - fill, width, fill);
@@ -293,7 +293,7 @@ namespace Wv2Overlay.Ui
                 if (second != null && second.History.Samples.Count > 0)
                     d.DrawGeometry(null, secondPen, Trace(second.History, now, span, x0, x1, Y).Line);
                 var (line, head) = Trace(h, now, span, x0, x1, Y);
-                d.DrawGeometry(null, pen, line);
+                Stroke(d, Look, line, pen);
                 d.Pop();
                 Head(d, head, pen.Brush);
             });
@@ -456,7 +456,7 @@ namespace Wv2Overlay.Ui
                 dc.DrawGeometry(brush, null, area);
                 dc.Pop();
                 dc.PushOpacity(0.55);
-                dc.DrawGeometry(null, new Pen(brush, 2), points != null ? Curve(points) : PolyLine(shown, now, span, x0, x1, Y));
+                Stroke(dc, Look, points != null ? Curve(points) : PolyLine(shown, now, span, x0, x1, Y), new Pen(brush, 2));
                 dc.Pop();
                 dc.Pop();
             }
@@ -544,7 +544,7 @@ namespace Wv2Overlay.Ui
                     foreach (var (history, pen) in lines)
                     {
                         var (line, head) = Trace(history, now, span, x0, x1, Y);
-                        d.DrawGeometry(null, pen, line);
+                        Stroke(d, Look, line, pen);
                         heads.Add((head, pen.Brush));
                     }
                     d.Pop();
@@ -603,7 +603,7 @@ namespace Wv2Overlay.Ui
             {
                 double x = x0 + i * 19, fill = barHeight * Math.Clamp(pins[i].Fill, 0, 1);
                 dc.DrawRoundedRectangle(OffBrush, null, new Rect(x, barTop, 13, barHeight), 2, 2);
-                dc.DrawRoundedRectangle(PinBrush(pins[i]), null, new Rect(x, barTop + barHeight - fill, 13, fill), 2, 2);
+                Lit(dc, Look, PinBrush(pins[i]), new Rect(x, barTop + barHeight - fill, 13, fill), 2);
                 Text(dc, (i + 1).ToString(CultureInfo.InvariantCulture), x + 6.5, 80, 10, Dim);
                 if (!double.IsNaN(pins[i].Value) && (worst < 0 || pins[i].Value > pins[worst].Value)) worst = i;
             }

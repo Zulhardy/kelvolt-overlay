@@ -207,6 +207,8 @@ namespace Wv2Overlay.Ui
                 Choose(button, int.Parse((string)button.Tag) == o.Decimals);
             foreach (var button in new[] { MotionSmooth, MotionBalanced, MotionOff })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.GraphMotion);
+            foreach (var button in new[] { LookFlat, LookDepth, LookGlow })
+                Choose(button, int.Parse((string)button.Tag) == (int)o.Look);
             foreach (var button in new[] { DoneAsks, DoneLocks, DoneLeaves })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
             string Keys(string text) => string.IsNullOrEmpty(text) ? "off" : text;
@@ -268,6 +270,12 @@ namespace Wv2Overlay.Ui
         private void OnMotion(object sender, RoutedEventArgs e)
         {
             _options!.GraphMotion = (Settings.GraphMotion)int.Parse((string)((Button)sender).Tag);
+            SyncOptions();
+        }
+
+        private void OnLook(object sender, RoutedEventArgs e)
+        {
+            _options!.Look = (Settings.BoxLook)int.Parse((string)((Button)sender).Tag);
             SyncOptions();
         }
 
