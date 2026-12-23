@@ -21,19 +21,15 @@ namespace Wv2Overlay.Ui
         private Rect _dragStartRect;
         private Point _dragStartMouse;
         private bool _enforcing;
-        private double _designHeight = DesignHeightFor(OverlayLayout.Basic);
+        private double _designHeight = 150;
         private double _designWidth = DesignWidth;
 
         public MainWindow(OverlayViewModel viewModel)
         {
             DataContext = viewModel;
             InitializeComponent();
-            ShowLayout(viewModel.Layout, resize: false);
-            viewModel.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(OverlayViewModel.Layout)) ShowLayout(viewModel.Layout, resize: true);
-            };
-            viewModel.Custom.Changed += () => { if (viewModel.Layout == OverlayLayout.Custom) ShowLayout(viewModel.Layout, resize: true, onlyIfResized: true); };
+            ShowLayout(resize: false);
+            viewModel.Custom.Changed += () => ShowLayout(resize: true);
             viewModel.Custom.Started += GoToShapeSpot;
             IsVisibleChanged += (_, __) => viewModel.IsOverlayVisible = IsVisible;
             viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.StatusOk)) ShowLostDot(); };
@@ -52,41 +48,27 @@ namespace Wv2Overlay.Ui
             return saved > expected * 1.5 ? expected : saved;
         }
 
-        /// <summary>Design height (at 520 wide) per layout; the window height follows so tiles keep their proportions.</summary>
-        public static double DesignHeightFor(OverlayLayout layout, int customRows = 0) => layout switch
-        {
-            OverlayLayout.Power => 240,
-            OverlayLayout.All => 440,
-            OverlayLayout.Custom => System.Math.Max(150, 40 + customRows * 78 + 8),
-            _ => 150,
-        };
-
         private double? _beforeFit;     // the scale a bar had to give up to fit the screen, while nobody has resized it
         private double _fitted;
 
-        private void ShowLayout(OverlayLayout layout, bool resize, bool onlyIfResized = false)
+        private void ShowLayout(bool resize)
         {
             double keepScale = Scale; // switching layouts must not change the text size, only the height
             var vm = (OverlayViewModel)DataContext;
-            bool custom = layout == OverlayLayout.Custom;
-            double designWidth = custom ? vm.Custom.DesignWidth : DesignWidth;      // a Row is wider and a Column narrower than the 12-column grid
+            double designWidth = vm.Custom.DesignWidth;      // a Row is wider and a Column narrower than the 12-column grid
             bool widthChanged = Math.Abs(designWidth - _designWidth) > 0.5;
             _designWidth = designWidth;
-            double designHeight = custom ? vm.Custom.DesignHeight : DesignHeightFor(layout);
+            double designHeight = vm.Custom.DesignHeight;
             // moving a free box or changing its opacity must not undo a window the user resized out of proportion
-            if (onlyIfResized && !widthChanged && Math.Abs(designHeight - _designHeight) < 0.5) resize = false;
+            if (!widthChanged && Math.Abs(designHeight - _designHeight) < 0.5) resize = false;
             if (_givingRoom) resize = false;   // the drag sets the window's size itself
             _designHeight = designHeight;
-            MetricsRow.Height = layout == OverlayLayout.Power || layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-            TempsRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-            GpuRow.Height = layout == OverlayLayout.All ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-            FaultsRow.Height = vm.ShowFaults ? GridLength.Auto : new GridLength(0);
             if (resize && ActualWidth > 0)
             {
                 // a bar is never cut off: it shrinks to the screen it is on, and the size from before comes back afterwards
                 if (_beforeFit is { } before && Math.Abs(keepScale - _fitted) < 0.01) keepScale = before;
                 _beforeFit = null;
-                if (custom && vm.Custom.Bar)
+                if (vm.Custom.Bar)
                 {
                     double most = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / designWidth;
                     if (most < keepScale) { _beforeFit = keepScale; keepScale = _fitted = most; }
@@ -98,7 +80,15 @@ namespace Wv2Overlay.Ui
             else UpdateScale();
         }
 
-        private bool IsFreeLayout => DataContext is OverlayViewModel { Layout: OverlayLayout.Custom } vm && vm.Custom.IsFree;
+        private bool IsFreeLayout => ((OverlayViewModel)DataContext).Custom.IsFree;
+
+        /// <summary>The layout at its own size, or as large as fits the screen it is on.</summary>
+        public void ResetSize()
+        {
+            double scale = Math.Min(1, PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / _designWidth);
+            Width = scale * _designWidth;
+            Height = scale * ShownDesignHeight;
+        }
 
         /// <summary>Puts a starting shape in its corner or on its edge of the current screen, shrunk in proportion if it is too big for it.</summary>
         private void GoToShapeSpot(FreeStart start)
@@ -113,7 +103,7 @@ namespace Wv2Overlay.Ui
             finally { _enforcing = false; }
         }
 
-        /// <summary>Text and tile sizes scale with the smaller of width/height versus the 520x150 design size.</summary>
+        /// <summary>Text and tile sizes scale with the smaller of width/height versus the layout's own size.</summary>
         public double Scale
         {
             get => (double)GetValue(ScaleProperty);
