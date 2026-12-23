@@ -17,14 +17,11 @@
             <DockPanel LastChildFill="False">
                 <Button x:Name="DoneButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Done" Padding="18,4" IsDefault="True"
                         Style="{StaticResource PrimaryButton}" Click="OnDone"/>
-                <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="Cancel" Padding="14,4" Margin="0,0,8,0" Click="OnCancel"/>
-                <StackPanel x:Name="EditingStatus" x:FieldModifier="public" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="EditingText" x:FieldModifier="public" Foreground="{StaticResource Secondary}" FontSize="11.5" VerticalAlignment="Center"/>
-                    <StackPanel x:Name="UnsavedTools" x:FieldModifier="public" Orientation="Horizontal">
-                        <TextBlock Text="&#x25CF; Unsaved changes" Foreground="#F2C200" FontSize="11.5" Margin="12,0,0,0" VerticalAlignment="Center"/>
-                        <Button x:Name="BarRevertButton" x:FieldModifier="public" Content="Revert" Click="OnReset" Margin="14,0,6,0" ToolTip="Undo the changes since you last saved"/>
-                        <Button x:Name="BarSaveButton" x:FieldModifier="public" Content="Save" Padding="14,3" Click="OnSave" ToolTip="Save this layout and keep editing"/>
-                    </StackPanel>
+                <StackPanel x:Name="UnsavedTools" x:FieldModifier="public" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#x25CF;" Foreground="#F2C200" FontSize="11.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="UnsavedText" x:FieldModifier="public" FontSize="11.5" VerticalAlignment="Center"/>
+                    <Button x:Name="UndoButton" x:FieldModifier="public" Content="Undo" Click="OnUndo" Margin="14,0,6,0" ToolTip="Undo the changes since you last saved"/>
+                    <Button x:Name="SaveButton" x:FieldModifier="public" Content="Save" Padding="14,3" Click="OnSave" ToolTip="Save this layout and keep editing"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -44,8 +41,8 @@
                                  Content="Appearance" Tag="{x:Static ui:IconArt.Palette}" Checked="OnNav"/>
                     <RadioButton x:Name="NavAlerts" x:FieldModifier="public" Style="{StaticResource NavItem}" GroupName="Pages" Visibility="Collapsed"
                                  Content="Alerts" Tag="{x:Static ui:IconArt.Bell}" Checked="OnNav"/>
-                    <RadioButton x:Name="NavLock" x:FieldModifier="public" Style="{StaticResource NavItem}" GroupName="Pages" Visibility="Collapsed"
-                                 Content="Lock and hotkeys" Tag="{x:Static ui:IconArt.Lock}" Checked="OnNav"/>
+                    <RadioButton x:Name="NavControls" x:FieldModifier="public" Style="{StaticResource NavItem}" GroupName="Pages" Visibility="Collapsed"
+                                 Content="Controls" Tag="{x:Static ui:IconArt.Lock}" Checked="OnNav"/>
                 </StackPanel>
                 <!-- Last, so a short window cuts this off before any page button. -->
                 <Border x:Name="UsageCard" DockPanel.Dock="Bottom" Background="#1C2731" CornerRadius="5" Padding="10,8" Margin="0,8,0,10"
@@ -93,8 +90,6 @@
                             </Border>
                             <Border Style="{StaticResource Line}">
                                 <DockPanel LastChildFill="False">
-                                    <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save" Padding="14,3" Click="OnSave"/>
-                                    <Button x:Name="ResetButton" DockPanel.Dock="Right" Content="Revert" Click="OnReset" Margin="0,0,6,0" ToolTip="Undo the changes since you last saved"/>
                                     <Button Content="New" Click="OnNew" Margin="0,0,6,0"/>
                                     <Button Content="Duplicate" Click="OnDuplicate" Margin="0,0,6,0"/>
                                     <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="0,0,6,0"/>
@@ -511,8 +506,8 @@
                     </Border>
                 </StackPanel>
 
-                <StackPanel x:Name="PageLock" x:FieldModifier="public" Visibility="Collapsed">
-                    <TextBlock Text="Lock and hotkeys" Style="{StaticResource PageTitle}"/>
+                <StackPanel x:Name="PageControls" x:FieldModifier="public" Visibility="Collapsed">
+                    <TextBlock Text="Controls" Style="{StaticResource PageTitle}"/>
                     <TextBlock x:Name="LockReason" x:FieldModifier="public" Style="{StaticResource PageNote}"
                                Text="Lock it before you play, so you don't click or drag it by accident while gaming."/>
                     <Border Style="{StaticResource CardBox}">

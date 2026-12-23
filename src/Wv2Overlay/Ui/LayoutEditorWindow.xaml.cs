@@ -11,7 +11,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>The pages in the settings window's sidebar.</summary>
-    public enum SettingsPage { Layout, Boxes, Appearance, Alerts, Lock, Help, About }
+    public enum SettingsPage { Layout, Boxes, Appearance, Alerts, Controls, Help, About }
 
     /// <summary>The settings window: the layout being edited, its boxes, the overlay's own options, Help and About.</summary>
     public partial class LayoutEditorWindow : Window
@@ -77,7 +77,6 @@ namespace Wv2Overlay.Ui
             InitializeComponent();
             Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
             PageHelp.PageWanted += ShowPage;
-            _vm.BeginEdit();
             foreach (var (group, items) in ComponentCatalog.Groups())
             {
                 // Board temps join the power connector's card, and Hot Spot (another tool feeds it) the GPU's.
@@ -115,7 +114,7 @@ namespace Wv2Overlay.Ui
             }
             if (_options != null)
             {
-                NavAppearance.Visibility = NavLock.Visibility = Visibility.Visible;
+                NavAppearance.Visibility = NavControls.Visibility = Visibility.Visible;
                 SyncOptions();
                 _options.Changed += SyncOptions;
                 Closed += (_, __) => _options.Changed -= SyncOptions;
@@ -150,21 +149,30 @@ namespace Wv2Overlay.Ui
         /// <summary>The page on show.</summary>
         public SettingsPage Page { get; private set; }
 
-        /// <summary>True once a page other than Help and About was shown. Reading those must not touch the overlay, so editing waits for this.</summary>
+        /// <summary>True once Layout or Readings was shown. The other pages leave the layout and the lock alone, so editing waits for this, and then lasts
+        /// until the window closes.</summary>
         public bool EditingStarted { get; private set; }
 
-        /// <summary>The first page other than Help and About was opened, after the window itself was.</summary>
+        /// <summary>The first page that edits the layout was opened, after the window itself was.</summary>
         public event Action? EditingBegan;
 
-        /// <summary>Help and About: nothing to edit there.</summary>
+        private bool _overlayWanted;
+
+        /// <summary>The first page other than Help and About was opened, after the window itself was: what is changed there should be seen on the overlay.</summary>
+        public event Action? OverlayWanted;
+
+        /// <summary>Help and About: nothing to change there.</summary>
         public static bool OnlyRead(SettingsPage page) => page is SettingsPage.Help or SettingsPage.About;
+
+        /// <summary>The pages that change the layout itself.</summary>
+        public static bool Edits(SettingsPage page) => page is SettingsPage.Layout or SettingsPage.Boxes;
 
         private RadioButton NavFor(SettingsPage page) => page switch
         {
             SettingsPage.Boxes => NavBoxes,
             SettingsPage.Appearance => NavAppearance,
             SettingsPage.Alerts => NavAlerts,
-            SettingsPage.Lock => NavLock,
+            SettingsPage.Controls => NavControls,
             SettingsPage.Help => NavHelp,
             SettingsPage.About => NavAbout,
             _ => NavLayout,
@@ -177,7 +185,7 @@ namespace Wv2Overlay.Ui
             CommitNames();   // a name still being typed counts, as it does when the window closes
             foreach (var (page, body) in new (SettingsPage, FrameworkElement)[]
                 { (SettingsPage.Layout, PageLayout), (SettingsPage.Boxes, PageBoxes), (SettingsPage.Appearance, PageAppearance),
-                  (SettingsPage.Alerts, PageAlerts), (SettingsPage.Lock, PageLock), (SettingsPage.Help, PageHelp), (SettingsPage.About, PageAbout) })
+                  (SettingsPage.Alerts, PageAlerts), (SettingsPage.Controls, PageControls), (SettingsPage.Help, PageHelp), (SettingsPage.About, PageAbout) })
             {
                 bool shown = NavFor(page) == sender;
                 body.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
@@ -185,13 +193,17 @@ namespace Wv2Overlay.Ui
             }
             PageScroll.ScrollToTop();
             SyncSpot();
-            if (!OnlyRead(Page) && !EditingStarted)
+            if (!OnlyRead(Page) && !_overlayWanted)
+            {
+                _overlayWanted = true;
+                OverlayWanted?.Invoke();
+            }
+            if (Edits(Page) && !EditingStarted)
             {
                 EditingStarted = true;
+                _vm.BeginEdit();
                 EditingBegan?.Invoke();
             }
-            EditingStatus.Visibility = CancelButton.Visibility = EditingStarted ? Visibility.Visible : Visibility.Collapsed;
-            DoneButton.Content = EditingStarted ? "Done" : "Close";   // nothing to cancel or finish while only Help or About was read
         }
 
         /// <summary>Marks the chosen one of a few options.</summary>
@@ -657,7 +669,6 @@ namespace Wv2Overlay.Ui
             LayoutBox.ItemsSource = _vm.LayoutNames;
             LayoutBox.SelectedIndex = _vm.ActiveIndex;
             NameBox.Text = _vm.ActiveName;
-            EditingText.Text = $"Editing: {_vm.ActiveName}";
             bool preset = _vm.Preset != null;
             NameBox.IsEnabled = !preset;
             DeleteButton.IsEnabled = !preset && _vm.LayoutNames.Count > 1;
@@ -676,9 +687,7 @@ namespace Wv2Overlay.Ui
             HintText.Text = _vm.Bar ? "Drag a group on the overlay to move it left or right. The size button does not affect the Bar layout."
                 : (_vm.IsFree ? "Drag tiles anywhere." : "Drag tiles to reorder.") + " The size button steps Small, Medium, Large.";
             bool unsaved = _vm.HasUnsavedChanges;
-            SaveButton.IsEnabled = unsaved;
-            ResetButton.IsEnabled = unsaved;
-            SaveButton.Style = (Style)FindResource(unsaved ? "PrimaryButton" : (object)typeof(Button));
+            UnsavedText.Text = $"\u201C{_vm.ActiveName}\u201D has unsaved changes";
             UnsavedTools.Visibility = unsaved ? Visibility.Visible : Visibility.Collapsed;
             _syncing = false;
         }
@@ -751,7 +760,6 @@ namespace Wv2Overlay.Ui
         }
 
         private void OnSave(object sender, RoutedEventArgs e) { CommitNames(); _vm.Save(); }
-        private void OnCancel(object sender, RoutedEventArgs e) { _vm.Discard(); Close(); }
 
         private void OnDelete(object sender, RoutedEventArgs e)
         {
@@ -788,7 +796,7 @@ namespace Wv2Overlay.Ui
 
         private void OnStartFrom(object sender, RoutedEventArgs e) => _vm.StartFrom(Enum.Parse<FreeStart>((string)((Button)sender).Tag));
 
-        private void OnReset(object sender, RoutedEventArgs e) => _vm.Reset();
+        private void OnUndo(object sender, RoutedEventArgs e) => _vm.Reset();
 
         /// <summary>Settles unsaved changes, then locks an unlocked overlay if the user wants that: now, or by an earlier "Do not ask again".</summary>
         private void OnDone(object sender, RoutedEventArgs e)

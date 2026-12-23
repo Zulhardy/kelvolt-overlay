@@ -76,7 +76,7 @@ namespace Wv2Overlay.Ui
                     "Press {lock} to lock or unlock it.",
                     "To use other keys, open the **Lock and hotkeys** page and click **Change hotkeys**.",
                     "To choose whether **Done** asks to lock the overlay, use **When I click Done** on the same page.",
-                }, "The hotkeys also work while you are in a game.", SettingsPage.Lock),
+                }, "The hotkeys also work while you are in a game.", SettingsPage.Controls),
                 new HelpTopic("Make the overlay more see-through", new[]
                 {
                     "Open the **Appearance** page.",

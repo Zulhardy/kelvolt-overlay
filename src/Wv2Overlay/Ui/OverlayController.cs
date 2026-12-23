@@ -248,7 +248,7 @@ namespace Wv2Overlay.Ui
         private void ApplyVisibility()
         {
             if (_ended) return;   // Windows is closing the app (signing out, say): a closed window cannot be shown again
-            bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing);
+            bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing || _vm.KeepShown);
             _tray.Text = _vm.AlertActive ? "KelVolt Overlay \u2013 alert mode" : "KelVolt Overlay";
             if (show && _choice == VisibleChoice.Auto && _vm.AlertBoxesOnly)   // the alert's boxes at their own place, without the overlay
             {
@@ -265,7 +265,7 @@ namespace Wv2Overlay.Ui
             {
                 _eye.Hide();
                 _alertMark.Hide();
-                _fade.Show(fade: _vm.AlertShowing && !_vm.IsEditing && _choice == VisibleChoice.Auto);
+                _fade.Show(fade: _vm.AlertShowing && !_vm.IsEditing && !_vm.KeepShown && _choice == VisibleChoice.Auto);
                 return;
             }
             _fade.Hide(fade: _choice == VisibleChoice.Auto && _vm.AlertActive);   // hiding by hand is immediate
@@ -408,26 +408,32 @@ namespace Wv2Overlay.Ui
 
         private void OpenEditor() => OpenSettings(SettingsPage.Layout);
 
-        /// <summary>Opens the settings window on a page. Editing starts with it, except on Help and About, which leave the overlay as it is.</summary>
+        /// <summary>
+        /// Opens the settings window on a page. Layout and Readings start editing, Help and About leave the overlay as it is, and the others only keep it in
+        /// sight. A window that is already open keeps its page when asked for Layout, which is what the gear and the menu do.
+        /// </summary>
         private void OpenSettings(SettingsPage page)
         {
             _endFirstStart?.Invoke();
             if (_editor != null)
             {
-                if (LayoutEditorWindow.OnlyRead(page) || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
+                if (page != SettingsPage.Layout || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
                 PlaceEditor();
                 _editor.Activate();
                 return;
             }
-            if (!LayoutEditorWindow.OnlyRead(page)) BeginEditing();
+            if (!LayoutEditorWindow.OnlyRead(page)) KeepShown();
+            if (LayoutEditorWindow.Edits(page)) BeginEditing();
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this, page);
+            editor.OverlayWanted += KeepShown;
             editor.EditingBegan += BeginEditing;
             PlaceEditor();
             _editor.Closed += (_, __) =>
             {
                 _editor = null;
-                if (!editor.EditingStarted) return;   // only Help or About was read
+                if (!_vm.KeepShown) return;   // only Help or About was read
                 _vm.IsEditing = false;
+                _vm.KeepShown = false;
                 _choice = AlertVisibility.AfterEditor(_choice, _vm.Alerts.On);
                 ApplyClickThrough();
                 ApplyVisibility();
@@ -436,12 +442,18 @@ namespace Wv2Overlay.Ui
             _editor.Show();
         }
 
+        /// <summary>Shows all of the overlay, waiting for an alert, hidden or not, until Settings closes.</summary>
+        private void KeepShown()
+        {
+            _countdown.Stop();
+            _vm.KeepShown = true;
+            ApplyVisibility();
+        }
+
         /// <summary>Unlocks while editing.</summary>
         private void BeginEditing()
         {
-            _countdown.Stop();
             _vm.IsEditing = true;
-            ApplyVisibility();   // every box must be there to edit, waiting for an alert or not
             ClickThrough.Set(_window, false);
         }
 
