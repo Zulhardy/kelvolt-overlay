@@ -84,19 +84,11 @@ namespace Wv2Overlay.Ui
                 SetCustom: SetCustomLayout,
                 ToggleVisible: ToggleVisible,
                 ToggleLock: () => SetLocked(!_locked),
-                SetOpacity: SetOpacity,
-                SetTileOpacity: SetTileOpacity,
-                ToggleFade: () => SetFadeContent(!_fadeContent),
-                SetHotSpot: SetHotSpot,
-                SetDecimals: SetDecimals,
-                TogglePcName: () => SetShowPcName(!_vm.ShowPcName),
-                EditLayout: OpenEditor,
-                Hotkeys: OpenHotkeys,
-                ResetPlacement: ResetPosition,
-                About: () => OpenSettings(SettingsPage.About),
-                Quit: Quit,
                 ToggleAlerts: ToggleAlerts,
-                Help: () => OpenSettings(SettingsPage.Help)));
+                Settings: OpenEditor,
+                ResetPlacement: ResetPosition,
+                Help: () => OpenSettings(SettingsPage.Help),
+                Quit: Quit));
 
             _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
@@ -382,11 +374,6 @@ namespace Wv2Overlay.Ui
             if (over == _hoverInteractive) return;
             _hoverInteractive = over;
             ClickThrough.Set(_window, !over);
-        }
-
-        private void OpenHotkeys()
-        {
-            OpenSettings(SettingsPage.Controls);
         }
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); var bounds = _window.SavedBounds; return new OverlaySettings(
@@ -694,8 +681,7 @@ namespace Wv2Overlay.Ui
             SaveNow();
         }
 
-        private MenuState MenuState() => new MenuState(OnScreen, _locked, _opacity, _tileOpacity, _fadeContent,
-            _hotSpot, _vm.Decimals, _vm.ShowPcName, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
+        private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On);
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
