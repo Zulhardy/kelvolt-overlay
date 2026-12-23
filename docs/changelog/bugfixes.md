@@ -1,5 +1,106 @@
 # Bug fixes
 
+## 2026-12-23 — An empty Free layout could not be resized
+
+- Problem: with **Free** chosen and no tiles, dragging the overlay's edge did nothing while Settings was open for editing.
+- Root cause: `CustomLayoutViewModel.PlaceNewBoxes` lays everything out afresh when no tile has a place. With no tiles that is always true, so every change put the area back to 520 x 102. The size was also lost on saving, on adding the first tile and on removing the last.
+- Fix: the area is laid out afresh only when there is none. A Free layout loaded from a file without places still starts as a grid.
+- Tests: `ReviewFindingsTests`.
+- Regression risk: low. Layouts with tiles behave as before, and the saved file is unchanged.
+
+## 2026-12-23 — Eight problems found by a code and security review
+
+Tests for all eight: `ReviewFindingsTests`.
+
+**Saved layouts could be lost**
+- Problem: a damaged settings file, or one another program held open at start, made the app start with the defaults. The next save then replaced the file.
+- Root cause: `SettingsStore.Load` treated every read error as "no file", with no retry and no copy.
+- Fix: reading is retried for about 0.3 s, like saving. If the file still cannot be used, `Save` copies it to `settings.unread-<date>.json` first, and saves nothing if that copy fails.
+
+**FPS setup could run another program as administrator (CWE-427)**
+- Problem: a `net.exe` in the current folder was started instead of the one in Windows. Shown without administrator rights; the permission prompt itself was not tested.
+- Root cause: `FpsSetup.RunElevated` gave only the name, and Windows looks in the current folder first.
+- Fix: the full path in the Windows system folder.
+
+**Decimal commas were ignored**
+- Root cause: `BoxStyleEditor.SetLimit` read numbers with a point only, and put the old number back without a word.
+- Fix: a single comma counts as the decimal point, except before exactly three digits.
+
+**Locking during editing let clicks through**
+- Root cause: `ApplyClickThrough` looked only at the lock, not at whether Settings was editing.
+- Fix: clicks pass through only when locked and not editing.
+
+**Bell or eye on the wrong monitor**
+- Root cause: `ShowInCorner` passed WPF units to `Screen.FromRectangle`, which expects pixels. They differ when display scaling is on.
+- Fix: `PlacementMath.CornerSpot` uses the monitor areas in WPF units. Tested by calculation, not on two real monitors.
+
+**Two second freeze when FPS readings go off**
+- Root cause: `FpsMonitor` held its lock while waiting for the listener's thread, which could be waiting for the same lock.
+- Fix: the listener is stopped after the lock is released. A second lock keeps starts and stops in order.
+
+**FPS readings slow at high frame rates**
+- Root cause: `FrameStatsCalculator` moved a minute of frames along in a list for every new frame, about 18 % of a processor core at 1,000 FPS.
+- Fix: a queue.
+
+**Settings saved at every step of a drag**
+- Root cause: `Custom.Changed` saved at once. A step took 377 ms while another program had the file open.
+- Fix: saved half a second after the last change, as colours and limits already are. Closing Settings and quitting still save at once.
+
+- Regression risk: low to medium. A crash within half a second of a layout change loses that change. The saved file's format is unchanged.
+
+## 2026-12-23 — Seven bugs found by clicking through the app at random
+
+A test program clicked through the real windows in random order and through every pair of layout choices. Tests for all seven: `ClickRobotFindingsTests`; quitting for real is in `QuitTests` (`WV2_QUIT=asking`).
+
+**Crash when a large Free layout is dragged very short**
+- Problem: with the overlay scaled up by about a quarter or more, dragging its bottom edge to the smallest height closed the app.
+- Root cause: `MainWindow.GiveRoom` took the header's height from the window's height. A big overlay's header is taller than the smallest window, so the result was negative.
+- Fix: the room left is never less than zero. The edge then stops at the tiles, as it does at other sizes.
+
+**Crash when quitting during the save question**
+- Problem: **Quit**, or the overlay's X, crashed the app while Settings asked about unsaved changes.
+- Root cause: the question holds up only Settings. `Quit` closed Settings again while it was already closing.
+- Fix: Settings knows when it is asking (`Asking`), and `Quit` runs once the question is answered.
+
+**Delete could remove another layout**
+- Problem: choosing layout B in the menu while Settings asked whether to delete A made **OK** delete B.
+- Root cause: `DeleteActive` deletes whichever layout is active when the answer comes.
+- Fix: the layout cannot be changed from the menu while a question is open.
+
+**Settings edited a layout that was not on show**
+- Problem: after choosing Basic, Power or All in the menu, Settings stayed open and changed the hidden custom layout.
+- Root cause: the menu set the layout without telling Settings.
+- Fix: Settings closes first and asks about unsaved changes. It stays open when only Help or About was read.
+
+**Alerts appear as text showed the wrong state**
+- Root cause: until the user sets it, the switch follows the layout on show, but was not updated when that changed.
+- Fix: it is updated on every layout change.
+
+**Unsaved changes when nothing was changed**
+- Problem: a few saved Free layouts (5 of 1,200 tried) counted as changed as soon as they were chosen.
+- Root cause: tile places are saved as fractions and shown in design units. Converting there and back can change the last digit, and the comparison was exact.
+- Fix: places are compared to within a billionth of the area.
+
+**Very wide Free layouts lost width**
+- Root cause: `CleanCanvas` cut the width to 10,000, but all 25 readings at Large in a row take 13,000.
+- Fix: the limit is 100,000, which only a damaged file exceeds.
+
+- Regression risk: low to medium; the menu now closes Settings for a built-in layout. The saved file is unchanged.
+
+## 2026-12-23 — Crash when a layout changes to Row
+
+- Problem: in v1.8.0, changing a layout of eight medium tiles from **Column** to **Row** closed the app ("Width and Height must be non-negative"). It needs **Pins** in the design that shows the volts of each pin.
+- Root cause: the tiles are drawn once at the old window width before the overlay grows to fit the Row. At that width there was no room for six pins, so `BoxArt.PinsVolts` worked out a negative width.
+- Fix: `PinsVolts` draws no pins when there is no room for them; they appear as soon as the overlay has grown. Tests: `NarrowTileTests`, which also draws every design of every reading at widths from 0.5 to 130. No other design failed.
+- Regression risk: low; only a tile too narrow to show anything is affected.
+
+## 2026-12-23 — Switches that ignored screen readers
+
+- Problem: flipping a switch with a screen reader or voice control moved the switch but did not change the setting. Nine switches were affected: **Show overlay name**, **Fade tile content too**, **Compact tiles**, **Snap to grid**, **Hide until something needs attention**, **Alerts appear as text**, the two in **Choose readings…**, and **Alert me at this number**.
+- Root cause: these switches save the setting on `Click`. WPF's check box changes only its tick when UI Automation flips it, and raises no `Click`.
+- Fix: a new `SwitchBox` acts on UI Automation as it does on a click. Switches that listen to `Checked` and `Unchecked` already worked and are unchanged. Tests: `SwitchAccessibilityTests`.
+- Regression risk: low; the mouse and keyboard work as before.
+
 ## 2026-12-23 — Name missing from a small Basic overlay
 
 - Problem: in Basic, the name at the top was cut short or gone when the overlay was small, and only showed on a wide one.

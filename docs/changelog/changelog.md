@@ -1,5 +1,52 @@
 # Changelog
 
+## 2026-12-23 (placeholder icon in the repository)
+
+### Changed
+- The repository now holds a plain placeholder app icon: three grey bars. The real icon is kept out of it, in a local `branding` folder that git ignores, and a build uses it when that folder is there.
+- The README pictures show the placeholder.
+
+## 2026-12-23 (empty Free layouts can be resized)
+
+### Fixed
+- A **Free** layout without tiles can be resized by dragging its edges. It keeps that size when it is saved, when the first tile is added, and when the last one is removed.
+
+## 2026-12-23 (eight fixes from a code and security review)
+
+### Security
+- **Set up FPS** now starts Windows' own `net.exe` by its full path. Before, a file with that name in the folder the app was started from could have run as administrator instead.
+
+### Changed
+- Limits can be typed with a decimal comma, such as `9,2`. A comma before exactly three digits, such as `2,700`, is still ignored because it could mean two things.
+- Locking the overlay while Settings is open for editing takes effect when Settings closes, so the tiles can still be clicked.
+
+### Fixed
+- Saved layouts are no longer lost when the settings file is damaged or in use as the app starts. The app tries again, and keeps a copy named `settings.unread-<date>.json` before it saves new settings.
+- The bell and the eye appear on the same monitor as the overlay when Windows display scaling is on.
+- Turning FPS readings off can no longer freeze the app for two seconds.
+- FPS readings use far less processor time in games running at several hundred FPS or more.
+- Dragging a tile saves the layout once afterwards instead of at every step, which could make the drag stutter.
+
+## 2026-12-23 (seven fixes from click testing)
+
+### Changed
+- Choosing **Basic**, **Power** or **All** in the menu while Settings is open for editing now closes Settings first, and asks about unsaved changes. Before, Settings went on editing a custom layout you could no longer see.
+- While Settings asks a question, choosing a layout in the menu brings the question forward instead. **Quit** waits for the answer, then closes the app.
+
+### Fixed
+- Dragging a large **Free** layout very short no longer closes the app.
+- Quitting while Settings asks **Do you want to save your layout?** no longer crashes.
+- **Delete** always deletes the layout named in the question, even if another one is picked in the menu before answering.
+- **Alerts appear as text** shows the right state when the layout changes while Settings is open.
+- Choosing a saved **Free** layout no longer sometimes counts as an unsaved change.
+- Very wide **Free** layouts, such as every reading at Large in one row, keep their width when saved.
+
+## 2026-12-23 (crash fix and screen reader switches)
+
+### Fixed
+- The app no longer closes when a layout with many tiles changes to **Row** while **Pins** uses the design that shows the volts of each pin.
+- Switches such as **Show overlay name**, **Compact tiles** and **Hide until something needs attention** now change the setting when a screen reader or voice control flips them. Before, only the switch itself moved.
+
 ## 2026-12-23 (v1.8.0 — alerts, Settings window and new readings)
 
 Version 1.8.0 holds everything below, down to v1.7.0. The main points:

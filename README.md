@@ -166,6 +166,8 @@ Requires the .NET 10 SDK on Windows.
 dotnet run --project src/Wv2Overlay
 ```
 
+The repository holds a placeholder app icon, so your own build looks a little different from the released app.
+
 Build the single-file exe into `dist/small/`:
 
 ```powershell

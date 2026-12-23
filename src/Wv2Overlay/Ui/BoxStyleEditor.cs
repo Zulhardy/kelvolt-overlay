@@ -75,9 +75,20 @@ namespace Wv2Overlay.Ui
         public void SetLimit(BoxLevel level, string text)
         {
             if (text == LimitText(level)) return;   // left as it was: a longer stored number must not be rounded
-            if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value) || value < 0) return;
+            if (!double.TryParse(DecimalPoint(text), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value) || value < 0) return;
             if (level == BoxLevel.Warning) Change(s => s with { Warning = s.Warning with { Limit = value } });
             else if (level == BoxLevel.Critical) Change(s => s with { Critical = s.Critical with { Limit = value } });
+        }
+
+        /// <summary>
+        /// Takes a decimal comma ("9,2") for a point. "2,700" could be 2700 or 2.7, so a comma before three digits is not guessed at.
+        /// </summary>
+        private static string DecimalPoint(string text)
+        {
+            text = text.Trim();
+            int comma = text.IndexOf(',');
+            bool isDecimal = comma >= 0 && comma == text.LastIndexOf(',') && !text.Contains('.') && text.Length - comma - 1 != 3;
+            return isDecimal ? text.Replace(',', '.') : text;
         }
 
         public void ApplyPreset(StylePreset preset) => Change(s => BoxStyles.Apply(preset, s, _id));

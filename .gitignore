@@ -70,3 +70,6 @@ Screenshot.docx
 /tools/
 /AGENTS.md
 *.docx
+
+# The real app icon: kept on disk, builds use it when it is there (see Wv2Overlay.csproj)
+/branding/

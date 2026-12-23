@@ -119,8 +119,24 @@ namespace Wv2Overlay.Ui
             {
                 if (_baseline == null) return false;
                 Commit();
-                return JsonSerializer.Serialize(_saved.ToArray()) != JsonSerializer.Serialize(_baseline);
+                return !Same(_saved, _baseline);
             }
+        }
+
+        /// <summary>
+        /// Whether two libraries hold the same. Boxes are saved as fractions of their area and shown in design units, and going there and back can
+        /// change the last digit; that is not something the user did.
+        /// </summary>
+        private static bool Same(System.Collections.Generic.IReadOnlyList<NamedCustomLayout> a, System.Collections.Generic.IReadOnlyList<NamedCustomLayout> b)
+        {
+            static string WithoutBoxes(System.Collections.Generic.IEnumerable<NamedCustomLayout> layouts) => JsonSerializer.Serialize(
+                layouts.Select(l => l with { Layout = l.Layout with { Items = l.Layout.Items.Select(i => i with { Box = null }).ToArray() } }).ToArray());
+            static bool Near(double x, double y) => Math.Abs(x - y) < 1e-9;
+            static bool SameBox(FreeBox? x, FreeBox? y) =>
+                x == null || y == null ? x == y : Near(x.X, y.X) && Near(x.Y, y.Y) && Near(x.W, y.W) && Near(x.H, y.H);
+
+            return WithoutBoxes(a) == WithoutBoxes(b)
+                && a.SelectMany(l => l.Layout.Items).Zip(b.SelectMany(l => l.Layout.Items), (x, y) => SameBox(x.Box, y.Box)).All(same => same);
         }
 
         public void BeginEdit() => Rebase();
@@ -282,7 +298,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Finds a place for any box that has none (just ticked, or a file without positions).</summary>
         private void PlaceNewBoxes()
         {
-            if (!HasCanvas || Tiles.All(t => t.Free == null))
+            if (!HasCanvas)   // an empty layout keeps its area: the user may be making room before adding tiles
             {
                 var shape = _shape; _shape = LayoutShape.Grid;
                 FreeFromCurrent();
@@ -491,6 +507,8 @@ namespace Wv2Overlay.Ui
                 if (item.Box is FreeBox b && HasCanvas) tile.Free = new Rect(b.X * _canvas.Width, b.Y * _canvas.Height, b.W * _canvas.Width, b.H * _canvas.Height);
                 Tiles.Add(tile);
             }
+            // a Free layout from a file without places is laid out afresh, as a grid
+            if (s.Shape == LayoutShape.Free && Tiles.Count > 0 && Tiles.All(t => t.Free == null)) _canvas = new Size();
             _shape = s.Shape; _roomy = s.Roomy; _textLine = s.TextLine && s.Shape != LayoutShape.Free; _snap = s.SnapToGrid;
             Place();
             Raise(nameof(IsFree)); Raise(nameof(SnapToGrid)); Raise(nameof(CanvasSize));

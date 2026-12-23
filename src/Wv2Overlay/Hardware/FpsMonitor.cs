@@ -33,6 +33,7 @@ namespace Wv2Overlay.Hardware
         private readonly int _ownPid;
         private readonly Func<int, bool> _isIgnored;
         private readonly object _gate = new();
+        private readonly object _switching = new();   // one start or stop at a time; taken before _gate
         private readonly Dictionary<int, Track> _tracks = new();
         private IPresentSource? _source;
         private bool _enabled;
@@ -61,11 +62,18 @@ namespace Wv2Overlay.Hardware
             set
             {
                 bool changed;
-                lock (_gate)
+                lock (_switching)
                 {
-                    if (value == _enabled) return;
-                    _enabled = value;
-                    changed = value ? StartLocked() : StopLocked();
+                    IPresentSource? stopped = null;
+                    lock (_gate)
+                    {
+                        if (value == _enabled) return;
+                        _enabled = value;
+                        changed = value ? StartLocked() : StopLocked(out stopped);
+                    }
+                    // Not under _gate: stopping waits for the listener's thread, which may itself be waiting for _gate to hand over a frame.
+                    stopped?.Stop();
+                    (stopped as IDisposable)?.Dispose();
                 }
                 if (changed) StateChanged?.Invoke();
             }
@@ -86,19 +94,14 @@ namespace Wv2Overlay.Hardware
             return _state != previous;
         }
 
-        private bool StopLocked()
+        private bool StopLocked(out IPresentSource? source)
         {
-            var source = _source;
+            source = _source;
             _source = null;
             _tracks.Clear();
             var previous = _state;
             _state = FpsState.Off;
-            if (source != null)
-            {
-                source.Present -= OnPresent;
-                source.Stop();
-                (source as IDisposable)?.Dispose();
-            }
+            if (source != null) source.Present -= OnPresent;
             return previous != FpsState.Off;
         }
 

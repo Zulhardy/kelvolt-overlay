@@ -44,6 +44,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Yes/No question before unsaved changes would be lost; true means save them.</summary>
         public Func<string, bool> AskSave { get; set; }
 
+        /// <summary>Confirms deleting a layout; replaceable for tests.</summary>
+        public Func<string, bool> AskDelete { get; set; }
+
         /// <summary>Yes/No question asked by Done: lock the overlay, and do the same from now on?</summary>
         public Func<LockAnswer> AskLock { get; set; }
 
@@ -62,6 +65,7 @@ namespace Wv2Overlay.Ui
             _overlay = overlay;
             _chooseHotSpot = chooseHotSpot;
             AskSave = question => MessageBox.Show(this, question, "Save layout", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+            AskDelete = question => MessageBox.Show(this, question, "Delete layout", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
             AskLock = () =>
             {
                 var prompt = new LockPromptWindow { Owner = this };
@@ -537,6 +541,7 @@ namespace Wv2Overlay.Ui
         {
             if (e.PropertyName == nameof(OverlayViewModel.FpsStatus) || e.PropertyName == nameof(OverlayViewModel.FpsSetupRequested)) UpdateFpsBanner();
             if (e.PropertyName == nameof(OverlayViewModel.GpuName) || e.PropertyName == nameof(OverlayViewModel.CpuName)) UpdateDeviceNames();
+            if (e.PropertyName == nameof(OverlayViewModel.Layout)) SyncAlerts();   // what is watched, and alerts as text, follow the layout on show
             if (e.PropertyName != nameof(OverlayViewModel.HotSpotProvider) || HotSpotBox == null) return;
             _syncing = true;
             HotSpotBox.SelectedIndex = (int)_overlay!.HotSpotProvider;
@@ -595,10 +600,29 @@ namespace Wv2Overlay.Ui
                 if (now[i] == target) { _vm.SwitchTo(i); return; }
         }
 
+        /// <summary>A question is on screen. The tray menu and the overlay still work then, so whatever would change what is being asked about has to wait.</summary>
+        public bool Asking { get; private set; }
+
+        private Action? _afterAnswer;
+
+        /// <summary>Does something once the open question is answered and whatever asked it has finished.</summary>
+        public void WhenAnswered(Action next) => _afterAnswer = next;
+
+        private T Answer<T>(Func<T> question)
+        {
+            Asking = true;
+            try { return question(); }
+            finally
+            {
+                Asking = false;
+                if (_afterAnswer is { } next) { _afterAnswer = null; Dispatcher.BeginInvoke(next); }
+            }
+        }
+
         private void SaveOrDiscard(string question)
         {
             if (!_vm.HasUnsavedChanges) return;
-            if (AskSave(question)) _vm.Save();
+            if (Answer(() => AskSave(question))) _vm.Save();
             else _vm.Discard();
         }
 
@@ -628,7 +652,7 @@ namespace Wv2Overlay.Ui
 
         private void OnDelete(object sender, RoutedEventArgs e)
         {
-            if (MessageBox.Show(this, $"Delete the layout \"{_vm.ActiveName}\"?", "Delete layout", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK)
+            if (Answer(() => AskDelete($"Delete the layout \"{_vm.ActiveName}\"?")))
                 _vm.DeleteActive();
         }
 
@@ -669,7 +693,7 @@ namespace Wv2Overlay.Ui
         private bool LockNow(IOverlayOptions options)
         {
             if (options.LockWhenDone != Settings.LockWhenDone.Ask) return options.LockWhenDone == Settings.LockWhenDone.Lock;
-            var answer = AskLock();
+            var answer = Answer(AskLock);
             if (answer.DontAskAgain) options.LockWhenDone = answer.Lock ? Settings.LockWhenDone.Lock : Settings.LockWhenDone.LeaveUnlocked;
             return answer.Lock;
         }

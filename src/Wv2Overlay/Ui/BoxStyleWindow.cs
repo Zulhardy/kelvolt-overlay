@@ -170,7 +170,7 @@ namespace Wv2Overlay.Ui
                 _refreshers.Add(() => when.Text = _editor.HigherIsWorse ? "when above" : "when below");
                 if (level == BoxLevel.Warning)
                 {
-                    AlertTick = new CheckBox { Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 4, 0, 4),
+                    AlertTick = new SwitchBox { Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 4, 0, 4),
                         ToolTip = "Used by alert mode, where the overlay stays hidden until a watched reading needs attention", IsChecked = _overlay.IsWatched(_editor.Id) };
                     AlertTick.Content = InfoTip.Beside(new TextBlock { Text = "Alert me at this number" }, AlertTick);
                     AlertTick.Click += (_, __) => _overlay.SetWatched(_editor.Id, AlertTick.IsChecked == true);

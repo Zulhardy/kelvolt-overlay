@@ -55,7 +55,7 @@ namespace Wv2Overlay.Ui
             _strip = new AlertStripWindow(_vm);
             _stripFade = new WindowFade(_strip);
             _menu = new OverlayMenu(MenuState, new MenuActions(
-                SetLayout: layout => { _vm.Layout = layout; SaveNow(); },
+                SetLayout: SetBuiltInLayout,
                 SetCustom: SetCustomLayout,
                 ToggleVisible: ToggleVisible,
                 ToggleLock: () => SetLocked(!_locked),
@@ -90,7 +90,7 @@ namespace Wv2Overlay.Ui
             SetGraphMotion(initial.GraphMotion);
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
-            _vm.Custom.Changed += SaveNow;
+            _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
             _vm.StylesChanged += ScheduleSave;   // colours and limits are saved shortly after the last change
             if (_fps != null)
             {
@@ -169,6 +169,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Ends the app; open settings close first and ask about unsaved changes.</summary>
         private void Quit()
         {
+            if (WaitsForAnswer()) { _editor!.WhenAnswered(Quit); return; }
             _editor?.Close();   // asks about unsaved changes first; the windows it shows again must still be there
             _vm.Custom.EndEdit();
             System.Windows.Application.Current.Shutdown();
@@ -261,18 +262,16 @@ namespace Wv2Overlay.Ui
 
         private void ShowInCorner(HiddenEyeWindow button)
         {
-            double scale = PresentationSource.FromVisual(_window)?.CompositionTarget?.TransformFromDevice.M11 ?? 1.0;
-            var area = Screen.FromRectangle(new Rectangle((int)_window.Left, (int)_window.Top, Math.Max(1, (int)_window.Width), Math.Max(1, (int)_window.Height))).WorkingArea;
-            button.Left = area.Left * scale + 8;
-            button.Top = area.Top * scale + 8;
+            var spot = PlacementMath.CornerSpot(new System.Windows.Rect(_window.Left, _window.Top, _window.Width, _window.Height), MainWindow.WorkAreasDip());
+            button.Left = spot.X; button.Top = spot.Y;
             button.Show();
         }
 
-        /// <summary>Click-through follows the lock; while locked it is briefly switched off whenever the pointer is over a header icon.</summary>
+        /// <summary>Click-through follows the lock, except while editing, when the tiles must take clicks; while locked it is briefly switched off whenever the pointer is over a header icon.</summary>
         private void ApplyClickThrough()
         {
             _hoverInteractive = false;
-            ClickThrough.Set(_window, _locked);
+            ClickThrough.Set(_window, _locked && !_vm.IsEditing);
         }
 
         private void HoverTick()
@@ -530,8 +529,30 @@ namespace Wv2Overlay.Ui
             _hotSpot, _vm.Decimals, _vm.ShowPcName, _vm.Layout, _vm.Custom.LayoutNames, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On);
 
+        /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
+        private bool WaitsForAnswer()
+        {
+            if (_editor is not { Asking: true }) return false;
+            _editor.Activate();
+            return true;
+        }
+
+        /// <summary>Basic, Power or All. Settings edits only custom layouts, so an open one finishes first and asks about unsaved changes.</summary>
+        private void SetBuiltInLayout(OverlayLayout layout)
+        {
+            if (WaitsForAnswer()) return;
+            if (_editor is { EditingStarted: true })
+            {
+                if (_vm.Custom.HasUnsavedChanges) _menu.Close();   // the save prompt must not sit under the menu
+                _editor.Close();
+            }
+            _vm.Layout = layout;
+            SaveNow();
+        }
+
         private void SetCustomLayout(int index)
         {
+            if (WaitsForAnswer()) return;
             if (_editor != null)
             {
                 if (SwitchPrompts(index, _vm.Custom.ActiveIndex, _vm.Custom.HasUnsavedChanges)) _menu.Close();   // the save prompt must not sit under the menu

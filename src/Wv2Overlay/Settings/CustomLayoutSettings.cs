@@ -149,7 +149,10 @@ namespace Wv2Overlay.Settings
             return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid);
         }
 
-        private static double CleanCanvas(double v) => double.IsFinite(v) && v > 0 ? Math.Min(v, 10000) : 0;
+        /// <summary>Far wider than every reading at Large in one row (13,000), so only a damaged file is cut.</summary>
+        private const double MaxCanvas = 100000;
+
+        private static double CleanCanvas(double v) => double.IsFinite(v) && v > 0 ? Math.Min(v, MaxCanvas) : 0;
 
         /// <summary>Keeps a box inside the area and big enough to exist; one with a value that is not a number is dropped (it gets a new place).</summary>
         private static FreeBox? CleanBox(FreeBox? b)
