@@ -40,6 +40,10 @@ namespace Wv2Overlay.Settings
             return new[] { OldDesign.Standard };
         }
 
+        /// <summary>The colour these boxes started with before they turned green; a saved style that still has it was never chosen.</summary>
+        public static readonly System.Collections.Generic.IReadOnlyDictionary<string, string> OldColours =
+            new System.Collections.Generic.Dictionary<string, string> { ["fps"] = "#FFCA28", ["fpsLow1"] = "#FFD54F", ["fpsLow01"] = "#FFE082", ["avgVoltage"] = "#D99A00" };
+
         /// <summary>What a Small box showing this becomes.</summary>
         public static Ui.BoxDesign MapSmall(OldDesign old) => old switch
         {

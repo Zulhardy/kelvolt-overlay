@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 (Box designs, part 1: nine Small designs)
+
+### Added
+- A Small box of every reading now offers the same nine designs: Fill box, Shift lights, VU meter, Side gauge, Ring, Afterburner style, Trace, Needle and Plain. Meters follow each box's Warning and Critical numbers and move smoothly.
+
+### Changed
+- Saved Small boxes move to the closest new design the first time the new version starts. A copy of the old settings file is kept beside it as `settings.json.designs1.bak`.
+- FPS, 1% Low, 0.1% Low and Avg Voltage start green. A colour you chose stays.
+
 ## 2026-12-23 (v1.9.0 re-released: Flowing graphs on by default)
 
 ### Added

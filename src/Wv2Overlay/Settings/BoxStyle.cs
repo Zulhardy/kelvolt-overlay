@@ -32,7 +32,7 @@ namespace Wv2Overlay.Settings
             ["pinImbalance"] = new Entry("#EC407A", 1.5, 2.5, "A"),
             ["totalCurrent"] = new Entry("#00A8E8", 40, 50, "A"),
             ["totalPower"] = new Entry("#7E4AC8", 500, 600, "W"),
-            ["avgVoltage"] = new Entry("#D99A00", 11.8, 11.4, "V", HigherIsWorse: false),
+            ["avgVoltage"] = new Entry("#2ECC71", 11.8, 11.4, "V", HigherIsWorse: false),
             ["onboardIn"] = new Entry("#2196F3", 60, 70, "\u00B0C"),
             ["onboardOut"] = new Entry("#43A047", 60, 70, "\u00B0C"),
             ["external1"] = new Entry("#FB8C00", 60, 70, "\u00B0C"),
@@ -49,9 +49,9 @@ namespace Wv2Overlay.Settings
             ["gpuCoreClock"] = new Entry("#26A69A", 0.72 * 3500, 3100, "MHz", On: true),
             ["gpuMemoryClock"] = new Entry("#AB47BC", 0.72 * 2000, 1800, "MHz", On: true),
             ["cpuClock"] = new Entry("#66BB6A", 0.72 * 6000, 5500, "MHz", On: true),
-            ["fps"] = new Entry("#FFCA28", 60, 30, "FPS", HigherIsWorse: false),
-            ["fpsLow1"] = new Entry("#FFD54F", 45, 25, "FPS", HigherIsWorse: false),
-            ["fpsLow01"] = new Entry("#FFE082", 30, 20, "FPS", HigherIsWorse: false),
+            ["fps"] = new Entry("#2ECC71", 60, 30, "FPS", HigherIsWorse: false),
+            ["fpsLow1"] = new Entry("#2ECC71", 45, 25, "FPS", HigherIsWorse: false),
+            ["fpsLow01"] = new Entry("#2ECC71", 30, 20, "FPS", HigherIsWorse: false),
             ["frameTime"] = new Entry("#FFA000", 25, 40, "ms"),
         };
 

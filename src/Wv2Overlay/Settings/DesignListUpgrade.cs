@@ -24,9 +24,14 @@ namespace Wv2Overlay.Settings
             {
                 Custom = s.Custom == null ? null : Steps(s.Custom),
                 CustomLayouts = s.CustomLayouts?.Select(l => l with { Layout = Steps(l.Layout) }).ToArray(),
+                BoxStyles = from < 2 ? s.BoxStyles?.ToDictionary(p => p.Key, p => Green(p.Key, p.Value)) : s.BoxStyles,
                 DesignList = OverlaySettings.CurrentDesignList,
             };
         }
+
+        private static BoxStyle Green(string id, BoxStyle style) =>
+            LegacyDesigns.OldColours.TryGetValue(id, out var old) && string.Equals(style.Normal, old, StringComparison.OrdinalIgnoreCase)
+                ? style with { Normal = BoxStyles.Default(id).Normal } : style;
 
         /// <summary>Step 1 to 2: a box drawn Small moves from its old design to the closest of the nine.</summary>
         private static CustomLayoutSettings MoveSmall(CustomLayoutSettings layout)
