@@ -34,7 +34,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>True for the designs that draw a graph, which the overlay redraws many times a second so the line glides.</summary>
         public static bool ShowsGraph(BoxDesign design) => design is BoxDesign.MMonitorGraph or BoxDesign.MFillGraph or BoxDesign.MSolidGraph
-            or BoxDesign.MLightsGraph or BoxDesign.MVuGraph or BoxDesign.MGraph or BoxDesign.LGraphSpent;
+            or BoxDesign.MLightsGraph or BoxDesign.MVuGraph or BoxDesign.MGraph or BoxDesign.LReadout or BoxDesign.LGraphSpent;
 
         /// <summary>True for the nine designs of a Small box.</summary>
         public static bool IsSmall(BoxDesign design) => design <= BoxDesign.SPlain;

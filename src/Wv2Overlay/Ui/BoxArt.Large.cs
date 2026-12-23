@@ -26,7 +26,7 @@ namespace Wv2Overlay.Ui
             Aim(gauges.Select(g => g.Value).ToArray());
             for (int i = 0; i < gauges.Count; i++) { int at = i; gauges[i].Shown = () => _glide!.At(at, Step); }
             var design = Design;
-            _meterParts.Add(d =>
+            void Drawn(DrawingContext d)
             {
                 d.PushClip(new RectangleGeometry(new Rect(0, 0, width, CanvasHeight), Corner, Corner));
                 d.PushTransform(new TranslateTransform(0, CanvasHeight * (1 - shrink) / 2));
@@ -34,14 +34,37 @@ namespace Wv2Overlay.Ui
                 if (pins) LargePins(d, gauges, design, w);
                 else Large(d, gauges[0], design, w);
                 d.Pop(); d.Pop(); d.Pop();
+            }
+            if (design == BoxDesign.LColumns || (design == BoxDesign.LLowNowHigh && pins)) Drawn(dc);      // nothing here glides
+            else _meterParts.Add(Drawn);
+            if (design != BoxDesign.LReadout) return;
+            // the strip is a graph: its own layer, so it glides and flows like the others
+            _movingParts.Add(d =>
+            {
+                d.PushClip(new RectangleGeometry(new Rect(0, 0, width, CanvasHeight), Corner, Corner));
+                d.PushTransform(new TranslateTransform(0, CanvasHeight * (1 - shrink) / 2));
+                d.PushTransform(new ScaleTransform(shrink, shrink));
+                for (int i = 0; i < gauges.Count; i++)
+                {
+                    var g = gauges[i];
+                    if (pins)
+                    {
+                        double column = w / 6, left = 6 + i * (w - 12) / 6 + 8;
+                        Backdrop(d, g.Trend, g.Trend.Line, new Rect(left, 70, column - 18, 22), new Rect(left, 66, column - 18, 28));
+                    }
+                    else Backdrop(d, g.Trend, g.Normal, new Rect(11, 48, w - 22, 45), new Rect(11, 44, w - 22, 50));
+                }
+                d.Pop(); d.Pop(); d.Pop();
             });
         }
 
         /// <summary>Where the words for the highest and lowest sit: by their marks, but never over each other, the name or the edge.</summary>
         public static (double High, double Low) LevelLabels(double highX, double lowX, double width)
         {
-            double high = Math.Clamp(highX - 34, 240, width - 146);
-            return (high, Math.Clamp(lowX + 34, high + 96, width - 50));
+            double high = Math.Clamp(highX, 240, width - 50), low = Math.Clamp(lowX, 240, width - 50);
+            if (high - low >= 96) return (high, low);
+            low = Math.Clamp((high + low) / 2 - 48, 240, width - 146);      // too close: apart around their middle
+            return (low + 96, low);
         }
 
         /// <summary>Where a value sits along a scale that starts at <paramref name="x"/>.</summary>
@@ -57,7 +80,7 @@ namespace Wv2Overlay.Ui
         private void LargeHead(DrawingContext dc, Gauge g, double width = 190)
         {
             Text(dc, g.Name, 8, 12, 15, Brushes.White, width, leftAligned: true);
-            if (Box!.Id == "pinImbalance") PinNames(dc, 8, 26, width + 40, leftAligned: true);
+            if (Box!.Id == "pinImbalance") PinNames(dc, 8, 26, width, leftAligned: true);
             else if (g.Caption.Length > 0) Text(dc, g.Caption, 8, 26, 11, Soft, width, leftAligned: true);
         }
 
@@ -76,18 +99,17 @@ namespace Wv2Overlay.Ui
             {
                 case BoxDesign.LLevel:
                 {
-                    var bar = new Rect(6, 36, w - 12, 62);
+                    var bar = new Rect(6, 36, w - 12, 52);     // the limit numbers go under it, clear of the value and the fill
                     LargeHead(dc, g);
                     Bar(dc, g, bar);
-                    dc.PushOpacity(0.7);
                     foreach (var rule in new[] { g.Style.Warning, g.Style.Critical })
                     {
                         if (!rule.On || rule.Limit <= g.Low || rule.Limit >= g.High) continue;
                         double x = Along(g, rule.Limit, bar.X, bar.Width);
-                        Text(dc, Write(g, rule.Limit), g.Style.HigherIsWorse ? x + 4 : x - 4, bar.Bottom - 8, 11, Brushes.White, 60,
+                        dc.DrawLine(new Pen(Soft, 1), new Point(x, bar.Bottom), new Point(x, bar.Bottom + 4));
+                        Text(dc, Write(g, rule.Limit), g.Style.HigherIsWorse ? x + 3 : x - 3, bar.Bottom + 9, 10, Soft, 60,
                             leftAligned: g.Style.HigherIsWorse, rightAligned: !g.Style.HigherIsWorse);
                     }
-                    dc.Pop();
                     if (!double.IsNaN(history.Max))
                     {
                         double highX = Along(g, history.Max, bar.X, bar.Width), lowX = Along(g, history.Min, bar.X, bar.Width);
@@ -98,8 +120,8 @@ namespace Wv2Overlay.Ui
                         Text(dc, $"low {Write(g, history.Min)}", lowAt, 30, 11, Brushes.White, 90);
                     }
                     double wide = Math.Min(230, g.ValueText.Length * 20 + 16);
-                    dc.DrawRoundedRectangle(Track, null, new Rect(14, 48, wide, 40), 8, 8);
-                    Text(dc, g.ValueText, 22, 68, 34, g.Ink, wide - 14, leftAligned: true);
+                    dc.DrawRoundedRectangle(Track, null, new Rect(14, 42, wide, 40), 8, 8);
+                    Text(dc, g.ValueText, 22, 62, 34, g.Ink, wide - 14, leftAligned: true);
                     break;
                 }
                 case BoxDesign.LRev:
@@ -180,8 +202,8 @@ namespace Wv2Overlay.Ui
                 case BoxDesign.LReadout:
                 {
                     dc.DrawRoundedRectangle(Panel, null, new Rect(6, 6, w - 12, 92), 6, 6);
-                    LargeHead(dc, g);
-                    Text(dc, g.ValueText, w * 0.45, 28, 28, g.Ink, 150, rightAligned: true);
+                    LargeHead(dc, g, Math.Min(190, w * 0.45 - 105));
+                    Text(dc, g.ValueText, w * 0.45, 28, 28, g.Ink, 90, rightAligned: true);
                     int i = 0;
                     foreach (var (name, v) in new[] { ("MIN", history.Min), ("AVG", average), ("MAX", history.Max) })
                     {
@@ -189,7 +211,6 @@ namespace Wv2Overlay.Ui
                         Text(dc, name, x, 18, 10, Dim);
                         Text(dc, Write(g, v), x, 35, 16, g.Normal, w * 0.12);
                     }
-                    Backdrop(dc, g.Trend, g.Normal, new Rect(11, 48, w - 22, 45), new Rect(11, 44, w - 22, 50));
                     break;
                 }
                 case BoxDesign.LColumns:
@@ -200,7 +221,7 @@ namespace Wv2Overlay.Ui
                 default:   // LLowNowHigh
                 {
                     dc.DrawRoundedRectangle(Wash(g), null, new Rect(6, 6, w - 12, 76), 6, 6);
-                    LargeHead(dc, g, w * 0.14);
+                    LargeHead(dc, g, w * 0.3);
                     Text(dc, g.ValueText, w / 2, 45, 42, g.Ink, w * 0.4);
                     Text(dc, "LOWEST", w * 0.19, 46, 10, Dim);
                     Text(dc, Write(g, history.Min), w * 0.19, 64, 21, LowBrush, w * 0.2);
@@ -291,7 +312,6 @@ namespace Wv2Overlay.Ui
                         Text(dc, "PIN " + (i + 1), left, 18, 11, own, leftAligned: true);
                         Text(dc, g.ValueText, left, 44, 22, g.Ink, column - 14, leftAligned: true);
                         Text(dc, $"{Number(g.Trend, history.Min)} \u2013 {Number(g.Trend, history.Max)}", left, 63, 10, Dim, column - 14, leftAligned: true);
-                        Backdrop(dc, g.Trend, own, new Rect(left, 70, column - 18, 22), new Rect(left, 66, column - 18, 28));
                         break;
                     default:   // LLowNowHigh
                     {
@@ -413,7 +433,7 @@ namespace Wv2Overlay.Ui
             if (t.Trend is not { } trend) return;
             var gauge = GaugeOf(t, trend, Box.Id);
             var extras = BoxStyles.HasGraph(Box.Id) ? Overlay!.StyleOf(Box.Id) : null;
-            Graph(dc, t.PinLabel, trend, 0, graph, 0, compact: graph < 200, extras: extras);
+            Graph(dc, Title(t), trend, 0, graph, 0, extras: extras);
             PinNames(dc, graph / 2, 27, graph - 16);
             if (graph >= width) return;
 

@@ -28,17 +28,17 @@ namespace Wv2Overlay.Ui
                 {
                     parts.Add(trend.History.Max); parts.Add(trend.History.Min);
                 }
-                if (Box?.Id == "gpuHotSpot") parts.Add(Overlay.HotSpotGap.Samples.Count > 0 ? Overlay.HotSpotGap.Samples[^1].Value : null);
+                if (Box?.Id == "gpuHotSpot" && Design < BoxDesign.LLevel) parts.Add(Overlay.HotSpotGap.Samples.Count > 0 ? Overlay.HotSpotGap.Samples[^1].Value : null);
                 if (Design is BoxDesign.LPeakHold or BoxDesign.LRings or BoxDesign.LReadout)   // the average, written to what the box shows of it
                     foreach (var trend in Box?.Tile?.Trend is { } averaged ? new[] { averaged } : Overlay.PinTrends.ToArray())
-                        parts.Add(Display.MeterMath.Average(trend.History).ToString("0.00", CultureInfo.InvariantCulture));
+                        parts.Add(Display.MeterMath.Average(trend.History).ToString("0.000", CultureInfo.InvariantCulture));
             }
             var tiles = Box?.Tile is { } one ? new[] { one } : Overlay.Tiles.ToArray();
             if (Box?.Id == "pinImbalance") tiles = tiles.Concat(Overlay.Tiles).ToArray();
             foreach (var t in tiles) parts.AddRange(new object?[] { t.PinLabel, t.SubText, t.ValueText, t.Value, t.BoxOpacity, t.ContentOpacity, t.Trend?.Value });
             parts.Add(Overlay.StyleOf(Box?.Tile == null ? "pins" : Box.Id));
             // a trace, and the graph behind a large number, move with time even when the number stands still
-            if (Design is BoxDesign.STrace or BoxDesign.MNumber or BoxDesign.LReadout or BoxDesign.LColumns)
+            if (Design is BoxDesign.STrace or BoxDesign.MNumber or BoxDesign.LColumns)
                 foreach (var trend in Box?.Tile?.Trend is { } own ? new[] { own } : Overlay.PinTrends.ToArray())
                     parts.Add(trend.History.Samples.Count > 0 ? trend.History.Samples[^1].At : null);
             return string.Join("|", parts);
