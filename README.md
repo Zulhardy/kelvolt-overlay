@@ -44,8 +44,8 @@ A layout can also be shown as plain text instead of tiles (**Show as** on the **
 
 The pictures on this page show example readings.
 
-**Opacity** — the panel and the tiles can be faded separately (**Appearance** in the menu), and single tiles can be
-given their own opacity in edit mode. Text and bars stay solid unless *Also fade text and bars* is on. The same
+**Opacity** — the panel and the tiles can be faded separately (**Background** and **Tiles** on the **Appearance** page in Settings), and single tiles can be
+given their own opacity in edit mode. Text and bars stay solid unless **Fade text and bars too** is on. The same
 layout over a bright background:
 
 ![One Custom layout over a bright landscape at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](docs/images/overlay-opacity.png)
@@ -75,7 +75,7 @@ If the app closes while it first calls an AMD or Intel driver, it leaves that dr
 through Windows, until the driver or KelVolt is updated.
 
 NVIDIA does not expose the hot spot temperature of RTX 50 cards through its public driver API, so the overlay
-reads it from another monitoring tool. Pick one under **GPU tool source** in the right-click or tray menu, or from the dropdown beside *Hot Spot Temp* in the layout editor:
+reads it from another monitoring tool. Pick one beside **GPU tool**, at the top of the **Readings** page in Settings:
 
 | Source | Turn on |
 |---|---|
@@ -91,8 +91,8 @@ no hot spot on RTX 50 cards.
 ### Without a WireView
 
 When no WireView is detected (none fitted, unplugged, unsupported or its USB lock blocked), **Total Power**, **Total
-Current** and **Avg Voltage** come from the graphics card's 16-pin readings, through the tool picked as **GPU tool
-source** above. Each says **via GPU-Z** (or HWiNFO, AIDA64), and the status reads **WVP2 not detected**. Pins, Pin Max,
+Current** and **Avg Voltage** come from the graphics card's 16-pin readings, through the tool picked as **GPU
+tool** above. Each says **via GPU-Z** (or HWiNFO, AIDA64), and the status reads **WVP2 not detected**. Pins, Pin Max,
 Imbalance and the WireView's temperatures show "—". It switches back by itself.
 
 These figures are the card's own and can differ from the WireView's (57.9 W against 66.3 W at idle in one reading), so
@@ -120,11 +120,11 @@ Critical levels are.
 **Bar** (in Settings, beside Tiles and Text line) puts every reading you have added on one line, grouped under coloured
 names, much like a handheld's performance bar. With Settings open, drag a group to move it left or right. With it showing, the top row hides by default.
 
-**Hide the top row until I point at the overlay** in Settings fades the top row away so the overlay takes less room.
+**Hide it until I point at the overlay**, on the **Controls** page in Settings, fades the top row away so the overlay takes less room.
 Rest the pointer on the overlay for half a second, holding it still with no button pressed, to bring it back; until then clicks pass through to the game. The show/hide
 and lock hotkeys and the tray icon work as before.
 
-**Box style** in Settings shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft
+**Style** on the **Appearance** page shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft
 light around the meters and lines). Depth and Glow use somewhat more of your processor.
 
 On the two-part M designs, **⇄** (Swap sides) in edit mode puts the halves the other way round. **Pins 1-6** has the same
@@ -141,8 +141,8 @@ when the overlay starts; double-click the tile to reset them (unlock the overlay
 
 ### Your own layouts
 
-Right-click the overlay and choose **Edit layout…**, which opens the settings window. Its sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Lock and hotkeys**, **Help** and **About**. While the editor is open the overlay is unlocked and every tile
-has an outline. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
+Right-click the overlay and choose **Settings…**. The sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Controls**, **Help** and **About**. While **Layout** or **Readings** is open the overlay can be edited: it is unlocked and every tile
+has an outline. The other pages leave the overlay as it is. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
 The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
 - *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin Max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp and WireView checks (the device's five fault checks in one)
@@ -150,18 +150,17 @@ The **◐** button at the bottom-left of a tile (it shows the current value) set
 - *CPU and RAM* (Windows) — CPU Load, CPU Clock, System RAM (in use) and System RAM Clock (the speed the memory is set to, in MT/s as in Task Manager; it does not change while the PC runs)
 - *Game performance* (Windows) — FPS, Frame Time, 1% Low and 0.1% Low
 
-You can keep as many layouts as you like. The **Saved layout** drop-down on the **Layout** page switches between them,
-and **New**, **Duplicate** and **Delete** manage them (the name box renames
-the current one). The three presets cannot be renamed or deleted; **Duplicate** makes a copy that can. Each saved layout remembers its own readings, order, widths and probe names.
-To switch without opening the editor, right-click the overlay or the tray icon and pick one under **Layout**.
-Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1", and Basic, Power or All becomes a layout of your own with that name if you were using it. **Revert** undoes the
+You can keep as many layouts as you like. The **Layout** drop-down on the **Layout** page switches between them,
+and the **⋯** button beside it has **New**, **Duplicate** and **Delete**. **Rename** changes the name of the current one.
+The three presets cannot be renamed or deleted; **Duplicate** makes a copy that can. Each saved layout remembers its own readings, order, widths and probe names.
+To switch without opening Settings, right-click the overlay or the tray icon and pick one under **Layout**.
+Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1", and Basic, Power or All becomes a layout of your own with that name if you were using it. **Undo** drops the
 changes made since you last saved.
 
-Changes in the editor are a preview until you press **Save** (also in the bottom bar, with **Revert**, while there are unsaved changes). **Done** (or closing the window) asks whether to save if
+Changes to a layout are a preview until you press **Save**, in the bar at the bottom, which says when there are unsaved changes. **Done** (or closing the window) asks whether to save if
 anything changed, and so does switching layouts, **New** or **Duplicate**. If the overlay is unlocked, **Done** then asks whether to lock it; tick **Do not ask again** to keep your answer, and change it later with
-**When I click Done** on the **Lock and hotkeys** page. **Cancel** drops the changes and closes, and so does
-quitting the app. **Delete** takes effect at once, after its own confirmation. The GPU tool source is an app setting, so it
-applies immediately.
+**When I click Done** on the **Controls** page. Quitting the app drops unsaved changes. **Delete** takes effect at once, after its own confirmation. Everything else in Settings, such as
+**Appearance**, **Controls** and the **GPU tool**, is saved as you change it.
 
 ![The Settings window on its Readings page, beside an overlay in edit mode with the size, opacity, design and remove buttons showing on the FPS tile](docs/images/layout-editor.png)
 
@@ -173,9 +172,9 @@ applies immediately.
 
 **Flowing graphs**, on the **Appearance** page, shows the last minute on each line graph, with the newest readings stretched out: they move quickly as they arrive and slow down as they age. The lines are rounded and a dot marks the newest reading. It is on by default. It uses more of your processor, so turn it off there if you want the plain graphs.
 
-Line graphs have no grid lines unless you turn on **Graph grid**, just below. It applies with Flowing graphs on or off.
+Line graphs have no grid lines unless you turn on **Grid lines**, just below. It applies with Flowing graphs on or off.
 
-**This app is using**, at the bottom left of Settings, shows the overlay's own processor and memory use, updated every 2 seconds and counted the way Task Manager does.
+The bottom left of Settings shows the overlay's own processor and memory use, updated every 2 seconds and counted the way Task Manager does.
 
 ### Alerts
 
@@ -237,14 +236,14 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
-- **Right-click** the overlay or the tray icon for the menu: connection status, **Layout** (the presets, then your own), Edit layout…, hide/show,
-  lock (click-through), **Appearance** (panel opacity for the board, tile opacity for the tile backgrounds, *Also fade text and bars*, decimals 1–3, GPU name on/off), **GPU tool source**, **Settings** (Hotkeys…, reset position & size), Help (step-by-step guide), About (version, author, *Check for updates* against the GitHub releases), quit.
-  The menu stays open while you try settings; click elsewhere or press Esc to close it.
+- **Right-click** the overlay or the tray icon for the menu: connection status, **Layout** (the presets, then your own), hide/show, **Lock overlay** (clicks pass through), **Alert mode**,
+  **Settings…**, **Reset position and size**, **Help** and **Quit**. Everything you set once is in Settings; **About** there has the version, the author and *Check for updates* against the GitHub releases.
+  The menu stays open while you try layouts; click elsewhere or press Esc to close it.
   Switching layout keeps the text size and changes only the window height.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).
-- **Header icons:** the blue **X** closes the app in two clicks: the first turns it red, the second closes (asking first about unsaved layout changes). It stays red for 2 seconds; **Time to confirm closing** under **Appearance** in Settings changes that to anything from 1 to 10. The **bell** switches alert mode on or off (yellow when on); choose which readings it watches, and their warning numbers, under **Alerts** in Settings. While alert mode waits, clicking the small bell in the corner of the screen shows the overlay for 5 seconds (change it with **Hide again after** on the same page), counted down in the header's bell; the show/hide hotkey keeps it up. An alert's tiles appear at the top left of the screen in the order they went off; **Where it appears** moves them to the top center, the top right or a spot of your own. **Alerts appear as text** writes them as a line of text instead of tiles; until you set it, it matches the layout's **Show as**. **Wait before showing** (0 to 60 seconds, 0 to start with) is how long a reading must stay past its warning number before its alert appears, and **Keep showing for** (1 to 60 seconds, 5 to start with) is how long the alert stays once the reading is back to normal. The **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.
+- **Header icons:** the blue **X** closes the app in two clicks: the first turns it red, the second closes (asking first about unsaved layout changes). It stays red for 2 seconds; **Second click on X within** on the **Controls** page in Settings changes that to anything from 1 to 10. The **bell** switches alert mode on or off (yellow when on); choose which readings it watches, and their warning numbers, under **Alerts** in Settings. While alert mode waits, clicking the small bell in the corner of the screen shows the overlay for 5 seconds (change it with **Hide again after** on the same page), counted down in the header's bell; the show/hide hotkey keeps it up. An alert's tiles appear at the top left of the screen in the order they went off; **Where it appears** moves them to the top center, the top right or a spot of your own. **Alerts appear as text** writes them as a line of text instead of tiles; until you set it, it matches the layout's **Show as**. **Wait before showing** (0 to 60 seconds, 0 to start with) is how long a reading must stay past its warning number before its alert appears, and **Keep showing for** (1 to 60 seconds, 5 to start with) is how long the alert stays once the reading is back to normal. The **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.
 - **Locked** means mouse clicks pass through the overlay. Unlock it with the padlock, the lock hotkey (below) or the **tray icon** menu.
-- **Hotkeys** (work anywhere in Windows, even with a game focused): **Ctrl+Alt+O** shows/hides the overlay and **Ctrl+Alt+L** locks/unlocks it. Change or turn them off under **Settings › Hotkeys…** in the menu: click a box and press the new combination (it must include Ctrl, Alt or Win; Backspace clears). If another program already uses a combination, the window says so and keeps your old one.
+- **Hotkeys** (work anywhere in Windows, even with a game focused): **Ctrl+Alt+O** shows/hides the overlay and **Ctrl+Alt+L** locks/unlocks it. Change them on the **Controls** page in Settings: click the keys and press the new ones together, with Ctrl, Alt or Win. **✕** turns one off and **Defaults** puts both back. If another program already uses them, the page says so and keeps your old ones.
 - Left-click the tray icon to hide/show.
 - Settings are saved to `%APPDATA%\wv2-overlay\settings.json`. Delete that file to reset everything.
 

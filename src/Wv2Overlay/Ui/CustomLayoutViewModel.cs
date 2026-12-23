@@ -69,7 +69,7 @@ namespace Wv2Overlay.Ui
 
         public string SizeTip => "Tile size: " + (SizeText == "L" ? "Large" : SizeText == "M" ? "Medium" : "Small") + " \u2013 click to change";
 
-        public string OpacityTip => "Tile opacity: " + (_opacity is double o ? $"{o:P0}" : "Auto (follows the Tile opacity menu)") + " \u2013 click to change";
+        public string OpacityTip => "Tile opacity: " + (_opacity is double o ? $"{o:P0}" : "Auto (follows Tiles on the Appearance page)") + " \u2013 click to change";
         public string Id { get; }
         public string Title { get; }
         /// <summary>Null for the pins block, which renders from <see cref="OverlayViewModel.Tiles"/>.</summary>

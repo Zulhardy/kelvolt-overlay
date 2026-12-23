@@ -33,7 +33,7 @@ namespace Wv2Overlay.Ui
                 }, "In your game, choose **Borderless** or **Windowed fullscreen**. The overlay can't show over exclusive fullscreen."),
                 new HelpTopic("What the buttons at the top do", new[]
                 {
-                    "**X** closes the app. The first click turns it red, and a second click within {close} closes it. To change that time, use **Time to confirm closing** on the **Appearance** page.",
+                    "**X** closes the app. The first click turns it red, and a second click within {close} closes it. To change that time, use **Second click on X within** on the **Controls** page.",
                     "**Bell** turns alert mode on or off. It is yellow when on.",
                     "**Eye** hides the overlay. Click the small eye in the corner of the screen to bring it back.",
                     "**Padlock** locks or unlocks the overlay. It is amber when locked.",
@@ -54,7 +54,7 @@ namespace Wv2Overlay.Ui
                     "Click its size button to cycle through Small, Medium and Large. Bigger tiles show more.",
                     "Click ◀ or ▶ for another design, ◐ to make the tile see-through, or ✕ to remove it.",
                     "Click **Save** at the bottom.",
-                }, "Changed your mind? **Revert** goes back to the last save.", SettingsPage.Layout),
+                }, "Changed your mind? **Undo** goes back to the last save.", SettingsPage.Layout),
                 new HelpTopic("Change colours and warning limits", new[]
                 {
                     "Open the **Readings** page.",
@@ -74,14 +74,14 @@ namespace Wv2Overlay.Ui
                 {
                     "Press {show} to show or hide the overlay.",
                     "Press {lock} to lock or unlock it.",
-                    "To use other keys, open the **Lock and hotkeys** page and click **Change hotkeys**.",
+                    "To use other keys, open the **Controls** page, click the keys and press the new ones together.",
                     "To choose whether **Done** asks to lock the overlay, use **When I click Done** on the same page.",
                 }, "The hotkeys also work while you are in a game.", SettingsPage.Controls),
                 new HelpTopic("Make the overlay more see-through", new[]
                 {
                     "Open the **Appearance** page.",
                     "Drag **Background** for the panel, or **Tiles** for the tiles on it.",
-                    "Switch on **Fade tile content too** to fade the text as well.",
+                    "Switch on **Fade text and bars too** to fade everything.",
                 }, "These are saved straight away.", SettingsPage.Appearance),
             }),
             new HelpSection("Fix a problem", new[]
@@ -91,12 +91,12 @@ namespace Wv2Overlay.Ui
                     "Check that the USB cable is firmly connected to the WireView Pro II.",
                     "Try another USB port or cable.",
                     "Unplug the cable, wait a few seconds and plug it back in.",
-                }, "No WireView? Total Power, Total Current and Avg Voltage can come from GPU-Z, HWiNFO64 or AIDA64: right-click and choose **GPU tool source**. “Unsupported device” means it is not a WireView Pro II, the only model this app can read."),
+                }, "No WireView? Total Power, Total Current and Avg Voltage can come from GPU-Z, HWiNFO64 or AIDA64: pick yours beside **GPU tool** on the **Readings** page. “Unsupported device” means it is not a WireView Pro II, the only model this app can read."),
                 new HelpTopic("I can't see the overlay", new[]
                 {
                     "Press {show}, or click the app's icon in the apps tray near the Windows clock.",
                     "Only missing in a game? Set the game to **Borderless** or **Windowed fullscreen**.",
-                    "Still missing? Right-click the icon near the clock and choose **Settings**, then **Reset position & size**.",
+                    "Still missing? Right-click the icon near the clock and choose **Reset position and size**.",
                 }, "If alert mode is on, the overlay stays hidden until a watched reading needs attention. Press the alarm bell on the top left to reveal the overlay."),
                 new HelpTopic("I can't click or move the overlay", new[]
                 {
@@ -105,7 +105,7 @@ namespace Wv2Overlay.Ui
                 }),
                 new HelpTopic("The overlay uses a lot of my processor", new[]
                 {
-                    "Look at **This app is using** on the left of this window. It shows the processor and memory use right now.",
+                    "Look at the bottom left of this window. It shows how much processor and memory this app uses right now.",
                     "Open the **Appearance** page and set **Graph motion** to **Balanced** or **Off**. Moving graphs are most of the work.",
                     "Show fewer graphs: open the **Layout** page and click ◀ or ▶ on a tile to pick a design without one.",
                 }, "With **Off**, the graphs still update each time a new reading arrives.", SettingsPage.Appearance),
@@ -121,8 +121,8 @@ namespace Wv2Overlay.Ui
                     "On an AMD card it comes from the driver and needs nothing else.",
                     "On other cards it comes from another program. Start **GPU-Z**, **HWiNFO64** or **AIDA64** and leave it running.",
                     "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, switch on shared memory.",
-                    "Right-click the overlay, choose **GPU tool source** and pick the program you use.",
-                }),
+                    "Open the **Readings** page and pick the program you use beside **GPU tool**.",
+                }, Page: SettingsPage.Boxes),
             }),
         };
     }
