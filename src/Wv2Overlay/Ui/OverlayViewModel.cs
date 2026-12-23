@@ -701,7 +701,6 @@ namespace Wv2Overlay.Ui
                 // don't show the old tool's numbers under the new name, nor their highest and lowest
                 ApplyGpu(_gpu with { HotSpotC = double.NaN, ConnectorW = double.NaN, ConnectorV = double.NaN, ConnectorA = double.NaN });
                 ResetExtremes(GpuTemps[1].Trend!);
-                if (!WireViewConnected) ResetConnectorExtremes();
             }
         }
 
@@ -714,6 +713,18 @@ namespace Wv2Overlay.Ui
 
         /// <summary>True while the readings come from the WireView; otherwise the three totals come from the GPU tool.</summary>
         public bool WireViewConnected => _state == LinkState.Connected;
+
+        private string? _totalsSource;   // what supplied the last value the three totals recorded
+
+        /// <summary>One source's highest and lowest are not another's; a drop that brings no other source keeps them.</summary>
+        private void NoteTotalsSource(SensorFrame? f)
+        {
+            string? source = f != null ? "WireView"
+                : !WireViewConnected && !(double.IsNaN(_gpu.ConnectorA) && double.IsNaN(_gpu.ConnectorW) && double.IsNaN(_gpu.ConnectorV)) ? ToolName : null;
+            if (source == null) return;
+            if (_totalsSource != null && _totalsSource != source) ResetConnectorExtremes();
+            _totalsSource = source;
+        }
 
         private void ResetConnectorExtremes()
         {
@@ -743,7 +754,7 @@ namespace Wv2Overlay.Ui
         {
             if ((t.SubText ?? "") == source) return;
             t.SubText = source;
-            Custom.Remeasure();
+            if (Custom.Bar) Custom.Remeasure();
         }
 
         /// <summary>GPU temperatures arrive independently of the WireView link; NaN shows as a dash.</summary>
@@ -843,7 +854,6 @@ namespace Wv2Overlay.Ui
             bool was = WireViewConnected;
             _state = state;
             _frame = state == LinkState.Connected ? frame : null;
-            if (was != WireViewConnected) ResetConnectorExtremes();   // one source's highest and lowest are not the other's
             Render();
             RecordWireView(_frame);
             Restyle();
@@ -855,6 +865,7 @@ namespace Wv2Overlay.Ui
         private void RecordWireView(SensorFrame? f)
         {
             bool tool = !WireViewConnected;
+            NoteTotalsSource(f);
             Record(Metrics[0], f?.TotalCurrentA ?? (tool ? _gpu.ConnectorA : double.NaN));
             Record(Metrics[1], f?.TotalPowerW ?? (tool ? _gpu.ConnectorW : double.NaN));
             Record(Metrics[2], f?.AvgVoltageV ?? (tool ? _gpu.ConnectorV : double.NaN));

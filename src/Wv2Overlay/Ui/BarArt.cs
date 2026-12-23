@@ -193,6 +193,7 @@ namespace Wv2Overlay.Ui
             {
                 // the value ends where its unit begins, so a shorter number does not leave a gap before the unit
                 double unit = BarLayout.Measure(large.UnitSlot, BarLayout.UnitSize), end = block.X + block.Width - unit - 1;
+                if (large.Label.Length > 0) Write(dc, large.Label, block.X, mid, BarLayout.SmallSize, Soft);   // the tool a total comes from
                 Write(dc, large.Value, end - BarLayout.Measure(large.Value, BarLayout.LargeSize), mid, BarLayout.LargeSize, Ink(large));
                 Write(dc, large.Unit, end + 1, mid - 4, BarLayout.UnitSize, Soft);
             }

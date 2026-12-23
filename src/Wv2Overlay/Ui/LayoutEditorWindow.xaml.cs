@@ -566,8 +566,9 @@ namespace Wv2Overlay.Ui
             if (_overlay == null) return;
             if (_labels.TryGetValue(ComponentGroup.WvpPower, out var card))
             {
-                card.Source.Text = _overlay.WireViewConnected ? ComponentCatalog.SourceLabel(ComponentGroup.WvpPower) : "WVP2 not detected";
-                var (back, front) = SourceColors(card.Source.Text);
+                // the status, without the lock message's long explanation
+                card.Source.Text = _overlay.WireViewConnected ? ComponentCatalog.SourceLabel(ComponentGroup.WvpPower) : _overlay.StatusText.Split(" (")[0];
+                var (back, front) = SourceColors(_overlay.WireViewConnected ? card.Source.Text : "WVP2 not detected");
                 card.Source.Foreground = front;
                 if (card.Source.Parent is Border pill) pill.Background = back;
             }
@@ -618,7 +619,7 @@ namespace Wv2Overlay.Ui
         private void OnOverlayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(OverlayViewModel.FpsStatus) || e.PropertyName == nameof(OverlayViewModel.FpsSetupRequested)) UpdateFpsBanner();
-            if (e.PropertyName == nameof(OverlayViewModel.WireViewConnected) || e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) UpdateConnectorSources();
+            if (e.PropertyName == nameof(OverlayViewModel.WireViewConnected) || e.PropertyName == nameof(OverlayViewModel.StatusText) || e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) UpdateConnectorSources();
             if (e.PropertyName == nameof(OverlayViewModel.GpuName) || e.PropertyName == nameof(OverlayViewModel.CpuName)) UpdateDeviceNames();
             if (e.PropertyName == nameof(OverlayViewModel.Layout)) SyncAlerts();   // what is watched, and alerts as text, follow the layout on show
             if (e.PropertyName != nameof(OverlayViewModel.HotSpotProvider) || HotSpotBox == null) return;
