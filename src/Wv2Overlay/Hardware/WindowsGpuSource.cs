@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace Wv2Overlay.Hardware
@@ -48,7 +47,7 @@ namespace Wv2Overlay.Hardware
         {
             _card = card;
             _read = Ask;
-            _findAgain = () => GpuCards.List().FirstOrDefault(c => c.Name == card.Name && c.Bus == card.Bus);
+            _findAgain = () => GpuCards.FindAgain(card);
         }
 
         /// <param name="read">What Windows says about the card; null when the card is not there under that id.</param>

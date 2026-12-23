@@ -34,6 +34,9 @@ namespace Wv2Overlay.Hardware
         public static GpuCard? Pick(IEnumerable<GpuCard> cards) =>
             cards.Where(c => !c.Software).OrderBy(c => c.Integrated).ThenByDescending(c => c.OwnMemoryMiB).FirstOrDefault();
 
+        /// <summary>The same card under the id it has now, which changes when its driver restarts; null when it is not there.</summary>
+        public static GpuCard? FindAgain(GpuCard card) => List().FirstOrDefault(c => c.Name == card.Name && c.Bus == card.Bus);
+
         public static IReadOnlyList<GpuCard> List()
         {
             try { return Kmt.Adapters().Select(Describe).OfType<GpuCard>().ToList(); }
