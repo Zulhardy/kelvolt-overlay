@@ -14,7 +14,7 @@ namespace Wv2Overlay.Ui
     /// Paints the medium and large box designs and the pin layouts. Everything is laid out in a canvas 104 units high whose
     /// width follows the box, then scaled to the box.
     /// </summary>
-    public sealed class BoxArt : FrameworkElement
+    public sealed partial class BoxArt : FrameworkElement
     {
         private const double CanvasHeight = BoxText.BoxHeight, Corner = 12;
         /// <summary>A graph narrower than this (canvas units) has no room for a title line, so it shows the highest and lowest instead.</summary>
@@ -141,6 +141,7 @@ namespace Wv2Overlay.Ui
             const double top = 0;
             switch (Design)
             {
+                case >= BoxDesign.SFill: PaintSmall(width); break;
                 case BoxDesign.PinsBars: PinsBars(dc, width, top); break;
                 case BoxDesign.PinLines: PinLines(dc, width, top, 0, width); break;
                 case BoxDesign.PinBarsGraphRight:
@@ -841,7 +842,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Text centred on (x, y), or starting at x when <paramref name="leftAligned"/>; shrunk to fit <paramref name="maxWidth"/>.</summary>
-        private void Text(DrawingContext dc, string text, double x, double y, double size, Brush brush, double maxWidth = 0, bool leftAligned = false)
+        private void Text(DrawingContext dc, string text, double x, double y, double size, Brush brush, double maxWidth = 0, bool leftAligned = false, bool rightAligned = false)
         {
             if (string.IsNullOrEmpty(text) || size <= 0) return;
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
@@ -853,7 +854,7 @@ namespace Wv2Overlay.Ui
                 if (_textCache.Count >= 600) _textCache.Clear();   // values change as readings move; start again rather than grow
                 _textCache[key] = f;
             }
-            dc.DrawText(f, new Point(leftAligned ? x : x - f.Width / 2, y - f.Height / 2));
+            dc.DrawText(f, new Point(leftAligned ? x : rightAligned ? x - f.Width : x - f.Width / 2, y - f.Height / 2));
         }
 
         /// <summary>Laying text out is the costly part of a redraw, and a graph redraws every display frame while most of its labels never change, so each laid-out label is kept.</summary>

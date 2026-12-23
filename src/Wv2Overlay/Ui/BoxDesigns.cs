@@ -5,7 +5,8 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>How a Custom box is drawn. Standard is the fill-bar box (or the six tall pin boxes).</summary>
-    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts, GraphVu, Headline, PinLines, PinBarsGraphRight, PinBarsGraphLeft, Solid, BarGraphRight, BarGraphLeft }
+    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts, GraphVu, Headline, PinLines, PinBarsGraphRight, PinBarsGraphLeft, Solid, BarGraphRight, BarGraphLeft,
+        SFill, SLights, SVu, SGauge, SRing, SMonitor, STrace, SNeedle, SPlain }
 
     /// <summary>The box width picks a pair of designs (S under 6 columns, M 6 to 11, L 12); the switch button picks one of the pair.</summary>
     public static class BoxDesigns
@@ -29,22 +30,23 @@ namespace Wv2Overlay.Ui
             return all.ToArray();
         }
 
+        /// <summary>A Small box of every reading offers the same nine.</summary>
+        private static readonly BoxDesign[] Small = { BoxDesign.SFill, BoxDesign.SLights, BoxDesign.SVu, BoxDesign.SGauge, BoxDesign.SRing, BoxDesign.SMonitor, BoxDesign.STrace, BoxDesign.SNeedle, BoxDesign.SPlain };
+
         private static BoxDesign[] OwnOptions(string id, int size)
         {
+            if (size == 0) return Small;
             if (id == "pins")
                 return size == 2 ? new[] { BoxDesign.Standard, BoxDesign.PinsVolts, BoxDesign.PinsColumns, BoxDesign.PinsBars, BoxDesign.PinLines, BoxDesign.PinBarsGraphRight, BoxDesign.PinBarsGraphLeft }
-                    : size == 1 ? new[] { BoxDesign.Standard, BoxDesign.PinsColumns, BoxDesign.PinBarsGraphRight, BoxDesign.PinBarsGraphLeft }
-                    : new[] { BoxDesign.Standard, BoxDesign.PinsBars };
+                    : new[] { BoxDesign.Standard, BoxDesign.PinsColumns, BoxDesign.PinBarsGraphRight, BoxDesign.PinBarsGraphLeft };
             if (ComponentCatalog.IsClock(id))
                 return size == 2 ? new[] { BoxDesign.DialGraph, BoxDesign.VuGraph, BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.GraphDial, BoxDesign.GraphVu, BoxDesign.Dial, BoxDesign.Vu, BoxDesign.Headline, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Solid }
-                    : size == 1 ? new[] { BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.DialGraph, BoxDesign.GraphDial, BoxDesign.VuGraph, BoxDesign.GraphVu }
-                    : new[] { BoxDesign.Dial, BoxDesign.Vu };
+                    : new[] { BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.DialGraph, BoxDesign.GraphDial, BoxDesign.VuGraph, BoxDesign.GraphVu };
             if (size == 2) return id == "gpuHotSpot"
                 ? new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard, BoxDesign.VuGraph, BoxDesign.GraphVu, BoxDesign.Headline }
                 : new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard, BoxDesign.VuGraph, BoxDesign.GraphVu, BoxDesign.Headline };
-            if (size == 1) return id == "gpuHotSpot" ? new[] { BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.Graph, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft }
+            return id == "gpuHotSpot" ? new[] { BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.Graph, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft }
                 : new[] { BoxDesign.HighLow, BoxDesign.Graph, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft };
-            return new[] { BoxDesign.Standard };
         }
 
         public static BoxDesign For(string id, int span, bool alternate) => For(id, span, alternate ? 1 : 0);
