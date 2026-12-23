@@ -87,10 +87,10 @@ Critical levels are.
 | L (10) | level bar, rev strip, peak-hold meter, lying gauge, ring set, tuner dial, on-screen readout, history columns, graph and time spent, low-now-high |
 
 **Bar** (in Settings, beside Tiles and Text line) puts every reading you have added on one line, grouped under coloured
-names, much like a handheld's performance bar. With Settings open, drag a reading to move it left or right. With it showing, the top row hides by default.
+names, much like a handheld's performance bar. With Settings open, drag a group to move it left or right. With it showing, the top row hides by default.
 
 **Hide the top row until I point at the overlay** in Settings fades the top row away so the overlay takes less room.
-Rest the pointer on the overlay for a second, holding it still with no button pressed, to bring it back; until then clicks pass through to the game. The show/hide
+Rest the pointer on the overlay for half a second, holding it still with no button pressed, to bring it back; until then clicks pass through to the game. The show/hide
 and lock hotkeys and the tray icon work as before.
 
 **Box style** in Settings shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft

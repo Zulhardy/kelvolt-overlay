@@ -3,7 +3,7 @@
 ## 2026-12-24 — Arranging the Bar
 
 ### Added
-- While Settings is open, drag a reading along the Bar: within its group it takes the other reading's place; onto another group, its whole group moves there.
+- While Settings is open, drag a group along the Bar. Pointing at a group boxes it and shows the move cursor, and a line marks where it will land.
 
 ### Changed
 - The Bar's groups and readings now run left to right in the order you added them, not in a fixed order.
@@ -21,7 +21,7 @@
 ## 2026-12-24 — A top row that fades away
 
 ### Added
-- **Hide the top row until I point at the overlay** (Settings, off by default). The name, close, status, settings, alert, hide and lock row fades away and the overlay takes less room. Rest the pointer on the overlay, still and with no button pressed, for 1 second (0.5 to 3, adjustable) to bring it back; a line along the bottom fills while you wait, and clicks go to the game until then. It fades again 2 seconds after you leave. A small red dot shows while the row is hidden and the WireView is disconnected.
+- **Hide the top row until I point at the overlay** (Settings, off by default). The name, close, status, settings, alert, hide and lock row fades away and the overlay takes less room. Rest the pointer on the overlay, still and with no button pressed, for half a second (0.5 to 3, adjustable) to bring it back; a line along the bottom fills while you wait, and clicks go to the game until then. It fades again 2 seconds after you leave. A small red dot shows while the row is hidden and the WireView is disconnected.
 
 ## 2026-12-23 — Box style: Flat, Depth, Glow
 

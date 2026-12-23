@@ -467,24 +467,16 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
-        /// <summary>A drag along the bar: within its group a reading takes the target's place; onto another group, its whole group takes that group's place.</summary>
+        /// <summary>A drag along the bar: a group is one block, and takes the place of the group holding the target.</summary>
         public void MoveOnBar(string id, string targetId)
         {
-            if (id == targetId || !IsEnabled(id) || !IsEnabled(targetId)) return;
+            if (!IsEnabled(id) || !IsEnabled(targetId)) return;
             var groups = Tiles.GroupBy(t => BarModel.GroupOf(t.Id)).Select(g => g.ToList()).ToList();
             var from = groups.First(g => g.Any(t => t.Id == id));
             var to = groups.First(g => g.Any(t => t.Id == targetId));
-            if (from == to)
-            {
-                var moved = from.First(t => t.Id == id);
-                int place = from.FindIndex(t => t.Id == targetId);
-                from.Remove(moved); from.Insert(place, moved);
-            }
-            else
-            {
-                int place = groups.IndexOf(to);
-                groups.Remove(from); groups.Insert(place, from);
-            }
+            if (from == to) return;
+            int place = groups.IndexOf(to);
+            groups.Remove(from); groups.Insert(place, from);
             var order = groups.SelectMany(g => g).ToList();
             for (int i = 0; i < order.Count; i++) Tiles.Move(Tiles.IndexOf(order[i]), i);
             Touched();

@@ -60,22 +60,6 @@ namespace Wv2Overlay.Ui
             return placed;
         }
 
-        /// <summary>Where each reading can be taken hold of, in design units. A group's name stands for its first reading.</summary>
-        public static IEnumerable<(string Id, Rect Area)> Spots(IReadOnlyList<Placed> placed)
-        {
-            foreach (var group in placed)
-            {
-                if (group.Blocks.Count > 0) yield return (group.Group.Parts[0].Id, new Rect(group.X, 0, group.Blocks[0].X - group.X, Height));
-                foreach (var block in group.Blocks)
-                {
-                    if ((block.Large ?? block.Pins ?? block.Graph) is { } one) yield return (one.Id, new Rect(block.X, 0, block.Width, Height));
-                    else
-                        for (int i = 0; i < block.Small.Count; i++)
-                            yield return (block.Small[i].Id, new Rect(block.X, i * Height / block.Small.Count, block.Width, Height / block.Small.Count));
-                }
-            }
-        }
-
         /// <summary>The window's design width for these groups.</summary>
         public static double Width(IReadOnlyList<BarGroup> groups) =>
             System.Math.Max(MinWidth, SidePadding + (Place(groups) is { Count: > 0 } placed ? placed[^1].X + placed[^1].Width : 0));
