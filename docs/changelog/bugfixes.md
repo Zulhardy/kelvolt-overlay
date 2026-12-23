@@ -1,5 +1,24 @@
 # Bug fixes
 
+## 2026-12-24 — Readings without a WireView: five problems found in review
+
+All found by a code review before release. Tests are in `ConnectorFallbackTests` (local only).
+
+- Problem: on the Bar, Total Power from a GPU tool had no tool name, so it looked like a WireView reading.
+- Root cause: the name was put on the bar part, but large readings neither drew it nor left room for it.
+- Fix: `BarLayout` makes room for it and `BarArt` draws it.
+- Problem: a brief USB drop erased the highest and lowest of the three totals, even with no tool to fall back to.
+- Root cause: they were reset on every link change, not when another source supplied a value.
+- Fix: the last source to supply a value is remembered, and they reset only when it changes.
+- Problem: plugging or unplugging with the Bar off saved settings and could overwrite a layout name being typed.
+- Root cause: the bar was re-measured in every layout.
+- Fix: it is re-measured only when the Bar is showing.
+- Problem: the Readings page said "not detected" for an unsupported device or a blocked USB lock.
+- Fix: the badge follows the status text.
+- Problem: the help topic and README still said "Disconnected".
+- Fix: both rewritten.
+- Regression risk: low. With the WireView connected, readings are unchanged.
+
 ## 2026-12-23 — Flowing graphs: peaks ran off the top, and lines passed the Y axis
 
 Both found while trying Flowing graphs, before it was released.
