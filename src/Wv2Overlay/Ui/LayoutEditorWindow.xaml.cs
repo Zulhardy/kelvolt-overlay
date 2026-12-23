@@ -595,7 +595,8 @@ namespace Wv2Overlay.Ui
             DeleteButton.IsEnabled = _vm.LayoutNames.Count > 1;
             foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column), (ShapeFree, LayoutShape.Free) })
                 Choose(button, _vm.Shape == shape);
-            Choose(ShowTiles, !_vm.TextLine);
+            Choose(ShowTiles, !_vm.TextLine && !_vm.Bar);
+            Choose(ShowBar, _vm.Bar);
             Choose(ShowText, _vm.TextLine);
             CompactBox.IsChecked = !_vm.Roomy;
             FreeTools.Visibility = _vm.IsFree ? Visibility.Visible : Visibility.Collapsed;
@@ -698,7 +699,12 @@ namespace Wv2Overlay.Ui
         private void OnShape(object sender, RoutedEventArgs e) =>
             _vm.Shape = Enum.Parse<LayoutShape>((string)((Button)sender).Tag);
 
-        private void OnShowAs(object sender, RoutedEventArgs e) => _vm.TextLine = (string)((Button)sender).Tag == "Text";
+        private void OnShowAs(object sender, RoutedEventArgs e)
+        {
+            string tag = (string)((Button)sender).Tag;
+            if (tag == "Bar") _vm.Bar = true;
+            else { _vm.Bar = false; _vm.TextLine = tag == "Text"; }
+        }
 
         private void OnCompact(object sender, RoutedEventArgs e) => _vm.Roomy = CompactBox.IsChecked != true;
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 — The Bar
+
+### Added
+- **Bar** beside Tiles and Text line: every reading you have added on one line, in coloured groups (FPS with a frame-time graph, GPU, CPU, VRAM, RAM, power, the six pins, temperatures). It shrinks to fit a narrower screen, and follows the Box style.
+
+### Changed
+- With the Bar showing, the top row hides until you point at the overlay, unless you have set that switch yourself.
+
 ## 2026-12-24 — A top row that fades away
 
 ### Added
