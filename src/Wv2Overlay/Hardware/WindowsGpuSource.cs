@@ -10,13 +10,10 @@ namespace Wv2Overlay.Hardware
     {
         private const double MiB = 1048576, MaxPlausibleC = 150, MaxPlausibleMHz = 5000;
 
-        /// <summary>Below this a chip is taken to have no memory of its own, only a small reserved part, and to work in the PC's memory.</summary>
-        private const double OwnMemoryNeededMiB = 1024;
-
         public static GpuSensorReading Decode(GpuCard card, WindowsGpuSample s)
         {
             double celsius = s.TempTenthsC / 10, limit = s.CoreMaxHz > 0 ? 2 * s.CoreMaxHz : MaxPlausibleMHz * 1e6;
-            bool shares = card.OwnMemoryMiB < OwnMemoryNeededMiB;
+            bool shares = card.SharesMemory;
             return GpuSensorReading.Unavailable with
             {
                 CoreC = celsius > 0 && celsius < MaxPlausibleC ? celsius : double.NaN,

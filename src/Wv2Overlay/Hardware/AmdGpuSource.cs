@@ -8,13 +8,33 @@ namespace Wv2Overlay.Hardware
         // ADL_PMLOG_SENSORS in AMD's adl_defines.h
         private const int Edge = 8, Memory = 9, ChipPower = 23, HotSpot = 27, BoardPower = 73;
 
+        // Places in AdapterInfo, from AMD's adl_structures.h
+        internal const int AdapterInfoSize = 1572;
+        private const int IndexAt = 4, BusAt = 264, PresentAt = 792;
+
+        /// <summary>The driver's number for the card in this place; null when it is not listed. An entry with a screen comes first; a laptop's second card may have none.</summary>
+        public static int? FindAdapter(byte[] adapters, int bus)
+        {
+            int? withoutScreen = null;
+            for (int at = 0; at < adapters.Length; at += AdapterInfoSize)      // one card has an entry per display output
+            {
+                if (BitConverter.ToInt32(adapters, at + BusAt) != bus) continue;
+                int index = BitConverter.ToInt32(adapters, at + IndexAt);
+                if (BitConverter.ToInt32(adapters, at + PresentAt) != 0) return index;
+                withoutScreen ??= index;
+            }
+            return withoutScreen;
+        }
+
         /// <param name="sensor">The value of one of the driver's sensors; null when the card does not have it.</param>
-        public static GpuSensorReading Decode(Func<int, int?> sensor)
+        /// <param name="builtIn">True for a processor's own graphics.</param>
+        public static GpuSensorReading Decode(Func<int, int?> sensor, bool builtIn = false)
         {
             double Of(int id) => sensor(id) ?? double.NaN;
             double core = GpuLimits.Celsius(Of(Edge)), memory = GpuLimits.Celsius(Of(Memory)), hot = GpuLimits.Celsius(Of(HotSpot));
             double watts = GpuLimits.Watts(Of(BoardPower));
-            if (double.IsNaN(watts)) watts = GpuLimits.Watts(Of(ChipPower));      // older cards only know the chip's own
+            // older cards only know the chip's own; for built-in graphics the chip is the whole processor
+            if (double.IsNaN(watts) && !builtIn) watts = GpuLimits.Watts(Of(ChipPower));
             bool any = !(double.IsNaN(core) && double.IsNaN(memory) && double.IsNaN(hot) && double.IsNaN(watts));
             return new GpuSensorReading(core, hot, memory, GpuPowerW: watts, GpuDriver: any ? "AMD driver" : "", HotSpotFromDriver: !double.IsNaN(hot));
         }
@@ -28,7 +48,6 @@ namespace Wv2Overlay.Hardware
     {
         public const string Dll = "atiadlxx.dll";
 
-        private const int AdapterInfoSize = 1572, IndexAt = 4, BusAt = 264, PresentAt = 792;
         private const int SensorCount = 256, SensorDataSize = 4 + SensorCount * 8;
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate IntPtr Allocate(int bytes);
@@ -41,11 +60,11 @@ namespace Wv2Overlay.Hardware
 
         private static readonly Allocate Allocator = Marshal.AllocCoTaskMem;      // held here so it outlives the calls the driver makes to it
 
-        private readonly int _bus;
+        private readonly GpuCard _card;
         private IntPtr _context;
         private int _adapter;
 
-        public AmdGpuSource(GpuCard card) => _bus = card.Bus;
+        public AmdGpuSource(GpuCard card) => _card = card;
 
         protected override bool SetUp()
         {
@@ -53,15 +72,11 @@ namespace Wv2Overlay.Hardware
             _context = IntPtr.Zero;
             if (ADL2_Main_Control_Create(Allocator, 1, out _context) != 0) { _context = IntPtr.Zero; return false; }
             if (ADL2_Adapter_NumberOfAdapters_Get(_context, out int count) != 0 || count < 1 || count > 256) return false;
-            var adapters = new byte[count * AdapterInfoSize];
+            var adapters = new byte[count * AmdDecoder.AdapterInfoSize];
             if (ADL2_Adapter_AdapterInfo_Get(_context, adapters, adapters.Length) != 0) return false;
-            for (int at = 0; at < adapters.Length; at += AdapterInfoSize)      // one card has an entry per display output
-            {
-                if (BitConverter.ToInt32(adapters, at + BusAt) != _bus || BitConverter.ToInt32(adapters, at + PresentAt) == 0) continue;
-                _adapter = BitConverter.ToInt32(adapters, at + IndexAt);
-                return true;
-            }
-            return false;
+            if (AmdDecoder.FindAdapter(adapters, _card.Bus) is not { } found) return false;
+            _adapter = found;
+            return true;
         }
 
         protected override GpuSensorReading? Ask()
@@ -69,7 +84,7 @@ namespace Wv2Overlay.Hardware
             var data = new byte[SensorDataSize];
             BitConverter.GetBytes(SensorDataSize).CopyTo(data, 0);
             if (ADL2_New_QueryPMLogData_Get(_context, _adapter, data) != 0) return null;
-            return AmdDecoder.Decode(id => BitConverter.ToInt32(data, 4 + id * 8) != 0 ? BitConverter.ToInt32(data, 8 + id * 8) : null);
+            return AmdDecoder.Decode(id => BitConverter.ToInt32(data, 4 + id * 8) != 0 ? BitConverter.ToInt32(data, 8 + id * 8) : null, _card.BuiltIn);
         }
     }
 }

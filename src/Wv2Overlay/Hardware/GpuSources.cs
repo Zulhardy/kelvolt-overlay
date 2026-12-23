@@ -19,7 +19,7 @@ namespace Wv2Overlay.Hardware
         public static string FirstLabel(GpuCard? card) => card?.Brand is null or GpuBrand.Nvidia ? "NVIDIA driver" : "Windows";
 
         /// <summary>The note holds this app's version too, so a newer KelVolt also tries a driver again.</summary>
-        private static GuardedGpuSource Guarded(IGpuSensorSource driver, string dll, string noteFolder, string note)
+        private static GuardedGpuSource Guarded(IDriverSource driver, string dll, string noteFolder, string note)
         {
             string version = DriverGuard.VersionOf(dll);
             if (version.Length > 0) version += " with KelVolt " + typeof(GpuSources).Assembly.GetName().Version;

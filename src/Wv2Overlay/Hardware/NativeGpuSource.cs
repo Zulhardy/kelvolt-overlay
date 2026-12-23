@@ -14,13 +14,15 @@ namespace Wv2Overlay.Hardware
     /// Readings from a graphics maker's own driver file. A missing file or function turns the source off for good; a call that
     /// fails sets the driver up again some polls later, as after a driver restart or sleep.
     /// </summary>
-    public abstract class NativeGpuSource : IGpuSensorSource
+    public abstract class NativeGpuSource : IDriverSource
     {
         /// <summary>Polls to wait after a failure, so a card that never answers does not set its driver up every second.</summary>
         public const int RetryAfter = 10;
 
-        private bool _ready, _off;
+        private bool _ready, _answered, _off;
         private int _wait;
+
+        public bool Untried => !_off && !_answered && _wait <= 1;
 
         /// <summary>Gets the driver ready, letting go of what an earlier call held; false when that does not work now.</summary>
         protected abstract bool SetUp();
@@ -35,8 +37,12 @@ namespace Wv2Overlay.Hardware
             try
             {
                 if (!_ready) _ready = SetUp();
-                if (_ready && Ask() is { } reading) return reading;
-                _ready = false;
+                if (_ready && Ask() is { } reading)
+                {
+                    _answered = true;      // also when the chip has nothing to tell: the calls themselves work
+                    return reading;
+                }
+                _ready = _answered = false;
                 _wait = RetryAfter;
             }
             catch (Exception ex) when (ex is DllNotFoundException || ex is EntryPointNotFoundException || ex is BadImageFormatException

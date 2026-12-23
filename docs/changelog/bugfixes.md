@@ -1,5 +1,24 @@
 # Bug fixes
 
+## 2026-12-24 — Any graphics card: four problems found in review
+
+All found by a code review before release. No AMD or Intel Arc card was at hand, so the fixes are checked with made-up readings only.
+
+- Problem: a driver that was not ready at start could crash the app ten seconds after every start, without the guard noticing.
+- Root cause: the crash note was only left before the very first call, even when that call had failed.
+- Fix: a note is left before every call until the driver has answered, and again after it had to be set up anew.
+- Problem: an AMD card without a screen plugged into it could show no power, GPU RAM temperature or hot spot.
+- Root cause: the driver's entries without a screen were skipped.
+- Fix: an entry with a screen is preferred, and one without is used when there is no other.
+- Problem: on an AMD processor's own graphics, GPU Power could show the whole processor's power.
+- Root cause: without a figure for the whole card, the "chip" figure was used for every chip.
+- Fix: that figure is used for graphics cards only.
+- Problem: a virtual display, such as remote desktop programs add, could be chosen instead of the real chip, leaving every graphics reading empty.
+- Root cause: only Windows' software renderer was left out.
+- Fix: only adapters that draw and are not virtual displays count.
+- Tests: `DriverGuardTests`, `GpuDriverSourceTests`, `GpuCardsTests` (local only).
+- Regression risk: low. NVIDIA cards do not use the first three, and the RTX 5090 and UHD 770 are still found.
+
 ## 2026-12-24 — The wrong graphics chip could be named
 
 - Problem: on a PC with both AMD and NVIDIA graphics (an AMD processor with its own graphics, or two cards) the overlay could show the name of the wrong one. After swapping a card it could also keep the old card's name.
