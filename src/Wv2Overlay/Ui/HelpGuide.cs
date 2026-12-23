@@ -120,7 +120,7 @@ namespace Wv2Overlay.Ui
                 {
                     "This reading comes from another program. Start **GPU-Z**, **HWiNFO64** or **AIDA64** and leave it running.",
                     "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, switch on shared memory.",
-                    "Right-click the overlay, choose **Hot Spot source** and pick the program you use.",
+                    "Right-click the overlay, choose **GPU tool source** and pick the program you use.",
                 }),
             }),
         };

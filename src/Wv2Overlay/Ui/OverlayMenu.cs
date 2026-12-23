@@ -135,7 +135,7 @@ namespace Wv2Overlay.Ui
             appearance.DropDownItems.Add(pc);
             Strip.Items.Add(appearance);
 
-            Strip.Items.Add(Choices("hotSpot", "Hot Spot source", HotSpotChoices.Select(c => c.Value).ToArray(),
+            Strip.Items.Add(Choices("hotSpot", "GPU tool source", HotSpotChoices.Select(c => c.Value).ToArray(),
                 v => "hotSpot." + v, v => HotSpotChoices.First(c => c.Value == v).Text, v => HotSpotChoices.First(c => c.Value == v).Short,
                 _actions.SetHotSpot, s => s.HotSpot));
 

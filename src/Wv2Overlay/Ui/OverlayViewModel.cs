@@ -705,7 +705,7 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        private string ToolName => _hotSpot switch
+        public string ToolName => _hotSpot switch
         {
             HotSpotProvider.HwInfo => "HWiNFO",
             HotSpotProvider.Aida64 => "AIDA64",
