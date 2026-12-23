@@ -287,6 +287,13 @@ namespace Wv2Overlay.Ui
             e.Handled = true;
         }
 
+        private void OnSwapClick(object sender, RoutedEventArgs e)
+        {
+            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
+                ((OverlayViewModel)DataContext).Custom.SwapSides(item.Id);
+            e.Handled = true;
+        }
+
         private void OnRemoveClick(object sender, RoutedEventArgs e)
         {
             if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)

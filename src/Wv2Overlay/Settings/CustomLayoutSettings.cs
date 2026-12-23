@@ -7,7 +7,7 @@ namespace Wv2Overlay.Settings
     /// <summary>One component in the Custom layout: its catalogue id and how many of the 12 columns it spans.</summary>
     /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity.</summary>
     /// <summary>Alt is the second design of a box (kept so older settings files and versions still read); Variant is the design's position when a box offers three (0 = first).</summary>
-    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null)
+    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null, bool Swapped = false)
     {
         /// <summary>The design position this item asks for: Variant, or 1 when only the older Alt flag is set.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -144,7 +144,7 @@ namespace Wv2Overlay.Settings
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
-                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box)));
+                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box), item.Swapped));
             }
             return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid);
         }

@@ -40,6 +40,27 @@ namespace Wv2Overlay.Settings
             return new[] { OldDesign.Standard };
         }
 
+        /// <summary>What a Medium box showing this becomes, and whether its halves change sides to keep the graph where it was.</summary>
+        public static (Ui.BoxDesign Design, bool Swapped) MapMedium(OldDesign old) => old switch
+        {
+            OldDesign.HighLow or OldDesign.Gap => (Ui.BoxDesign.MFillHighLow, false),
+            OldDesign.DialPeak => (Ui.BoxDesign.MLightsHighLow, false),
+            OldDesign.VuPeak => (Ui.BoxDesign.MVuHighLow, false),
+            OldDesign.Dial => (Ui.BoxDesign.MLightsWide, false),
+            OldDesign.Vu or OldDesign.VuValue => (Ui.BoxDesign.MVuWide, false),
+            OldDesign.DialGraph => (Ui.BoxDesign.MLightsGraph, false),
+            OldDesign.GraphDial => (Ui.BoxDesign.MLightsGraph, true),
+            OldDesign.VuGraph => (Ui.BoxDesign.MVuGraph, false),
+            OldDesign.GraphVu => (Ui.BoxDesign.MVuGraph, true),
+            OldDesign.HalfGraphRight or OldDesign.PinBarsGraphRight => (Ui.BoxDesign.MFillGraph, false),
+            OldDesign.HalfGraphLeft or OldDesign.PinBarsGraphLeft => (Ui.BoxDesign.MFillGraph, true),
+            OldDesign.BarGraphRight => (Ui.BoxDesign.MSolidGraph, false),
+            OldDesign.BarGraphLeft => (Ui.BoxDesign.MSolidGraph, true),
+            OldDesign.Graph or OldDesign.PinLines => (Ui.BoxDesign.MGraph, false),
+            OldDesign.Headline => (Ui.BoxDesign.MNumber, false),
+            _ => (Ui.BoxDesign.MFill, false),
+        };
+
         /// <summary>The colour these boxes started with before they turned green; a saved style that still has it was never chosen.</summary>
         public static readonly System.Collections.Generic.IReadOnlyDictionary<string, string> OldColours =
             new System.Collections.Generic.Dictionary<string, string> { ["fps"] = "#FFCA28", ["fpsLow1"] = "#FFD54F", ["fpsLow01"] = "#FFE082", ["avgVoltage"] = "#D99A00" };

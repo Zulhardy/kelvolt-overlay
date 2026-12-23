@@ -39,7 +39,7 @@ namespace Wv2Overlay.Settings
         bool FlowingGraphs = true,   // a minute on each line graph, newest stretched, smooth lines
         bool GraphGrid = false)   // grid lines behind the line graphs
     {
-        public const int CurrentDesignList = 2;
+        public const int CurrentDesignList = 3;
 
         public const int DefaultCloseWait = 2, MinCloseWait = 1, MaxCloseWait = 10;
 

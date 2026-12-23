@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-23 (Box designs, part 2: sixteen Medium designs)
+
+### Added
+- A Medium box of every reading now offers the same sixteen designs: a full fill box, six Small designs beside the highest and lowest, five beside a graph, a graph, a large number, and full-width shift lights and VU meter.
+- A **Swap sides** button (⇄) in edit mode on the two-half designs.
+
+### Changed
+- Saved Medium boxes move to the closest new design the first time the new version starts, keeping the graph on the side it was. A copy of the old settings file is kept beside it.
+
+### Removed
+- The old Medium list, including the Large layouts a Medium box could also show, and the Dial beside the highest (shift lights with highest and lowest replaces it).
+
 ## 2026-12-23 (Box designs, part 1: nine Small designs)
 
 ### Added

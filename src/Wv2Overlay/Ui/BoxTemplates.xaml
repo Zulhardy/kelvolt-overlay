@@ -205,7 +205,7 @@
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
             <!-- medium and large designs and the pin layouts are painted in one element -->
-            <ui:BoxArt x:Name="Art" Visibility="Collapsed" Box="{Binding}" Design="{Binding Design}"
+            <ui:BoxArt x:Name="Art" Visibility="Collapsed" Box="{Binding}" Design="{Binding Design}" Swapped="{Binding Swapped}"
                        Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
                        Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"
                        FpsRevision="{Binding DataContext.FpsRevision, ElementName=Root}"

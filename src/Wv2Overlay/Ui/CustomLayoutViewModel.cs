@@ -12,12 +12,17 @@ namespace Wv2Overlay.Ui
         private int _span;
         private double? _opacity;
 
-        public CustomItemViewModel(string id, string title, int span, TileViewModel? tile, double? opacity = null, int variant = 0) { Id = id; Title = title; _span = span; Tile = tile; _opacity = opacity; _variant = variant; }
+        public CustomItemViewModel(string id, string title, int span, TileViewModel? tile, double? opacity = null, int variant = 0, bool swapped = false) { Id = id; Title = title; _span = span; Tile = tile; _opacity = opacity; _variant = variant; _swapped = swapped; }
+
+        private bool _swapped;
+        /// <summary>The two halves of a Medium design are the other way round.</summary>
+        public bool Swapped { get => _swapped; set => Set(ref _swapped, value); }
+        public bool CanSwap => BoxDesigns.CanSwap(Design);
 
         private int _variant;
 
         /// <summary>Which of the designs the box's size offers is chosen: 0 the first, 1 the second, 2 the third where there is one (see <see cref="BoxDesigns"/>).</summary>
-        public int Variant { get => _variant; set { if (Set(ref _variant, value)) { Raise(nameof(Design)); Raise(nameof(Painted)); Raise(nameof(IsAlt)); } } }
+        public int Variant { get => _variant; set { if (Set(ref _variant, value)) { Raise(nameof(Design)); Raise(nameof(Painted)); Raise(nameof(CanSwap)); Raise(nameof(IsAlt)); } } }
 
         /// <summary>True when the second design is chosen.</summary>
         public bool IsAlt { get => _variant == 1; set => Variant = value ? 1 : 0; }
@@ -30,7 +35,7 @@ namespace Wv2Overlay.Ui
         private int? _placed;
 
         /// <summary>The size the layout shape gives the box (a Column makes every box the column's width); null until the layout has placed it.</summary>
-        public int? Placed { get => _placed; set { if (Set(ref _placed, value)) { Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(Painted)); Raise(nameof(HasChoice)); RaiseSize(); } } }
+        public int? Placed { get => _placed; set { if (Set(ref _placed, value)) { Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(Painted)); Raise(nameof(CanSwap)); Raise(nameof(HasChoice)); RaiseSize(); } } }
 
         private Rect? _free;
 
@@ -71,7 +76,7 @@ namespace Wv2Overlay.Ui
         public string Title { get; }
         /// <summary>Null for the pins block, which renders from <see cref="OverlayViewModel.Tiles"/>.</summary>
         public TileViewModel? Tile { get; }
-        public int Span { get => _span; set { if (Set(ref _span, value)) { _placed = null; Raise(nameof(SizeText)); Raise(nameof(SizeTip)); Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(Painted)); Raise(nameof(HasChoice)); } } }
+        public int Span { get => _span; set { if (Set(ref _span, value)) { _placed = null; Raise(nameof(SizeText)); Raise(nameof(SizeTip)); Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(Painted)); Raise(nameof(CanSwap)); Raise(nameof(HasChoice)); } } }
     }
 
     /// <summary>The user-arranged layout: the ordered tiles.</summary>
@@ -484,6 +489,15 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
+        /// <summary>Changes the two halves of a Medium design over.</summary>
+        public void SwapSides(string id)
+        {
+            var item = Tiles.FirstOrDefault(t => t.Id == id);
+            if (item == null || !item.CanSwap) return;
+            item.Swapped = !item.Swapped;
+            Touched();
+        }
+
         /// <summary>Puts back what was last saved, undoing the changes made since; with nothing unsaved it does nothing.</summary>
         public void Reset()
         {
@@ -492,7 +506,7 @@ namespace Wv2Overlay.Ui
 
         public CustomLayoutSettings ToSettings()
         {
-            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free))).ToArray();
+            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free), t.Swapped)).ToArray();
             return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy, _textLine, _canvas.Width, _canvas.Height, _snap);
         }
 
@@ -505,7 +519,7 @@ namespace Wv2Overlay.Ui
             _canvas = s.FreeWidth > 0 && s.FreeHeight > 0 ? new Size(s.FreeWidth, s.FreeHeight) : new Size();
             foreach (var item in s.Items)
             {
-                var tile = NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen);
+                var tile = NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen, item.Swapped);
                 if (item.Box is FreeBox b && HasCanvas) tile.Free = new Rect(b.X * _canvas.Width, b.Y * _canvas.Height, b.W * _canvas.Width, b.H * _canvas.Height);
                 Tiles.Add(tile);
             }
@@ -520,7 +534,7 @@ namespace Wv2Overlay.Ui
             Raise(nameof(External1Name)); Raise(nameof(External2Name));
         }
 
-        private CustomItemViewModel NewItem(ComponentInfo info, int span, double? opacity = null, int variant = 0) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id), opacity, variant);
+        private CustomItemViewModel NewItem(ComponentInfo info, int span, double? opacity = null, int variant = 0, bool swapped = false) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id), opacity, variant, swapped);
 
         private void SetName(ref string field, string tileId, string value, string fallback)
         {

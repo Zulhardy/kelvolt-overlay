@@ -38,6 +38,10 @@ namespace Wv2Overlay.Ui
             nameof(Revision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => ((BoxArt)d).Repaint()));
         public static readonly DependencyProperty DesignProperty = Register(nameof(Design), BoxDesign.Standard);
 
+        /// <summary>The two halves of a Medium design change sides.</summary>
+        public static readonly DependencyProperty SwappedProperty = Register(nameof(Swapped), false);
+        public bool Swapped { get => (bool)GetValue(SwappedProperty); set => SetValue(SwappedProperty, value); }
+
         /// <summary>Changes on every glide frame; only a box that shows a graph follows it, and of that box only the moving lines are drawn again.</summary>
         public static readonly DependencyProperty GlideRevisionProperty = DependencyProperty.Register(
             nameof(GlideRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt art && art.RedrawsOnGlide) art.DrawMoving(); }));
@@ -127,6 +131,7 @@ namespace Wv2Overlay.Ui
         protected override void OnRender(DrawingContext dc)
         {
             _movingParts.Clear();
+            _painted = Stands && Box != null && Overlay != null ? Showing() : "";
             Paint(dc);
             DrawMoving();
         }
@@ -143,7 +148,8 @@ namespace Wv2Overlay.Ui
             const double top = 0;
             switch (Design)
             {
-                case >= BoxDesign.SFill: PaintSmall(width); break;
+                case >= BoxDesign.MFill: PaintMedium(dc, width); break;
+                case >= BoxDesign.SFill: PaintPanel(Design, 0, width, width); break;
                 case BoxDesign.PinsBars: PinsBars(dc, width, top); break;
                 case BoxDesign.PinLines: PinLines(dc, width, top, 0, width); break;
                 case BoxDesign.PinBarsGraphRight:
