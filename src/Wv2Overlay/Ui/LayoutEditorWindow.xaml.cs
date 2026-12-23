@@ -40,9 +40,6 @@ namespace Wv2Overlay.Ui
         private readonly OverlayViewModel? _overlay;
         private readonly Action<HotSpotProvider>? _chooseHotSpot;
 
-        /// <summary>Which tool feeds GPU Hot Spot; sits beside that component's tick box. Items are in enum order.</summary>
-        public ComboBox? HotSpotBox { get; private set; }
-
         /// <summary>Yes/No question before unsaved changes would be lost; true means save them.</summary>
         public Func<string, bool> AskSave { get; set; }
 
@@ -77,6 +74,12 @@ namespace Wv2Overlay.Ui
             InitializeComponent();
             Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
             PageHelp.PageWanted += ShowPage;
+            if (_overlay != null)
+            {
+                GpuToolCard.Visibility = Visibility.Visible;
+                HotSpotBox.ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" };
+                ShowGpuTool();
+            }
             foreach (var (group, items) in ComponentCatalog.Groups())
             {
                 // Board temps join the power connector's card, and Hot Spot (another tool feeds it) the GPU's.
@@ -94,7 +97,7 @@ namespace Wv2Overlay.Ui
             if (_overlay != null && _groups.TryGetValue(ComponentGroup.WvpPower, out var connector))
                 ((StackPanel)connector.Content).Children.Add(new TextBlock
                 {
-                    Text = "Without a WVP2, read from the tool picked for Hot Spot Temp", FontSize = 11, Opacity = 0.65,
+                    Text = "Without a WVP2, read from the GPU tool above", FontSize = 11, Opacity = 0.65,
                     TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0),
                 });
             UpdateConnectorSources();
@@ -221,7 +224,7 @@ namespace Wv2Overlay.Ui
             BoxSlider.Value = o.BoxOpacity;
             CloseWaitSlider.Value = o.CloseWaitSeconds;
             FadeBox.IsChecked = o.FadeBoxContent;
-            PcNameBox.IsChecked = o.ShowPcName;
+            PcNameBox.IsChecked = OverlayNameBox.IsEnabled = o.ShowPcName;
             FlowingBox.IsChecked = o.FlowingGraphs;
             GridBox.IsChecked = o.GraphGrid;
             HideHeaderBox.IsChecked = o.HideHeader;
@@ -260,7 +263,7 @@ namespace Wv2Overlay.Ui
         }
 
         private void OnFade(object sender, RoutedEventArgs e) => _options!.FadeBoxContent = FadeBox.IsChecked == true;
-        private void OnPcName(object sender, RoutedEventArgs e) => _options!.ShowPcName = PcNameBox.IsChecked == true;
+        private void OnPcName(object sender, RoutedEventArgs e) => _options!.ShowPcName = OverlayNameBox.IsEnabled = PcNameBox.IsChecked == true;
 
         private void OnFlowing(object sender, RoutedEventArgs e) => _options!.FlowingGraphs = FlowingBox.IsChecked == true;
 
@@ -536,25 +539,9 @@ namespace Wv2Overlay.Ui
             _boxes[info.Id] = box;
             if (_overlay == null) return box;
 
-            var row = new Grid();   // the colour button and the Hot Spot drop-down lie over the row rather than inside the tick box
+            var row = new Grid();   // the colour button lies over the row rather than inside the tick box
             row.Children.Add(box);
             if (info.Id != "checks") row.Children.Add(MakeColourButton(info));   // it has words in fixed colours, and no limits
-            if (info.Id != "gpuHotSpot") return row;
-
-            HotSpotBox = new ComboBox
-            {
-                Width = 110, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 76, 0),   // clear of the colour button and the switch underneath
-                ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" },
-                SelectedIndex = (int)_overlay.HotSpotProvider,
-                ToolTip = info.Tip + ". Choose the program it comes from. GPU-Z: keep it running. HWiNFO64: Shared Memory Support on. "
-                          + "AIDA64: shared memory on.",
-            };
-            HotSpotBox.SelectionChanged += (_, __) =>
-            {
-                if (!_syncing && HotSpotBox.SelectedIndex >= 0) _chooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex);
-            };
-            row.Children.Add(HotSpotBox);
             return row;
         }
 
@@ -648,10 +635,19 @@ namespace Wv2Overlay.Ui
             if (e.PropertyName == nameof(OverlayViewModel.WireViewConnected) || e.PropertyName == nameof(OverlayViewModel.StatusText) || e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) UpdateConnectorSources();
             if (e.PropertyName == nameof(OverlayViewModel.GpuSource)) UpdateGpuSource();
             if (e.PropertyName == nameof(OverlayViewModel.GpuName) || e.PropertyName == nameof(OverlayViewModel.CpuName)) UpdateDeviceNames();
-            if (e.PropertyName != nameof(OverlayViewModel.HotSpotProvider) || HotSpotBox == null) return;
+            if (e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) ShowGpuTool();
+        }
+
+        private void ShowGpuTool()
+        {
             _syncing = true;
             HotSpotBox.SelectedIndex = (int)_overlay!.HotSpotProvider;
             _syncing = false;
+        }
+
+        private void OnGpuTool(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_syncing && HotSpotBox.SelectedIndex >= 0) _chooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex);
         }
 
         private void OnToggle(object sender, RoutedEventArgs e)

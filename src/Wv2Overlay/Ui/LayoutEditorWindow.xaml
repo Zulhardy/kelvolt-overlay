@@ -45,23 +45,24 @@
                                  Content="Controls" Tag="{x:Static ui:IconArt.Lock}" Checked="OnNav"/>
                 </StackPanel>
                 <!-- Last, so a short window cuts this off before any page button. -->
-                <Border x:Name="UsageCard" DockPanel.Dock="Bottom" Background="#1C2731" CornerRadius="5" Padding="10,8" Margin="0,8,0,10"
-                        ToolTip="What the overlay uses right now, counted the way Task Manager does: processor as a share of the whole processor, and memory. It is a little higher while Settings is open. To lower it, see Graph motion under Appearance.">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <TextBlock Text="This app is using" FontSize="11" Foreground="{StaticResource Secondary}"/>
-                            <ui:InfoTip Of="{Binding ElementName=UsageCard}"/>
-                        </StackPanel>
-                        <DockPanel>
-                            <TextBlock x:Name="UsageProcessor" x:FieldModifier="public" DockPanel.Dock="Right" Text="&#x2026;" FontSize="12" FontWeight="SemiBold"/>
-                            <TextBlock Text="Processor" FontSize="12"/>
-                        </DockPanel>
-                        <DockPanel Margin="0,3,0,0">
-                            <TextBlock x:Name="UsageMemory" x:FieldModifier="public" DockPanel.Dock="Right" Text="&#x2026;" FontSize="12" FontWeight="SemiBold"/>
-                            <TextBlock Text="Memory" FontSize="12"/>
-                        </DockPanel>
+                <StackPanel x:Name="UsageLines" DockPanel.Dock="Bottom" Background="Transparent" Margin="12,8,8,12"
+                            ToolTip="What the overlay uses right now, counted the way Task Manager does: processor as a share of the whole processor, and memory. It is a little higher while Settings is open. To lower it, see Graph motion under Appearance.">
+                    <StackPanel.Resources>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="FontSize" Value="11"/>
+                            <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
+                        </Style>
+                    </StackPanel.Resources>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Using "/>
+                        <TextBlock x:Name="UsageProcessor" x:FieldModifier="public" Text="&#x2026;"/>
+                        <TextBlock Text=" processor"/>
                     </StackPanel>
-                </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <TextBlock x:Name="UsageMemory" x:FieldModifier="public" Text="&#x2026;"/>
+                        <TextBlock Text=" memory"/>
+                    </StackPanel>
+                </StackPanel>
             </DockPanel>
         </Border>
 
@@ -201,12 +202,28 @@
                 <StackPanel x:Name="PageBoxes" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Readings" Style="{StaticResource PageTitle}"/>
                     <TextBlock Text="Choose which readings to show. Click a colour to change it and its limits." Style="{StaticResource PageNote}"/>
+                    <Border x:Name="GpuToolCard" Style="{StaticResource CardBox}" Visibility="Collapsed">
+                        <Border Style="{StaticResource FirstLine}">
+                            <DockPanel>
+                                <ComboBox x:Name="HotSpotBox" x:FieldModifier="public" DockPanel.Dock="Right" Width="130" SelectionChanged="OnGpuTool" AutomationProperties.Name="GPU tool"
+                                          ToolTip="A program you run that reads more from the graphics card. GPU-Z: keep it running. HWiNFO64: switch on Shared Memory Support. AIDA64: switch on shared memory."/>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="GPU tool"/>
+                                        <ui:InfoTip Of="{Binding ElementName=HotSpotBox}"/>
+                                    </StackPanel>
+                                    <TextBlock Text="For Hot Spot, and for power readings when there is no WireView" FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </Border>
                     <StackPanel x:Name="Host"/>
                 </StackPanel>
 
                 <StackPanel x:Name="PageAppearance" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Appearance" Style="{StaticResource PageTitle}"/>
                     <TextBlock Text="For every layout, saved straight away." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="See-through" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <Border Style="{StaticResource FirstLine}">
@@ -235,38 +252,32 @@
                                 <ui:SwitchBox x:Name="FadeBox" x:FieldModifier="public" Style="{StaticResource Switch}" Click="OnFade"
                                           ToolTip="The text and bars fade together with the tile">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Fade tile content too"/>
+                                        <TextBlock Text="Fade text and bars too"/>
                                         <ui:InfoTip Of="{Binding ElementName=FadeBox}"/>
                                     </StackPanel>
                                 </ui:SwitchBox>
                             </Border>
                         </StackPanel>
                     </Border>
+                    <TextBlock Text="Tiles and graphs" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <Border Style="{StaticResource FirstLine}">
-                                <ui:SwitchBox x:Name="PcNameBox" x:FieldModifier="public" Style="{StaticResource Switch}" Content="Show overlay name" Click="OnPcName"/>
-                            </Border>
-                            <Border Style="{StaticResource Line}">
-                                <DockPanel>
-                                    <TextBox x:Name="OverlayNameBox" x:FieldModifier="public" DockPanel.Dock="Right" Width="230" MaxLength="32" LostFocus="OnOverlayName" KeyDown="OnOverlayNameKey"
-                                             ToolTip="Shown at the top left of the overlay (Enter to apply). Clear it to use the PC name."/>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Overlay name"/>
-                                        <ui:InfoTip Of="{Binding ElementName=OverlayNameBox}"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <Border Style="{StaticResource Line}">
                                 <DockPanel>
                                     <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
-                                        <UniformGrid Columns="3" Width="150">
-                                            <Button x:Name="Decimals1" x:FieldModifier="public" Content="1" Tag="1" Click="OnDecimals"/>
-                                            <Button x:Name="Decimals2" x:FieldModifier="public" Content="2" Tag="2" Click="OnDecimals"/>
-                                            <Button x:Name="Decimals3" x:FieldModifier="public" Content="3" Tag="3" Click="OnDecimals"/>
+                                        <UniformGrid x:Name="LookChoices" Columns="3" Width="250" ToolTip="Flat is plain colour. Depth shades the tiles and meters. Glow shades them and adds a soft light around what is lit. Depth and Glow use more of your processor.">
+                                            <Button x:Name="LookFlat" x:FieldModifier="public" Content="Flat" Tag="0" Click="OnLook"/>
+                                            <Button x:Name="LookDepth" x:FieldModifier="public" Content="Depth" Tag="1" Click="OnLook"/>
+                                            <Button x:Name="LookGlow" x:FieldModifier="public" Content="Glow" Tag="2" Click="OnLook"/>
                                         </UniformGrid>
                                     </Border>
-                                    <TextBlock Text="Decimals" VerticalAlignment="Center"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Style"/>
+                                            <ui:InfoTip Of="{Binding ElementName=LookChoices}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Flat uses the least processor" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
                                 </DockPanel>
                             </Border>
                             <Border Style="{StaticResource Line}">
@@ -288,24 +299,6 @@
                                 </DockPanel>
                             </Border>
                             <Border Style="{StaticResource Line}">
-                                <DockPanel>
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
-                                        <UniformGrid x:Name="LookChoices" Columns="3" Width="250" ToolTip="Flat is plain colour. Depth shades the boxes and meters. Glow shades them and adds a soft light around what is lit. Depth and Glow use more of your processor.">
-                                            <Button x:Name="LookFlat" x:FieldModifier="public" Content="Flat" Tag="0" Click="OnLook"/>
-                                            <Button x:Name="LookDepth" x:FieldModifier="public" Content="Depth" Tag="1" Click="OnLook"/>
-                                            <Button x:Name="LookGlow" x:FieldModifier="public" Content="Glow" Tag="2" Click="OnLook"/>
-                                        </UniformGrid>
-                                    </Border>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Box style"/>
-                                            <ui:InfoTip Of="{Binding ElementName=LookChoices}"/>
-                                        </StackPanel>
-                                        <TextBlock Text="For every box; Flat uses the least processor" FontSize="11" Foreground="{StaticResource Secondary}"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <Border Style="{StaticResource Line}">
                                 <ui:SwitchBox x:Name="FlowingBox" x:FieldModifier="public" Style="{StaticResource Switch}" Click="OnFlowing"
                                               ToolTip="Line graphs show the last minute. The newest readings are stretched out, so they move quickly and slow down as they age, and the lines are rounded.">
                                     <StackPanel>
@@ -318,45 +311,35 @@
                                 </ui:SwitchBox>
                             </Border>
                             <Border Style="{StaticResource Line}">
-                                <ui:SwitchBox x:Name="HideHeaderBox" x:FieldModifier="public" Style="{StaticResource Switch}" Click="OnHideHeader"
-                                              ToolTip="The top row (name, close, settings, lock) fades away and the overlay takes less room. Rest the pointer on the overlay to bring it back; until then clicks go to the game.">
-                                    <StackPanel>
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Hide the top row until I point at the overlay"/>
-                                            <ui:InfoTip Of="{Binding ElementName=HideHeaderBox}"/>
-                                        </StackPanel>
-                                        <TextBlock Text="Rest the pointer on it to bring the buttons back" FontSize="11" Foreground="{StaticResource Secondary}"/>
-                                    </StackPanel>
-                                </ui:SwitchBox>
+                                <ui:SwitchBox x:Name="GridBox" x:FieldModifier="public" Style="{StaticResource Switch}" Content="Grid lines" Click="OnGrid"
+                                              ToolTip="Grid lines behind the line graphs. On a flowing graph the upright lines move with the readings."/>
                             </Border>
-                            <Border x:Name="WakeLine" x:FieldModifier="public" Style="{StaticResource Line}">
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Text" Style="{StaticResource CardTitle}"/>
+                    <Border Style="{StaticResource CardBox}">
+                        <StackPanel>
+                            <Border Style="{StaticResource FirstLine}">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=WakeSlider, StringFormat={}{0:0.0} s}"/>
-                                    <Slider x:Name="WakeSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.5" Maximum="3" Value="1"
-                                            TickFrequency="0.5" SmallChange="0.5" LargeChange="0.5" IsSnapToTickEnabled="True" ValueChanged="OnWake" ToolTip="How long the pointer rests on the overlay before the top row comes back."/>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Wake delay"/>
-                                            <ui:InfoTip Of="{Binding ElementName=WakeSlider}"/>
-                                        </StackPanel>
-                                    </StackPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                        <UniformGrid Columns="3" Width="150">
+                                            <Button x:Name="Decimals1" x:FieldModifier="public" Content="1" Tag="1" Click="OnDecimals"/>
+                                            <Button x:Name="Decimals2" x:FieldModifier="public" Content="2" Tag="2" Click="OnDecimals"/>
+                                            <Button x:Name="Decimals3" x:FieldModifier="public" Content="3" Tag="3" Click="OnDecimals"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <TextBlock Text="Decimals" VerticalAlignment="Center"/>
                                 </DockPanel>
                             </Border>
                             <Border Style="{StaticResource Line}">
-                                <ui:SwitchBox x:Name="GridBox" x:FieldModifier="public" Style="{StaticResource Switch}" Content="Graph grid" Click="OnGrid"
-                                              ToolTip="Grid lines behind the line graphs. On a flowing graph the upright lines move with the readings."/>
-                            </Border>
-                            <Border Style="{StaticResource Line}">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=CloseWaitSlider, StringFormat={}{0:0} s}"/>
-                                    <Slider x:Name="CloseWaitSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="1" Maximum="10" Value="2"
-                                            TickFrequency="1" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" ValueChanged="OnCloseWait" ToolTip="After the first click the X turns red. Click it again within this time to close the app."/>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Time to confirm closing"/>
-                                            <ui:InfoTip Of="{Binding ElementName=CloseWaitSlider}"/>
-                                        </StackPanel>
-                                        <TextBlock Text="How long the X stays red for your second click" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    <ui:SwitchBox x:Name="PcNameBox" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="OnPcName" Margin="10,0,0,0"
+                                                  VerticalAlignment="Center" ToolTip="Shows the name at the top left of the overlay" AutomationProperties.Name="Show overlay name"/>
+                                    <TextBox x:Name="OverlayNameBox" x:FieldModifier="public" DockPanel.Dock="Right" Width="200" MaxLength="32" LostFocus="OnOverlayName" KeyDown="OnOverlayNameKey"
+                                             AutomationProperties.Name="Overlay name" ToolTip="Shown at the top left of the overlay (Enter to apply). Clear it to use the PC name."/>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Overlay name"/>
+                                        <ui:InfoTip Of="{Binding ElementName=OverlayNameBox}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -565,6 +548,50 @@
                                     <Button x:Name="ChangeHotkeysButton" x:FieldModifier="public" Content="Change hotkeys" Click="OnChangeHotkeys"/>
                                     <Button x:Name="LockButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Lock overlay and finish" Click="OnLock"
                                             ToolTip="Closes this window; clicks then pass through the overlay"/>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Top row" Style="{StaticResource CardTitle}"/>
+                    <Border Style="{StaticResource CardBox}">
+                        <StackPanel>
+                            <Border Style="{StaticResource FirstLine}">
+                                <ui:SwitchBox x:Name="HideHeaderBox" x:FieldModifier="public" Style="{StaticResource Switch}" Click="OnHideHeader"
+                                              ToolTip="The top row (name, close, settings, lock) fades away and the overlay takes less room. Rest the pointer on the overlay to bring it back; until then clicks go to the game.">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Hide the top row until I point at the overlay"/>
+                                            <ui:InfoTip Of="{Binding ElementName=HideHeaderBox}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Rest the pointer on it to bring the buttons back" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </ui:SwitchBox>
+                            </Border>
+                            <Border x:Name="WakeLine" x:FieldModifier="public" Style="{StaticResource Line}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=WakeSlider, StringFormat={}{0:0.0} s}"/>
+                                    <Slider x:Name="WakeSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.5" Maximum="3" Value="1"
+                                            TickFrequency="0.5" SmallChange="0.5" LargeChange="0.5" IsSnapToTickEnabled="True" ValueChanged="OnWake" ToolTip="How long the pointer rests on the overlay before the top row comes back."/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Wake delay"/>
+                                            <ui:InfoTip Of="{Binding ElementName=WakeSlider}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Line}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=CloseWaitSlider, StringFormat={}{0:0} s}"/>
+                                    <Slider x:Name="CloseWaitSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="1" Maximum="10" Value="2"
+                                            TickFrequency="1" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" ValueChanged="OnCloseWait" ToolTip="After the first click the X turns red. Click it again within this time to close the app."/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Second click on X within"/>
+                                            <ui:InfoTip Of="{Binding ElementName=CloseWaitSlider}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="The first click turns it red, the second closes the app" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
                                 </DockPanel>
                             </Border>
                         </StackPanel>
