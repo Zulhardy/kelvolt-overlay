@@ -1,6 +1,6 @@
 namespace Wv2Overlay.Settings
 {
-    /// <summary>Basic = header + pins; Power adds the total tiles; All adds temperatures and fault statuses; Custom is user-arranged.</summary>
+    /// <summary>Which layout an older version showed: Basic, Power and All were fixed, Custom is one of the saved ones. Only read, by <see cref="PresetUpgrade"/>; it is always Custom now.</summary>
     public enum OverlayLayout { Basic = 0, Power = 1, All = 2, Custom = 3 }
 
     /// <summary>What Done in Settings does while the overlay is unlocked.</summary>

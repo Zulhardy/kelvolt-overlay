@@ -26,6 +26,9 @@ namespace Wv2Overlay.Settings
         public static string DefaultPath =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "wv2-overlay", "settings.json");
 
+        /// <summary>The last <see cref="Load"/> found no settings it could use, as on the first start.</summary>
+        public bool FirstStart { get; private set; }
+
         public OverlaySettings Load(IReadOnlyList<Rect> screens)
         {
             OverlaySettings? s = null;
@@ -44,15 +47,17 @@ namespace Wv2Overlay.Settings
             {
                 _unread = true;
             }
-            if (s == null) return OverlaySettings.Default;
-            if (s.DesignList < OverlaySettings.CurrentDesignList) KeepCopy(s.DesignList);
-            return DesignListUpgrade.Apply(Sanitize(s, screens));
+            FirstStart = s == null;
+            if (s == null) return PresetUpgrade.FirstStart();
+            if (s.DesignList < OverlaySettings.CurrentDesignList) KeepCopy($"designs{s.DesignList}");
+            if (PresetUpgrade.Needed(s)) KeepCopy("presets");
+            return PresetUpgrade.Apply(DesignListUpgrade.Apply(Sanitize(s, screens)));
         }
 
-        /// <summary>Saved boxes are about to move to new designs: keep the file as it was, once, so the change can be undone.</summary>
-        private void KeepCopy(int designList)
+        /// <summary>Saved layouts are about to change: keep the file as it was, once, so the change can be undone.</summary>
+        private void KeepCopy(string before)
         {
-            string copy = $"{_path}.designs{designList}.bak";
+            string copy = $"{_path}.{before}.bak";
             try
             {
                 if (!File.Exists(copy)) File.Copy(_path, copy);
