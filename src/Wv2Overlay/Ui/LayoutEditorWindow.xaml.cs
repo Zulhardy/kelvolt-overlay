@@ -202,6 +202,9 @@ namespace Wv2Overlay.Ui
             PcNameBox.IsChecked = o.ShowPcName;
             FlowingBox.IsChecked = o.FlowingGraphs;
             GridBox.IsChecked = o.GraphGrid;
+            HideHeaderBox.IsChecked = o.HideHeader;
+            WakeSlider.Value = o.WakeSeconds;
+            WakeLine.Visibility = o.HideHeader ? Visibility.Visible : Visibility.Collapsed;
             OverlayNameBox.Text = o.OverlayName;
             foreach (var button in new[] { Decimals1, Decimals2, Decimals3 })
                 Choose(button, int.Parse((string)button.Tag) == o.Decimals);
@@ -271,6 +274,17 @@ namespace Wv2Overlay.Ui
         {
             _options!.GraphMotion = (Settings.GraphMotion)int.Parse((string)((Button)sender).Tag);
             SyncOptions();
+        }
+
+        private void OnHideHeader(object sender, RoutedEventArgs e)
+        {
+            _options!.HideHeader = HideHeaderBox.IsChecked == true;
+            SyncOptions();
+        }
+
+        private void OnWake(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!_showingOptions && _options != null) _options.WakeSeconds = e.NewValue;
         }
 
         private void OnLook(object sender, RoutedEventArgs e)

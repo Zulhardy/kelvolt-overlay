@@ -142,6 +142,7 @@ namespace Wv2Overlay.Settings
                 LockWhenDone = Enum.IsDefined(typeof(LockWhenDone), s.LockWhenDone) ? s.LockWhenDone : LockWhenDone.Ask,
                 GraphMotion = Enum.IsDefined(typeof(GraphMotion), s.GraphMotion) ? s.GraphMotion : GraphMotion.Balanced,
                 Look = Enum.IsDefined(typeof(BoxLook), s.Look) ? s.Look : BoxLook.Flat,
+                WakeSeconds = OverlaySettings.ClampWake(s.WakeSeconds),
             };
         }
 

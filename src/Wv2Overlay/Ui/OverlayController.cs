@@ -31,6 +31,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Raised when the user picks another Hot Spot source.</summary>
         public event Action<HotSpotProvider>? HotSpotChanged;
         private bool _locked;
+        private bool? _hideHeader;       // null until the user chooses
+        private double _wakeSeconds;
+        private bool HidesHeader => _hideHeader ?? false;
         private LockWhenDone _lockWhenDone;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
         private string _visibleHotkey, _lockHotkey;
@@ -51,6 +54,8 @@ namespace Wv2Overlay.Ui
             _vm.FlowingGraphs = initial.FlowingGraphs;
             _vm.GraphGrid = initial.GraphGrid;
             _vm.Look = initial.Look;
+            _hideHeader = initial.HideHeader;
+            _wakeSeconds = initial.WakeSeconds;
 
             _visibleHotkey = initial.EffectiveVisibleHotkey;
             _lockHotkey = initial.EffectiveLockHotkey;
@@ -303,7 +308,8 @@ namespace Wv2Overlay.Ui
             _vm.OverlayName,
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
             (int)_window.CloseWait.TotalSeconds,
-            LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look); }
+            LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
+            HideHeader: _hideHeader, WakeSeconds: _wakeSeconds); }
 
         public void SaveNow()
         {
@@ -494,6 +500,26 @@ namespace Wv2Overlay.Ui
             set
             {
                 _vm.Look = value;
+                ScheduleSave();
+                OptionsChanged?.Invoke();
+            }
+        }
+        bool IOverlayOptions.HideHeader
+        {
+            get => HidesHeader;
+            set
+            {
+                _hideHeader = value;
+                ScheduleSave();
+                OptionsChanged?.Invoke();
+            }
+        }
+        double IOverlayOptions.WakeSeconds
+        {
+            get => _wakeSeconds;
+            set
+            {
+                _wakeSeconds = OverlaySettings.ClampWake(value);
                 ScheduleSave();
                 OptionsChanged?.Invoke();
             }
