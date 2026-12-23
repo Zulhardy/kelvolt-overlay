@@ -20,6 +20,9 @@ namespace Wv2Overlay.Ui
             _ => BoxDesign.SFill,
         };
 
+        /// <summary>The narrowest canvas a graph can be read in; a box with less for it shows the reading alone.</summary>
+        private const double GraphRoom = 90;
+
         /// <summary>The sixteen designs of a Medium box.</summary>
         private void PaintMedium(DrawingContext dc, double width)
         {
@@ -33,7 +36,7 @@ namespace Wv2Overlay.Ui
                     if (tile?.Trend is { } graphed)
                     {
                         Graph(dc, Title(tile), graphed, 0, width, 0);
-                        PinNames(dc, width - 44, 34, rightAligned: true);
+                        PinNames(dc, width - 44, 34, width - 60, rightAligned: true);
                     }
                     else PinLines(dc, width, 0, 0, width);
                     break;
@@ -41,7 +44,7 @@ namespace Wv2Overlay.Ui
                     if (tile?.Trend is { } big)
                     {
                         Headline(dc, tile, big, width, 0);
-                        PinNames(dc, width / 2, 31);
+                        PinNames(dc, width / 2, 31, width - 16);
                     }
                     else PaintPanel(BoxDesign.SPlain, 0, width, width);
                     break;
@@ -49,6 +52,11 @@ namespace Wv2Overlay.Ui
                 default:
                 {
                     double half = width / 2, side = Swapped ? width - half : 0, other = Swapped ? 0 : half;
+                    if (half < GraphRoom && BoxDesigns.ShowsGraph(Design))
+                    {
+                        PaintPanel(SideOf(Design), 0, width, width);
+                        break;
+                    }
                     PaintPanel(SideOf(Design), side, half, width);
                     if (BoxDesigns.ShowsGraph(Design)) SideGraph(dc, other, half);
                     else HighestAndLowest(dc, other + half / 2, half);
@@ -69,20 +77,21 @@ namespace Wv2Overlay.Ui
         {
             var t = Box!.Tile;
             double panel = t == null ? width / 2 : Math.Min(width / 2, Math.Max(70, width / 4)), graph = width - panel;
+            if (graph < GraphRoom) { panel = width; graph = 0; }
             double side = Swapped ? graph : 0, other = Swapped ? 0 : panel;
             if (t == null)
             {
                 dc.PushTransform(new TranslateTransform(side, 0));
                 PinsBars(dc, panel, 0);
                 dc.Pop();
-                PinLines(dc, width, 0, other, graph);
+                if (graph > 0) PinLines(dc, width, 0, other, graph);
                 return;
             }
             Half(dc, t, panel, 0, side);
-            if (t.Trend is not { } trend) return;
+            if (graph <= 0 || t.Trend is not { } trend) return;
             var extras = BoxStyles.HasGraph(Box.Id) ? Overlay!.StyleOf(Box.Id) : null;
             Graph(dc, t.PinLabel, trend, other, graph, 0, compact: graph < CompactBelow, extras: extras);
-            PinNames(dc, other + graph / 2, 27);
+            PinNames(dc, other + graph / 2, 27, graph - 8);
         }
 
         private void HighestAndLowest(DrawingContext dc, double x, double width)
@@ -102,13 +111,13 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>On the Pin Imbalance, where no half names them: the two pins being compared.</summary>
-        private void PinNames(DrawingContext dc, double x, double y, bool rightAligned = false)
+        private void PinNames(DrawingContext dc, double x, double y, double maxWidth, bool rightAligned = false)
         {
             if (Box!.Id != "pinImbalance") return;
             var amps = Overlay!.Tiles.Select(t => t.Value).ToArray();
             var (high, low) = Display.MeterMath.PinExtremes(amps);
             if (high < 0 || low < 0) return;
-            Text(dc, $"High P{high + 1} {Format("A", Overlay.Decimals, amps[high])} A \u00B7 Low P{low + 1} {Format("A", Overlay.Decimals, amps[low])} A", x, y, 11, Soft, rightAligned: rightAligned);
+            Text(dc, $"High P{high + 1} {Format("A", Overlay.Decimals, amps[high])} A \u00B7 Low P{low + 1} {Format("A", Overlay.Decimals, amps[low])} A", x, y, 11, Soft, Math.Max(1, maxWidth), rightAligned: rightAligned);
         }
     }
 }

@@ -44,7 +44,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Changes on every glide frame; only a box that shows a graph follows it, and of that box only the moving lines are drawn again.</summary>
         public static readonly DependencyProperty GlideRevisionProperty = DependencyProperty.Register(
-            nameof(GlideRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt art && art.RedrawsOnGlide) art.DrawMoving(); }));
+            nameof(GlideRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt art && art.RedrawsOnGlide) art.DrawGraphs(); }));
 
         /// <summary>Changes when only the FPS readings did, which is more often than the others; the other boxes stand still.</summary>
         public static readonly DependencyProperty FpsRevisionProperty = DependencyProperty.Register(
@@ -62,21 +62,32 @@ namespace Wv2Overlay.Ui
         /// </summary>
         private readonly DrawingVisual _moving = new();
         private readonly List<Action<DrawingContext>> _movingParts = new();
+        /// <summary>The meters glide only when a reading changes, so a frame of a graph beside one leaves it alone.</summary>
+        private readonly DrawingVisual _meters = new();
+        private readonly List<Action<DrawingContext>> _meterParts = new();
 
-        public BoxArt() => AddVisualChild(_moving);
+        public BoxArt()
+        {
+            AddVisualChild(_meters);
+            AddVisualChild(_moving);
+        }
 
-        protected override int VisualChildrenCount => 1;
-        protected override Visual GetVisualChild(int index) => index == 0 ? _moving : throw new ArgumentOutOfRangeException(nameof(index));
+        protected override int VisualChildrenCount => 2;
+        protected override Visual GetVisualChild(int index) => index == 0 ? _meters : index == 1 ? _moving : throw new ArgumentOutOfRangeException(nameof(index));
 
         /// <summary>Draws the moving lines where they are now; what they need was worked out by the last full drawing of the box.</summary>
-        private void DrawMoving()
+        private void DrawGraphs() => DrawLayer(_moving, _movingParts);
+
+        private void DrawMeters() => DrawLayer(_meters, _meterParts);
+
+        private void DrawLayer(DrawingVisual layer, List<Action<DrawingContext>> parts)
         {
-            using var dc = _moving.RenderOpen();
-            if (_movingParts.Count == 0 || Box == null || Overlay == null || ActualHeight <= 0) return;
+            using var dc = layer.RenderOpen();
+            if (parts.Count == 0 || Box == null || Overlay == null || ActualHeight <= 0) return;
             double scale = ActualHeight / CanvasHeight, opacity = (Box.Tile ?? Overlay.Tiles[0]).ContentOpacity;
             dc.PushTransform(new ScaleTransform(scale, scale));      // no rounded corners to cut here: every line keeps inside its graph
             if (opacity < 1) dc.PushOpacity(opacity);
-            foreach (var part in _movingParts) part(dc);
+            foreach (var part in parts) part(dc);
             if (opacity < 1) dc.Pop();
             dc.Pop();
         }
@@ -123,17 +134,26 @@ namespace Wv2Overlay.Ui
         /// <summary>Double-click starts highest and lowest again; a single click still drags the window.</summary>
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
-            if (e.ClickCount != 2 || Box?.Tile?.Trend is not { } trend || Overlay == null) return;
-            Overlay.ResetExtremes(trend);
-            e.Handled = true;
+            if (e.ClickCount == 2 && ResetHighestAndLowest()) e.Handled = true;
+        }
+
+        /// <summary>Starts this box's highest and lowest again (every pin's, for the pin box); false when it has none.</summary>
+        public bool ResetHighestAndLowest()
+        {
+            if (Box == null || Overlay == null) return false;
+            var trends = Box.Tile?.Trend is { } own ? new[] { own } : Box.Tile == null ? Overlay.PinTrends.ToArray() : Array.Empty<ReadingTrend>();
+            foreach (var trend in trends) Overlay.ResetExtremes(trend);
+            return trends.Length > 0;
         }
 
         protected override void OnRender(DrawingContext dc)
         {
             _movingParts.Clear();
+            _meterParts.Clear();
             _painted = Stands && Box != null && Overlay != null ? Showing() : "";
             Paint(dc);
-            DrawMoving();
+            DrawMeters();
+            DrawGraphs();
         }
 
         private void Paint(DrawingContext dc)
@@ -694,7 +714,8 @@ namespace Wv2Overlay.Ui
                 double x = 8 + i * slot;
                 dc.DrawEllipse(trend.Line, null, new Point(x + 5, top + 15), 4, 4);
                 string shown = LegendText(i, name, Number(trend, trend.Value), trend.Unit, slot);
-                Text(dc, shown, x + 14, top + 15, 14, trend.Line, slot - 20, leftAligned: true);
+                double start = slot < 30 ? 10 : 14, room = slot - (slot < 30 ? 11 : 20);      // a narrow slot gives its margins to the number
+                if (room >= 6) Text(dc, shown, x + start, top + 15, 14, trend.Line, room, leftAligned: true);
             }
 
             var (x0, x1) = PlotEdges(0, width);

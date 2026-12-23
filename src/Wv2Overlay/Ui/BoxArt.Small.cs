@@ -21,7 +21,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Everything such a picture depends on, so a poll that changes none of it paints nothing.</summary>
         private string Showing()
         {
-            var parts = new List<object?> { Design, Swapped, Box?.Id, Overlay!.Decimals };
+            var parts = new List<object?> { Design, Swapped, Box?.Id, Overlay!.Decimals, Overlay.FlowingGraphs };
             if (!BoxDesigns.IsSmall(Design))       // the highest and lowest beside it, and the Hot Spot's lead over the core
             {
                 foreach (var trend in Box?.Tile?.Trend is { } shown ? new[] { shown } : Overlay.PinTrends.ToArray())
@@ -34,8 +34,8 @@ namespace Wv2Overlay.Ui
             if (Box?.Id == "pinImbalance") tiles = tiles.Concat(Overlay.Tiles).ToArray();
             foreach (var t in tiles) parts.AddRange(new object?[] { t.PinLabel, t.SubText, t.ValueText, t.Value, t.BoxOpacity, t.ContentOpacity, t.Trend?.Value });
             parts.Add(Overlay.StyleOf(Box?.Tile == null ? "pins" : Box.Id));
-            // a trace moves with time even when the number stands still
-            if (Design == BoxDesign.STrace)
+            // a trace, and the graph behind a large number, move with time even when the number stands still
+            if (Design is BoxDesign.STrace or BoxDesign.MNumber)
                 foreach (var trend in Box?.Tile?.Trend is { } own ? new[] { own } : Overlay.PinTrends.ToArray())
                     parts.Add(trend.History.Samples.Count > 0 ? trend.History.Samples[^1].At : null);
             return string.Join("|", parts);
@@ -50,7 +50,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>
         /// One of the nine Small designs, filling the box from <paramref name="x"/> for <paramref name="width"/>: a whole Small box, or a half of a
-        /// Medium one. All of it is drawn on the moving layer, so the meters can glide.
+        /// Medium one. All of it is drawn on the meters' layer, so they can glide.
         /// </summary>
         private void PaintPanel(BoxDesign design, double x, double width, double boxWidth)
         {
@@ -62,7 +62,7 @@ namespace Wv2Overlay.Ui
             width = Math.Max(width, Narrowest);
             Aim(gauges.Select(g => g.Value).ToArray());
             for (int i = 0; i < gauges.Count; i++) { int at = i; gauges[i].Shown = () => _glide!.At(at, Step); }
-            _movingParts.Add(dc =>
+            _meterParts.Add(dc =>
             {
                 dc.PushClip(new RectangleGeometry(new Rect(0, 0, boxWidth, CanvasHeight), Corner, Corner));
                 dc.PushClip(new RectangleGeometry(new Rect(x, 0, width * shrink, CanvasHeight)));
@@ -109,6 +109,14 @@ namespace Wv2Overlay.Ui
                     // white on the dark box; over each band, the colour that reads on it
                     void Over(string text, double y, double size)
                     {
+                        // where two colours meet behind the text, neither suits all of it: a dark patch under it instead
+                        if (bands.Any(b => b.Area.Top > y - size * 0.45 && b.Area.Top < y + size * 0.45))
+                        {
+                            double wide = Math.Min(fit, text.Length * size * 0.56 + 10);
+                            dc.DrawRoundedRectangle(Track, null, new Rect(mid - wide / 2, y - size * 0.6, wide, size * 1.2), 5, 5);
+                            Text(dc, text, mid, y, size, Brushes.White, fit);
+                            return;
+                        }
                         foreach (var (area, brush) in bands.Select(b => (b.Area, TextOn(b.Fill))).Prepend((bare, Brushes.White)))
                         {
                             dc.PushClip(new RectangleGeometry(area));

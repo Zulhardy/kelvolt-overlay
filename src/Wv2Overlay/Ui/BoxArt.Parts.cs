@@ -16,7 +16,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>How far the meters have moved from the previous reading to the newest; 1 when they stand still.</summary>
         public static readonly DependencyProperty StepProperty = DependencyProperty.Register(
-            nameof(Step), typeof(double), typeof(BoxArt), new PropertyMetadata(1.0, (d, _) => ((BoxArt)d).DrawMoving()));
+            nameof(Step), typeof(double), typeof(BoxArt), new PropertyMetadata(1.0, (d, _) => ((BoxArt)d).DrawMeters()));
         public double Step { get => (double)GetValue(StepProperty); set => SetValue(StepProperty, value); }
 
         private MeterGlide? _glide;

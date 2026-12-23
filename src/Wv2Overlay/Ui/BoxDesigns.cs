@@ -13,10 +13,8 @@ namespace Wv2Overlay.Ui
     public static class BoxDesigns
     {
         /// <summary>
-        /// The designs a box's size offers, in the order the switch button cycles through them. Medium boxes also offer a graph beside the reading, on the
-        /// right and then on the left (for an overlay at the right of the screen); medium clocks offer it beside the dial and then beside the VU meter.
-        /// A Large box keeps its own designs first and then offers every medium and small design too, drawn across the full width. New designs go last so
-        /// saved choices keep their place.
+        /// The designs a box's size offers, in the order the arrows step through them. Small and Medium boxes of every reading offer the same nine and
+        /// sixteen; a Large box's list depends on the reading. New designs go last so saved choices keep their place.
         /// </summary>
         public static BoxDesign[] Options(string id, int span)
         {
