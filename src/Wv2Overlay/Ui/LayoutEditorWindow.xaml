@@ -264,6 +264,18 @@
                                 </DockPanel>
                             </Border>
                             <Border Style="{StaticResource Line}">
+                                <ui:SwitchBox x:Name="FlowingBox" x:FieldModifier="public" Style="{StaticResource Switch}" Click="OnFlowing"
+                                              ToolTip="Line graphs show the last minute. The newest readings are stretched out, so they move quickly and slow down as they age, and the lines are rounded.">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Flowing graphs"/>
+                                            <ui:InfoTip Of="{Binding ElementName=FlowingBox}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="A minute of history, newest readings stretched out" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </ui:SwitchBox>
+                            </Border>
+                            <Border Style="{StaticResource Line}">
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=CloseWaitSlider, StringFormat={}{0:0} s}"/>
                                     <Slider x:Name="CloseWaitSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="1" Maximum="10" Value="2"

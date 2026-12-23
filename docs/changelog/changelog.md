@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 (Flowing graphs)
+
+### Added
+- A **Flowing graphs** switch on the **Appearance** page, off by default. Line graphs then show the last minute with the newest 12 seconds taking half the width, so readings move quickly as they arrive and slow down as they age. Lines are rounded, never rising above or falling below the real readings, and a dot on the Y axis marks the newest one. These graphs have no grid lines, and a scale that fits itself to the data covers the whole minute, so a peak stays on the graph until it leaves it.
+- It applies to the graphs, the pin lines and the faint graph behind a big number (which has no dot). With the switch off, graphs look as before.
+- It uses more processor time: with 18 Large graphs on screen, about 52% of one core against 39%.
+
 ## 2026-12-23 (README: using the overlay without a WireView Pro II)
 
 ### Changed

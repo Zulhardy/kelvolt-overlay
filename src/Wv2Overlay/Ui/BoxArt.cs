@@ -423,7 +423,7 @@ namespace Wv2Overlay.Ui
         private void Graph(DrawingContext dc, string name, ReadingTrend trend, double left, double width, double top, bool compact = false, BoxStyle? extras = null)
         {
             var h = trend.History;
-            var span = trend.Span;
+            var span = SpanFor(trend.Span);
             bool roomy = ShowsGrid(ActualHeight);
             if (compact)   // beside a reading that already shows the value: just the highest and lowest
                 Text(dc, $"max {WithUnit(trend, h.Max)}   min {WithUnit(trend, h.Min)}", left + 8, top + 15, 12, Soft, width - 16, leftAligned: true);
@@ -442,13 +442,13 @@ namespace Wv2Overlay.Ui
             foreach (double k in AxisSteps(roomy))
             {
                 double v = low + (high - low) * k;
-                if (roomy && k > 0) dc.DrawLine(new Pen(GridBrush, 1), new Point(x0, Y(v)), new Point(x1, Y(v)));
+                if (roomy && k > 0 && !Flowing) dc.DrawLine(new Pen(GridBrush, 1), new Point(x0, Y(v)), new Point(x1, Y(v)));
                 Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 20, Math.Min(Y(v), CanvasHeight - 12), roomy ? 13 : 17, Dim);   // the bottom number stays inside the box
             }
             if (roomy)
             {
                 var gridPen = new Pen(GridBrush, 1);
-                for (int i = 1; i <= 3; i++)
+                if (!Flowing) for (int i = 1; i <= 3; i++)
                 {
                     double x = x0 + i * (x1 - x0) / 3;
                     dc.DrawLine(gridPen, new Point(x, y0), new Point(x, y1));
@@ -473,7 +473,7 @@ namespace Wv2Overlay.Ui
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
 
             if (h.Samples.Count == 0) return;
-            var plot = new RectangleGeometry(new Rect(x0, y0 - 2, x1 - x0 + 4, y1 - y0 + 4));   // the glide draws a sample or two past the left edge
+            var plot = new RectangleGeometry(PlotClip(x0, x1, y0, y1, Flowing));   // the glide draws a sample or two past the left edge
             plot.Freeze();
             var pen = Fixed(new Pen(trend.Line, 2));
             var second = trend.Secondary;
@@ -483,23 +483,90 @@ namespace Wv2Overlay.Ui
                 var now = GraphTime.DisplayTime(h, Overlay!.Now());
                 d.PushClip(plot);
                 if (second != null && second.History.Samples.Count > 0)
-                    d.DrawGeometry(null, secondPen, PolyLine(GraphTime.Visible(second.History, now, span), now, span, x0, x1, Y));
-                var shown = GraphTime.Visible(h, now, span);
-                d.DrawGeometry(null, pen, PolyLine(shown, now, span, x0, x1, Y));
-                if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) d.DrawEllipse(pen.Brush, null, XOf(shown[^1].At, now, span, x0, x1, shown[^1].Value, Y), 3, 3);
+                    d.DrawGeometry(null, secondPen, Trace(second.History, now, span, x0, x1, Y).Line);
+                var (line, head) = Trace(h, now, span, x0, x1, Y);
+                d.DrawGeometry(null, pen, line);
                 d.Pop();
+                Head(d, head, pen.Brush);
             });
         }
 
+        private bool Flowing => Overlay!.FlowingGraphs;
+
+        private TimeSpan SpanFor(TimeSpan own) => Flowing ? FlowingGraph.Window : own;
+
+        /// <summary>A reading's line as it stands at <paramref name="now"/>, and the point at its newest end (null when there is none to mark).</summary>
+        private (StreamGeometry Line, Point? Head) Trace(ReadingHistory history, TimeSpan now, TimeSpan span, double x0, double x1, Func<double, double> y)
+        {
+            if (Flowing)
+            {
+                // the curve runs through every reading and is clipped to the plot, so its shape does not change as it reaches an edge
+                var points = Points(history.Samples, now, span, x0, x1, y);
+                double? end = FlowingGraph.ValueAt(points, x1);
+                return (Curve(points), end is { } e ? new Point(x1, e) : null);
+            }
+            var shown = GraphTime.Visible(history, now, span);
+            Point? head = shown.Count > 0 && !double.IsNaN(shown[^1].Value) ? XOf(shown[^1].At, now, span, x0, x1, shown[^1].Value, y) : null;
+            return (PolyLine(shown, now, span, x0, x1, y), head);
+        }
+
+        /// <summary>
+        /// What a graph's lines are cut to. A flowing line runs on past now to the readings not reached yet, so it is cut exactly at the Y axis;
+        /// a steady one ends at now by itself and keeps a little room there.
+        /// </summary>
+        public static Rect PlotClip(double x0, double x1, double y0, double y1, bool flowing) =>
+            new Rect(x0, y0 - 2, x1 - x0 + (flowing ? 0 : 4), y1 - y0 + 4);
+
+        /// <summary>The dot on the newest end of a line; drawn outside the clip, so the axis does not cut it in half.</summary>
+        private static void Head(DrawingContext d, Point? head, Brush line)
+        {
+            if (head is { } p) d.DrawEllipse(line, null, p, 3, 3);
+        }
+
+        private List<Point> Points(IReadOnlyList<(TimeSpan At, double Value)> samples, TimeSpan now, TimeSpan span, double x0, double x1, Func<double, double> y)
+        {
+            var points = new List<Point>(samples.Count);
+            foreach (var (at, v) in samples) points.Add(XOf(at, now, span, x0, x1, v, value => double.IsNaN(value) ? double.NaN : y(value)));
+            return points;
+        }
+
+        /// <summary>The smooth line through these points; with a <paramref name="floor"/>, the area under it.</summary>
+        private static StreamGeometry Curve(IReadOnlyList<Point> points, double? floor = null)
+        {
+            var curve = new StreamGeometry();
+            using (var g = curve.Open())
+            {
+                Point? end = null;
+                void Close() { if (floor is { } f && end is { } e) g.LineTo(new Point(e.X, f), false, false); }
+                foreach (var (from, c1, c2, to) in FlowingGraph.Pieces(points))
+                {
+                    if (end != from)
+                    {
+                        Close();
+                        g.BeginFigure(floor is { } f ? new Point(from.X, f) : from, floor != null, floor != null);
+                        if (floor != null) g.LineTo(from, false, false);
+                    }
+                    g.BezierTo(c1, c2, to, floor == null, true);
+                    end = to;
+                }
+                Close();
+            }
+            curve.Freeze();
+            return curve;
+        }
+
         /// <summary>Where a sample sits on a graph that shows the minute ending at <paramref name="now"/>.</summary>
-        private static Point XOf(TimeSpan at, TimeSpan now, TimeSpan span, double x0, double x1, double value, Func<double, double> y) =>
-            new Point(x1 - (now - at).TotalSeconds / span.TotalSeconds * (x1 - x0), y(value));
+        private Point XOf(TimeSpan at, TimeSpan now, TimeSpan span, double x0, double x1, double value, Func<double, double> y)
+        {
+            double age = (now - at).TotalSeconds / span.TotalSeconds;
+            return new Point(x1 - (Flowing ? FlowingGraph.Position(age) : age) * (x1 - x0), y(value));
+        }
 
         /// <summary>The axis label for the left edge of a graph that covers <paramref name="span"/>.</summary>
         private static string Ago(TimeSpan span) => span >= ReadingHistory.Window ? "1 min ago" : $"{span.TotalSeconds:0} s ago";
 
         /// <summary>The line through these points over the last minute, ending at <paramref name="now"/>; a gap in the readings breaks the line.</summary>
-        private static StreamGeometry PolyLine(IReadOnlyList<(TimeSpan At, double Value)> points, TimeSpan now, TimeSpan span, double x0, double x1, Func<double, double> y)
+        private StreamGeometry PolyLine(IReadOnlyList<(TimeSpan At, double Value)> points, TimeSpan now, TimeSpan span, double x0, double x1, Func<double, double> y)
         {
             var line = new StreamGeometry();
             using (var g = line.Open())
@@ -536,7 +603,7 @@ namespace Wv2Overlay.Ui
             var (low, high) = ScaleOf(trend);
             double y0 = top + 26, y1 = CanvasHeight - 6;
             double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
-            var span = trend.Span;
+            var span = SpanFor(trend.Span);
             var now = GraphTime.DisplayTime(h, Overlay!.Now());
             var shown = GraphTime.Visible(h, now, span);
             if (shown.Count > 1)
@@ -561,11 +628,13 @@ namespace Wv2Overlay.Ui
                     }
                     if (open) g.LineTo(new Point(XOf(lastAt, now, span, 0, width, 0, _ => 0).X, y1), false, false);
                 }
+                var points = Flowing ? Points(h.Samples, now, span, 0, width, Y) : null;
+                if (points != null) area = Curve(points, y1);
                 dc.PushOpacity(0.18);
                 dc.DrawGeometry(trend.Line, null, area);
                 dc.Pop();
                 dc.PushOpacity(0.55);
-                dc.DrawGeometry(null, new Pen(trend.Line, 2), PolyLine(shown, now, span, 0, width, Y));
+                dc.DrawGeometry(null, new Pen(trend.Line, 2), points != null ? Curve(points) : PolyLine(shown, now, span, 0, width, Y));
                 dc.Pop();
                 dc.Pop();
             }
@@ -607,19 +676,19 @@ namespace Wv2Overlay.Ui
             var (x0, x1) = PlotEdges(0, width);
             double y0 = top + 29, y1 = roomy ? 88 : 97;
             if (x1 - x0 < 20 || y1 - y0 < 10) return;
-            var withSpan = chosen.Where(c => c.Trend.History.Samples.Count > 0).Select(c => c.Trend.Span).DefaultIfEmpty(TimeSpan.FromSeconds(15)).Max();
+            var withSpan = SpanFor(chosen.Where(c => c.Trend.History.Samples.Count > 0).Select(c => c.Trend.Span).DefaultIfEmpty(TimeSpan.FromSeconds(15)).Max());
             var (low, high) = SharedScale(chosen.Select(c => c.Trend));
             double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
             foreach (double k in AxisSteps(roomy))
             {
                 double v = low + (high - low) * k, y = Y(v);
-                if (roomy && k > 0) dc.DrawLine(new Pen(GridBrush, 1), new Point(x0, y), new Point(x1, y));
+                if (roomy && k > 0 && !Flowing) dc.DrawLine(new Pen(GridBrush, 1), new Point(x0, y), new Point(x1, y));
                 Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 20, Math.Min(y, CanvasHeight - 12), roomy ? 13 : 17, Dim);
             }
             if (roomy)
             {
                 var gridPen = new Pen(GridBrush, 1);
-                for (int i = 1; i <= 3; i++) dc.DrawLine(gridPen, new Point(x0 + i * (x1 - x0) / 3, y0), new Point(x0 + i * (x1 - x0) / 3, y1));
+                if (!Flowing) for (int i = 1; i <= 3; i++) dc.DrawLine(gridPen, new Point(x0 + i * (x1 - x0) / 3, y0), new Point(x0 + i * (x1 - x0) / 3, y1));
                 if (note == null || width >= CompactBelow)          // a narrow graph has room for the note or the times, not both
                 {
                     Text(dc, Ago(withSpan), x0 + 30, 97, 12, Dim);
@@ -632,7 +701,7 @@ namespace Wv2Overlay.Ui
             if (lines.Count > 0)
             {
                 var span = withSpan;                                                // the slowest reading decides how much time the graph covers
-                var plot = new RectangleGeometry(new Rect(x0, y0 - 2, x1 - x0 + 4, y1 - y0 + 4));
+                var plot = new RectangleGeometry(PlotClip(x0, x1, y0, y1, Flowing));
                 plot.Freeze();
                 _movingParts.Add(d =>
                 {
@@ -640,13 +709,16 @@ namespace Wv2Overlay.Ui
                     var now = lines.Min(l => GraphTime.DisplayTime(l.History, clock));   // the slowest reading sets the pace, so none runs out of data
                     d.PushTransform(new TranslateTransform(left, 0));
                     d.PushClip(plot);
+                    var heads = new List<(Point? At, Brush Line)>();
                     foreach (var (history, pen) in lines)
                     {
-                        var shown = GraphTime.Visible(history, now, span);
-                        d.DrawGeometry(null, pen, PolyLine(shown, now, span, x0, x1, Y));
-                        if (shown.Count > 0 && !double.IsNaN(shown[^1].Value)) d.DrawEllipse(pen.Brush, null, XOf(shown[^1].At, now, span, x0, x1, shown[^1].Value, Y), 3, 3);
+                        var (line, head) = Trace(history, now, span, x0, x1, Y);
+                        d.DrawGeometry(null, pen, line);
+                        heads.Add((head, pen.Brush));
                     }
-                    d.Pop(); d.Pop();
+                    d.Pop();
+                    foreach (var (at, brush) in heads) Head(d, at, brush);
+                    d.Pop();
                 });
             }
             if (note != null) Text(dc, note, (x0 + x1) / 2, roomy ? 95 : 100, 12, noteBrush ?? Brushes.White);
@@ -669,10 +741,14 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>A thin band under the graph: the level of each stretch of the last minute, in the box's colours.</summary>
-        private static void Timeline(DrawingContext dc, ReadingHistory history, BoxStyle style, TimeSpan now, TimeSpan span, double x0, double x1, double y)
+        private void Timeline(DrawingContext dc, ReadingHistory history, BoxStyle style, TimeSpan now, TimeSpan span, double x0, double x1, double y)
         {
             foreach (var (from, to, level) in GraphTime.Bands(history, style, now, span))
-                dc.DrawRectangle(Cached(BoxStyles.ColorFor(style, level)), null, new Rect(x0 + from * (x1 - x0), y, Math.Max(0.5, (to - from) * (x1 - x0)), 4));
+            {
+                // the band under a flowing graph is stretched the same way as the line above it
+                double a = Flowing ? 1 - FlowingGraph.Position(1 - from) : from, b = Flowing ? 1 - FlowingGraph.Position(1 - to) : to;
+                dc.DrawRectangle(Cached(BoxStyles.ColorFor(style, level)), null, new Rect(x0 + a * (x1 - x0), y, Math.Max(0.5, (b - a) * (x1 - x0)), 4));
+            }
         }
 
         /// <summary>"now 52.1 · avg 50.4 · high 58.0 · low 45.2", and the seconds over Warning when that level is on.</summary>

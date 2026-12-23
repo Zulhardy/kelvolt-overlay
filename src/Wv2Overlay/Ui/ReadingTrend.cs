@@ -62,13 +62,16 @@ namespace Wv2Overlay.Ui
         /// </summary>
         public double? SpikeFloor { get; set; }
 
+        /// <summary>The time the fitted scale looks at: what the graph shows.</summary>
+        private TimeSpan Shown => _wholeMinute ? ReadingHistory.Window : Span;
+
         /// <summary>This value, or the most a graph with a <see cref="SpikeFloor"/> makes room for.</summary>
         public double WithoutSpike(double value)
         {
             if (SpikeFloor is not { } floor || !(value > floor)) return value;
             var samples = History.Samples;
             if (samples.Count == 0) return value;
-            var cutoff = samples[^1].At - Span;
+            var cutoff = samples[^1].At - Shown;
             var shown = samples.Where(s => s.At >= cutoff && !double.IsNaN(s.Value)).Select(s => s.Value).OrderBy(v => v).ToArray();
             return shown.Length == 0 ? value : Math.Min(value, Math.Max(floor, 5 * shown[shown.Length / 2]));
         }
@@ -78,17 +81,20 @@ namespace Wv2Overlay.Ui
         private const double EaseSeconds = 1.5;
 
         private double _nextCheck = double.NaN, _lastStep, _shownLow, _shownHigh, _targetLow, _targetHigh;
-        private bool _fitted;
+        private bool _fitted, _wholeMinute;
 
         /// <summary>The eased scale of a self-fitting graph; null until the first fit (15 s after the first sample), when the fixed scale is used.</summary>
         public (double Low, double High)? FittedScale => _fitted ? (_shownLow, _shownHigh) : null;
 
         /// <summary>Call after each new sample: refits every <see cref="FitEvery"/> seconds, eases the shown scale towards the fit, and widens at once if a value falls outside it.</summary>
-        public void UpdateScale(double now)
+        /// <param name="wholeMinute">The graph shows the whole minute (flowing graphs), so the scale has to hold all of it.</param>
+        public void UpdateScale(double now, bool wholeMinute = false)
         {
+            bool changed = wholeMinute != _wholeMinute;
+            _wholeMinute = wholeMinute;
             if (!AutoScale || History.Samples.Count == 0) return;
             if (double.IsNaN(_nextCheck)) { _nextCheck = now + FitEvery; _lastStep = now; return; }
-            bool due = now >= _nextCheck;
+            bool due = now >= _nextCheck || changed;   // switching the look refits at once, or peaks would run off the graph
             if (_fitted && NewestExtremes() is { } n && (n.High > _shownHigh || n.Low < _shownLow))
             {
                 _shownHigh = _targetHigh = Math.Max(_shownHigh, n.High);           // never let the line leave the graph;
@@ -133,7 +139,7 @@ namespace Wv2Overlay.Ui
             {
                 if (t == null) continue;
                 var samples = t.History.Samples;
-                var cutoff = samples.Count == 0 ? TimeSpan.Zero : samples[^1].At - Span;       // only what the graph shows
+                var cutoff = samples.Count == 0 ? TimeSpan.Zero : samples[^1].At - Shown;   // only what the graph shows
                 foreach (var (at, v) in samples)
                 {
                     if (at < cutoff || double.IsNaN(v)) continue;

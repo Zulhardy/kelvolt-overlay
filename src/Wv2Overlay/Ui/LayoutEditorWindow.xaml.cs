@@ -200,6 +200,7 @@ namespace Wv2Overlay.Ui
             CloseWaitSlider.Value = o.CloseWaitSeconds;
             FadeBox.IsChecked = o.FadeBoxContent;
             PcNameBox.IsChecked = o.ShowPcName;
+            FlowingBox.IsChecked = o.FlowingGraphs;
             OverlayNameBox.Text = o.OverlayName;
             foreach (var button in new[] { Decimals1, Decimals2, Decimals3 })
                 Choose(button, int.Parse((string)button.Tag) == o.Decimals);
@@ -232,6 +233,8 @@ namespace Wv2Overlay.Ui
 
         private void OnFade(object sender, RoutedEventArgs e) => _options!.FadeBoxContent = FadeBox.IsChecked == true;
         private void OnPcName(object sender, RoutedEventArgs e) => _options!.ShowPcName = PcNameBox.IsChecked == true;
+
+        private void OnFlowing(object sender, RoutedEventArgs e) => _options!.FlowingGraphs = FlowingBox.IsChecked == true;
 
         private void OnDecimals(object sender, RoutedEventArgs e)
         {

@@ -315,6 +315,11 @@ namespace Wv2Overlay.Ui
 
         private void Repaint() { if (_visible || _stripVisible) Revision++; }
 
+        private bool _flowingGraphs;
+
+        /// <summary>Line graphs show a minute with the newest readings stretched out, as smooth lines.</summary>
+        public bool FlowingGraphs { get => _flowingGraphs; set { if (Set(ref _flowingGraphs, value)) Repaint(); } }
+
         /// <summary>True while a box on screen shows a graph that should glide: in the Custom layout or in an alert.</summary>
         public bool NeedsGlide => (_visible && _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => BoxDesigns.ShowsGraph(t.Design)))
             || (_stripVisible && AlertBoxes.Any(t => !t.IsText && BoxDesigns.ShowsGraph(t.Design)));
@@ -343,7 +348,7 @@ namespace Wv2Overlay.Ui
         private void Record(TileViewModel tile, double value)
         {
             tile.Trend!.History.Add(Now(), value);
-            tile.Trend.UpdateScale(Now().TotalSeconds);   // does nothing unless the graph fits its scale to the data
+            tile.Trend.UpdateScale(Now().TotalSeconds, FlowingGraphs);   // does nothing unless the graph fits its scale to the data
         }
 
         private TileViewModel? ResolveTile(string id) => id switch
@@ -744,7 +749,7 @@ namespace Wv2Overlay.Ui
             Record(Fps[2], reading.FpsLow1);
             Record(Fps[3], reading.FpsLow01);
             FrameAverage.History.Add(Now(), reading.FrameAvgMs);
-            foreach (var f in Fps) f.Trend!.UpdateScale(Now().TotalSeconds);
+            foreach (var f in Fps) f.Trend!.UpdateScale(Now().TotalSeconds, FlowingGraphs);
             Restyle();
             UpdateAlerts();
             if (_stripVisible || Custom.TextLine) Repaint();        // text lines are drawn as one
@@ -799,7 +804,7 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < PinTrends.Count; i++)
             {
                 PinTrends[i].History.Add(Now(), f != null && i < f.PinCurrentA.Length ? f.PinCurrentA[i] : double.NaN);
-                PinTrends[i].UpdateScale(Now().TotalSeconds);
+                PinTrends[i].UpdateScale(Now().TotalSeconds, FlowingGraphs);
             }
             for (int i = 0; i < Temps.Count; i++)
                 Record(Temps[i], f?.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN);
