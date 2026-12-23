@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-23 — An empty Free layout could not be resized
+
+- Problem: with **Free** chosen and no tiles, dragging the overlay's edge did nothing while Settings was open for editing.
+- Root cause: `CustomLayoutViewModel.PlaceNewBoxes` lays everything out afresh when no tile has a place. With no tiles that is always true, so every change put the area back to 520 x 102. The size was also lost on saving, on adding the first tile and on removing the last.
+- Fix: the area is laid out afresh only when there is none. A Free layout loaded from a file without places still starts as a grid.
+- Tests: `ReviewFindingsTests`.
+- Regression risk: low. Layouts with tiles behave as before, and the saved file is unchanged.
+
 ## 2026-12-23 — Eight problems found by a code and security review
 
 Tests for all eight: `ReviewFindingsTests`.

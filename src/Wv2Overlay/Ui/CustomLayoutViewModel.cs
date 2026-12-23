@@ -298,7 +298,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Finds a place for any box that has none (just ticked, or a file without positions).</summary>
         private void PlaceNewBoxes()
         {
-            if (!HasCanvas || Tiles.All(t => t.Free == null))
+            if (!HasCanvas)   // an empty layout keeps its area: the user may be making room before adding tiles
             {
                 var shape = _shape; _shape = LayoutShape.Grid;
                 FreeFromCurrent();
@@ -507,6 +507,8 @@ namespace Wv2Overlay.Ui
                 if (item.Box is FreeBox b && HasCanvas) tile.Free = new Rect(b.X * _canvas.Width, b.Y * _canvas.Height, b.W * _canvas.Width, b.H * _canvas.Height);
                 Tiles.Add(tile);
             }
+            // a Free layout from a file without places is laid out afresh, as a grid
+            if (s.Shape == LayoutShape.Free && Tiles.Count > 0 && Tiles.All(t => t.Free == null)) _canvas = new Size();
             _shape = s.Shape; _roomy = s.Roomy; _textLine = s.TextLine && s.Shape != LayoutShape.Free; _snap = s.SnapToGrid;
             Place();
             Raise(nameof(IsFree)); Raise(nameof(SnapToGrid)); Raise(nameof(CanvasSize));
