@@ -86,6 +86,9 @@ Critical levels are.
 | M (16) | a full fill tile; six of the small designs beside the highest and lowest; five of them beside a graph; a graph; a large number; full-width shift lights; full-width VU meter |
 | L (10) | level bar, rev strip, peak-hold meter, lying gauge, ring set, tuner dial, on-screen readout, history columns, graph and time spent, low-now-high |
 
+**Box style** in Settings shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft
+light around the meters and lines). Depth and Glow use somewhat more of your processor.
+
 On the two-part M designs, **⇄** (Swap sides) in edit mode puts the halves the other way round. **Pins 1-6** has the same
 designs, drawn for all six wires at once.
 

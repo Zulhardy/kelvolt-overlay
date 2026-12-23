@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 — Box style: Flat, Depth, Glow
+
+### Added
+- A **Box style** choice in Settings: Flat (the default and the look so far), Depth (shaded boxes and meters) or Glow (shaded, with a soft light around what is lit). One choice for every box, applied at once.
+
 ## 2026-12-23 — Box designs, part 3
 
 ### Added

@@ -87,7 +87,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The same reading drawn at another of its values, such as its highest.</summary>
         private static Gauge At(Gauge g, double value) => new Gauge
         {
-            Name = g.Name, ValueText = g.ValueText, Value = value, Low = g.Low, High = g.High, Style = g.Style, Trend = g.Trend, Shown = () => value,
+            Name = g.Name, ValueText = g.ValueText, Value = value, Low = g.Low, High = g.High, Style = g.Style, Trend = g.Trend, Look = g.Look, Shown = () => value,
         };
 
         private void Large(DrawingContext dc, Gauge g, BoxDesign design, double w)
@@ -132,7 +132,7 @@ namespace Wv2Overlay.Ui
                     for (int i = 0; i < count; i++)
                     {
                         double tall = 12 + 49 * Math.Pow(i / (count - 1.0), 1.6);
-                        dc.DrawRoundedRectangle(Segment(g, i, count), null, new Rect(10 + i * pitch, 99 - tall, Math.Max(1, pitch - 2), tall), 1.5, 1.5);
+                        MeterCell(dc, g, i, count, new Rect(10 + i * pitch, 99 - tall, Math.Max(1, pitch - 2), tall), 1.5);
                     }
                     Text(dc, g.ValueText, w / 2, 24, 32, g.Ink, 200);
                     Text(dc, $"{word} {Write(g, worst)}", w - 8, 12, 11, Soft, 160, rightAligned: true);
@@ -192,7 +192,7 @@ namespace Wv2Overlay.Ui
                     double x0 = 20, length = w - 40, y = 68;
                     Ruler(dc, g, x0, length, y);
                     double at = Along(g, g.Shown(), x0, length), window = Math.Clamp(at, 270, w - 70);
-                    dc.DrawLine(new Pen(Pointer, 2.5), new Point(at, 36), new Point(at, 78));
+                    Stroke(dc, g.Look, Pointer, 2.5, new Point(at, 36), new Point(at, 78));
                     dc.DrawRoundedRectangle(Track, new Pen(Pointer, 1.5), new Rect(window - 60, 6, 120, 28), 6, 6);
                     Text(dc, g.ValueText, window, 20, 19, g.Ink, 112);
                     if (!double.IsNaN(history.Max)) Triangle(dc, Along(g, history.Max, x0, length), 57, HighBrush);
@@ -231,7 +231,9 @@ namespace Wv2Overlay.Ui
                     dc.DrawRoundedRectangle(Track, null, track, 3, 3);
                     if (!double.IsNaN(history.Min))
                         dc.DrawRectangle(Span, null, new Rect(Along(g, history.Min, track.X, track.Width), track.Y, Math.Max(1, (g.Fraction(history.Max) - g.Fraction(history.Min)) * track.Width), track.Height));
-                    dc.DrawEllipse(g.Colour, new Pen(Brushes.White, 1.5), new Point(Along(g, g.Shown(), track.X, track.Width), track.Y + 3.5), 6, 6);
+                    var dot = new Point(Along(g, g.Shown(), track.X, track.Width), track.Y + 3.5);
+                    if (g.Look == BoxLook.Glow) dc.DrawEllipse(Halo(g.Colour), null, dot, 11, 11);
+                    dc.DrawEllipse(Shade(g.Look, g.Colour), new Pen(Brushes.White, 1.5), dot, 6, 6);
                     break;
                 }
             }
@@ -273,7 +275,7 @@ namespace Wv2Overlay.Ui
                         for (int s = 0; s < 24; s++)
                         {
                             double tall = 7 + 20 * Math.Pow(s / 23.0, 1.6), pitch = (cell - 12) / 24;
-                            dc.DrawRectangle(Segment(g, s, 24), null, new Rect(x + s * pitch, y + 46 - tall, Math.Max(1, pitch - 1.5), tall));
+                            MeterCell(dc, g, s, 24, new Rect(x + s * pitch, y + 46 - tall, Math.Max(1, pitch - 1.5), tall));
                         }
                         break;
                     case BoxDesign.LGauge:
@@ -302,7 +304,7 @@ namespace Wv2Overlay.Ui
                             Ruler(dc, g, 20, w - 40, 72);
                         }
                         double at = Along(g, g.Shown(), 20, w - 40);
-                        dc.DrawLine(new Pen(own, 2), new Point(at, 36), new Point(at, 72));
+                        Stroke(dc, g.Look, own, 2, new Point(at, 36), new Point(at, 72));
                         Text(dc, $"{g.Name}  {g.ValueText}", 100 + (i + 0.5) * (w - 110) / 6, 20, 12, own, (w - 110) / 6 - 4);
                         break;
                     }
@@ -316,7 +318,7 @@ namespace Wv2Overlay.Ui
                     default:   // LLowNowHigh
                     {
                         var box = new Rect(i * column + 5, 6, column - 8, 92);
-                        dc.DrawRoundedRectangle(Wash(g), null, box, 6, 6);
+                        Lit(dc, g.Look, Wash(g), box, 6);
                         double mid = box.X + box.Width / 2;
                         Text(dc, "PIN " + (i + 1), mid, 18, 11, Soft);
                         Text(dc, g.ValueText, mid, 48, 26, g.Ink, box.Width - 6);
@@ -403,7 +405,7 @@ namespace Wv2Overlay.Ui
                 int at = count - (samples.Count - i);
                 double top = Math.Min(Y(v), r.Bottom - 2);
                 dc.PushOpacity(0.45 + 0.55 * at / count);
-                dc.DrawRectangle(Cached(BoxStyles.ColorFor(g.Style, BoxStyles.Classify(g.Style, v))), null, new Rect(r.X + at * pitch, top, Math.Max(1, pitch - 2), r.Bottom - top));
+                Lit(dc, g.Look, Cached(BoxStyles.ColorFor(g.Style, BoxStyles.Classify(g.Style, v))), new Rect(r.X + at * pitch, top, Math.Max(1, pitch - 2), r.Bottom - top));
                 dc.Pop();
             }
             foreach (var rule in new[] { g.Style.Warning, g.Style.Critical })
@@ -425,7 +427,7 @@ namespace Wv2Overlay.Ui
                 {
                     double row = 8 + i * 15.5, x = graph + 18, length = width - x - 44;
                     Text(dc, pins[i].Name, graph + 2, row + 6, 10, Soft, leftAligned: true);
-                    if (length > 0) dc.DrawRectangle(pins[i].Trend.Line, null, new Rect(x, row + 1, pins[i].Fraction(pins[i].Value) * length, 10));
+                    if (length > 0) Lit(dc, pins[i].Look, pins[i].Trend.Line, new Rect(x, row + 1, pins[i].Fraction(pins[i].Value) * length, 10));
                     Text(dc, pins[i].ValueText, width - 6, row + 6, 11, pins[i].Ink, 38, rightAligned: true);
                 }
                 return;
@@ -448,7 +450,7 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < bins; i++)
             {
                 var colour = Cached(BoxStyles.ColorFor(gauge.Style, BoxStyles.Classify(gauge.Style, least + (i + 0.5) * step)));
-                dc.DrawRectangle(colour, null, new Rect(side, 83 - i * 5.3, Math.Max(1, counts[i] / (double)Math.Max(1, counts.Max()) * room), 4.6));
+                Lit(dc, gauge.Look, colour, new Rect(side, 83 - i * 5.3, Math.Max(1, counts[i] / (double)Math.Max(1, counts.Max()) * room), 4.6));
             }
             Text(dc, $"{Write(gauge, least)} to {Write(gauge, most)}", side, 96, 10, Dim, room, leftAligned: true);
         }

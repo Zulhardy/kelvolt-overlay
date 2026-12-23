@@ -1,7 +1,8 @@
 <!-- How a box looks. Used by every window that shows boxes; such a window is named Root, has a Scale and has the overlay as its DataContext. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:ui="clr-namespace:Wv2Overlay.Ui">
+                    xmlns:ui="clr-namespace:Wv2Overlay.Ui"
+                    xmlns:settings="clr-namespace:Wv2Overlay.Settings">
     <ui:ScaleToDoubleConverter x:Key="Px"/>
     <ui:ScaleToCornerRadiusConverter x:Key="Corner"/>
     <ui:ScaleToThicknessConverter x:Key="Pad"/>
@@ -23,6 +24,11 @@
         <GradientStop Color="#E5483B" Offset="0"/><GradientStop Color="#B82E22" Offset="1"/>
     </LinearGradientBrush>
 
+    <!-- Depth and Glow on the fixed layouts' tiles: light falling from the top, and a soft edge in the tile's colour. -->
+    <LinearGradientBrush x:Key="ShineBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#30FFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset="0.5"/><GradientStop Color="#50000000" Offset="1"/>
+    </LinearGradientBrush>
+
     <DataTemplate x:Key="TileTemplate" DataType="{x:Type ui:TileViewModel}">
         <!-- Gauge box: dim track, fill rising from the bottom, pin name on top, amps at the bottom. -->
         <Grid x:Name="Box" Background="Transparent"
@@ -34,6 +40,8 @@
                        ui:GaugeBehavior.Fill="{Binding Fill}">
                 <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
             </Rectangle>
+            <Rectangle x:Name="Shine" Fill="{StaticResource ShineBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+            <Rectangle x:Name="Halo" Stroke="{Binding Accent}" StrokeThickness="5" Opacity="0.45" Visibility="Collapsed" IsHitTestVisible="False"/>
             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='0,6'}">
                 <TextBlock x:Name="Pin" Text="{Binding PinLabel}" Foreground="{Binding LabelBrush}" FontWeight="SemiBold" TextWrapping="NoWrap">
                     <TextBlock.FontSize>
@@ -50,6 +58,15 @@
             </Viewbox>
             </Grid>
         </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding DataContext.Look, ElementName=Root}" Value="{x:Static settings:BoxLook.Depth}">
+                <Setter TargetName="Shine" Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding DataContext.Look, ElementName=Root}" Value="{x:Static settings:BoxLook.Glow}">
+                <Setter TargetName="Shine" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="Halo" Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <DataTemplate x:Key="MetricTileTemplate" DataType="{x:Type ui:TileViewModel}">
@@ -62,6 +79,8 @@
             <Rectangle x:Name="MBar" Fill="{Binding Accent}" RenderTransformOrigin="0,1" ui:GaugeBehavior.Fill="{Binding Fill}">
                 <Rectangle.RenderTransform><ScaleTransform ScaleY="0"/></Rectangle.RenderTransform>
             </Rectangle>
+            <Rectangle x:Name="Shine" Fill="{StaticResource ShineBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+            <Rectangle x:Name="Halo" Stroke="{Binding Accent}" StrokeThickness="5" Opacity="0.45" Visibility="Collapsed" IsHitTestVisible="False"/>
             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='7,6'}">
                 <TextBlock x:Name="MLabel" Text="{Binding PinLabel}" Foreground="{Binding LabelBrush}" FontWeight="SemiBold" TextWrapping="NoWrap">
                     <TextBlock.FontSize>
@@ -85,6 +104,15 @@
             </Viewbox>
             </Grid>
         </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding DataContext.Look, ElementName=Root}" Value="{x:Static settings:BoxLook.Depth}">
+                <Setter TargetName="Shine" Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding DataContext.Look, ElementName=Root}" Value="{x:Static settings:BoxLook.Glow}">
+                <Setter TargetName="Shine" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="Halo" Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <DataTemplate x:Key="FaultTemplate" DataType="{x:Type ui:FaultViewModel}">

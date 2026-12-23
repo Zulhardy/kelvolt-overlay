@@ -315,6 +315,11 @@ namespace Wv2Overlay.Ui
 
         private void Repaint() { if (_visible || _stripVisible) Revision++; }
 
+        private Settings.BoxLook _look;
+
+        /// <summary>Flat, Depth or Glow, for every box.</summary>
+        public Settings.BoxLook Look { get => _look; set { if (Set(ref _look, value)) Repaint(); } }
+
         private bool _graphGrid;
 
         /// <summary>Grid lines behind the line graphs.</summary>

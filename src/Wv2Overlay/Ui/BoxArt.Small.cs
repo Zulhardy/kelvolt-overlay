@@ -21,7 +21,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Everything such a picture depends on, so a poll that changes none of it paints nothing.</summary>
         private string Showing()
         {
-            var parts = new List<object?> { Design, Swapped, Box?.Id, Overlay!.Decimals, Overlay.FlowingGraphs };
+            var parts = new List<object?> { Design, Swapped, Box?.Id, Overlay!.Decimals, Overlay.FlowingGraphs, Overlay.Look };
             if (!BoxDesigns.IsSmall(Design))       // the highest and lowest beside it, and the Hot Spot's lead over the core
             {
                 foreach (var trend in Box?.Tile?.Trend is { } shown ? new[] { shown } : Overlay.PinTrends.ToArray())
@@ -107,7 +107,7 @@ namespace Wv2Overlay.Ui
                             double up = Math.Min(to, g.Level);
                             if (up > from) bands.Add((new Rect(0, h * (1 - up), w, h * (up - from)), g.ZoneColour(level)));
                         }
-                    foreach (var (area, fill) in bands) dc.DrawRectangle(fill, null, area);
+                    foreach (var (area, fill) in bands) Lit(dc, g.Look, fill, area);
                     var bare = new Rect(0, 0, w, h * (1 - g.Level));
                     // white on the dark box; over each band, the colour that reads on it
                     void Over(string text, double y, double size)
@@ -221,7 +221,7 @@ namespace Wv2Overlay.Ui
                 for (int i = 0; i < pins.Count; i++)
                 {
                     double x = 6 + i * pitch, tall = 40 * pins[i].Fraction(pins[i].Value);
-                    dc.DrawRoundedRectangle(i == high || i == low ? gauge.Colour : Dim, null, new Rect(x + 1, 62 - tall, pitch - 3, tall), 2, 2);
+                    Lit(dc, gauge.Look, i == high || i == low ? gauge.Colour : Dim, new Rect(x + 1, 62 - tall, pitch - 3, tall), 2);
                     Text(dc, "P" + (i + 1), x + pitch / 2, 69, 9, Soft);
                 }
                 Text(dc, "Gap " + gauge.ValueText, w / 2, 80, 13, gauge.Ink, w - 8);
@@ -244,7 +244,7 @@ namespace Wv2Overlay.Ui
                     var tube = new Rect(cx - half, 17, half * 2, 68);
                     dc.DrawRoundedRectangle(Track, new Pen(design == BoxDesign.SFill ? Track : Outline, 1), tube, round, round);
                     double tall = tube.Height * g.Level;
-                    if (tall > 0) dc.DrawRoundedRectangle(g.Colour, null, new Rect(tube.X, tube.Bottom - tall, tube.Width, tall), round, round);
+                    if (tall > 0) Lit(dc, g.Look, g.Colour, new Rect(tube.X, tube.Bottom - tall, tube.Width, tall), round);
                     Text(dc, g.Name, cx, 9, 10, Soft);
                     Text(dc, g.ValueText, cx, 95, 10, g.Ink, pitch - 1);
                 }

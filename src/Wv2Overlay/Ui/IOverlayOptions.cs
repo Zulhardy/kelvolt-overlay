@@ -20,6 +20,7 @@ namespace Wv2Overlay.Ui
         bool FlowingGraphs { get; set; }
         /// <summary>Grid lines behind the line graphs.</summary>
         bool GraphGrid { get; set; }
+        Settings.BoxLook Look { get; set; }
         bool Locked { get; set; }
         /// <summary>Whether Done asks to lock the overlay, or does the same thing each time without asking.</summary>
         Settings.LockWhenDone LockWhenDone { get; set; }
