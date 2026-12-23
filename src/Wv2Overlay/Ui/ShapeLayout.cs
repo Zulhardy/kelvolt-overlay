@@ -8,6 +8,8 @@ namespace Wv2Overlay.Ui
     /// <summary>Turns a layout's shape and its boxes' sizes into grid columns, placed sizes and the window's design size (all pure, no UI).</summary>
     public static class ShapeLayout
     {
+        /// <summary>The design height a hidden top row gives back: the drawn row, less the padding left in its place.</summary>
+        public const double HiddenHeaderSaves = 28, HiddenHeaderPad = 6;
         public const double DesignWidthUnits = 520, RoomyRow = 78, CompactRow = 56, HeaderAndPadding = 48;
 
         /// <summary>Grid is always 12 columns; a Row is as many columns as its boxes add up to; a Column is as wide as its widest box.</summary>

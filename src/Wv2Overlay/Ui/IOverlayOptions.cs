@@ -21,6 +21,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Grid lines behind the line graphs.</summary>
         bool GraphGrid { get; set; }
         Settings.BoxLook Look { get; set; }
+        /// <summary>The top row fades away until the pointer rests on the overlay.</summary>
+        bool HideHeader { get; set; }
+        double WakeSeconds { get; set; }
         bool Locked { get; set; }
         /// <summary>Whether Done asks to lock the overlay, or does the same thing each time without asking.</summary>
         Settings.LockWhenDone LockWhenDone { get; set; }

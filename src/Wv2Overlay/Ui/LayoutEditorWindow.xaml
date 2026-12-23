@@ -294,6 +294,31 @@
                                 </ui:SwitchBox>
                             </Border>
                             <Border Style="{StaticResource Line}">
+                                <ui:SwitchBox x:Name="HideHeaderBox" x:FieldModifier="public" Style="{StaticResource Switch}" Click="OnHideHeader"
+                                              ToolTip="The top row (name, close, settings, lock) fades away and the overlay takes less room. Rest the pointer on the overlay to bring it back; until then clicks go to the game.">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Hide the top row until I point at the overlay"/>
+                                            <ui:InfoTip Of="{Binding ElementName=HideHeaderBox}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Rest the pointer on it to bring the buttons back" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </ui:SwitchBox>
+                            </Border>
+                            <Border x:Name="WakeLine" x:FieldModifier="public" Style="{StaticResource Line}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=WakeSlider, StringFormat={}{0:0.0} s}"/>
+                                    <Slider x:Name="WakeSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.5" Maximum="3" Value="1"
+                                            TickFrequency="0.5" SmallChange="0.5" LargeChange="0.5" IsSnapToTickEnabled="True" ValueChanged="OnWake" ToolTip="How long the pointer rests on the overlay before the top row comes back."/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Wake delay"/>
+                                            <ui:InfoTip Of="{Binding ElementName=WakeSlider}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Line}">
                                 <ui:SwitchBox x:Name="GridBox" x:FieldModifier="public" Style="{StaticResource Switch}" Content="Graph grid" Click="OnGrid"
                                               ToolTip="Grid lines behind the line graphs. On a flowing graph the upright lines move with the readings."/>
                             </Border>

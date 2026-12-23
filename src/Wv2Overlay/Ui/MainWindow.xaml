@@ -33,8 +33,8 @@
                 <RowDefinition x:Name="FaultsRow" Height="0"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" CornerRadius="8">
-            <DockPanel Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='10,6'}">
+            <Border x:Name="Header" Grid.Row="0" CornerRadius="8">
+            <DockPanel x:Name="HeaderContent" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='10,6'}">
                 <!-- never wider than the header: in a narrow layout the buttons shrink rather than fall off the edge -->
                 <Viewbox x:Name="HeaderButtons" DockPanel.Dock="Right" StretchDirection="DownOnly" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='2,0'}">
@@ -329,6 +329,11 @@
             </ItemsControl>
         </Grid>
     </Border>
+
+    <!-- While the top row is hidden: how far the pointer is into the wake delay, and a red dot if the WireView is lost. -->
+    <Rectangle x:Name="WakeLine" Height="2" Width="0" Margin="10,0,0,1" Fill="#17A9E1" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+    <Ellipse x:Name="LostDot" x:FieldModifier="public" Width="7" Height="7" Margin="4" Fill="#E5483B" HorizontalAlignment="Right" VerticalAlignment="Top"
+             IsHitTestVisible="False" Visibility="Collapsed"/>
 
     <!-- Our own resize handles: Windows' native resize/drag would snap the window to full screen.
          Fill is 1/255 opaque, not fully transparent: Windows lets clicks fall through pixels with alpha 0

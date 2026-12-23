@@ -41,8 +41,12 @@ namespace Wv2Overlay.Settings
         double GpuRamGB = 0,   // the graphics card's memory the saved GPU RAM limits belong to; 0 is not known yet
         bool FlowingGraphs = true,   // a minute on each line graph, newest stretched, smooth lines
         bool GraphGrid = false,   // grid lines behind the line graphs
-        BoxLook Look = BoxLook.Flat)   // one style for every box
+        BoxLook Look = BoxLook.Flat,   // one style for every box
+        bool? HideHeader = null,   // the top row fades away until the pointer rests on the overlay; null until the user chooses
+        double WakeSeconds = 1)   // how long the pointer rests before it comes back
     {
+        public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 1 : System.Math.Clamp(seconds, 0.5, 3);
+
         public const int CurrentDesignList = 4;
 
         public const int DefaultCloseWait = 2, MinCloseWait = 1, MaxCloseWait = 10;
