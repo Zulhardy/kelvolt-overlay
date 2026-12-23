@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23 (v1.9.0 — Flowing graphs)
+
+Version 1.9.0 adds the **Flowing graphs** switch, described below. Nothing changes until it is turned on. Settings and layouts from v1.8.1 still load.
+
 ## 2026-12-23 (Flowing graphs)
 
 ### Added
