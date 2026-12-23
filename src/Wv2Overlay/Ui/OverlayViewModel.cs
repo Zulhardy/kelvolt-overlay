@@ -232,7 +232,7 @@ namespace Wv2Overlay.Ui
             var onScreen = BoxesOnScreen();
             var ids = _monitor.Ids.Where(onScreen.Contains).ToList();
             if (_alerts.Show == AlertShow.TrippedAndChosen) ids.AddRange(onScreen.Where(i => (_alerts.Extra?.Contains(i) ?? false) && !ids.Contains(i)));
-            static string Key(CustomItemViewModel b) => $"{b.Id} {b.Span} {b.Variant} {b.Opacity} {b.Box.Width:0.#}x{b.Box.Height:0.#} {b.IsText}";
+            static string Key(CustomItemViewModel b) => $"{b.Id} {b.Span} {b.Variant} {b.Swapped} {b.Opacity} {b.Box.Width:0.#}x{b.Box.Height:0.#} {b.IsText}";
             // a box that is already up stays the same object, so only the others fade in or out
             var boxes = ids.Select(AlertBox).Select(b => AlertBoxes.FirstOrDefault(up => Key(up) == Key(b)) ?? b).ToList();
             string key = string.Join("|", boxes.Select(Key));
@@ -252,7 +252,7 @@ namespace Wv2Overlay.Ui
             if (own != null && Custom.IsFree && own.Free is System.Windows.Rect free) size = free.Size;
             else if (own != null && !Custom.TextLine) size.Height = (Custom.DesignHeight - ShapeLayout.HeaderAndPadding) / Math.Max(1, Custom.RowCount);
             if (AlertsAsText) size = TextLineLayout.AlertSize(TextReadings.Count(new[] { id }), Custom.Roomy);
-            return new CustomItemViewModel(id, info.Title, span, ResolveTile(id), own?.Opacity, own?.Variant ?? 0) { IsText = AlertsAsText, Free = new System.Windows.Rect(size) };
+            return new CustomItemViewModel(id, info.Title, span, ResolveTile(id), own?.Opacity, own?.Variant ?? 0, own?.Swapped ?? false) { IsText = AlertsAsText, Free = new System.Windows.Rect(size) };
         }
 
         private System.Collections.Generic.IEnumerable<AlertReading> WatchedReadings()

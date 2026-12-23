@@ -273,6 +273,7 @@
                                 <!-- steps back and forward through the designs the box's size offers, so one that was skipped past is a click away; bottom right, opposite the opacity button -->
                                 <StackPanel x:Name="StyleButtons" Orientation="Horizontal" Visibility="Collapsed" Cursor="Hand"
                                             HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,5">
+                                    <Button x:Name="SwapButton" Content="&#x21C4;" ToolTip="Swap sides" Visibility="Collapsed" Click="OnSwapClick" Padding="5,0" Margin="0,0,6,0" FontSize="10"/>
                                     <Button Content="&#x25C0;" Tag="-1" ToolTip="Previous design" Click="OnStyleClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
                                     <Button Content="&#x25B6;" Tag="1" ToolTip="Next design" Click="OnStyleClick" Padding="5,0" FontSize="10"/>
                                 </StackPanel>
@@ -287,6 +288,9 @@
                             </Trigger>
                             <DataTrigger Binding="{Binding DataContext.Custom.IsFree, ElementName=Root}" Value="True">
                                 <Setter TargetName="Grips" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding CanSwap}" Value="True">
+                                <Setter TargetName="SwapButton" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding HasChoice}" Value="True">
                                 <Setter TargetName="StyleButtons" Property="Visibility" Value="Visible"/>

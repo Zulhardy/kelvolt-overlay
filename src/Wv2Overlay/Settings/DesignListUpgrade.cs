@@ -18,6 +18,7 @@ namespace Wv2Overlay.Settings
             {
                 if (from < 1) layout = layout with { Items = layout.Items.Select(RemoveSeveralReadings).ToArray() };
                 if (from < 2) layout = MoveSmall(layout);
+                if (from < 3) layout = MoveMedium(layout);
                 return layout;
             }
             return s with
@@ -34,22 +35,36 @@ namespace Wv2Overlay.Settings
                 ? style with { Normal = BoxStyles.Default(id).Normal } : style;
 
         /// <summary>Step 1 to 2: a box drawn Small moves from its old design to the closest of the nine.</summary>
-        private static CustomLayoutSettings MoveSmall(CustomLayoutSettings layout)
+        private static CustomLayoutSettings MoveSmall(CustomLayoutSettings layout) => Move(layout, (item, shown) =>
+            shown >= 6 ? item : To(item, shown, LegacyDesigns.MapSmall(Old(item, shown))));
+
+        /// <summary>Step 2 to 3: a box drawn Medium moves to the closest of the sixteen, its halves the way round they were.</summary>
+        private static CustomLayoutSettings MoveMedium(CustomLayoutSettings layout) => Move(layout, (item, shown) =>
+        {
+            if (shown < 6 || shown >= ComponentCatalog.Columns) return item;
+            var (design, swapped) = LegacyDesigns.MapMedium(Old(item, shown));
+            return To(item, shown, design) with { Swapped = swapped };
+        });
+
+        /// <summary>Changes each item, given the size it is drawn at.</summary>
+        private static CustomLayoutSettings Move(CustomLayoutSettings layout, Func<LayoutItem, int, LayoutItem> change)
         {
             var spans = ShapeLayout.Placed(layout.Shape, layout.Items.Select(i => i.Span).ToArray());
             return layout with
             {
-                Items = layout.Items.Select((item, n) =>
-                {
-                    // in the Free shape a box's width says which size it is drawn at
-                    int shown = layout.Shape == LayoutShape.Free && item.Box != null && layout.FreeWidth > 0 ? FreeLayout.SpanFor(item.Box.W * layout.FreeWidth) : spans[n];
-                    if (shown >= 6) return item;
-                    var old = LegacyDesigns.Options(item.Id, shown);
-                    var design = LegacyDesigns.MapSmall(old[Math.Min(item.Chosen, old.Length - 1)]);
-                    return At(item, Array.IndexOf(BoxDesigns.Options(item.Id, shown), design));
-                }).ToArray(),
+                // in the Free shape a box's width says which size it is drawn at
+                Items = layout.Items.Select((item, n) => change(item,
+                    layout.Shape == LayoutShape.Free && item.Box != null && layout.FreeWidth > 0 ? FreeLayout.SpanFor(item.Box.W * layout.FreeWidth) : spans[n])).ToArray(),
             };
         }
+
+        private static OldDesign Old(LayoutItem item, int shown)
+        {
+            var old = LegacyDesigns.Options(item.Id, shown);
+            return old[Math.Min(item.Chosen, old.Length - 1)];
+        }
+
+        private static LayoutItem To(LayoutItem item, int shown, BoxDesign design) => At(item, Array.IndexOf(BoxDesigns.Options(item.Id, shown), design));
 
         private static LayoutItem At(LayoutItem item, int position) => item with { Variant = position, Alt = position == 1 };
 
