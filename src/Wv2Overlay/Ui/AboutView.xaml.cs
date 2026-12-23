@@ -47,6 +47,7 @@ namespace Wv2Overlay.Ui
 
         private async void OnCheckClick(object sender, RoutedEventArgs e) => await RunCheckAsync();
         private void OnRepoClick(object sender, RoutedEventArgs e) => Open("https://github.com/Zulhardy/kelvolt-overlay");
+        private void OnSupportClick(object sender, RoutedEventArgs e) => Open(AboutInfo.SupportPage);
         private void OnDownloadClick(object sender, RoutedEventArgs e) { if (_downloadUrl != null) Open(_downloadUrl); }
 
         private static void Open(string url)

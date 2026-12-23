@@ -10,6 +10,12 @@ Version 1.8.0 holds everything below, down to v1.7.0. The main points:
 - **Removed:** the two Info lines in custom layouts. Layouts that had them load without them.
 - Settings and layouts from v1.7.0 still load.
 
+## 2026-12-23 (support link)
+
+### Added
+- A **Support the author** line on the **About** page opens the author's Ko-fi page in your browser. Tips are optional and unlock nothing, and the app never asks for them.
+- The README has a **Support the project** section, and `.github/FUNDING.yml` adds the same page to GitHub's **Sponsor** button.
+
 ## 2026-12-23 (new app icon)
 
 ### Added

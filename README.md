@@ -146,6 +146,11 @@ with a **Download it now** button — install it once and launch the overlay aga
 - Position, size, opacity and the other options are remembered in `%APPDATA%\wv2-overlay\settings.json`.
 - **Coming from WV2 Overlay?** Quit the old app, run `KelVolt.exe` and delete `Wv2Overlay.exe`. Your settings and layouts carry over, because the settings folder keeps its old name.
 
+## Support the project
+
+KelVolt Overlay is free and open source. If it is useful to you, you can [leave a tip on Ko-fi](https://ko-fi.com/zulhardy).
+Tips are optional, unlock nothing, and go to the author, not to Thermal Grizzly.
+
 ## Limitations
 
 - **Games and apps must run in borderless / windowed fullscreen.** The overlay is an ordinary
