@@ -187,7 +187,7 @@ namespace Wv2Overlay.Ui
             double level = clock != null && trend != null ? (double.IsNaN(trend.Value) ? 0 : trend.Value / clock.Max) : t.Fill;
             string value = clock != null && trend != null ? WithUnit(trend, trend.Value) : t.ValueText;
             double fill = Math.Clamp(level, 0, 1) * CanvasHeight;
-            Lit(dc, Look, t.Accent, new Rect(x, CanvasHeight - fill, width, fill));
+            Flood(dc, Look, t.Accent ?? Blue, new Rect(x, CanvasHeight - fill, width, fill));
             bool named = !string.IsNullOrEmpty(t.SubText);              // on a line of its own, so a long one does not shrink the title
             var above = new Rect(x, 0, width, CanvasHeight - fill);
             var over = new Rect(x, CanvasHeight - fill, width, fill);

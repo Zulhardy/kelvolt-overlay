@@ -56,6 +56,21 @@ namespace Wv2Overlay.Ui
             dc.DrawRoundedRectangle(Shade(look, brush), null, r, radius, radius);
         }
 
+        private static readonly Brush Rim = FaultViewModel.Frozen("#48FFFFFF");
+
+        /// <summary>A fill that spans its box. A light around it would be clipped away, so Glow lights its edge from inside.</summary>
+        private static void Flood(DrawingContext dc, BoxLook look, Brush brush, Rect r, bool edge = true)
+        {
+            if (r.Width <= 0 || r.Height <= 0) return;
+            dc.DrawRectangle(Shade(look, brush), null, r);
+            if (edge) Edge(dc, look, r);
+        }
+
+        private static void Edge(DrawingContext dc, BoxLook look, Rect r)
+        {
+            if (look == BoxLook.Glow && r.Width > 6 && r.Height > 6) dc.DrawRectangle(null, new Pen(Rim, 5), Rect.Inflate(r, -2.5, -2.5));
+        }
+
         /// <summary>A line or arc in a reading's colour.</summary>
         private static void Stroke(DrawingContext dc, BoxLook look, Geometry shape, Pen pen, Brush? light = null)
         {

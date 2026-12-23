@@ -318,7 +318,8 @@ namespace Wv2Overlay.Ui
                     default:   // LLowNowHigh
                     {
                         var box = new Rect(i * column + 5, 6, column - 8, 92);
-                        Lit(dc, g.Look, Wash(g), box, 6);
+                        dc.DrawRoundedRectangle(Shade(g.Look, Wash(g)), null, box, 6, 6);
+                        if (g.Look == BoxLook.Glow) dc.DrawRoundedRectangle(null, new Pen(Halo(g.Colour), 4), box, 6, 6);   // round it only: a light under it would darken the wash
                         double mid = box.X + box.Width / 2;
                         Text(dc, "PIN " + (i + 1), mid, 18, 11, Soft);
                         Text(dc, g.ValueText, mid, 48, 26, g.Ink, box.Width - 6);
@@ -348,6 +349,7 @@ namespace Wv2Overlay.Ui
         private static void Tube(DrawingContext dc, Gauge g, Rect r)
         {
             var glass = new RectangleGeometry(r, r.Height / 2, r.Height / 2);
+            if (g.Look == BoxLook.Glow) dc.DrawGeometry(null, new Pen(Halo(g.Colour), 10), glass);
             dc.DrawGeometry(Track, null, glass);
             dc.PushClip(glass);
             Bar(dc, g, r);

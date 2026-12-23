@@ -107,7 +107,8 @@ namespace Wv2Overlay.Ui
                             double up = Math.Min(to, g.Level);
                             if (up > from) bands.Add((new Rect(0, h * (1 - up), w, h * (up - from)), g.ZoneColour(level)));
                         }
-                    foreach (var (area, fill) in bands) Lit(dc, g.Look, fill, area);
+                    foreach (var (area, fill) in bands) Flood(dc, g.Look, fill, area, edge: false);
+                    if (bands.Count > 0) Edge(dc, g.Look, new Rect(0, h * (1 - g.Level), w, h * g.Level));   // one edge round the whole fill
                     var bare = new Rect(0, 0, w, h * (1 - g.Level));
                     // white on the dark box; over each band, the colour that reads on it
                     void Over(string text, double y, double size)
@@ -210,7 +211,7 @@ namespace Wv2Overlay.Ui
             const double content = 86;
             var gauge = new Gauge
             {
-                Name = g.Name, ValueText = g.ValueText, Value = g.Value, Low = g.Low, High = g.High, Style = g.Style, Trend = g.Trend, Shown = g.Shown,
+                Name = g.Name, ValueText = g.ValueText, Value = g.Value, Low = g.Low, High = g.High, Style = g.Style, Trend = g.Trend, Shown = g.Shown, Look = g.Look,
             };                                                          // without its caption: the two tags say which pins
             if (design == BoxDesign.SGauge)
             {
