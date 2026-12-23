@@ -728,6 +728,7 @@ namespace Wv2Overlay.Ui
         {
             var pins = Overlay!.Tiles;
             double pitch = (width - 8) / pins.Count, box = pitch - 6, height = CanvasHeight - top - 8;
+            if (box <= 0) return;                     // too narrow for six pins, as a Row is for a moment before the overlay grows
             double title = BoxText.Fit(BoxText.Title, CanvasHeight, box, BoxText.PinTitlePerWidth), value = BoxText.Fit(BoxText.Value, CanvasHeight, box, BoxText.PinValuePerWidth);
             double volts = BoxText.Fit(14, CanvasHeight, box, 0.24);
             for (int i = 0; i < pins.Count; i++)

@@ -84,12 +84,12 @@ namespace Wv2Overlay.Ui
                 line.Children.Add(new TextBlock { Text = editor.Unit, Width = 34, Margin = new Thickness(6, 0, 0, 0), Foreground = grey, VerticalAlignment = VerticalAlignment.Center });
                 Put(line, at, 1);
 
-                var watch = new CheckBox { Style = (Style)FindResource("Switch"), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+                var watch = new SwitchBox { Style = (Style)FindResource("Switch"), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
                 watch.Click += (_, __) => _overlay.SetWatched(id, watch.IsChecked == true);
                 _watch[id] = watch;
                 Put(watch, at, 2);
 
-                var extra = new CheckBox { Style = (Style)FindResource("Switch"), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+                var extra = new SwitchBox { Style = (Style)FindResource("Switch"), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
                 extra.Click += (_, __) => _overlay.SetExtra(id, extra.IsChecked == true);
                 _extra[id] = extra;
                 Put(extra, at, 3);

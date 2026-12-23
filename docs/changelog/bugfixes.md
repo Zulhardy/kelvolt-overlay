@@ -1,5 +1,58 @@
 # Bug fixes
 
+## 2026-12-23 — Seven bugs found by clicking through the app at random
+
+A test program clicked through the real windows in random order and through every pair of layout choices. Tests for all seven: `ClickRobotFindingsTests`; quitting for real is in `QuitTests` (`WV2_QUIT=asking`).
+
+**Crash when a large Free layout is dragged very short**
+- Problem: with the overlay scaled up by about a quarter or more, dragging its bottom edge to the smallest height closed the app.
+- Root cause: `MainWindow.GiveRoom` took the header's height from the window's height. A big overlay's header is taller than the smallest window, so the result was negative.
+- Fix: the room left is never less than zero. The edge then stops at the tiles, as it does at other sizes.
+
+**Crash when quitting during the save question**
+- Problem: **Quit**, or the overlay's X, crashed the app while Settings asked about unsaved changes.
+- Root cause: the question holds up only Settings. `Quit` closed Settings again while it was already closing.
+- Fix: Settings knows when it is asking (`Asking`), and `Quit` runs once the question is answered.
+
+**Delete could remove another layout**
+- Problem: choosing layout B in the menu while Settings asked whether to delete A made **OK** delete B.
+- Root cause: `DeleteActive` deletes whichever layout is active when the answer comes.
+- Fix: the layout cannot be changed from the menu while a question is open.
+
+**Settings edited a layout that was not on show**
+- Problem: after choosing Basic, Power or All in the menu, Settings stayed open and changed the hidden custom layout.
+- Root cause: the menu set the layout without telling Settings.
+- Fix: Settings closes first and asks about unsaved changes. It stays open when only Help or About was read.
+
+**Alerts appear as text showed the wrong state**
+- Root cause: until the user sets it, the switch follows the layout on show, but was not updated when that changed.
+- Fix: it is updated on every layout change.
+
+**Unsaved changes when nothing was changed**
+- Problem: a few saved Free layouts (5 of 1,200 tried) counted as changed as soon as they were chosen.
+- Root cause: tile places are saved as fractions and shown in design units. Converting there and back can change the last digit, and the comparison was exact.
+- Fix: places are compared to within a billionth of the area.
+
+**Very wide Free layouts lost width**
+- Root cause: `CleanCanvas` cut the width to 10,000, but all 25 readings at Large in a row take 13,000.
+- Fix: the limit is 100,000, which only a damaged file exceeds.
+
+- Regression risk: low to medium; the menu now closes Settings for a built-in layout. The saved file is unchanged.
+
+## 2026-12-23 — Crash when a layout changes to Row
+
+- Problem: in v1.8.0, changing a layout of eight medium tiles from **Column** to **Row** closed the app ("Width and Height must be non-negative"). It needs **Pins** in the design that shows the volts of each pin.
+- Root cause: the tiles are drawn once at the old window width before the overlay grows to fit the Row. At that width there was no room for six pins, so `BoxArt.PinsVolts` worked out a negative width.
+- Fix: `PinsVolts` draws no pins when there is no room for them; they appear as soon as the overlay has grown. Tests: `NarrowTileTests`, which also draws every design of every reading at widths from 0.5 to 130. No other design failed.
+- Regression risk: low; only a tile too narrow to show anything is affected.
+
+## 2026-12-23 — Switches that ignored screen readers
+
+- Problem: flipping a switch with a screen reader or voice control moved the switch but did not change the setting. Nine switches were affected: **Show overlay name**, **Fade tile content too**, **Compact tiles**, **Snap to grid**, **Hide until something needs attention**, **Alerts appear as text**, the two in **Choose readings…**, and **Alert me at this number**.
+- Root cause: these switches save the setting on `Click`. WPF's check box changes only its tick when UI Automation flips it, and raises no `Click`.
+- Fix: a new `SwitchBox` acts on UI Automation as it does on a click. Switches that listen to `Checked` and `Unchecked` already worked and are unchanged. Tests: `SwitchAccessibilityTests`.
+- Regression risk: low; the mouse and keyboard work as before.
+
 ## 2026-12-23 — Name missing from a small Basic overlay
 
 - Problem: in Basic, the name at the top was cut short or gone when the overlay was small, and only showed on a wide one.

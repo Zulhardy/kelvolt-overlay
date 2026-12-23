@@ -470,14 +470,17 @@ namespace Wv2Overlay.Ui
             try
             {
                 // first make the arrangement match the window as it is, in case it had been resized out of proportion
-                custom.FitCanvas(new Size(Width / _dragScale, Height / _dragScale - ShapeLayout.HeaderAndPadding));
-                custom.SetCanvas(new Size(rect.Width / _dragScale, rect.Height / _dragScale - ShapeLayout.HeaderAndPadding));
+                custom.FitCanvas(Room(Width, Height));
+                custom.SetCanvas(Room(rect.Width, rect.Height));
             }
             finally { _givingRoom = false; }
             double width = custom.DesignWidth * _dragScale, height = custom.DesignHeight * _dragScale;
             double left = (_dragEdge & ResizeEdge.Left) != 0 ? _dragStartRect.Right - width : rect.Left;
             double top = (_dragEdge & ResizeEdge.Top) != 0 ? _dragStartRect.Bottom - height : rect.Top;
             return new Rect(left, top, width, height);
+
+            // a big overlay dragged very short is lower than its own header: then there is no room, not less than none
+            Size Room(double w, double h) => new Size(w / _dragScale, Math.Max(0, h / _dragScale - ShapeLayout.HeaderAndPadding));
         }
 
         private void OnDragUp(object sender, MouseButtonEventArgs e) => ((UIElement)sender).ReleaseMouseCapture();

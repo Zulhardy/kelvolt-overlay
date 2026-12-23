@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-23 (seven fixes from click testing)
+
+### Changed
+- Choosing **Basic**, **Power** or **All** in the menu while Settings is open for editing now closes Settings first, and asks about unsaved changes. Before, Settings went on editing a custom layout you could no longer see.
+- While Settings asks a question, choosing a layout in the menu brings the question forward instead. **Quit** waits for the answer, then closes the app.
+
+### Fixed
+- Dragging a large **Free** layout very short no longer closes the app.
+- Quitting while Settings asks **Do you want to save your layout?** no longer crashes.
+- **Delete** always deletes the layout named in the question, even if another one is picked in the menu before answering.
+- **Alerts appear as text** shows the right state when the layout changes while Settings is open.
+- Choosing a saved **Free** layout no longer sometimes counts as an unsaved change.
+- Very wide **Free** layouts, such as every reading at Large in one row, keep their width when saved.
+
+## 2026-12-23 (crash fix and screen reader switches)
+
+### Fixed
+- The app no longer closes when a layout with many tiles changes to **Row** while **Pins** uses the design that shows the volts of each pin.
+- Switches such as **Show overlay name**, **Compact tiles** and **Hide until something needs attention** now change the setting when a screen reader or voice control flips them. Before, only the switch itself moved.
+
 ## 2026-12-23 (v1.8.0 — alerts, Settings window and new readings)
 
 Version 1.8.0 holds everything below, down to v1.7.0. The main points:
