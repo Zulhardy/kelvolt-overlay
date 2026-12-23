@@ -104,6 +104,27 @@ namespace Wv2Overlay.Ui
         public int ActiveIndex => _active;
         public string ActiveName => _saved[_active].Name;
 
+        /// <summary>Which preset the active layout is; null for one of the user's own.</summary>
+        public string? Preset => _saved[_active].Preset;
+
+        /// <summary>How many of the layouts are presets; they come first.</summary>
+        public int PresetCount => _saved.Count(l => l.Preset != null);
+
+        /// <summary>The active layout as the app makes it, with this layout's probe names; null when it is not a preset.</summary>
+        private NamedCustomLayout? Original => Presets.Find(Preset) is { } p
+            ? p with { Layout = ComponentCatalog.Sanitize(p.Layout) with { External1Name = _name1, External2Name = _name2 } } : null;
+
+        public bool PresetChanged => Original is { } original && !Same(new[] { _saved[_active] with { Layout = ToSettings() } }, new[] { original });
+
+        /// <summary>Puts the active preset back as the app makes it. Until it is saved this can be undone like any other change.</summary>
+        public void RestorePreset()
+        {
+            if (Original is not { } original) return;
+            _saved[_active] = original;
+            Load(original.Layout);
+            LibraryTouched();
+        }
+
         /// <summary>What should be stored: the library with the active layout folded in, plus which one is active.
         /// While the editor holds unsaved changes this is the library as last saved.</summary>
         public (NamedCustomLayout[] Layouts, int Active) ToLibrary()
@@ -190,7 +211,7 @@ namespace Wv2Overlay.Ui
         public void New()
         {
             Commit();
-            string name = ComponentCatalog.UniqueLayoutName("Custom " + (_saved.Count + 1), _saved.Select(l => l.Name));
+            string name = ComponentCatalog.UniqueLayoutName("Custom " + (_saved.Count - PresetCount + 1), _saved.Select(l => l.Name));
             _saved.Add(new NamedCustomLayout(name, ComponentCatalog.Blank));
             _active = _saved.Count - 1;
             Load(_saved[_active].Layout);
@@ -201,8 +222,9 @@ namespace Wv2Overlay.Ui
         {
             Commit();
             string name = ComponentCatalog.UniqueLayoutName(ActiveName + " copy", _saved.Select(l => l.Name));
-            _saved.Insert(_active + 1, new NamedCustomLayout(name, _saved[_active].Layout));
-            _active++;
+            var copy = new NamedCustomLayout(name, _saved[_active].Layout);
+            _active = Math.Max(_active + 1, PresetCount);   // below the presets, which stay together
+            _saved.Insert(_active, copy);
             Load(_saved[_active].Layout);
             LibraryTouched();
         }
@@ -210,17 +232,17 @@ namespace Wv2Overlay.Ui
         public void Rename(string name)
         {
             string clean = ComponentCatalog.CleanLayoutName(name, "");
-            if (clean.Length == 0) return;
+            if (clean.Length == 0 || clean == ActiveName || Preset != null) return;
             clean = ComponentCatalog.UniqueLayoutName(clean, _saved.Where((_, i) => i != _active).Select(l => l.Name));
             if (clean == ActiveName) return;
             _saved[_active] = _saved[_active] with { Name = clean };
             LibraryTouched();
         }
 
-        /// <summary>Deletes the active layout and activates its neighbour. The last remaining layout cannot be deleted.</summary>
+        /// <summary>Deletes the active layout and activates its neighbour. A preset and the last remaining layout cannot be deleted.</summary>
         public bool DeleteActive()
         {
-            if (_saved.Count <= 1) return false;
+            if (_saved.Count <= 1 || Preset != null) return false;
             _saved.RemoveAt(_active);
             _active = Math.Min(_active, _saved.Count - 1);
             Load(_saved[_active].Layout);
