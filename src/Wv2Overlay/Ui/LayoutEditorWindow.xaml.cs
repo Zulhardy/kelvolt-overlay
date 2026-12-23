@@ -702,7 +702,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Switches layout, asking about unsaved changes first. Also used by the tray menu.</summary>
         public void SwitchLayout(int index)
         {
-            EndRename(keep: true);   // a name still being typed belongs to the layout that is being left
+            CommitNames();           // a name still being typed belongs to the layout that is being left
+            EndRename(keep: true);
             var names = _vm.LayoutNames;
             if (index < 0 || index >= names.Count || index == _vm.ActiveIndex) return;
             string target = names[index];

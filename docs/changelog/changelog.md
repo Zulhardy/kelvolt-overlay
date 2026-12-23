@@ -10,7 +10,7 @@
 ### Changed
 - The right-click menu has nine lines instead of twelve and one list instead of four. It keeps what is used while playing: layout, hide, lock, alert mode, Settings, reset, Help and Quit.
 - **Settings…** in the menu opens Settings.
-- Only the Layout and Readings pages edit the overlay. The other pages leave it as it is.
+- Editing the overlay starts with the Layout or Readings page and lasts until Settings closes. The other pages do not start it. **Settings…** and the gear open on Layout.
 - The Layout page shows only the options that work with the choice made. New, Duplicate and Delete are behind **⋯**.
 - Appearance is grouped into See-through, Tiles and graphs, and Text, and says that it is for every layout and saved straight away.
 - **Undo** and **Save** (before: Revert and Save) are in the bar at the bottom and show only while a layout has unsaved changes.

@@ -142,7 +142,7 @@ when the overlay starts; double-click the tile to reset them (unlock the overlay
 ### Your own layouts
 
 Right-click the overlay and choose **Settings…**. The sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Controls**, **Help** and **About**. While **Layout** or **Readings** is open the overlay can be edited: it is unlocked and every tile
-has an outline. The other pages leave the overlay as it is. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
+has an outline. Editing lasts until you close Settings; reading Help or About does not start it. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
 The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
 - *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin Max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp and WireView checks (the device's five fault checks in one)
@@ -159,7 +159,7 @@ changes made since you last saved.
 
 Changes to a layout are a preview until you press **Save**, in the bar at the bottom, which says when there are unsaved changes. **Done** (or closing the window) asks whether to save if
 anything changed, and so does switching layouts, **New** or **Duplicate**. If the overlay is unlocked, **Done** then asks whether to lock it; tick **Do not ask again** to keep your answer, and change it later with
-**When I click Done** on the **Controls** page. Quitting the app drops unsaved changes. **Delete** takes effect at once, after its own confirmation. Everything else in Settings, such as
+**When I click Done** on the **Controls** page. Quitting the app asks too. **Delete** takes effect at once, after its own confirmation. Everything else in Settings, such as
 **Appearance**, **Controls** and the **GPU tool**, is saved as you change it.
 
 ![The Settings window on its Readings page, beside an overlay in edit mode with the size, opacity, design and remove buttons showing on the FPS tile](docs/images/layout-editor.png)

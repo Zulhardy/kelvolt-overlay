@@ -76,7 +76,7 @@
                             <Border Style="{StaticResource FirstLine}">
                                 <Grid>
                                     <DockPanel x:Name="PickLine">
-                                        <Button x:Name="MoreButton" DockPanel.Dock="Right" Content="&#x22EF;" Click="OnMore" Margin="6,0,0,0" ToolTip="New, duplicate, delete"
+                                        <Button x:Name="MoreButton" DockPanel.Dock="Right" Content="&#x22EF;" Click="OnMore" Margin="6,0,0,0" ToolTip="New, duplicate, delete, restore preset"
                                                 AutomationProperties.Name="More layout actions"/>
                                         <Button x:Name="RenameButton" DockPanel.Dock="Right" Content="Rename" Click="OnRename" Margin="8,0,0,0" ToolTipService.ShowOnDisabled="True"/>
                                         <ComboBox x:Name="LayoutBox" DockPanel.Dock="Right" Width="230" SelectionChanged="OnLayoutSelected" AutomationProperties.Name="Layout"/>

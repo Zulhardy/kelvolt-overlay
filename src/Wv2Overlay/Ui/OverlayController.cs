@@ -678,6 +678,7 @@ namespace Wv2Overlay.Ui
             var d = OverlaySettings.Default;
             _window.Left = d.Left; _window.Top = d.Top;
             _window.ResetSize();
+            PlaceEditor();                    // Settings stays in front, and may stand right there
             SaveNow();
         }
 
