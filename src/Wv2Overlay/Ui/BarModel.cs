@@ -29,7 +29,7 @@ namespace Wv2Overlay.Ui
             ("PWR", "#FFA726", new Slot[] { new("totalPower", BarKind.Large, "", "W", 1888), new("gpuPower", BarKind.Large, "", "W", 1888), new("totalCurrent", BarKind.Small, "", "A", 88),
                 new("avgVoltage", BarKind.Small, "", "V", 88) }),
             ("PINS", "#17A9E1", new Slot[] { new("pins", BarKind.Pins, "", "A", 88), new("pinMax", BarKind.Large, "", "A", 88),
-                new("pinImbalance", BarKind.Small, "\u0394", "A", 88) }),
+                new("pinImbalance", BarKind.Small, "\u0394", "A", 88), new("checks", BarKind.Small, "Checks", "", 0) }),
             ("TEMP", "#5EEAD4", new Slot[] { new("onboardIn", BarKind.Small, "In", "\u00B0C", 188), new("onboardOut", BarKind.Small, "Out", "\u00B0C", 188),
                 new("external1", BarKind.Small, "", "\u00B0C", 188), new("external2", BarKind.Small, "", "\u00B0C", 188) }),
         };
@@ -49,6 +49,7 @@ namespace Wv2Overlay.Ui
             string widest = BoxArt.Format(slot.Unit, vm.Decimals, slot.Most);
             if (slot.Kind == BarKind.Pins) return new BarPart(slot.Kind, slot.Id, "", "", slot.Unit, widest, slot.Unit, BoxLevel.Normal, null);
             var reading = TextReadings.Of(vm, item).First();
+            if (slot.Id == "checks") return new BarPart(slot.Kind, slot.Id, slot.Label, reading.Value, "", "5 faults", "", reading.Level, reading.Accent);
             int space = reading.Value.LastIndexOf(' ');
             string value = space < 0 ? reading.Value : reading.Value[..space], unit = space < 0 ? "" : reading.Value[(space + 1)..];
             string symbol = slot.Unit;

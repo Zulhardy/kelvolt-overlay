@@ -69,7 +69,7 @@ namespace Wv2Overlay.Settings
             return old[Math.Min(item.Chosen, old.Length - 1)];
         }
 
-        private static LayoutItem To(LayoutItem item, int shown, BoxDesign design) => At(item, Array.IndexOf(BoxDesigns.Options(item.Id, shown), design));
+        private static LayoutItem To(LayoutItem item, int shown, BoxDesign design) => At(item, Math.Max(0, Array.IndexOf(BoxDesigns.Options(item.Id, shown), design)));
 
         private static LayoutItem At(LayoutItem item, int position) => item with { Variant = position, Alt = position == 1 };
 

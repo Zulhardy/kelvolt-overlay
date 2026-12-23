@@ -15,10 +15,13 @@ namespace Wv2Overlay.Ui
         private static BoxDesign[] From(BoxDesign first, BoxDesign last) => Enum.GetValues<BoxDesign>().Where(d => d >= first && d <= last).ToArray();
 
         private static readonly BoxDesign[] Small = From(BoxDesign.SFill, BoxDesign.SPlain), Medium = From(BoxDesign.MFill, BoxDesign.MVuWide),
-            Large = From(BoxDesign.LLevel, BoxDesign.LLowNowHigh);
+            Large = From(BoxDesign.LLevel, BoxDesign.LLowNowHigh), Checks = { BoxDesign.SPlain };
 
-        /// <summary>The designs a box of this size offers, the same for every reading, in the order the arrows step through them.</summary>
-        public static BoxDesign[] Options(string id, int span) => span >= ComponentCatalog.Columns ? Large : span >= 6 ? Medium : Small;
+        /// <summary>
+        /// The designs a box of this size offers, the same for every reading, in the order the arrows step through them. The WireView checks are words, not a
+        /// number, so they have a look of their own and nothing to choose.
+        /// </summary>
+        public static BoxDesign[] Options(string id, int span) => id == "checks" ? Checks : span >= ComponentCatalog.Columns ? Large : span >= 6 ? Medium : Small;
 
         /// <summary>True for the Medium designs made of two halves, which can change sides.</summary>
         public static bool CanSwap(BoxDesign design) => design is >= BoxDesign.MFillHighLow and <= BoxDesign.MVuGraph;

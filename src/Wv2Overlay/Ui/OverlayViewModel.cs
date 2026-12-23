@@ -130,6 +130,8 @@ namespace Wv2Overlay.Ui
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
+            Checks = new TileViewModel("WireView checks");
+            Trend(Checks, "", 0, FaultLabels.Length, "#2ECC71");
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile);
             Custom.BarWidth = () => BarLayout.Width(BarModel.Build(this));
             Custom.Changed += ApplyBoxOpacity;
@@ -393,6 +395,7 @@ namespace Wv2Overlay.Ui
             "fpsLow01" => Fps[3],
             "pinMax" => PinMax,
             "pinImbalance" => PinImbalance,
+            "checks" => Checks,
             _ => null, // pins render from Tiles; info lines are not tiles
         };
 
@@ -545,7 +548,7 @@ namespace Wv2Overlay.Ui
         }
 
         private System.Collections.Generic.IEnumerable<TileViewModel> AllTiles() =>
-            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(GpuPower).Append(CpuClock).Append(RamUsed).Append(RamClock).Append(PinMax).Append(PinImbalance);
+            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(GpuPower).Append(CpuClock).Append(RamUsed).Append(RamClock).Append(PinMax).Append(PinImbalance).Append(Checks);
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
@@ -594,6 +597,22 @@ namespace Wv2Overlay.Ui
         public TileViewModel PinMax { get; }
         public TileViewModel PinImbalance { get; }
         public System.Collections.Generic.IReadOnlyList<FaultViewModel> Faults { get; }
+
+        /// <summary>The five checks as one reading. Its history counts how many are failing.</summary>
+        public TileViewModel Checks { get; }
+
+        /// <summary>The colour of that reading's word while nothing is failing.</summary>
+        public Brush ChecksBrush => (Faults.FirstOrDefault(f => f.StateText == "LOGGED") ?? Faults[0]).StateBrush;
+
+        /// <summary>One word for the five, and the check's name when it is about one of them.</summary>
+        private void SumUpChecks()
+        {
+            var failing = Faults.Where(f => f.StateText == "FAULT").ToList();
+            var logged = Faults.Where(f => f.StateText == "LOGGED").ToList();
+            var about = failing.Count > 0 ? failing : logged;
+            Checks.ValueText = failing.Count == 1 ? "1 fault" : failing.Count > 1 ? $"{failing.Count} faults" : logged.Count > 0 ? "Logged" : _frame == null ? Dash : "OK";
+            Checks.SubText = about.Count == 1 ? about[0].Label : "";
+        }
 
         public OverlayLayout Layout
         {
@@ -887,6 +906,7 @@ namespace Wv2Overlay.Ui
             var pins = f == null ? new PinStats(-1, double.NaN, -1, double.NaN) : PinStats.Of(f.PinCurrentA);
             Record(PinMax, pins.MaxA);
             Record(PinImbalance, pins.ImbalanceA);
+            Record(Checks, f == null ? double.NaN : Faults.Count(c => c.StateText == "FAULT"));
             for (int i = 0; i < PinTrends.Count; i++)
             {
                 PinTrends[i].History.Add(Now(), f != null && i < f.PinCurrentA.Length ? f.PinCurrentA[i] : double.NaN);
@@ -915,6 +935,7 @@ namespace Wv2Overlay.Ui
                 Show(Temps[i], f.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN, MaxTempC, format, "°C");
             for (int i = 0; i < Faults.Count; i++)
                 Faults[i].Show((f.FaultStatus & (1 << i)) != 0, (f.FaultLog & (1 << i)) != 0);
+            SumUpChecks();
         }
 
         private void Render()
@@ -957,6 +978,7 @@ namespace Wv2Overlay.Ui
                     foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }
                     foreach (var t in new[] { PinMax, PinImbalance }) { t.ValueText = Dash; t.SubText = ""; t.Fill = 0; }
                     foreach (var f in Faults) f.Show(null, false);
+                    SumUpChecks();
                     break;
             }
         }

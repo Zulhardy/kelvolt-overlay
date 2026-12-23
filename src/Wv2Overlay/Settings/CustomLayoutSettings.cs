@@ -54,6 +54,7 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("avgVoltage", "Avg Voltage", ComponentGroup.WvpPower, Small, "Average voltage of the pins"),
             new ComponentInfo("pinMax", "Pin Max", ComponentGroup.WvpPower, Small, "The highest pin"),
             new ComponentInfo("pinImbalance", "Imbalance", ComponentGroup.WvpPower, Small, "The highest pin minus the lowest"),
+            new ComponentInfo("checks", "WireView checks", ComponentGroup.WvpPower, Small, "The WireView's own five checks: sensor temperature, current, wire current, power and imbalance"),
             new ComponentInfo("onboardIn", "Onboard In Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, input side"),
             new ComponentInfo("onboardOut", "Onboard Out Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, output side"),
             new ComponentInfo("external1", DefaultExternal1, ComponentGroup.WvpTemps, Small),

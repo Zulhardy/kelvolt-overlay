@@ -526,7 +526,7 @@ namespace Wv2Overlay.Ui
 
             var row = new Grid();   // the colour button and the Hot Spot drop-down lie over the row rather than inside the tick box
             row.Children.Add(box);
-            row.Children.Add(MakeColourButton(info));
+            if (info.Id != "checks") row.Children.Add(MakeColourButton(info));   // it has words in fixed colours, and no limits
             if (info.Id != "gpuHotSpot") return row;
 
             HotSpotBox = new ComboBox
