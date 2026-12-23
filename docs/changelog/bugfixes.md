@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-24 — The wrong graphics chip could be named
+
+- Problem: on a PC with both AMD and NVIDIA graphics (an AMD processor with its own graphics, or two cards) the overlay could show the name of the wrong one. After swapping a card it could also keep the old card's name.
+- Root cause: the name came from the driver list in the registry, taking the first AMD or NVIDIA entry. That list does not say which chip is a card, and keeps entries of cards that are gone.
+- Fix: the chips are listed through Windows itself (`GpuCards`), which knows what is present and what is built into the processor. A card comes first, then the one with the most memory. The registry is only asked when Windows lists nothing.
+- Tests: `GpuCardsTests` (local only).
+- Regression risk: low. On a PC with one card the name is the same. NVIDIA readings still come from the driver's first card, as before.
+
 ## 2026-12-24 — Readings without a WireView: five problems found in review
 
 All found by a code review before release. Tests are in `ConnectorFallbackTests` (local only).
