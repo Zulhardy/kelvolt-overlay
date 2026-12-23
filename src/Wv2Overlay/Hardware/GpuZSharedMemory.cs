@@ -18,7 +18,7 @@ namespace Wv2Overlay.Hardware
         private const int NameBytes = 512, ValueOffset = 532;
         private const double MinPlausibleC = -40, MaxPlausibleC = 150;
 
-        public static bool TryGetSensor(ReadOnlySpan<byte> block, string name, out double value)
+        public static bool TryGetSensor(ReadOnlySpan<byte> block, string name, out double value, double min = MinPlausibleC, double max = MaxPlausibleC)
         {
             value = double.NaN;
             if (block.Length < HeaderSize) return false;
@@ -30,7 +30,7 @@ namespace Wv2Overlay.Hardware
                 if (o + RecordSize > block.Length) return false;
                 if (!NameEquals(block.Slice(o, NameBytes), name)) continue;
                 double v = BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(block.Slice(o + ValueOffset, 8)));
-                if (double.IsNaN(v) || double.IsInfinity(v) || v < MinPlausibleC || v > MaxPlausibleC) return false;
+                if (double.IsNaN(v) || double.IsInfinity(v) || v < min || v > max) return false;
                 value = v;
                 return true;
             }
@@ -45,7 +45,7 @@ namespace Wv2Overlay.Hardware
         }
     }
 
-    /// <summary>Hot Spot temperature from GPU-Z (NaN unless GPU-Z is running and reports it).</summary>
+    /// <summary>Hot Spot temperature and the 16-pin readings from GPU-Z (NaN unless GPU-Z is running and reports them).</summary>
     public sealed class GpuZHotSpotSource : IGpuSensorSource
     {
         public GpuSensorReading Read()
@@ -56,9 +56,11 @@ namespace Wv2Overlay.Hardware
                 using var view = map.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
                 var bytes = new byte[view.Capacity];
                 view.ReadArray(0, bytes, 0, bytes.Length);
-                return GpuZSharedMemoryParser.TryGetSensor(bytes, "Hot Spot", out double hot)
-                    ? new GpuSensorReading(double.NaN, hot, double.NaN)
-                    : GpuSensorReading.Unavailable;
+                // each on its own: a card without one must not blank the others
+                GpuZSharedMemoryParser.TryGetSensor(bytes, "Hot Spot", out double hot);
+                GpuZSharedMemoryParser.TryGetSensor(bytes, "16-Pin Power", out double watts, 0, ConnectorMath.MaxWatts);
+                GpuZSharedMemoryParser.TryGetSensor(bytes, "16-Pin Voltage", out double volts, 0, ConnectorMath.MaxVolts);
+                return new GpuSensorReading(double.NaN, hot, double.NaN, ConnectorW: watts, ConnectorV: volts, ConnectorA: ConnectorMath.Amps(watts, volts));
             }
             catch (Exception ex) when (ex is FileNotFoundException || ex is UnauthorizedAccessException || ex is IOException
                                        || ex is ArgumentException || ex is NotSupportedException)

@@ -15,7 +15,7 @@ namespace Wv2Overlay.Hardware
     public static class HwInfoParser
     {
         public const string MapName = @"Global\HWiNFO_SENS_SM2";
-        private const uint Magic = 0x53695748, TemperatureType = 1;
+        private const uint Magic = 0x53695748, TemperatureType = 1, VoltageType = 2, PowerType = 5;
         private const int HeaderSize = 44, MinSensorSize = 264, MinEntrySize = 316, NameBytes = 128, ValueAt = 284;
 
         public const int HeaderBytes = HeaderSize;
@@ -30,6 +30,18 @@ namespace Wv2Overlay.Hardware
         }
 
         public static bool TryGetHotSpot(ReadOnlySpan<byte> block, out double value)
+            => TryFind(block, TemperatureType, "GPU Hot Spot Temperature", HotSpotValue.IsPlausible, out value);
+
+        /// <summary>The 16-pin power and voltage; either may be NaN. False when neither is there.</summary>
+        public static bool TryGetConnector(ReadOnlySpan<byte> block, out double watts, out double volts)
+        {
+            bool power = TryFind(block, PowerType, "GPU 12VHPWR Power", w => w >= 0 && w <= ConnectorMath.MaxWatts, out watts);
+            bool voltage = TryFind(block, VoltageType, "GPU 12VHPWR Voltage", v => v >= 0 && v <= ConnectorMath.MaxVolts, out volts);
+            return power || voltage;
+        }
+
+        /// <summary>The first plausible entry with this type and name, the NVIDIA card's before any other.</summary>
+        private static bool TryFind(ReadOnlySpan<byte> block, uint type, string name, Func<double, bool> plausible, out double value)
         {
             value = double.NaN;
             if (block.Length < HeaderSize || U32(block, 0) != Magic) return false;
@@ -43,10 +55,10 @@ namespace Wv2Overlay.Hardware
             for (long i = 0; i < entryCount; i++)
             {
                 int o = (int)(entryAt + i * entrySize);
-                if (U32(block, o) != TemperatureType) continue;
-                if (!Text(block.Slice(o + 12, NameBytes)).Equals("GPU Hot Spot Temperature", StringComparison.OrdinalIgnoreCase)) continue;
+                if (U32(block, o) != type) continue;
+                if (!Text(block.Slice(o + 12, NameBytes)).Equals(name, StringComparison.OrdinalIgnoreCase)) continue;
                 double v = BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(block.Slice(o + ValueAt, 8)));
-                if (!HotSpotValue.IsPlausible(v)) continue;
+                if (!plausible(v)) continue;
                 uint sensor = U32(block, o + 4);
                 string owner = sensor < sensorCount ? Text(block.Slice((int)(sensorAt + sensor * sensorSize) + 8, NameBytes)) : "";
                 if (owner.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase)) { value = v; return true; }
@@ -72,7 +84,11 @@ namespace Wv2Overlay.Hardware
         public HwInfoHotSpotSource(string mapName = HwInfoParser.MapName) => _mapName = mapName;
 
         public GpuSensorReading Read()
-            => SharedMemory.TryRead(_mapName, out var bytes, HwInfoParser.HeaderBytes, HwInfoParser.UsedLength) && HwInfoParser.TryGetHotSpot(bytes, out double v)
-                ? new GpuSensorReading(double.NaN, v, double.NaN) : GpuSensorReading.Unavailable;
+        {
+            if (!SharedMemory.TryRead(_mapName, out var bytes, HwInfoParser.HeaderBytes, HwInfoParser.UsedLength)) return GpuSensorReading.Unavailable;
+            HwInfoParser.TryGetHotSpot(bytes, out double hot);
+            HwInfoParser.TryGetConnector(bytes, out double watts, out double volts);
+            return new GpuSensorReading(double.NaN, hot, double.NaN, ConnectorW: watts, ConnectorV: volts, ConnectorA: ConnectorMath.Amps(watts, volts));
+        }
     }
 }

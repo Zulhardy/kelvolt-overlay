@@ -11,6 +11,14 @@ namespace Wv2Overlay.Hardware
         public static bool IsPlausible(double v) => !double.IsNaN(v) && v > -40 && v < 150;
     }
 
+    /// <summary>The 16-pin connector readings of the monitoring tools: limits that reject nonsense, and current where a tool has none.</summary>
+    public static class ConnectorMath
+    {
+        public const double MaxWatts = 1000, MaxVolts = 20, MaxAmps = 100;
+
+        public static double Amps(double watts, double volts) => volts > 1 ? watts / volts : double.NaN;   // NaN stays NaN
+    }
+
     internal static class SharedMemory
     {
         private const long MaxBytes = 16 * 1024 * 1024;
