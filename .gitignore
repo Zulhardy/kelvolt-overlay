@@ -73,3 +73,7 @@ Screenshot.docx
 
 # The real app icon: kept on disk, builds use it when it is there (see Wv2Overlay.csproj)
 /branding/
+
+# Local AI voice and music programs and models for the demo video: large downloads, never published
+/voice-ai/
+/music-ai/
