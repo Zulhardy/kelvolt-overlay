@@ -49,6 +49,7 @@ namespace Wv2Overlay.Ui
             _lockWhenDone = initial.LockWhenDone;
             _vm.IsLocked = _locked;
             _vm.FlowingGraphs = initial.FlowingGraphs;
+            _vm.GraphGrid = initial.GraphGrid;
 
             _visibleHotkey = initial.EffectiveVisibleHotkey;
             _lockHotkey = initial.EffectiveLockHotkey;
@@ -301,7 +302,7 @@ namespace Wv2Overlay.Ui
             _vm.OverlayName,
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
             (int)_window.CloseWait.TotalSeconds,
-            LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs); }
+            LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid); }
 
         public void SaveNow()
         {
@@ -472,6 +473,16 @@ namespace Wv2Overlay.Ui
             set
             {
                 _vm.FlowingGraphs = value;
+                ScheduleSave();
+                OptionsChanged?.Invoke();
+            }
+        }
+        bool IOverlayOptions.GraphGrid
+        {
+            get => _vm.GraphGrid;
+            set
+            {
+                _vm.GraphGrid = value;
                 ScheduleSave();
                 OptionsChanged?.Invoke();
             }

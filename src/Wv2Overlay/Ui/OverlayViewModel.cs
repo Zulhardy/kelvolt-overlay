@@ -315,6 +315,11 @@ namespace Wv2Overlay.Ui
 
         private void Repaint() { if (_visible || _stripVisible) Revision++; }
 
+        private bool _graphGrid;
+
+        /// <summary>Grid lines behind the line graphs.</summary>
+        public bool GraphGrid { get => _graphGrid; set { if (Set(ref _graphGrid, value)) Repaint(); } }
+
         private bool _flowingGraphs;
 
         /// <summary>Line graphs show a minute with the newest readings stretched out, as smooth lines.</summary>

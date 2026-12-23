@@ -2,6 +2,9 @@
 
 ## 2026-12-23 (v1.9.0 re-released: Flowing graphs on by default)
 
+### Added
+- A **Graph grid** switch under **Flowing graphs**, off by default. It shows or hides the grid lines of every line graph, flowing or not. On a flowing graph the upright lines move with the readings.
+
 ### Changed
 - **Flowing graphs** is now on unless it has been switched off. Settings from v1.8.1 and earlier load with it on. The v1.9.0 release was replaced with this build under the same number.
 

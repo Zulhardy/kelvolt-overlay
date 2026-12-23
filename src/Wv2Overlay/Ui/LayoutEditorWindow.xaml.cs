@@ -201,6 +201,7 @@ namespace Wv2Overlay.Ui
             FadeBox.IsChecked = o.FadeBoxContent;
             PcNameBox.IsChecked = o.ShowPcName;
             FlowingBox.IsChecked = o.FlowingGraphs;
+            GridBox.IsChecked = o.GraphGrid;
             OverlayNameBox.Text = o.OverlayName;
             foreach (var button in new[] { Decimals1, Decimals2, Decimals3 })
                 Choose(button, int.Parse((string)button.Tag) == o.Decimals);
@@ -235,6 +236,8 @@ namespace Wv2Overlay.Ui
         private void OnPcName(object sender, RoutedEventArgs e) => _options!.ShowPcName = PcNameBox.IsChecked == true;
 
         private void OnFlowing(object sender, RoutedEventArgs e) => _options!.FlowingGraphs = FlowingBox.IsChecked == true;
+
+        private void OnGrid(object sender, RoutedEventArgs e) => _options!.GraphGrid = GridBox.IsChecked == true;
 
         private void OnDecimals(object sender, RoutedEventArgs e)
         {

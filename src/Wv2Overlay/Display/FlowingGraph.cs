@@ -12,6 +12,9 @@ namespace Wv2Overlay.Display
     {
         public static readonly TimeSpan Window = ReadingHistory.Window;
 
+        /// <summary>With the grid on, an upright line every this many seconds, moving with the readings.</summary>
+        public const int GridSeconds = 4;
+
         /// <summary>15 gives the newest fifth of the window (12 seconds) half the width.</summary>
         private const double Stretch = 15;
 

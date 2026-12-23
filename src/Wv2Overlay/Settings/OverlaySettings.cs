@@ -36,7 +36,8 @@ namespace Wv2Overlay.Settings
         LockWhenDone LockWhenDone = LockWhenDone.Ask,
         GraphMotion GraphMotion = GraphMotion.Balanced,
         double GpuRamGB = 0,   // the graphics card's memory the saved GPU RAM limits belong to; 0 is not known yet
-        bool FlowingGraphs = true)   // a minute on each line graph, newest stretched, smooth lines
+        bool FlowingGraphs = true,   // a minute on each line graph, newest stretched, smooth lines
+        bool GraphGrid = false)   // grid lines behind the line graphs
     {
         public const int CurrentDesignList = 1;
 
