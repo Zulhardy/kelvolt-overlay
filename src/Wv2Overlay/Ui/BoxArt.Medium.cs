@@ -111,13 +111,13 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>On the Pin Imbalance, where no half names them: the two pins being compared.</summary>
-        private void PinNames(DrawingContext dc, double x, double y, double maxWidth, bool rightAligned = false)
+        private void PinNames(DrawingContext dc, double x, double y, double maxWidth, bool rightAligned = false, bool leftAligned = false)
         {
             if (Box!.Id != "pinImbalance") return;
             var amps = Overlay!.Tiles.Select(t => t.Value).ToArray();
             var (high, low) = Display.MeterMath.PinExtremes(amps);
             if (high < 0 || low < 0) return;
-            Text(dc, $"High P{high + 1} {Format("A", Overlay.Decimals, amps[high])} A \u00B7 Low P{low + 1} {Format("A", Overlay.Decimals, amps[low])} A", x, y, 11, Soft, Math.Max(1, maxWidth), rightAligned: rightAligned);
+            Text(dc, $"High P{high + 1} {Format("A", Overlay.Decimals, amps[high])} A \u00B7 Low P{low + 1} {Format("A", Overlay.Decimals, amps[low])} A", x, y, 11, Soft, Math.Max(1, maxWidth), leftAligned, rightAligned);
         }
     }
 }

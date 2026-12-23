@@ -4,46 +4,24 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>How a Custom box is drawn. Standard is the fill-bar box (or the six tall pin boxes).</summary>
-    public enum BoxDesign { Standard, Dial, Vu, HighLow, Graph, Gap, VuValue, DialPeak, VuPeak, DialGraph, VuGraph, GraphDial, HalfGraphRight, HalfGraphLeft, PinsBars, PinsColumns, PinsVolts, GraphVu, Headline, PinLines, PinBarsGraphRight, PinBarsGraphLeft, Solid, BarGraphRight, BarGraphLeft,
-        SFill, SLights, SVu, SGauge, SRing, SMonitor, STrace, SNeedle, SPlain,
-        MFill, MFillHighLow, MLightsHighLow, MVuHighLow, MGaugeHighLow, MRingHighLow, MNeedleHighLow, MMonitorGraph, MFillGraph, MSolidGraph, MLightsGraph, MVuGraph, MGraph, MNumber, MLightsWide, MVuWide }
+    /// <summary>How a Custom box is drawn: the nine designs of a Small box, the sixteen of a Medium one and the ten of a Large one.</summary>
+    public enum BoxDesign { SFill, SLights, SVu, SGauge, SRing, SMonitor, STrace, SNeedle, SPlain,
+        MFill, MFillHighLow, MLightsHighLow, MVuHighLow, MGaugeHighLow, MRingHighLow, MNeedleHighLow, MMonitorGraph, MFillGraph, MSolidGraph, MLightsGraph, MVuGraph, MGraph, MNumber, MLightsWide, MVuWide,
+        LLevel, LRev, LPeakHold, LGauge, LRings, LTuner, LReadout, LColumns, LGraphSpent, LLowNowHigh }
 
-    /// <summary>The box width picks a pair of designs (S under 6 columns, M 6 to 11, L 12); the switch button picks one of the pair.</summary>
+    /// <summary>The box width picks a list of designs (S under 6 columns, M 6 to 11, L 12); the arrows step through it.</summary>
     public static class BoxDesigns
     {
-        /// <summary>
-        /// The designs a box's size offers, in the order the arrows step through them. Small and Medium boxes of every reading offer the same nine and
-        /// sixteen; a Large box's list depends on the reading. New designs go last so saved choices keep their place.
-        /// </summary>
-        public static BoxDesign[] Options(string id, int span)
-        {
-            int size = span >= ComponentCatalog.Columns ? 2 : span >= 6 ? 1 : 0;
-            if (id == "ramClock" && size == 2)      // its speed never changes while the PC runs, so a plain number comes before the graphs
-                return new[] { BoxDesign.Solid, BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.DialGraph, BoxDesign.VuGraph, BoxDesign.Graph, BoxDesign.GraphDial, BoxDesign.GraphVu, BoxDesign.Dial, BoxDesign.Vu, BoxDesign.Headline, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft };
-            return OwnOptions(id, size);
-        }
+        private static BoxDesign[] From(BoxDesign first, BoxDesign last) => Enum.GetValues<BoxDesign>().Where(d => d >= first && d <= last).ToArray();
 
-        /// <summary>A Medium box of every reading offers the same sixteen.</summary>
-        private static readonly BoxDesign[] Medium = Enum.GetValues<BoxDesign>().Where(d => d >= BoxDesign.MFill && d <= BoxDesign.MVuWide).ToArray();
+        private static readonly BoxDesign[] Small = From(BoxDesign.SFill, BoxDesign.SPlain), Medium = From(BoxDesign.MFill, BoxDesign.MVuWide),
+            Large = From(BoxDesign.LLevel, BoxDesign.LLowNowHigh);
+
+        /// <summary>The designs a box of this size offers, the same for every reading, in the order the arrows step through them.</summary>
+        public static BoxDesign[] Options(string id, int span) => span >= ComponentCatalog.Columns ? Large : span >= 6 ? Medium : Small;
 
         /// <summary>True for the Medium designs made of two halves, which can change sides.</summary>
         public static bool CanSwap(BoxDesign design) => design is >= BoxDesign.MFillHighLow and <= BoxDesign.MVuGraph;
-
-        /// <summary>A Small box of every reading offers the same nine.</summary>
-        private static readonly BoxDesign[] Small = { BoxDesign.SFill, BoxDesign.SLights, BoxDesign.SVu, BoxDesign.SGauge, BoxDesign.SRing, BoxDesign.SMonitor, BoxDesign.STrace, BoxDesign.SNeedle, BoxDesign.SPlain };
-
-        private static BoxDesign[] OwnOptions(string id, int size)
-        {
-            if (size == 0) return Small;
-            if (size == 1) return Medium;
-            if (id == "pins") return new[] { BoxDesign.Standard, BoxDesign.PinsVolts, BoxDesign.PinsColumns, BoxDesign.PinsBars, BoxDesign.PinLines, BoxDesign.PinBarsGraphRight, BoxDesign.PinBarsGraphLeft };
-            if (ComponentCatalog.IsClock(id))
-                return new[] { BoxDesign.DialGraph, BoxDesign.VuGraph, BoxDesign.DialPeak, BoxDesign.VuPeak, BoxDesign.Graph, BoxDesign.GraphDial, BoxDesign.GraphVu, BoxDesign.Dial, BoxDesign.Vu, BoxDesign.Headline, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Solid };
-            return id == "gpuHotSpot"
-                ? new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.Gap, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard, BoxDesign.VuGraph, BoxDesign.GraphVu, BoxDesign.Headline }
-                : new[] { BoxDesign.Graph, BoxDesign.VuValue, BoxDesign.HighLow, BoxDesign.HalfGraphRight, BoxDesign.HalfGraphLeft, BoxDesign.Standard, BoxDesign.VuGraph, BoxDesign.GraphVu, BoxDesign.Headline };
-        }
 
         public static BoxDesign For(string id, int span, bool alternate) => For(id, span, alternate ? 1 : 0);
 
@@ -55,18 +33,14 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>True for the designs that draw a graph, which the overlay redraws many times a second so the line glides.</summary>
-        public static bool ShowsGraph(BoxDesign design) => design is BoxDesign.Graph or BoxDesign.DialGraph or BoxDesign.VuGraph or BoxDesign.GraphDial
-            or BoxDesign.GraphVu or BoxDesign.HalfGraphRight or BoxDesign.HalfGraphLeft or BoxDesign.PinLines or BoxDesign.PinBarsGraphRight or BoxDesign.PinBarsGraphLeft or BoxDesign.BarGraphRight or BoxDesign.BarGraphLeft
-            or BoxDesign.MMonitorGraph or BoxDesign.MFillGraph or BoxDesign.MSolidGraph or BoxDesign.MLightsGraph or BoxDesign.MVuGraph or BoxDesign.MGraph;
+        public static bool ShowsGraph(BoxDesign design) => design is BoxDesign.MMonitorGraph or BoxDesign.MFillGraph or BoxDesign.MSolidGraph
+            or BoxDesign.MLightsGraph or BoxDesign.MVuGraph or BoxDesign.MGraph or BoxDesign.LReadout or BoxDesign.LGraphSpent;
 
         /// <summary>True for the nine designs of a Small box.</summary>
-        public static bool IsSmall(BoxDesign design) => design is >= BoxDesign.SFill and <= BoxDesign.SPlain;
+        public static bool IsSmall(BoxDesign design) => design <= BoxDesign.SPlain;
 
         public static int Count(string id, int span) => Options(id, span).Length;
 
         public static bool HasChoice(string id, int span) => Options(id, span).Length > 1;
-
-        /// <summary>True for the designs painted by <see cref="BoxArt"/>; the others have their own XAML templates.</summary>
-        public static bool UsesBoxArt(BoxDesign design) => design != BoxDesign.Standard && design != BoxDesign.Dial && design != BoxDesign.Vu;
     }
 }

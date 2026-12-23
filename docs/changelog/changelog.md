@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-23 — Box designs, part 3
+
+### Added
+- Ten designs for Large boxes, the same for every reading: level bar, rev strip, peak-hold meter, lying gauge, ring set, tuner dial, on-screen readout, history columns, graph and time spent, low-now-high. Pins has its own drawing of each.
+
+### Changed
+- Saved Large boxes move to the closest new design; the settings file is backed up first.
+
+### Removed
+- The old Large designs, including the Hot Spot gap view and the pin tiles with volts per pin, and the drawing code only they used.
+
 ## 2026-12-23 (Box designs, part 2: sixteen Medium designs)
 
 ### Added

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -11,7 +11,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>
-    /// Paints the medium and large box designs and the pin layouts. Everything is laid out in a canvas 104 units high whose
+    /// Paints every box of the Custom layout and of the alerts. Everything is laid out in a canvas 104 units high whose
     /// width follows the box, then scaled to the box.
     /// </summary>
     public sealed partial class BoxArt : FrameworkElement
@@ -36,7 +36,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Changes on every poll, whether or not a reading did.</summary>
         public static readonly DependencyProperty RevisionProperty = DependencyProperty.Register(
             nameof(Revision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => ((BoxArt)d).Repaint()));
-        public static readonly DependencyProperty DesignProperty = Register(nameof(Design), BoxDesign.Standard);
+        public static readonly DependencyProperty DesignProperty = Register(nameof(Design), BoxDesign.SFill);
 
         /// <summary>The two halves of a Medium design change sides.</summary>
         public static readonly DependencyProperty SwappedProperty = Register(nameof(Swapped), false);
@@ -165,128 +165,11 @@ namespace Wv2Overlay.Ui
             dc.DrawRectangle(BoxBrush, null, new Rect(0, 0, width, CanvasHeight));
             dc.Pop();
             dc.PushOpacity(tile.ContentOpacity);
-            const double top = 0;
-            switch (Design)
-            {
-                case >= BoxDesign.MFill: PaintMedium(dc, width); break;
-                case >= BoxDesign.SFill: PaintPanel(Design, 0, width, width); break;
-                case BoxDesign.PinsBars: PinsBars(dc, width, top); break;
-                case BoxDesign.PinLines: PinLines(dc, width, top, 0, width); break;
-                case BoxDesign.PinBarsGraphRight:
-                {
-                    double panel = PanelWidth(true, width);
-                    PinsBars(dc, panel, top);
-                    PinLines(dc, width, top, panel, width - panel);
-                    break;
-                }
-                case BoxDesign.PinBarsGraphLeft:
-                {
-                    double panel = PanelWidth(true, width), graph = width - panel;
-                    PinLines(dc, width, top, 0, graph);
-                    dc.PushTransform(new TranslateTransform(graph, 0));
-                    PinsBars(dc, panel, top);
-                    dc.Pop();
-                    break;
-                }
-                case BoxDesign.PinsColumns: PinsColumns(dc, width, top); break;
-                case BoxDesign.PinsVolts: PinsVolts(dc, width, top); break;
-                default:
-                    if (Box.Tile is { Trend: { } trend } t) Reading(dc, t, trend, width, top);
-                    break;
-            }
+            if (Design >= BoxDesign.LLevel) PaintLarge(dc, width);
+            else if (Design >= BoxDesign.MFill) PaintMedium(dc, width);
+            else PaintPanel(Design, 0, width, width);
             dc.Pop(); dc.Pop(); dc.Pop();
         }
-
-        private void Reading(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
-        {
-            // The graph extras (limit lines, stats strip, status timeline) belong to Large boxes only.
-            // the bar-and-graph designs of a Medium box are the Large box's half graph, so they are drawn the Large way
-            bool large = (Box != null && Box.Shown >= ComponentCatalog.Columns) || Design is BoxDesign.BarGraphRight or BoxDesign.BarGraphLeft;
-            var extras = large && BoxStyles.HasGraph(Box!.Id) ? Overlay!.StyleOf(Box.Id) : null;
-            switch (Design)
-            {
-                case BoxDesign.HighLow:
-                {
-                    double panel = PanelWidth(large, width);
-                    Half(dc, t, panel, top);
-                    Extremes(dc, trend, panel + (width - panel) / 2, top);
-                    break;
-                }
-                case BoxDesign.Gap:
-                    Half(dc, t, width / 2, top);
-                    var gap = Overlay!.HotSpotGap;
-                    Text(dc, "OVER GPU CORE", width * 0.75, top + 16, 12, Dim);
-                    Text(dc, Signed(gap.Samples.Count > 0 ? gap.Samples[^1].Value : double.NaN), width * 0.75, top + 48, BoxText.Value, Brushes.White, width / 2 - 8);
-                    Text(dc, "highest " + Signed(gap.Max), width * 0.75, 86, 13, Soft);
-                    break;
-                case BoxDesign.Graph:
-                    Graph(dc, Title(t), trend, 0, width, top, extras: extras);
-                    break;
-                case BoxDesign.Solid:
-                    Half(dc, t, width, top);
-                    break;
-                case BoxDesign.VuValue:
-                    Text(dc, Title(t), width / 2, top + 16, BoxText.Title, Brushes.White, width - 8);
-                    Text(dc, t.ValueText, width / 2, top + 46, BoxText.Value, Brushes.White, width - 8);
-                    Bars(dc, trend, 16, 68, width - 32, 26);
-                    break;
-                case BoxDesign.DialPeak:
-                    Dial(dc, t, trend, Math.Min(85, width / 2), top);
-                    Peak(dc, trend, width * 0.72, top);
-                    break;
-                case BoxDesign.VuPeak:
-                    VuSmall(dc, t, trend, width * 0.6, top);
-                    Peak(dc, trend, width * 0.82, top);
-                    break;
-                case BoxDesign.DialGraph:
-                    Dial(dc, t, trend, 85, top);
-                    Graph(dc, t.PinLabel, trend, 170, width - 170, top, compact: width - 170 < CompactBelow, extras: extras);
-                    break;
-                case BoxDesign.GraphDial:
-                    Graph(dc, t.PinLabel, trend, 0, width - 170, top, compact: width - 170 < CompactBelow, extras: extras);
-                    Dial(dc, t, trend, width - 85, top);
-                    break;
-                case BoxDesign.Headline:
-                    Headline(dc, t, trend, width, top);
-                    break;
-                case BoxDesign.HalfGraphRight:
-                case BoxDesign.BarGraphRight:
-                {
-                    double panel = PanelWidth(large, width), graph = width - panel;
-                    Half(dc, t, panel, top);
-                    Graph(dc, large ? t.PinLabel : "", trend, panel, graph, top, compact: !large || graph < CompactBelow, extras: extras);
-                    break;
-                }
-                case BoxDesign.HalfGraphLeft:
-                case BoxDesign.BarGraphLeft:
-                {
-                    double panel = PanelWidth(large, width), graph = width - panel;
-                    Graph(dc, large ? t.PinLabel : "", trend, 0, graph, top, compact: !large || graph < CompactBelow, extras: extras);
-                    Half(dc, t, panel, top, graph);
-                    break;
-                }
-                case BoxDesign.VuGraph:
-                {
-                    double meter = VuWidth(width);
-                    VuSmall(dc, t, trend, meter, top);
-                    Graph(dc, t.PinLabel, trend, meter + 6, width - meter - 6, top, compact: width - meter - 6 < CompactBelow, extras: extras);
-                    break;
-                }
-                case BoxDesign.GraphVu:
-                {
-                    double meter = VuWidth(width);
-                    Graph(dc, t.PinLabel, trend, 0, width - meter - 6, top, compact: width - meter - 6 < CompactBelow, extras: extras);
-                    VuSmall(dc, t, trend, meter, top, width - meter);
-                    break;
-                }
-            }
-        }
-
-        /// <summary>
-        /// Width of the panel (title, value, fill bar) beside a graph. A medium box splits in half; a Large box keeps the panel narrow, as the clocks' dial and
-        /// VU meter are, so the graph gets the room.
-        /// </summary>
-        public static double PanelWidth(bool large, double boxWidth) => large ? Math.Min(170, boxWidth / 2) : boxWidth / 2;
 
         private string Number(ReadingTrend trend, double v) => Format(trend.Unit, Overlay!.Decimals, v);
 
@@ -323,33 +206,6 @@ namespace Wv2Overlay.Ui
             Write(value, 84, BoxText.Value);
         }
 
-        private void Extremes(DrawingContext dc, ReadingTrend trend, double x, double top)
-        {
-            double step = (CanvasHeight - top) / 4;
-            Text(dc, "HIGHEST", x, top + step * 0.6, BoxText.Caption, Dim);
-            Text(dc, WithUnit(trend, trend.History.Max), x, top + step * 1.45, Second, Brushes.White);
-            Text(dc, "LOWEST", x, top + step * 2.5, BoxText.Caption, Dim);
-            Text(dc, WithUnit(trend, trend.History.Min), x, top + step * 3.35, Second, Brushes.White);
-        }
-
-        private void Peak(DrawingContext dc, ReadingTrend trend, double x, double top)
-        {
-            Text(dc, "HIGHEST", x, top + (CanvasHeight - top) * 0.35, BoxText.Caption, Dim);
-            Text(dc, WithUnit(trend, trend.History.Max), x, top + (CanvasHeight - top) * 0.65, Second, Brushes.White);
-        }
-
-        /// <summary>
-        /// Where a meter's yellow and red segments start: the Warning and Critical limits that are switched on, measured from the bottom of the meter, with
-        /// <c>+infinity</c> for a level that is off (no zone). Meters fill upwards, so a lower-is-worse box (FPS, voltage) has no zones.
-        /// </summary>
-        public static (double YellowFraction, double RedAbove) MeterZones(BoxStyle style, double meterLow, double meterHigh)
-        {
-            double span = meterHigh - meterLow;
-            if (span <= 0 || !style.HigherIsWorse) return (double.PositiveInfinity, double.PositiveInfinity);
-            return (style.Warning.On ? (style.Warning.Limit - meterLow) / span : double.PositiveInfinity,
-                    style.Critical.On ? style.Critical.Limit - meterLow : double.PositiveInfinity);
-        }
-
         private static readonly System.Collections.Generic.Dictionary<string, Brush> BrushCache = new System.Collections.Generic.Dictionary<string, Brush>();
 
         private static Brush Cached(string hex)
@@ -359,84 +215,6 @@ namespace Wv2Overlay.Ui
                 if (!BrushCache.TryGetValue(hex, out var brush)) BrushCache[hex] = brush = FaultViewModel.Frozen(hex);
                 return brush;
             }
-        }
-
-        private Brush SegmentBrush(ReadingTrend trend, int index, int count)
-        {
-            double span = trend.MeterHigh - trend.MeterLow;
-            double value = double.IsNaN(trend.Value) ? double.NaN : trend.Value - trend.MeterLow;
-            double redAbove, yellowFraction;
-            Brush warning, critical;
-            if (Box?.Tile is ClockTileViewModel clock)          // a clock's zones are kept on the box and already in the clock's own units
-            {
-                redAbove = clock.RedAbove;
-                yellowFraction = span > 0 ? clock.YellowAbove / span : SegmentMeter.DefaultYellowFraction;
-                warning = clock.WarningBrush; critical = clock.CriticalBrush;
-            }
-            else
-            {
-                var style = Box != null && Overlay != null ? Overlay.StyleOf(Box.Id) : null;
-                (yellowFraction, redAbove) = style == null ? (double.PositiveInfinity, double.PositiveInfinity) : MeterZones(style, trend.MeterLow, trend.MeterHigh);
-                warning = style == null ? Yellow : Cached(style.Warning.Color);
-                critical = style == null ? Red : Cached(style.Critical.Color);
-            }
-            return SegmentMeter.Segment(index, value, span, redAbove, count, yellowFraction) switch
-            {
-                SegmentState.Lit => trend.Line,
-                SegmentState.Yellow => warning,
-                SegmentState.Red => critical,
-                _ => OffBrush,
-            };
-        }
-
-        private void Bars(DrawingContext dc, ReadingTrend trend, double x, double y, double width, double height)
-        {
-            int count = width > 400 ? 60 : 22;
-            double pitch = width / count;
-            for (int i = 0; i < count; i++)
-                dc.DrawRoundedRectangle(SegmentBrush(trend, i, count), null, new Rect(x + i * pitch, y, Math.Max(1, pitch - 2.5), height), 1.5, 1.5);
-        }
-
-        /// <summary>The VU meter beside a graph is at most 200 wide, and shrinks in a narrow box so the graph keeps some room.</summary>
-        private static double VuWidth(double boxWidth) => Math.Min(200, boxWidth * 0.42);
-
-        /// <summary>Title, value and segment bar in a column <paramref name="width"/> wide that starts at <paramref name="x"/>.</summary>
-        private void VuSmall(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top, double x = 0)
-        {
-            bool named = !string.IsNullOrEmpty(t.SubText);              // the chip's name goes under the title, squeezing the value a little
-            Text(dc, t.PinLabel, x + width / 2, top + (named ? 12 : 16), BoxText.Title, Brushes.White, width - 8);
-            if (named) Text(dc, t.SubText, x + width / 2, top + 28, BoxText.Caption, Dim, width - 8);
-            Text(dc, WithUnit(trend, trend.Value), x + width / 2, top + (named ? 50 : 48), BoxText.Value, Brushes.White, width - 8);
-            Bars(dc, trend, x + 10, 68, width - 20, 28);
-        }
-
-        private void Dial(DrawingContext dc, TileViewModel t, ReadingTrend trend, double cx, double top)
-        {
-            bool named = !string.IsNullOrEmpty(t.SubText);              // the chip's name goes under the title, above the dial
-            double fits = Math.Min(85, cx) * 2 - 8;
-            Text(dc, t.PinLabel, cx, top + (named ? 10 : 12), BoxText.Title, Brushes.White, fits);
-            if (named) Text(dc, t.SubText, cx, top + 25, BoxText.Caption, Dim, fits);
-            double room = named ? 8 : 0;                                  // the caption pushes the dial down a little
-            double radius = (CanvasHeight - top - 36 - room) / 1.5, cy = top + 30 + room + radius;
-            const int count = ShiftLightArc.Segments;
-            Point At(double degrees)
-            {
-                double a = (degrees - 90) * Math.PI / 180;
-                return new Point(cx + radius * Math.Cos(a), cy + radius * Math.Sin(a));
-            }
-            for (int i = 0; i < count; i++)
-            {
-                double from = -120 + i * 10 + 1.5;
-                var arc = new StreamGeometry();
-                using (var g = arc.Open())
-                {
-                    g.BeginFigure(At(from), false, false);
-                    g.ArcTo(At(from + 7), new Size(radius, radius), 0, false, SweepDirection.Clockwise, true, false);
-                }
-                dc.DrawGeometry(null, new Pen(SegmentBrush(trend, i, count), radius / 4.5), arc);
-            }
-            Text(dc, Number(trend, trend.Value), cx, cy, radius * 0.5, Brushes.White);
-            Text(dc, trend.Unit, cx, cy + radius * 0.4, radius * 0.24, Soft);
         }
 
         /// <summary>
@@ -640,19 +418,19 @@ namespace Wv2Overlay.Ui
             return double.IsInfinity(low) ? (0, 1) : (low, high);
         }
 
-        /// <summary>One big number for a Large box, readable from across the room: a faint graph of the last minute behind it, the title above and highest and lowest below.</summary>
-        private void Headline(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
+        /// <summary>The faint filled graph drawn behind or beside a number, flowing when the graphs flow.</summary>
+        private void Backdrop(DrawingContext dc, ReadingTrend trend, Brush brush, Rect plot, Rect clip)
         {
             var h = trend.History;
             var (low, high) = ScaleOf(trend);
-            double y0 = top + 26, y1 = CanvasHeight - 6;
+            double x0 = plot.X, x1 = plot.Right, y0 = plot.Y, y1 = plot.Bottom;
             double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
             var span = SpanFor(trend.Span);
             var now = GraphTime.DisplayTime(h, Overlay!.Now());
             var shown = GraphTime.Visible(h, now, span);
             if (shown.Count > 1)
             {
-                dc.PushClip(new RectangleGeometry(new Rect(0, top, width, CanvasHeight - top)));
+                dc.PushClip(new RectangleGeometry(clip));
                 var area = new StreamGeometry();
                 using (var g = area.Open())
                 {
@@ -662,26 +440,33 @@ namespace Wv2Overlay.Ui
                     {
                         if (double.IsNaN(v))
                         {
-                            if (open) { g.LineTo(new Point(XOf(lastAt, now, span, 0, width, 0, _ => 0).X, y1), false, false); open = false; }
+                            if (open) { g.LineTo(new Point(XOf(lastAt, now, span, x0, x1, 0, _ => 0).X, y1), false, false); open = false; }
                             continue;
                         }
-                        var p = XOf(at, now, span, 0, width, v, Y);
+                        var p = XOf(at, now, span, x0, x1, v, Y);
                         if (!open) { g.BeginFigure(new Point(p.X, y1), true, true); g.LineTo(p, false, false); open = true; }
                         else g.LineTo(p, false, false);
                         lastAt = at;
                     }
-                    if (open) g.LineTo(new Point(XOf(lastAt, now, span, 0, width, 0, _ => 0).X, y1), false, false);
+                    if (open) g.LineTo(new Point(XOf(lastAt, now, span, x0, x1, 0, _ => 0).X, y1), false, false);
                 }
-                var points = Flowing ? Points(h.Samples, now, span, 0, width, Y) : null;
+                var points = Flowing ? Points(h.Samples, now, span, x0, x1, Y) : null;
                 if (points != null) area = Curve(points, y1);
                 dc.PushOpacity(0.18);
-                dc.DrawGeometry(trend.Line, null, area);
+                dc.DrawGeometry(brush, null, area);
                 dc.Pop();
                 dc.PushOpacity(0.55);
-                dc.DrawGeometry(null, new Pen(trend.Line, 2), points != null ? Curve(points) : PolyLine(shown, now, span, 0, width, Y));
+                dc.DrawGeometry(null, new Pen(brush, 2), points != null ? Curve(points) : PolyLine(shown, now, span, x0, x1, Y));
                 dc.Pop();
                 dc.Pop();
             }
+        }
+
+        /// <summary>One big number for a Large box, readable from across the room: a faint graph of the last minute behind it, the title above and highest and lowest below.</summary>
+        private void Headline(DrawingContext dc, TileViewModel t, ReadingTrend trend, double width, double top)
+        {
+            Backdrop(dc, trend, trend.Line, new Rect(0, top + 26, width, CanvasHeight - 6 - top - 26), new Rect(0, top, width, CanvasHeight - top));
+            var h = trend.History;
             Text(dc, Title(t), width / 2, top + 15, BoxText.Title, Soft, width - 24);
             Text(dc, WithUnit(trend, trend.Value), width / 2, top + 58, 46, Brushes.White, width - 24);
             Text(dc, $"highest {WithUnit(trend, h.Max)}   \u00B7   lowest {WithUnit(trend, h.Min)}", width / 2, CanvasHeight - 14, 13, Soft, width - 24);
@@ -825,49 +610,6 @@ namespace Wv2Overlay.Ui
             if (worst < 0) { Text(dc, "Max \u2014", width / 2, 95, 15, Brushes.White); return; }
             var color = pins[worst].Level == BoxLevel.Normal ? Brushes.White : PinBrush(pins[worst]);
             Text(dc, $"Max {pins[worst].ValueText} \u00B7 Pin {worst + 1}", width / 2, 95, 15, color, width - 8);
-        }
-
-        private void PinsColumns(DrawingContext dc, double width, double top)
-        {
-            var pins = Overlay!.Tiles;
-            double bottom = 6;                        // clear of the opacity button
-            double column = width / 2, step = (CanvasHeight - top - bottom) / 3;
-            for (int i = 0; i < pins.Count; i++)
-            {
-                double x = i / 3 * column + 10, y = top + 3 + step * (i % 3) + step / 2, bar = column - 122;
-                var color = pins[i].Level == BoxLevel.Normal ? Brushes.White : PinBrush(pins[i]);
-                Text(dc, pins[i].PinLabel, x + 18, y, 14, Brushes.White);
-                if (bar > 4)
-                {
-                    dc.DrawRoundedRectangle(OffBrush, null, new Rect(x + 42, y - 6, bar, 12), 3, 3);
-                    dc.DrawRoundedRectangle(PinBrush(pins[i]), null, new Rect(x + 42, y - 6, bar * Math.Clamp(pins[i].Fill, 0, 1), 12), 3, 3);
-                }
-                Text(dc, pins[i].ValueText, x + column - 46, y, 15, color, 66);
-            }
-        }
-
-        private void PinsVolts(DrawingContext dc, double width, double top)
-        {
-            var pins = Overlay!.Tiles;
-            double pitch = (width - 8) / pins.Count, box = pitch - 6, height = CanvasHeight - top - 8;
-            if (box <= 0) return;                     // too narrow for six pins, as a Row is for a moment before the overlay grows
-            double title = BoxText.Fit(BoxText.Title, CanvasHeight, box, BoxText.PinTitlePerWidth), value = BoxText.Fit(BoxText.Value, CanvasHeight, box, BoxText.PinValuePerWidth);
-            double volts = BoxText.Fit(14, CanvasHeight, box, 0.24);
-            for (int i = 0; i < pins.Count; i++)
-            {
-                var pin = pins[i];
-                double x = 7 + i * pitch, y = top + 4, fill = height * Math.Clamp(pin.Fill, 0, 1);
-                var background = new RectangleGeometry(new Rect(x, y, box, height), 7, 7);
-                dc.DrawGeometry(OffBrush, null, background);
-                dc.PushClip(background);
-                dc.DrawRectangle(PinBrush(pin), null, new Rect(x, y + height - fill, box, fill));
-                dc.Pop();
-                // each line is dark only if the fill has risen to it
-                Brush On(double reach) => pin.Fill >= reach ? pin.OnAccent : Brushes.White;
-                Text(dc, pin.PinLabel, x + box / 2, y + height * 0.18, title, On(0.85), box - 6);
-                Text(dc, pin.ValueText, x + box / 2, y + height * 0.54, value, On(0.5), box - 6);
-                Text(dc, pin.SubText, x + box / 2, y + height * 0.85, volts, On(0.2), box - 6);
-            }
         }
 
         /// <summary>Text centred on (x, y), or starting at x when <paramref name="leftAligned"/>; shrunk to fit <paramref name="maxWidth"/>.</summary>
