@@ -65,6 +65,7 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("gpuHotSpot", "Hot Spot Temp", ComponentGroup.GpuZReadings, Small, "The hottest point of the GPU"),
             new ComponentInfo("gpuLoad", "GPU Load", ComponentGroup.Gpu, Small),
             new ComponentInfo("vramUsed", "GPU RAM Used", ComponentGroup.Gpu, Small),
+            new ComponentInfo("gpuPower", "GPU Power", ComponentGroup.Gpu, Small, "The whole graphics card's power"),
             new ComponentInfo("cpuLoad", "CPU Load", ComponentGroup.Cpu, Small),
             new ComponentInfo("cpuClock", "CPU Clock", ComponentGroup.Cpu, Small),
             new ComponentInfo("ramUsed", "System RAM", ComponentGroup.Cpu, Small, "Memory in use on this PC"),
@@ -122,7 +123,7 @@ namespace Wv2Overlay.Settings
         public static string? GroupNote(ComponentGroup g) => g switch
         {
             ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Read from the WireView Pro II (WVP2) over USB. Without it, Total Power, Total Current and Avg Voltage come from the tool picked for Hot Spot.",
-            ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Temperatures, clocks, load and GPU RAM are read from the NVIDIA driver. Hot Spot needs GPU-Z, HWiNFO64 or AIDA64.",
+            ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Read from the graphics card's own driver, or from Windows. Hot Spot may need GPU-Z, HWiNFO64 or AIDA64.",
             ComponentGroup.Cpu => "CPU load and clock, and system RAM, are read from Windows. No extra software needed.",
             ComponentGroup.Performance => "FPS, frame time and the lows are read from Windows. No extra software needed; FPS needs a one-time permission.",
             _ => null,

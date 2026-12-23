@@ -196,7 +196,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The shape of a reading's side gauge: a thermometer, a bolt, a chip, a clock face or a screen.</summary>
         private static Geometry Icon(string id) => id switch
         {
-            "totalCurrent" or "totalPower" or "avgVoltage" or "pinMax" or "pins" or "pinImbalance" => Geometry.Parse(BoltShape),
+            "totalCurrent" or "totalPower" or "gpuPower" or "avgVoltage" or "pinMax" or "pins" or "pinImbalance" => Geometry.Parse(BoltShape),
             "gpuLoad" or "cpuLoad" or "vramUsed" or "ramUsed" => new RectangleGeometry(new Rect(20, 50, 52, 72), 6, 6),
             "fps" or "fpsLow1" or "fpsLow01" or "frameTime" => new RectangleGeometry(new Rect(10, 58, 72, 56), 6, 6),
             _ when ComponentCatalog.IsClock(id) => new EllipseGeometry(new Point(46, 90), 36, 36),

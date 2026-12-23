@@ -63,10 +63,11 @@ namespace Wv2Overlay.Ui
                 new TileViewModel("Hot Spot Temp", FaultViewModel.Frozen("#EF6C00")) { SubText = "via GPU-Z" },
                 new TileViewModel("GPU RAM Temp", FaultViewModel.Frozen("#AB47BC")),
             };
+            var (memoryTop, _, memoryRed) = BoxStyles.MemoryClockRange(GpuCards.Current?.Brand ?? GpuBrand.Nvidia);
             Clocks = new[]
             {
                 new ClockTileViewModel("GPU Clock", FaultViewModel.Frozen("#26A69A"), 3500, 3100),
-                new ClockTileViewModel("GPU RAM Clock", FaultViewModel.Frozen("#AB47BC"), 2000, 1800),
+                new ClockTileViewModel("GPU RAM Clock", FaultViewModel.Frozen("#AB47BC"), memoryTop, memoryRed),
             };
             Performance = new[]
             {
@@ -74,6 +75,7 @@ namespace Wv2Overlay.Ui
                 new TileViewModel("GPU RAM Used", FaultViewModel.Frozen("#4FC3F7")),
                 new TileViewModel("CPU Load", FaultViewModel.Frozen("#66BB6A")),
             };
+            GpuPower = new TileViewModel("GPU Power", FaultViewModel.Frozen("#FF8A65"));
             CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
             RamUsed = new TileViewModel("System RAM", FaultViewModel.Frozen("#5C9DED"));
             RamClock = new ClockTileViewModel("System RAM Clock", FaultViewModel.Frozen("#5C9DED"), 10000, 9000) { Unit = "MT/s" };
@@ -89,6 +91,7 @@ namespace Wv2Overlay.Ui
             Trend(Performance[0], "%", 0, 100, "#5BC8FA");
             Trend(Performance[1], "GB", 0, 16, "#7FD4FB");
             Trend(Performance[2], "%", 0, 100, "#8BD48F");
+            Trend(GpuPower, "W", 0, MaxPowerW, "#FFAB91");
             Trend(CpuClock, "MHz", 0, 6000, "#8BD48F");
             Trend(RamUsed, "GB", 0, 32, "#8DBBF5");
             Trend(RamClock, "MT/s", 0, 10000, "#8DBBF5");
@@ -115,7 +118,7 @@ namespace Wv2Overlay.Ui
             Trend(GpuTemps[1], "\u00B0C", 20, 110, "#FF7A3D");
             Trend(GpuTemps[2], "\u00B0C", 20, 100, "#D97BEA");
             Trend(Clocks[0], "MHz", 0, 3500, "#3FE0C5");
-            Trend(Clocks[1], "MHz", 0, 2000, "#D97BEA");
+            Trend(Clocks[1], "MHz", 0, memoryTop, "#D97BEA");
             // Readings that sit in a narrow band of a wide fixed scale draw as a flat line; these fit their scale to the last minute too.
             // MinSpan keeps small wobbles from looking like swings. Percentages, voltage, VRAM and the pin readings keep fixed scales: their limits matter.
             FitToData(Clocks[0], 200); FitToData(Clocks[1], 200); FitToData(CpuClock, 400); FitToData(RamClock, 400);
@@ -123,6 +126,7 @@ namespace Wv2Overlay.Ui
             foreach (var t in Temps) FitToData(t, 10);
             FitToData(Metrics[0], 5, zeroFloor: true);       // total current, A
             FitToData(Metrics[1], 50, zeroFloor: true);      // total power, W
+            FitToData(GpuPower, 50, zeroFloor: true);
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
@@ -378,6 +382,7 @@ namespace Wv2Overlay.Ui
             "gpuMemoryClock" => Clocks[1],
             "gpuLoad" => Performance[0],
             "vramUsed" => Performance[1],
+            "gpuPower" => GpuPower,
             "cpuLoad" => Performance[2],
             "cpuClock" => CpuClock,
             "ramUsed" => RamUsed,
@@ -540,7 +545,7 @@ namespace Wv2Overlay.Ui
         }
 
         private System.Collections.Generic.IEnumerable<TileViewModel> AllTiles() =>
-            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(CpuClock).Append(RamUsed).Append(RamClock).Append(PinMax).Append(PinImbalance);
+            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(GpuPower).Append(CpuClock).Append(RamUsed).Append(RamClock).Append(PinMax).Append(PinImbalance);
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
@@ -550,6 +555,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>GPU Load, VRAM used and CPU Load, in that order.</summary>
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Performance { get; }
+        public TileViewModel GpuPower { get; }
         public ClockTileViewModel CpuClock { get; }
         public TileViewModel RamUsed { get; }
         public ClockTileViewModel RamClock { get; }
@@ -628,6 +634,11 @@ namespace Wv2Overlay.Ui
             set { if (Set(ref _gpuName, value)) CaptionClocks(); }
         }
 
+        private string _gpuSource = "NVIDIA driver";
+
+        /// <summary>Where the graphics readings come from, on the editor's GPU card: what the app expects at start, then the driver that answered.</summary>
+        public string GpuSource { get => _gpuSource; set => Set(ref _gpuSource, value); }
+
         /// <summary>The processor's full name; its short form captions the CPU clock box.</summary>
         public string? CpuName
         {
@@ -697,10 +708,10 @@ namespace Wv2Overlay.Ui
             set
             {
                 if (!Set(ref _hotSpot, value)) return;
-                GpuTemps[1].SubText = "via " + ToolName;
-                // don't show the old tool's numbers under the new name, nor their highest and lowest
-                ApplyGpu(_gpu with { HotSpotC = double.NaN, ConnectorW = double.NaN, ConnectorV = double.NaN, ConnectorA = double.NaN });
-                ResetExtremes(GpuTemps[1].Trend!);
+                // don't show the old tool's numbers under the new name, nor their highest and lowest; the driver's own Hot Spot is not the tool's
+                bool driver = _gpu.HotSpotFromDriver;
+                ApplyGpu(_gpu with { HotSpotC = driver ? _gpu.HotSpotC : double.NaN, ConnectorW = double.NaN, ConnectorV = double.NaN, ConnectorA = double.NaN });
+                if (!driver) ResetExtremes(GpuTemps[1].Trend!);
             }
         }
 
@@ -761,6 +772,7 @@ namespace Wv2Overlay.Ui
         public void ApplyGpu(GpuSensorReading reading)
         {
             _gpu = reading;
+            if (reading.GpuDriver.Length > 0) GpuSource = reading.GpuDriver;
             RenderGpu();
             Record(GpuTemps[0], reading.CoreC);
             Record(GpuTemps[1], reading.HotSpotC);
@@ -774,6 +786,7 @@ namespace Wv2Overlay.Ui
                 Performance[1].Trend!.SetTop(reading.VramTotalMiB / 1024);
             }
             Record(Performance[1], reading.VramUsedMiB / 1024);
+            Record(GpuPower, reading.GpuPowerW);
             Record(Performance[2], reading.CpuLoadPct);
             Record(CpuClock, reading.CpuMHz);
             if (reading.RamTotalMiB > 0) RamUsed.Trend!.SetTop(reading.RamTotalMiB / 1024);
@@ -792,12 +805,14 @@ namespace Wv2Overlay.Ui
             string format = "0." + new string('0', _decimals);
             Show(GpuTemps[0], _gpu.CoreC, MaxGpuTempC, format, "°C");
             Show(GpuTemps[1], _gpu.HotSpotC, MaxGpuTempC, format, "°C");
+            GpuTemps[1].SubText = "via " + (_gpu.HotSpotFromDriver ? _gpu.GpuDriver : ToolName);
             Show(GpuTemps[2], _gpu.MemoryC, MaxGpuTempC, format, "°C");
             ShowClock(Clocks[0], _gpu.CoreMHz);
             ShowClock(Clocks[1], _gpu.MemoryMHz);
             Show(Performance[0], _gpu.GpuLoadPct, 100, "0", "%");
             Show(Performance[2], _gpu.CpuLoadPct, 100, "0", "%");
             ShowUsed(Performance[1], _gpu.VramUsedMiB, _gpu.VramTotalMiB, format);
+            Show(GpuPower, _gpu.GpuPowerW, MaxPowerW, format, "W");
             ShowClock(CpuClock, _gpu.CpuMHz);
             ShowUsed(RamUsed, _gpu.RamUsedMiB, _gpu.RamTotalMiB, format);
             ShowClock(RamClock, _gpu.RamSpeedMTs);
