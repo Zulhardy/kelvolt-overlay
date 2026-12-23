@@ -39,13 +39,20 @@ namespace Wv2Overlay.Ui
                     blocks.Add(new Block(at, width, large, pins, graph, small ?? System.Array.Empty<BarPart>()));
                     at += width;
                 }
-                foreach (var p in group.Parts)
+                for (int i = 0; i < group.Parts.Count; i++)
+                {
+                    var p = group.Parts[i];
                     if (p.Kind == BarKind.Pins) Add(6 * PinWidth + 5 * PinGap, pins: p);
                     else if (p.Kind == BarKind.Large) Add(Measure(p.Widest, LargeSize) + 1 + Measure(p.UnitSlot, UnitSize), large: p);
-                // the frame time is written with the other small figures; its graph follows them
-                foreach (var pair in group.Parts.Where(p => p.Kind is BarKind.Small or BarKind.Graph).Chunk(2))
-                    Add(pair.Max(SmallWidth), small: pair);
-                if (group.Parts.FirstOrDefault(p => p.Kind == BarKind.Graph) is { } graphed) Add(GraphWidth, graph: graphed);
+                    else
+                    {
+                        // small figures share a column two at a time; the frame time's graph follows its column
+                        var pair = new List<BarPart> { p };
+                        if (i + 1 < group.Parts.Count && group.Parts[i + 1].Kind is BarKind.Small or BarKind.Graph) pair.Add(group.Parts[++i]);
+                        Add(pair.Max(SmallWidth), small: pair);
+                        if (pair.FirstOrDefault(s => s.Kind == BarKind.Graph) is { } graphed) Add(GraphWidth, graph: graphed);
+                    }
+                }
                 double width = at + GroupPad - x;
                 placed.Add(new Placed(group, x, width, blocks));
                 x += width;

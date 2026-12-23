@@ -56,7 +56,7 @@ namespace Wv2Overlay.Ui
             _vm.GraphGrid = initial.GraphGrid;
             _vm.Look = initial.Look;
             _hideHeader = initial.HideHeader;
-            _wakeSeconds = initial.WakeSeconds;
+            _wakeSeconds = initial.WakeDelay;
 
             _visibleHotkey = initial.EffectiveVisibleHotkey;
             _lockHotkey = initial.EffectiveLockHotkey;
@@ -372,7 +372,7 @@ namespace Wv2Overlay.Ui
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
             (int)_window.CloseWait.TotalSeconds,
             LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
-            HideHeader: _hideHeader, WakeSeconds: _wakeSeconds); }
+            HideHeader: _hideHeader, WakeDelay: _wakeSeconds); }
 
         public void SaveNow()
         {
