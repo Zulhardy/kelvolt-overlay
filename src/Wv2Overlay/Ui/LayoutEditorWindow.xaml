@@ -155,9 +155,9 @@
                                     <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                         <UniformGrid Rows="1">
                                             <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Width="70" Click="OnShape"/>
-                                            <Button x:Name="ShapeRow" Content="Row" Tag="Row" Width="70" Click="OnShape"/>
                                             <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Width="70" Click="OnShape"/>
-                                            <Button x:Name="ShapeFree" Content="Free" Tag="Free" Width="70" Click="OnShape"/>
+                                            <Button x:Name="ShapeRow" Content="Row" Tag="Row" Width="70" Click="OnShape"/>
+                                            <Button x:Name="ShapeFree" Content="Freeform" Tag="Free" Width="70" Click="OnShape"/>
                                         </UniformGrid>
                                     </Border>
                                     <StackPanel VerticalAlignment="Center">

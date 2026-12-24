@@ -12,6 +12,7 @@
 - **Settings…** in the menu opens Settings.
 - Editing the overlay starts with the Layout or Readings page and lasts until Settings closes. The other pages do not start it. **Settings…** and the gear open on Layout.
 - The Layout page shows only the options that work with the choice made. New, Duplicate and Delete are behind **⋯**.
+- Arrange offers Grid, Column, Row and **Freeform** (before: Free).
 - Appearance is grouped into See-through, Tiles and graphs, and Text, and says that it is for every layout and saved straight away.
 - **Undo** and **Save** (before: Revert and Save) are in the bar at the bottom and show only while a layout has unsaved changes.
 - "Lock and hotkeys" is now "Controls", "GPU tool source" is "GPU tool", and "Time to confirm closing" is "Second click on X within".
