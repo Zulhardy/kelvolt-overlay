@@ -134,8 +134,8 @@ namespace Wv2Overlay.Ui
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile) { WithoutWireView = true };
             Custom.BarWidth = () => BarLayout.Width(BarModel.Build(this));
             Custom.FullBarWidth = () => BarLayout.Width(BarModel.BuildFull(this));
-            Custom.TextWidth = () => TextLineLayout.DesignWidth(Custom.Shape, TextLineLayout.Items(this, Custom.Tiles));
-            Custom.FullTextWidth = () => TextLineLayout.DesignWidth(Custom.Shape, TextLineLayout.Items(this, Custom.AllTiles()));
+            Custom.TextSize = () => TextSizeOf(Custom.Tiles);
+            Custom.FullTextSize = () => TextSizeOf(Custom.AllTiles());
             Custom.Changed += ApplyBoxOpacity;
             Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedGroup) or nameof(CustomLayoutViewModel.ChosenReading)) Repaint(); };
@@ -758,6 +758,9 @@ namespace Wv2Overlay.Ui
             Show(t, v, max, format, unit);
             Name(t, double.IsNaN(v) ? "" : "via " + ToolName);
         }
+
+        private System.Windows.Size TextSizeOf(IEnumerable<CustomItemViewModel> tiles) =>
+            TextLineLayout.DesignSize(TextLineLayout.Plan(Custom.Shape, TextLineLayout.Items(this, tiles), Custom.Roomy));
 
         /// <summary>A name coming or going changes how wide the bar or the text line is.</summary>
         private void Name(TileViewModel t, string source)

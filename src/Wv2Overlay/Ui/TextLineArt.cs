@@ -46,18 +46,15 @@ namespace Wv2Overlay.Ui
         private IEnumerable<(string Id, Rect Place)> Cells()
         {
             if (Overlay is not { ShowCustomText: true } vm || Box != null || ActualWidth <= 0) yield break;
-            var (items, cells, k) = Placed(vm);
-            for (int i = 0; i < items.Count; i++) yield return (items[i].Id, new Rect(cells[i].X * k, cells[i].Y * k, cells[i].Width * k, cells[i].Height * k));
+            var (plan, k) = Placed(vm);
+            foreach (var (item, cell) in plan.Items.Zip(plan.Cells)) yield return (item.Id, new Rect(cell.X * k, cell.Y * k, cell.Width * k, cell.Height * k));
         }
 
-        /// <summary>The readings, their cells in design units, and the scale: whichever of width and height runs out first.</summary>
-        private (IReadOnlyList<TextItem> Items, IReadOnlyList<Rect> Cells, double Scale) Placed(OverlayViewModel vm)
+        /// <summary>Where everything goes, and the scale: whichever of width and height runs out first.</summary>
+        private (TextPlan Plan, double Scale) Placed(OverlayViewModel vm)
         {
-            var custom = vm.Custom;
-            var items = TextLineLayout.Items(vm, custom.Tiles);
-            double tall = Math.Max(1, TextLineLayout.Lines(custom.Shape, items.Count)) * TextLineLayout.LineHeight(custom.Roomy);
-            double wide = TextLineLayout.DesignWidth(custom.Shape, items) - TextLineLayout.SidePadding;
-            return (items, TextLineLayout.Cells(custom.Shape, items, custom.Roomy), Math.Min(ActualWidth / wide, ActualHeight / tall));
+            var plan = TextLineLayout.Plan(vm.Custom.Shape, TextLineLayout.Items(vm, vm.Custom.Tiles), vm.Custom.Roomy);
+            return (plan, Math.Min(ActualWidth / plan.Size.Width, ActualHeight / plan.Size.Height));
         }
 
         /// <summary>The reading at a point; null for empty space.</summary>
@@ -72,27 +69,33 @@ namespace Wv2Overlay.Ui
             if (vm == null || ActualWidth <= 0) return;
             if (Box != null) { DrawAlert(dc, vm, Box); return; }
             var custom = vm.Custom;
-            var (items, cells, s) = Placed(vm);
+            var (plan, s) = Placed(vm);
             dc.PushTransform(new ScaleTransform(s, s));
-            Lines(dc, custom.Shape, cells);
-            for (int i = 0; i < items.Count; i++) DrawItem(dc, custom.Shape, cells[i], items[i]);
+            double inset = custom.Shape == LayoutShape.Row ? 6 : 0;
+            foreach (double x in plan.Dividers) dc.DrawRectangle(LineBrush, null, new Rect(x, inset, 1, plan.Size.Height - 2 * inset));
+            foreach (var (name, place) in plan.Heads) DrawHead(dc, name, place);
+            foreach (var (item, cell) in plan.Items.Zip(plan.Cells))
+            {
+                if (custom.Shape == LayoutShape.Column && cell.Y > 0) dc.DrawRectangle(FaintBrush, null, new Rect(cell.X, cell.Y, cell.Width, 1));
+                DrawItem(dc, custom.Shape, cell, item);
+            }
             dc.Pop();
             if (custom.ChosenReading is { } chosen)
                 foreach (var (_, place) in Cells().Where(c => c.Id == chosen)) dc.DrawRoundedRectangle(null, Mark, Rect.Inflate(place, -1, -1), 4, 4);
         }
 
-        /// <summary>A line between two readings side by side, and a fainter one between two lines of a Grid or Column.</summary>
-        private static void Lines(DrawingContext dc, LayoutShape shape, IReadOnlyList<Rect> cells)
+        /// <summary>A group's name in its colour on the bar, with a faint line below it.</summary>
+        private void DrawHead(DrawingContext dc, string name, Rect place)
         {
-            foreach (var cell in cells)
-            {
-                double inset = shape == LayoutShape.Row ? 6 : 0;
-                if (cell.X > 0) dc.DrawRectangle(LineBrush, null, new Rect(cell.X, cell.Y + inset, 1, cell.Height - 2 * inset));
-                if (cell.Y > 0) dc.DrawRectangle(FaintBrush, null, new Rect(cell.X, cell.Y, cell.Width, 1));
-            }
+            double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            var drawn = new FormattedText(name, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, TextLineLayout.HeadSize, FaultViewModel.Frozen(BarModel.ColourOf(name)), dpi);
+            var at = new Point(place.X + TextLineLayout.Pad, place.Y + (place.Height - drawn.Height) / 2);
+            dc.DrawText(Shadow(name, TextLineLayout.HeadSize, dpi), new Point(at.X + 1, at.Y + 1));
+            dc.DrawText(drawn, at);
+            dc.DrawRectangle(FaintBrush, null, new Rect(at.X, place.Bottom, place.Width - 2 * TextLineLayout.Pad, 1));
         }
 
-        /// <summary>Name, value and unit on one baseline. A Row keeps the value beside its name; a table puts it at the right.</summary>
+        /// <summary>Name, value and unit on one baseline. A Row keeps the value beside its name; a list puts it at the right. The pins of a Grid have no name but their group's.</summary>
         private void DrawItem(DrawingContext dc, LayoutShape shape, Rect cell, TextItem item)
         {
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
@@ -108,9 +111,9 @@ namespace Wv2Overlay.Ui
             }
             double left = cell.X + TextLineLayout.Pad;
             double length = values.Sum(v => v.Text.Width) + TextLineLayout.ValueGap * (values.Count - 1) + TextLineLayout.UnitWidth(item.Unit);
-            double x = shape == LayoutShape.Row ? left + label.WidthIncludingTrailingWhitespace + TextLineLayout.LabelGap : cell.Right - TextLineLayout.Pad - length;
+            double x = item.Label.Length == 0 ? left : shape == LayoutShape.Row ? left + label.WidthIncludingTrailingWhitespace + TextLineLayout.LabelGap : cell.Right - TextLineLayout.Pad - length;
             double room = cell.Right - 4 - left, needs = x + length - left;
-            bool tight = shape == LayoutShape.Row && needs > room;                  // several pins at 10 A or more
+            bool tight = needs > room;                  // several pins at 10 A or more
             if (tight) dc.PushTransform(new ScaleTransform(room / needs, room / needs, left, baseline));
             Write(label, item.Label, TextLineLayout.LabelSize, left);
             foreach (var (drawn, own) in values)

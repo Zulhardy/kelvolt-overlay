@@ -705,7 +705,7 @@ namespace Wv2Overlay.Ui
                 LayoutShape.Row => "All in one line",
                 LayoutShape.Column => "All in one stack",
                 LayoutShape.Free => "Put each tile anywhere, at any size",
-                _ => _vm.TextLine ? "Three to a line" : "Wraps to new lines",
+                _ => _vm.TextLine ? "In groups, like the bar" : "Wraps to new lines",
             };
             HintText.Text = _vm.Bar ? "How the overlay is arranged."
                 : _vm.TextLine ? "How the overlay is arranged. Every reading is a line of text."

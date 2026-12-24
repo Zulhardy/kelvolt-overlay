@@ -20,11 +20,13 @@
 
 ### Changed
 - **Row:** each value sits right beside its own name, with a line between readings, and each reading takes only the width it needs. Before, all had the same width, so a value was often closer to the next reading's name than to its own.
-- **Row:** the six pins are one group, **Pins** and six values. Each value still takes its own warning colour. Grid and Column list the pins one by one, as before.
-- **Grid** and **Column** are a table, with thin lines between the readings and the values lined up at the right.
+- **Grid:** the readings are gathered in blocks, each a small list under its group's name: FPS, GPU, CPU, VRAM, RAM, PWR, PINS and TEMP, in up to three columns. Names, colours and order are the bar's. Before, readings came three to a line in the order they were switched on, so CPU Clock could be far from CPU Load. To change the order, set it on the bar.
+- Under a group's name a reading has a short name, such as **Load** in place of GPU Load. The probes keep the names you gave them.
+- **Row** and **Grid:** the six pins are one line of six values. Each value still takes its own warning colour. Column lists the pins one by one, as before.
+- **Column** has a thin line between readings.
 - All names are the same size, and so are all values. Long names used to be shrunk one by one. Units are small and grey, and FPS has none, as its name says it.
 - A Row too wide for the screen shrinks to fit it, as the bar does.
-- The width follows the readings that are on, so a saved text line can open a little wider or narrower than before. It still does not change as the values do.
+- The size follows the readings that are on, so a saved text line can open larger or smaller than before. It still does not change as the values do.
 
 ## 2026-12-24 — The overlay stays a moment after Done
 

@@ -318,9 +318,9 @@ namespace Wv2Overlay.Ui
         /// <summary>The same with nothing left out (see <see cref="FullDesignSize"/>).</summary>
         public Func<double>? FullBarWidth { get; set; }
 
-        /// <summary>The design width of the text line, and the same with nothing left out.</summary>
-        public Func<double>? TextWidth { get; set; }
-        public Func<double>? FullTextWidth { get; set; }
+        /// <summary>The design size of the text line, and the same with nothing left out.</summary>
+        public Func<Size>? TextSize { get; set; }
+        public Func<Size>? FullTextSize { get; set; }
 
         /// <summary>One line that is as wide as its readings, and shrinks to the screen instead of running off it.</summary>
         public bool FitsScreen => _bar || (_textLine && _shape == LayoutShape.Row);
@@ -501,16 +501,13 @@ namespace Wv2Overlay.Ui
             PartFromOthers(item, ResizeEdge.Move);
         }
 
-        /// <summary>How many readings the ticked boxes make as text: the pin box is one for each pin.</summary>
-        public int ReadingCount => TextReadings.Count(Tiles.Select(t => t.Id));
-
         private System.Collections.Generic.List<int> Spans() => Tiles.Select(t => t.Span).ToList();
 
         /// <summary>Grid columns the panel lays out on: 12, the sum of a Row, or a Column's width.</summary>
         public int Columns => ShapeLayout.Columns(_shape, Spans());
         public int RowCount => ShapeLayout.Rows(_shape, Spans());
-        public double DesignWidth => IsFree ? _canvas.Width : _bar && BarWidth != null ? BarWidth() : _textLine && TextWidth != null ? TextWidth() : ShapeLayout.DesignWidth(_shape, Spans());
-        public double DesignHeight => IsFree ? ShapeLayout.HeaderAndPadding + _canvas.Height : _bar ? BarLayout.DesignHeight : _textLine ? TextLineLayout.DesignHeight(_shape, ReadingCount, _roomy) : ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
+        public double DesignWidth => IsFree ? _canvas.Width : _bar && BarWidth != null ? BarWidth() : _textLine && TextSize != null ? TextSize().Width : ShapeLayout.DesignWidth(_shape, Spans());
+        public double DesignHeight => IsFree ? ShapeLayout.HeaderAndPadding + _canvas.Height : _bar ? BarLayout.DesignHeight : _textLine && TextSize != null ? TextSize().Height : ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
 
         /// <summary>
         /// The design size with everything the layout has, also what is left out for now: the WireView tiles without a WireView, and a bar's FPS readings
@@ -524,9 +521,8 @@ namespace Wv2Overlay.Ui
                 if (_bar && FullBarWidth != null) return new Size(FullBarWidth(), DesignHeight);
                 var tiles = AllTiles();
                 var spans = tiles.Select(t => t.Span).ToList();
-                int readings = TextReadings.Count(tiles.Select(t => t.Id));
-                return _textLine && FullTextWidth != null ? new Size(FullTextWidth(), TextLineLayout.DesignHeight(_shape, readings, _roomy))
-                    : new Size(ShapeLayout.DesignWidth(_shape, spans), ShapeLayout.DesignHeight(_shape, spans, _roomy));
+                if (_textLine && FullTextSize != null) return FullTextSize();
+                return new Size(ShapeLayout.DesignWidth(_shape, spans), ShapeLayout.DesignHeight(_shape, spans, _roomy));
             }
         }
 
@@ -769,7 +765,7 @@ namespace Wv2Overlay.Ui
             Place();
             if (HideOrShowTiles()) Place();
             Raise(nameof(IsFree)); Raise(nameof(SnapToGrid)); Raise(nameof(CanvasSize));
-            Raise(nameof(Shape)); Raise(nameof(Roomy)); Raise(nameof(TextLine)); Raise(nameof(Bar)); Raise(nameof(ReadingCount)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight));
+            Raise(nameof(Shape)); Raise(nameof(Roomy)); Raise(nameof(TextLine)); Raise(nameof(Bar)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight));
             _name1 = s.External1Name; _name2 = s.External2Name;
             ApplyName("external1", _name1); ApplyName("external2", _name2);
             Raise(nameof(External1Name)); Raise(nameof(External2Name));
@@ -789,6 +785,6 @@ namespace Wv2Overlay.Ui
 
         private void ApplyName(string tileId, string name) { var t = _resolve(tileId); if (t != null) t.PinLabel = name; }
 
-        private void Touched() { Place(); Raise(nameof(CanvasSize)); Raise(nameof(ReadingCount)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight)); Changed?.Invoke(); }
+        private void Touched() { Place(); Raise(nameof(CanvasSize)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight)); Changed?.Invoke(); }
     }
 }
