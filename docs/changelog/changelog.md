@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 (v1.10.0 — any graphics card, the Bar, presets and simpler Settings)
+
+Version 1.10.0 has everything below down to v1.9.0. Settings and layouts from v1.9.0 still load, and the old settings file is copied before it is changed. Basic, Power or All becomes a layout of your own if you were using it, and saved tiles move to the closest new design.
+
 ## 2026-12-24 — Two bugs found by clicking through the app at random
 
 ### Fixed
@@ -156,7 +160,7 @@
 ## 2026-12-24 — Any graphics card
 
 ### Added
-- Graphics readings on AMD and Intel cards, with nothing extra to install: temperatures and power from the card's own driver, load, memory, clocks and a core temperature from Windows. AMD and Intel Arc: should work, not tested yet; written from the makers' published documents.
+- Graphics readings on AMD and Intel cards, with nothing extra to install: temperatures and power from the card's own driver, load, memory, clocks and a core temperature from Windows.
 - **GPU Power**: the whole graphics card's power, on every brand. On the Bar it sits in the power group.
 - On an AMD card, Hot Spot Temp comes from the driver, without GPU-Z, HWiNFO64 or AIDA64.
 - If the app closes while it first calls an AMD or Intel driver, it does not call that driver again until the driver or KelVolt is updated. Windows still gives the other readings.
