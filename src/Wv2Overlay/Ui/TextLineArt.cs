@@ -42,7 +42,7 @@ namespace Wv2Overlay.Ui
         private static readonly Pen Mark = FrozenPen();
         private static Pen FrozenPen() { var pen = new Pen(Frozen("#17A9E1"), 1.5); pen.Freeze(); return pen; }
 
-        /// <summary>Every cell of the text line with its reading, in this element's own units. The pins are one reading with a cell each.</summary>
+        /// <summary>Every cell of the text line with its reading, in this element's own units.</summary>
         private IEnumerable<(string Id, Rect Place)> Cells()
         {
             if (Overlay is not { ShowCustomText: true } vm || Box != null || ActualWidth <= 0) yield break;
@@ -74,11 +74,7 @@ namespace Wv2Overlay.Ui
             double inset = custom.Shape == LayoutShape.Row ? 6 : 0;
             foreach (double x in plan.Dividers) dc.DrawRectangle(LineBrush, null, new Rect(x, inset, 1, plan.Size.Height - 2 * inset));
             foreach (var (name, place) in plan.Heads) DrawHead(dc, name, place);
-            foreach (var (item, cell) in plan.Items.Zip(plan.Cells))
-            {
-                if (custom.Shape == LayoutShape.Column && cell.Y > 0) dc.DrawRectangle(FaintBrush, null, new Rect(cell.X, cell.Y, cell.Width, 1));
-                DrawItem(dc, custom.Shape, cell, item);
-            }
+            foreach (var (item, cell) in plan.Items.Zip(plan.Cells)) DrawItem(dc, custom.Shape, cell, item);
             dc.Pop();
             if (custom.ChosenReading is { } chosen)
                 foreach (var (_, place) in Cells().Where(c => c.Id == chosen)) dc.DrawRoundedRectangle(null, Mark, Rect.Inflate(place, -1, -1), 4, 4);
@@ -95,7 +91,7 @@ namespace Wv2Overlay.Ui
             dc.DrawRectangle(FaintBrush, null, new Rect(at.X, place.Bottom, place.Width - 2 * TextLineLayout.Pad, 1));
         }
 
-        /// <summary>Name, value and unit on one baseline. A Row keeps the value beside its name; a list puts it at the right. The pins of a Grid have no name but their group's.</summary>
+        /// <summary>Name, value and unit on one baseline. A Row keeps the value beside its name; a list puts it at the right. The pins in a list have no name but their group's.</summary>
         private void DrawItem(DrawingContext dc, LayoutShape shape, Rect cell, TextItem item)
         {
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;

@@ -703,7 +703,7 @@ namespace Wv2Overlay.Ui
             ArrangeNote.Text = _vm.Shape switch
             {
                 LayoutShape.Row => "All in one line",
-                LayoutShape.Column => "All in one stack",
+                LayoutShape.Column => _vm.TextLine ? "In groups, in one stack" : "All in one stack",
                 LayoutShape.Free => "Put each tile anywhere, at any size",
                 _ => _vm.TextLine ? "In groups, like the bar" : "Wraps to new lines",
             };
