@@ -1,5 +1,21 @@
 # Bug fixes
 
+## 2026-12-24 — FPS stuck after the Windows clock was set
+
+- Problem: after the Windows clock moved forward, FPS read 0 for as long as the jump was, so after an hour's jump until a restart. After it moved back, FPS stayed at its last value and the 1% low went blank.
+- Root cause: `EtwPresentListener` asked for counter time stamps but opened the trace without `PROCESS_TRACE_MODE_RAW_TIMESTAMP`, so Windows turned them into its own clock's time. The listener turned them back with an offset measured once, at the start.
+- Fix: the trace is opened with that flag. The stamps come as the counter that `Stopwatch` uses, and the offset is gone.
+- Tests: `Receives_present_events_when_allowed` compares real frames with the Stopwatch clock without any conversion, and fails without the flag (local only). The Windows clock itself was not changed to test this.
+- Regression risk: low to medium; it changes the time of every frame. Tested on Windows 11 only.
+
+## 2026-12-24 — NVIDIA temperatures stayed blank after a driver restart
+
+- Problem: GPU Core Temp and RAM Temp could stay blank until the overlay was restarted, once the NVIDIA driver had restarted or if it was not ready when the overlay started. Found in a code review.
+- Root cause: `NvapiThermalSource` kept the first card handle for good, and one failed start switched it off for good. The other driver sources start again after a failure.
+- Fix: it is a `NativeGpuSource` now, like the AMD and Intel sources. A failed answer closes the connection, opens it again and asks once more; if that fails too, it tries again every 10 polls. The old handle is forgotten before closing, because using it afterwards crashes the app.
+- Tests: `NvapiThermalSourceTests`, with a stand-in driver and, on an NVIDIA PC, 20 reconnections to the real one (local only). A real driver restart was not tried.
+- Regression risk: low to medium. Checked on an RTX 5090 only.
+
 ## 2026-12-24 — A colour picked on the bar or the text line changed the tile instead
 
 - Problem: with Bar or Text line showing, picking a reading's colour changed nothing there, but changed the fill of its tile.

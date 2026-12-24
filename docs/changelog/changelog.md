@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 — FPS and NVIDIA temperatures recover by themselves
+
+### Fixed
+- FPS no longer sticks at 0, or at an old number, when the Windows clock is corrected or set while the overlay runs. Before, it could stay wrong until the overlay was restarted.
+- GPU Core Temp and RAM Temp of NVIDIA cards come back by themselves after the graphics driver restarts, or when the driver was not ready yet as the overlay started. Before, they could stay blank until the overlay was restarted, and their alerts stayed silent.
+
 ## 2026-12-24 — Click a reading to change it
 
 ### Added
