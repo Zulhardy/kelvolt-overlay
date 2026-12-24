@@ -70,6 +70,8 @@ namespace Wv2Overlay
                 _controller.WatchFirstStart(TimeSpan.FromSeconds(8));
             }
 
+            _controller.WatchForUpdate(TimeSpan.FromSeconds(5), Updates.UpdateChecker.CheckAsync, AboutView.Open);
+
             _transport = new SerialSensorTransport();
             _poller = new DevicePoller(_transport, TimeSpan.FromMilliseconds(500));
             _poller.Updated += (state, frame) => Dispatcher.BeginInvoke(new Action(() => vm.Apply(state, frame)));

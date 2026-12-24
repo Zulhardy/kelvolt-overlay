@@ -121,6 +121,7 @@ namespace Wv2Overlay.Ui
             {
                 NavAppearance.Visibility = NavControls.Visibility = Visibility.Visible;
                 Hotkeys.Attach(_options);
+                PageAbout.Attach(_options);
                 Closed += (_, __) => Hotkeys.Stop();
                 SyncOptions();
                 _options.Changed += SyncOptions;
@@ -236,7 +237,7 @@ namespace Wv2Overlay.Ui
             HideHeaderBox.IsChecked = o.HideHeader;
             WakeSlider.Value = o.WakeSeconds;
             WakeLine.Visibility = o.HideHeader ? Visibility.Visible : Visibility.Collapsed;
-            OverlayNameBox.Text = o.OverlayName;
+            if (!OverlayNameBox.IsKeyboardFocused) OverlayNameBox.Text = o.OverlayName;   // a name still being typed stays
             foreach (var button in new[] { Decimals1, Decimals2, Decimals3 })
                 Choose(button, int.Parse((string)button.Tag) == o.Decimals);
             foreach (var button in new[] { MotionSmooth, MotionBalanced, MotionOff })
@@ -246,6 +247,7 @@ namespace Wv2Overlay.Ui
             foreach (var button in new[] { DoneAsks, DoneLocks, DoneLeaves })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
             Hotkeys.Sync();
+            PageAbout.Sync();
             PageHelp.SetHotkeys(o.VisibleHotkey ?? "", o.LockHotkey ?? "");
             SyncHelpTimes();
             _showingOptions = false;
@@ -290,7 +292,8 @@ namespace Wv2Overlay.Ui
         {
             if (_options == null || OverlayNameBox.Text == _options.OverlayName) return;
             _options.OverlayName = OverlayNameBox.Text;
-            SyncOptions();   // shows the cleaned name, or the PC name again
+            SyncOptions();
+            OverlayNameBox.Text = _options.OverlayName;   // the cleaned name, or the PC name again
         }
 
         private void OnLockWhenDone(object sender, RoutedEventArgs e)

@@ -74,6 +74,7 @@ namespace Wv2Overlay.Ui
             _vm.Look = initial.Look;
             _hideHeader = initial.HideHeader;
             _wakeSeconds = initial.WakeDelay;
+            _tellAboutUpdates = initial.TellAboutUpdates;
 
             _visibleHotkey = initial.EffectiveVisibleHotkey;
             _lockHotkey = initial.EffectiveLockHotkey;
@@ -383,7 +384,7 @@ namespace Wv2Overlay.Ui
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
             (int)_window.CloseWait.TotalSeconds,
             LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
-            HideHeader: _hideHeader, WakeDelay: _wakeSeconds); }
+            HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates); }
 
         public void SaveNow()
         {
@@ -546,6 +547,17 @@ namespace Wv2Overlay.Ui
             set
             {
                 _lockWhenDone = value;
+                ScheduleSave();
+                OptionsChanged?.Invoke();
+            }
+        }
+        bool IOverlayOptions.TellAboutUpdates
+        {
+            get => _tellAboutUpdates;
+            set
+            {
+                _tellAboutUpdates = value;
+                if (!value) CloseNotice();
                 ScheduleSave();
                 OptionsChanged?.Invoke();
             }
@@ -715,6 +727,47 @@ namespace Wv2Overlay.Ui
             timer.Start();
         }
 
+        private bool _tellAboutUpdates;
+        private Action? _endUpdateWait;
+
+        /// <summary>The question about a newer version, while it is on screen.</summary>
+        public UpdateNoticeWindow? Notice { get; private set; }
+
+        /// <summary>Once, a little after the start: asks whether there is a newer version, and shows the question if there is. Everything else, no
+        /// connection included, stays silent.</summary>
+        public void WatchForUpdate(TimeSpan wait, Func<string, System.Threading.Tasks.Task<Updates.UpdateStatus>> check, Action<string> open)
+        {
+            var timer = new DispatcherTimer { Interval = wait };
+            bool wanted = true;
+            _endUpdateWait = () => { timer.Stop(); wanted = false; };
+            timer.Tick += async (_, __) =>
+            {
+                timer.Stop();
+                if (!_tellAboutUpdates) return;
+                Updates.UpdateStatus status;
+                try { status = await check(AboutInfo.Version); }
+                catch (Exception) { return; }   // nobody asked for this check, so whatever goes wrong must neither show nor end the app
+                // turned off, or the app quit, while the answer was on its way
+                if (!wanted || !_tellAboutUpdates || status is not { State: Updates.UpdateState.Available, Version: { } version, Url: { } url }) return;
+                var notice = new UpdateNoticeWindow(version);
+                notice.Answered += answer =>
+                {
+                    CloseNotice();
+                    if (answer == UpdateAnswer.Yes) open(url);
+                    if (answer == UpdateAnswer.Never) ((IOverlayOptions)this).TellAboutUpdates = false;
+                };
+                Notice = notice;
+                notice.Show();
+            };
+            timer.Start();
+        }
+
+        private void CloseNotice()
+        {
+            Notice?.Close();
+            Notice = null;
+        }
+
         private void SetCustomLayout(int index)
         {
             _endFirstStart?.Invoke();
@@ -755,6 +808,8 @@ namespace Wv2Overlay.Ui
         public void Dispose()
         {
             _endFirstStart?.Invoke();
+            _endUpdateWait?.Invoke();
+            CloseNotice();
             _saveTimer.Stop();
             _glideTimer.Stop();
             SaveNow();

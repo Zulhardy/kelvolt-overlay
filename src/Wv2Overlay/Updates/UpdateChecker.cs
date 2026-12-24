@@ -7,11 +7,11 @@ namespace Wv2Overlay.Updates
 {
     public enum UpdateState { Available, UpToDate, Failed }
 
-    public sealed record UpdateStatus(UpdateState State, string Message, string? Url = null);
+    public sealed record UpdateStatus(UpdateState State, string Message, string? Url = null, string? Version = null);
 
     public sealed record ReleaseInfo(string Tag, string Url);
 
-    /// <summary>Asks GitHub for the latest release. Runs only when the user clicks "Check for updates"; sends nothing about the user.</summary>
+    /// <summary>Asks GitHub for the latest release. Runs when the user clicks "Check for updates" and, unless they turned that off, once after the start; sends nothing about the user.</summary>
     public static class UpdateChecker
     {
         public const string ReleasesPage = "https://github.com/Zulhardy/kelvolt-overlay/releases";
@@ -52,7 +52,7 @@ namespace Wv2Overlay.Updates
                 if (release == null || !TryVersion(release.Tag, out _))
                     return new UpdateStatus(UpdateState.Failed, "Couldn't read the latest release from GitHub.");
                 return IsNewer(currentVersion, release.Tag)
-                    ? new UpdateStatus(UpdateState.Available, "Version " + release.Tag.TrimStart('v', 'V') + " is available.", release.Url)
+                    ? new UpdateStatus(UpdateState.Available, "Version " + release.Tag.TrimStart('v', 'V') + " is available.", release.Url, release.Tag.TrimStart('v', 'V'))
                     : new UpdateStatus(UpdateState.UpToDate, "You're up to date.");
             }
             catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException)

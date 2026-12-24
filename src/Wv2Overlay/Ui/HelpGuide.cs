@@ -82,6 +82,12 @@ namespace Wv2Overlay.Ui
                     "Drag **Background** for the panel, or **Tiles** for the tiles on it.",
                     "Switch on **Fade text and bars too** to fade everything.",
                 }, "These are saved straight away.", SettingsPage.Appearance),
+                new HelpTopic("Get a newer version", new[]
+                {
+                    "Open the **About** page and click **Check for updates**.",
+                    "If there is a newer version, click **Open the download page**. It opens in your browser.",
+                    "To be asked when the app starts, or not, use **Tell me about updates when the app starts** on the same page.",
+                }, Page: SettingsPage.About),
             }),
             new HelpSection("Fix a problem", new[]
             {
