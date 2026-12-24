@@ -8,6 +8,7 @@
 - The click works from every page of Settings, and starts editing the layout if that page did not. A locked overlay passes clicks through until editing starts, so open **Layout** or **Readings** first. With Settings closed, a click does nothing new.
 - As before, size, design and removing a reading wait for **Save**; colours and limits are saved straight away, for every layout.
 - Help has a new topic, "Change one reading".
+- A graph with **Limit lines** on marks a limit that is out of its view, such as **▲ Warning 2520 MHz** at its top edge. Graphs zoom in on the last minute, so a limit far from the reading has no line, and the switch seemed to do nothing.
 
 ### Changed
 - **Limit lines**, **Stats strip** and **Status timeline** show in a reading's options only when its tile has a design that draws them, here and on the Readings page. Before, they were always there and did nothing on most designs. The line is now called **On the graph**.

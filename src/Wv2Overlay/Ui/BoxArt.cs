@@ -277,6 +277,7 @@ namespace Wv2Overlay.Ui
             }
             Dashed(h.Max, HighBrush);
             Dashed(h.Min, LowBrush);
+            if (extras is { LimitLines: true } && roomy && h.Samples.Count > 0) LimitsOutOfView(dc, trend, extras, low, high, x0, x1, y0, y1);
 
             dc.DrawLine(new Pen(AxisY, 1.5), new Point(x1, y0 - 3), new Point(x1, y1));
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
@@ -571,6 +572,34 @@ namespace Wv2Overlay.Ui
                 dc.DrawLine(new Pen(brush, 1.2) { DashStyle = new DashStyle(new double[] { 5, 4 }, 0) }, new Point(x0, y), new Point(x1, y));
             }
         }
+
+        /// <summary>The words for the limits a graph's scale leaves out, above it and below it; without the level's name where there is little room.</summary>
+        public static ((string Text, string Colour)[] Above, (string Text, string Colour)[] Below) OutOfView(BoxStyle style, double low, double high, Func<double, string> write, bool named)
+        {
+            var on = new[] { ("Warning ", style.Warning), ("Critical ", style.Critical) }.Where(l => l.Item2.On).ToArray();
+            (string, string) Words(string arrow, (string Name, LevelRule Rule) l) => ($"{arrow} {(named ? l.Name : "")}{write(l.Rule.Limit)}", l.Rule.Color);
+            return (on.Where(l => l.Item2.Limit > high).Select(l => Words("\u25B2", l)).ToArray(), on.Where(l => l.Item2.Limit < low).Select(l => Words("\u25BC", l)).ToArray());
+        }
+
+        /// <summary>A small marker at the top or bottom edge for each limit out of the graph's view: its line cannot be drawn there, and the switch would seem to do nothing.</summary>
+        private void LimitsOutOfView(DrawingContext dc, ReadingTrend trend, BoxStyle style, double low, double high, double x0, double x1, double y0, double y1)
+        {
+            var (above, below) = OutOfView(style, low, high, v => WithUnit(trend, v), named: x1 - x0 >= 300);
+            foreach (var (words, y) in new[] { (above, y0 + 6), (below, y1 - 8) })
+            {
+                double x = x0 + 4;
+                foreach (var (text, colour) in words)
+                {
+                    double width = BarLayout.Measure(text, 11) + 10;
+                    if (x + width > x1) break;
+                    dc.DrawRoundedRectangle(MarkerBack, null, new Rect(x, y - 7, width, 14), 4, 4);
+                    Text(dc, text, x + 5, y, 11, Cached(colour), width, leftAligned: true);
+                    x += width + 4;
+                }
+            }
+        }
+
+        private static readonly Brush MarkerBack = FaultViewModel.Frozen("#B00B131B");
 
         /// <summary>A thin band under the graph: the level of each stretch of the last minute, in the box's colours.</summary>
         private void Timeline(DrawingContext dc, ReadingHistory history, BoxStyle style, TimeSpan now, TimeSpan span, double x0, double x1, double y)
