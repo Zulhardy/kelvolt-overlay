@@ -199,7 +199,7 @@
                     </Border>
                     <StackPanel x:Name="BarGroupsPart" Visibility="Collapsed">
                         <TextBlock Text="Groups on the bar" Style="{StaticResource CardTitle}" Margin="2,4,0,0"/>
-                        <TextBlock Text="The top one is first on the left. Drag to move a group." Style="{StaticResource PageNote}" Margin="2,1,0,6"/>
+                        <TextBlock Text="The top one is first on the left. Drag to move a group. Click its square to change its colour, which is the same in every layout." Style="{StaticResource PageNote}" Margin="2,1,0,6"/>
                         <Border Style="{StaticResource CardBox}">
                             <ui:BarGroupList x:Name="BarList" x:FieldModifier="public"/>
                         </Border>

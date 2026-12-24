@@ -16,6 +16,12 @@
 - **Limit lines**, **Stats strip** and **Status timeline** show in a reading's options only when its tile has a design that draws them, here and on the Readings page. Before, they were always there and did nothing on most designs. The line is now called **On the graph**.
 - A Freeform tile starts to move once the mouse has gone a few pixels, so a click with an unsteady hand no longer shifts it.
 
+## 2026-12-24 — Your own group colours
+
+### Added
+- Under **Groups on the bar**, each group has a coloured square. Click it to pick another colour, type one with **Other…**, or click **Default** to go back. The group's name changes colour at once, on the bar and in the text line's Grid and Column.
+- Group colours are saved straight away and are the same in every layout. They change only the names; each reading keeps its own colour.
+
 ## 2026-12-24 — A tidier Text line
 
 ### Changed

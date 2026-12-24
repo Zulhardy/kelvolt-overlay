@@ -771,6 +771,7 @@ namespace Wv2Overlay.Ui
         {
             foreach (var row in _rows.Values) row.Options?.Commit();
             WatchList.Commit();
+            BarList.Commit();
             Panel?.Commit();
             if (System.Windows.Input.FocusManager.GetFocusedElement(this) is not TextBox box) return;
             if (box == NameBox) EndRename(keep: true);

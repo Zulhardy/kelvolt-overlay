@@ -68,6 +68,7 @@ namespace Wv2Overlay.Ui
                     "Open the **Layout** page and pick **Bar**.",
                     "Under **Groups on the bar**, drag a group up or down. The bar on your screen changes as you drag.",
                     "Use the switch beside a group to turn all of it off or on.",
+                    "Click the coloured square beside a group to change its colour. The text line uses the same colours.",
                     "Click **Change** to choose its readings with their switches.",
                     "To change their order, click **Set order**, then click the readings one after another. Each gets its number as you click.",
                     "Click **Save** at the bottom.",

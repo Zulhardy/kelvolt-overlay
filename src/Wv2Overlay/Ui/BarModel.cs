@@ -44,7 +44,8 @@ namespace Wv2Overlay.Ui
             return (BoxArt.Format(slot.Unit, decimals, slot.Most), slot.Unit == "FPS" ? "" : slot.Unit);
         }
 
-        public static string ColourOf(string group) => Groups.First(g => g.Name == group).Colour;
+        /// <summary>The colour a group starts with.</summary>
+        public static string DefaultColourOf(string group) => Groups.First(g => g.Name == group).Colour;
 
         /// <summary>What the FPS group says, as a button, until the one-time permission is given.</summary>
         private const string SetUpFps = "Set up FPS";
@@ -57,7 +58,8 @@ namespace Wv2Overlay.Ui
         private static IReadOnlyList<BarGroup> Build(OverlayViewModel vm, IEnumerable<CustomItemViewModel> tiles, bool setUpFps) =>
             vm.Custom.AllOnBar.Join(tiles, id => id, t => t.Id, (_, t) => t).GroupBy(t => BarOrder.GroupOf(t.Id)).Select(added =>
             {
-                var (name, colour, slots) = Groups.First(g => g.Name == added.Key);
+                var (name, _, slots) = Groups.First(g => g.Name == added.Key);
+                string colour = vm.GroupColourOf(name);
                 if (name == "FPS" && setUpFps)
                     return new BarGroup(name, colour, new[] { new BarPart(BarKind.Button, added.First().Id, "", SetUpFps, "", SetUpFps, "", BoxLevel.Normal, Brushes.White) });
                 return new BarGroup(name, colour, added.Select(t => Part(vm, t, slots.First(s => s.Id == t.Id))).ToList());

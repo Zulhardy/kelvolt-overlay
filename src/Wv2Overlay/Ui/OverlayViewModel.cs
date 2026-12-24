@@ -33,8 +33,10 @@ namespace Wv2Overlay.Ui
             : this(custom == null ? null : new[] { new NamedCustomLayout("Custom 1", custom) }, 0) { }
 
         public OverlayViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? customLayouts, int activeCustom,
-            IReadOnlyDictionary<string, BoxStyle>? styles = null, double gpuRamGB = 0)
+            IReadOnlyDictionary<string, BoxStyle>? styles = null, double gpuRamGB = 0, IReadOnlyDictionary<string, string>? groupColours = null)
         {
+            if (groupColours != null)
+                foreach (var (group, colour) in groupColours) Keep(group, colour);
             GpuRamGB = gpuRamGB;
             if (styles != null)
                 foreach (var (id, style) in styles)
@@ -405,6 +407,29 @@ namespace Wv2Overlay.Ui
         public IReadOnlyDictionary<string, BoxStyle> StyleOverrides => _styleOverrides;
 
         public event Action? StylesChanged;
+
+        private readonly Dictionary<string, string> _groupColours = new Dictionary<string, string>();
+
+        /// <summary>Only the groups whose colour differs from the one they start with.</summary>
+        public IReadOnlyDictionary<string, string> GroupColours => _groupColours;
+
+        /// <summary>The colour of a group's name on the bar and in the text line.</summary>
+        public string GroupColourOf(string group) => _groupColours.TryGetValue(group, out var own) ? own : BarModel.DefaultColourOf(group);
+
+        /// <summary>Changes a group's colour in every layout; text that is not a colour changes nothing.</summary>
+        public void SetGroupColour(string group, string text)
+        {
+            if (!Keep(group, text)) return;
+            StylesChanged?.Invoke();
+            Repaint();
+        }
+
+        private bool Keep(string group, string text)
+        {
+            if (!BoxStyles.TryParseColor(text, out var hex)) return false;
+            if (hex == BarModel.DefaultColourOf(group)) _groupColours.Remove(group); else _groupColours[group] = hex;
+            return true;
+        }
 
         public TileViewModel? TileOf(string id) => ResolveTile(id);
 

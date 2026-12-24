@@ -73,7 +73,7 @@ namespace Wv2Overlay.Ui
             dc.PushTransform(new ScaleTransform(s, s));
             double inset = custom.Shape == LayoutShape.Row ? 6 : 0;
             foreach (double x in plan.Dividers) dc.DrawRectangle(LineBrush, null, new Rect(x, inset, 1, plan.Size.Height - 2 * inset));
-            foreach (var (name, place) in plan.Heads) DrawHead(dc, name, place);
+            foreach (var (name, place) in plan.Heads) DrawHead(dc, name, vm.GroupColourOf(name), place);
             foreach (var (item, cell) in plan.Items.Zip(plan.Cells)) DrawItem(dc, custom.Shape, cell, item);
             dc.Pop();
             if (custom.ChosenReading is { } chosen)
@@ -81,10 +81,10 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>A group's name in its colour on the bar, with a faint line below it.</summary>
-        private void DrawHead(DrawingContext dc, string name, Rect place)
+        private void DrawHead(DrawingContext dc, string name, string colour, Rect place)
         {
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            var drawn = new FormattedText(name, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, TextLineLayout.HeadSize, FaultViewModel.Frozen(BarModel.ColourOf(name)), dpi);
+            var drawn = new FormattedText(name, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, TextLineLayout.HeadSize, FaultViewModel.Frozen(colour), dpi);
             var at = new Point(place.X + TextLineLayout.Pad, place.Y + (place.Height - drawn.Height) / 2);
             dc.DrawText(Shadow(name, TextLineLayout.HeadSize, dpi), new Point(at.X + 1, at.Y + 1));
             dc.DrawText(drawn, at);

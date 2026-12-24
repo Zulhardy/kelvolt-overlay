@@ -46,7 +46,7 @@ namespace Wv2Overlay
                          SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight)
             });
 
-            var vm = new OverlayViewModel(settings.Library(), settings.ActiveCustom, settings.BoxStyles, settings.GpuRamGB)
+            var vm = new OverlayViewModel(settings.Library(), settings.ActiveCustom, settings.BoxStyles, settings.GpuRamGB, settings.GroupColours)
             {
                 GpuName = GpuCards.Current?.Name ?? GpuNameProvider.Detect(),
                 GpuSource = GpuSources.FirstLabel(GpuCards.Current),
