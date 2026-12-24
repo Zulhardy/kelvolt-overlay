@@ -209,6 +209,7 @@
                 <StackPanel x:Name="PageBoxes" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Readings" Style="{StaticResource PageTitle}"/>
                     <TextBlock Text="Switch a reading on to show it. Click its name for its colour, limits and alert. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours." Style="{StaticResource PageNote}"/>
+                    <ui:FpsSetupCard x:Name="FpsCard" x:FieldModifier="public" Visibility="Collapsed"/>
                     <Border x:Name="GpuToolCard" Style="{StaticResource CardBox}" Visibility="Collapsed">
                         <Border Style="{StaticResource FirstLine}">
                             <DockPanel>

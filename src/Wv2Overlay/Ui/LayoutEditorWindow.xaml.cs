@@ -49,11 +49,11 @@ namespace Wv2Overlay.Ui
         /// <summary>Yes/No question asked by Done: lock the overlay, and do the same from now on?</summary>
         public Func<LockAnswer> AskLock { get; set; }
 
-        /// <summary>The note at the top of the Performance card while FPS cannot read frames yet; null when the editor has no overlay.</summary>
-        public Border? FpsBanner { get; private set; }
-        public TextBlock? FpsBannerText { get; private set; }
-        public Button? FpsSetupButton { get; private set; }
-        public Button? FpsUndoButton { get; private set; }
+        /// <summary>The last line of the Game performance card; null when the editor has no overlay.</summary>
+        public Border? FpsLine { get; private set; }
+        public TextBlock? FpsLineText { get; private set; }
+        public TextBlock? FpsLineNote { get; private set; }
+        public Button? FpsLineButton { get; private set; }
 
         public LayoutEditorWindow(CustomLayoutViewModel vm, OverlayViewModel? overlay = null, Action<HotSpotProvider>? chooseHotSpot = null,
             Action? setUpFps = null, Action? undoFpsSetup = null, IOverlayOptions? options = null,
@@ -93,7 +93,11 @@ namespace Wv2Overlay.Ui
                 }
             }
             if (_overlay != null && _groups.TryGetValue(ComponentGroup.Performance, out var performance))
-                AddFpsBanner((StackPanel)performance.Content, setUpFps, undoFpsSetup);
+            {
+                FpsCard.SetUpClicked += () => setUpFps?.Invoke();
+                AddFpsLine((StackPanel)performance.Content, undoFpsSetup);
+                UpdateFpsSetup();
+            }
             if (_overlay != null && _groups.TryGetValue(ComponentGroup.WvpPower, out var connector))
                 ((StackPanel)connector.Content).Children.Add(new TextBlock
                 {
@@ -477,49 +481,54 @@ namespace Wv2Overlay.Ui
             if (IsInitialized && _overlay != null && seconds != _overlay.Alerts.StaySeconds) _overlay.Alerts = _overlay.Alerts with { StaySeconds = seconds };
         }
 
-        private void AddFpsBanner(StackPanel rows, Action? setUpFps, Action? undoFpsSetup)
+        public static readonly Brush FailedColour = Frozen("#FFB4A8");
+
+        /// <summary>The last line of the Game performance card: the way back out of the setup, or the way up to the setup card.</summary>
+        private void AddFpsLine(StackPanel rows, Action? undoFpsSetup)
         {
-            FpsBannerText = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
-            FpsSetupButton = new Button
-            {
-                Content = "Set up FPS", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 3, 12, 3),
-                ToolTip = "Windows asks once for permission, then adds your account to its \"Performance Log Users\" group. "
-                          + "Nothing is installed. You can undo it here at any time.",
-            };
-            FpsSetupButton.Click += (_, __) => setUpFps?.Invoke();
-            var panel = new StackPanel();
-            panel.Children.Add(FpsBannerText);
-            panel.Children.Add(FpsSetupButton);
-            FpsBanner = new Border
-            {
-                Child = panel, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 6), CornerRadius = new CornerRadius(4),
-                Background = new SolidColorBrush(Color.FromArgb(40, 255, 193, 7)), BorderBrush = new SolidColorBrush(Color.FromArgb(120, 255, 193, 7)), BorderThickness = new Thickness(1),
-            };
-            FpsUndoButton = new Button
-            {
-                Content = "Undo FPS setup", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 0, 6),
-                ToolTip = "Removes your account from the \"Performance Log Users\" group again (Windows asks for permission once).",
-            };
-            FpsUndoButton.Click += (_, __) => undoFpsSetup?.Invoke();
-            rows.Children.Insert(0, FpsUndoButton);
-            rows.Children.Insert(0, FpsBanner);
-            UpdateFpsBanner();
+            FpsLineText = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            FpsLineNote = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+            FpsLineButton = new Button { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+            FpsLineButton.Click += (_, __) => { if (_overlay!.FpsStatus == SetupStatus.Ready) undoFpsSetup?.Invoke(); else PageScroll.ScrollToTop(); };
+            DockPanel.SetDock(FpsLineButton, Dock.Right);
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            words.Children.Add(FpsLineText);
+            words.Children.Add(FpsLineNote);
+            var line = new DockPanel();
+            line.Children.Add(FpsLineButton);
+            line.Children.Add(words);
+            FpsLine = new Border { Child = line, Style = (Style)FindResource("Line"), Margin = new Thickness(0, 4, 0, 0) };
+            rows.Children.Add(FpsLine);
         }
 
-        private void UpdateFpsBanner()
+        private void UpdateFpsSetup()
         {
-            if (FpsBanner == null || _overlay == null) return;
+            if (FpsLine == null || _overlay == null) return;
             var status = _overlay.FpsStatus;
-            FpsBanner.Visibility = status == SetupStatus.Ready ? Visibility.Collapsed : Visibility.Visible;
-            FpsBannerText!.Text = status switch
+            bool failed = _overlay.FpsChange == FpsChange.Failed;
+
+            double before = FpsCard.IsVisible ? FpsCard.ActualHeight : 0, offset = PageScroll.VerticalOffset;
+            FpsCard.Show(status, failed);
+            if (offset > 0 && FpsCard.IsVisible != before > 0)   // the switch that was just clicked, further down, stays under the pointer
             {
-                SetupStatus.NeedsSetup => "FPS needs a one-time permission.",
-                SetupStatus.NeedsSignOut => "Almost done: sign out of Windows and back in once.",
-                SetupStatus.Unavailable => "FPS is not available on this PC.",
-                _ => "",
+                PageScroll.UpdateLayout();
+                PageScroll.ScrollToVerticalOffset(offset + (FpsCard.IsVisible ? FpsCard.ActualHeight : 0) - before);
+            }
+
+            var (text, note, button) = status switch
+            {
+                SetupStatus.NeedsSetup or SetupStatus.NeedsSignOut => ("FPS is not set up yet", "The steps are at the top of this page", "Go to setup"),
+                SetupStatus.Ready when _overlay.FpsChange == FpsChange.Undone => ("FPS permission removed", "FPS stops working after you sign out of Windows", ""),
+                SetupStatus.Ready when _overlay.FpsSetupRequested && failed => ("FPS permission is on", "That didn't go through. Try again and choose Yes.", "Try again"),
+                SetupStatus.Ready when _overlay.FpsSetupRequested => ("FPS permission is on", "Your account is in " + FpsSetup.GroupName(), "Undo FPS setup"),
+                _ => ("", "", ""),
             };
-            FpsSetupButton!.Visibility = status == SetupStatus.NeedsSetup ? Visibility.Visible : Visibility.Collapsed;
-            FpsUndoButton!.Visibility = status == SetupStatus.Ready && _overlay.FpsSetupRequested ? Visibility.Visible : Visibility.Collapsed;
+            FpsLine.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            FpsLineText!.Text = text;
+            FpsLineNote!.Text = note;
+            FpsLineNote.Foreground = failed && status == SetupStatus.Ready ? FailedColour : (Brush)FindResource("Secondary");
+            FpsLineButton!.Content = button;
+            FpsLineButton.Visibility = button.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void AddCard(ComponentGroup group)
@@ -650,7 +659,8 @@ namespace Wv2Overlay.Ui
 
         private void OnOverlayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(OverlayViewModel.FpsStatus) || e.PropertyName == nameof(OverlayViewModel.FpsSetupRequested)) UpdateFpsBanner();
+            if (e.PropertyName == nameof(OverlayViewModel.FpsStatus) || e.PropertyName == nameof(OverlayViewModel.FpsSetupRequested)
+                || e.PropertyName == nameof(OverlayViewModel.FpsChange)) UpdateFpsSetup();
             if (e.PropertyName == nameof(OverlayViewModel.WireViewConnected) || e.PropertyName == nameof(OverlayViewModel.StatusText) || e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) UpdateConnectorSources();
             if (e.PropertyName == nameof(OverlayViewModel.GpuSource)) UpdateGpuSource();
             if (e.PropertyName == nameof(OverlayViewModel.GpuName) || e.PropertyName == nameof(OverlayViewModel.CpuName)) UpdateDeviceNames();

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-25 — FPS setup at the top of Readings
+
+### Added
+- **Why is this required?** in the FPS setup explains in a few lines what the Windows permission is for.
+- When the Windows question is declined or the change fails, the setup and the undo say so and offer **Try again**.
+- After **Undo FPS setup**, a line says that FPS stops working once you sign out of Windows.
+
+### Changed
+- The FPS setup is a yellow card at the top of the **Readings** page, above **GPU tool**, with its two steps: allow it in Windows, then sign out and back in. It shows while a game performance reading is switched on and FPS is not set up, and goes away once FPS works. Before, it was in the **Game performance** group at the bottom of the page.
+- **Undo FPS setup** is the last line of **Game performance**. While FPS is not set up, that line has a button that goes up to the card.
+
 ## 2026-12-25 (README brought up to date)
 
 ### Added

@@ -9,6 +9,9 @@ namespace Wv2Overlay.Hardware
     /// <summary>What the editor tells the user about FPS permission.</summary>
     public enum SetupStatus { Ready, NeedsSetup, NeedsSignOut, Unavailable }
 
+    /// <summary>How the last attempt to change the permission ended, when there is something to say about it.</summary>
+    public enum FpsChange { None, Failed, Undone }
+
     /// <summary>
     /// Listening for frame events needs administrator rights or membership of the Windows group "Performance Log Users".
     /// This adds (or removes) the current user from that group through one elevated <c>net.exe</c> call; the change applies after signing in again.
