@@ -1,7 +1,7 @@
 <Window x:Class="Wv2Overlay.Ui.UpdateNoticeWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="KelVolt Overlay update" Width="340" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Title="KelVolt Overlay update" MinWidth="340" SizeToContent="WidthAndHeight" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize" Foreground="#DFE7EF">
     <Window.Resources>
         <ResourceDictionary Source="DarkTheme.xaml"/>
@@ -9,13 +9,13 @@
     <Border Background="{StaticResource Back}" BorderBrush="#3A4859" BorderThickness="1" CornerRadius="8" Padding="16,14">
         <StackPanel>
             <TextBlock Text="Download update?" FontSize="15" FontWeight="SemiBold"/>
-            <TextBlock x:Name="Message" x:FieldModifier="public" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,4,0,14"/>
+            <TextBlock x:Name="Message" x:FieldModifier="public" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left" Margin="0,4,0,14"/>
             <DockPanel LastChildFill="False">
                 <!-- Not focusable: a click must leave the keyboard with the game. -->
                 <Button x:Name="YesButton" x:FieldModifier="public" Content="Yes" MinWidth="64" Margin="0,0,8,0" Focusable="False" Style="{StaticResource PrimaryButton}"
                         ToolTip="Opens the download page in your browser" Click="OnYes"/>
                 <Button x:Name="NoButton" x:FieldModifier="public" Content="No" MinWidth="64" Focusable="False" ToolTip="Asks again the next time the app starts" Click="OnNo"/>
-                <Button x:Name="NeverButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Don't tell me again" Focusable="False"
+                <Button x:Name="NeverButton" x:FieldModifier="public" DockPanel.Dock="Right" Margin="24,0,0,0" Content="Don't tell me again" Focusable="False"
                         ToolTip="To change this, open About in Settings" Click="OnNever"/>
             </DockPanel>
         </StackPanel>

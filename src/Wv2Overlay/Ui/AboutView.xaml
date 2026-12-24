@@ -33,7 +33,7 @@
                     </DockPanel>
                 </Border>
                 <Border x:Name="TellLine" Style="{StaticResource Line}" Visibility="Collapsed">
-                    <ui:SwitchBox x:Name="TellBox" x:FieldModifier="public" Style="{StaticResource Switch}" Click="OnTell">
+                    <ui:SwitchBox x:Name="TellBox" x:FieldModifier="public" AutomationProperties.Name="Tell me about updates when the app starts" Style="{StaticResource Switch}" Click="OnTell">
                         <StackPanel>
                             <TextBlock Text="Tell me about updates when the app starts"/>
                             <TextBlock Text="Only asks GitHub which version is newest" FontSize="11" Foreground="{StaticResource Secondary}"/>

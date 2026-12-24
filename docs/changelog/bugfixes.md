@@ -1,5 +1,16 @@
 # Bug fixes
 
+## 2026-12-24 — Settings: switches without a name, and an overlay name lost while typing
+
+- Problem: screen readers read five switches in Settings without a name (Fade text and bars too, Flowing graphs, Hide until something needs attention, As text instead of a tile, Hide it until I point at the overlay).
+- Root cause: their label is made of several parts, and Windows takes a name only from plain text.
+- Fix: each has its name set.
+- Problem: an overlay name still being typed went back to the old one when another option changed at that moment.
+- Root cause: every change of an option refilled the name box.
+- Fix: the box is left alone while the cursor is in it.
+- Tests: `UpdateNoticeTests` (local only).
+- Regression risk: low.
+
 ## 2026-12-24 — Readings and Alerts: four problems
 
 - Problem: the warning number of a watched reading could not be typed in its colours and limits while its Warning level was off, although alerts use that number.

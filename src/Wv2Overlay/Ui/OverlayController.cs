@@ -744,7 +744,9 @@ namespace Wv2Overlay.Ui
             {
                 timer.Stop();
                 if (!_tellAboutUpdates) return;
-                var status = await check(AboutInfo.Version);
+                Updates.UpdateStatus status;
+                try { status = await check(AboutInfo.Version); }
+                catch (Exception) { return; }   // nobody asked for this check, so whatever goes wrong must neither show nor end the app
                 // turned off, or the app quit, while the answer was on its way
                 if (!wanted || !_tellAboutUpdates || status is not { State: Updates.UpdateState.Available, Version: { } version, Url: { } url }) return;
                 var notice = new UpdateNoticeWindow(version);
