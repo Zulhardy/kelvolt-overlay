@@ -51,7 +51,7 @@ namespace Wv2Overlay.Ui
             return saved > expected * 1.5 ? expected : saved;
         }
 
-        private double? _beforeFit;     // the scale a bar had to give up to fit the screen, while nobody has resized it
+        private double? _beforeFit;     // the scale a bar or a row of text had to give up to fit the screen, while nobody has resized it
         private double _fitted;
 
         private void ShowLayout(bool resize)
@@ -70,7 +70,7 @@ namespace Wv2Overlay.Ui
             var full = vm.Custom.FullDesignSize;
             bool sameLayout = Math.Abs(full.Width - _fullDesign.Width) < 0.5 && Math.Abs(full.Height - _fullDesign.Height) < 0.5;
             _fullDesign = full;
-            if (resize && ActualWidth > 0 && sameLayout && !vm.Custom.Bar)
+            if (resize && ActualWidth > 0 && sameLayout && !vm.Custom.FitsScreen)
             {
                 // only what is left out changed: the window gives or takes just that room, and stays as the user stretched it
                 MoveTo(WithRoom(new Rect(Left, Top, Width, Height), moreWidth * keepScale, moreHeight * keepScale));
@@ -79,10 +79,10 @@ namespace Wv2Overlay.Ui
             }
             else if (resize && ActualWidth > 0)
             {
-                // a bar is never cut off: it shrinks to the screen it is on, and the size from before comes back afterwards
+                // a bar or a row of text is never cut off: it shrinks to the screen it is on, and the size from before comes back afterwards
                 if (_beforeFit is { } before && Math.Abs(keepScale - _fitted) < 0.01) keepScale = before;
                 _beforeFit = null;
-                if (vm.Custom.Bar)
+                if (vm.Custom.FitsScreen)
                 {
                     double most = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / designWidth;
                     if (most < keepScale) { _beforeFit = keepScale; keepScale = _fitted = most; }

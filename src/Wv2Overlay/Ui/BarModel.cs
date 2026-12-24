@@ -36,6 +36,14 @@ namespace Wv2Overlay.Ui
                 new("external1", BarKind.Small, "", "\u00B0C", 188), new("external2", BarKind.Small, "", "\u00B0C", 188) }),
         };
 
+        /// <summary>The longest value to expect of a reading, without its unit, and the unit. FPS has none: its name says it.</summary>
+        public static (string Value, string Unit) Widest(string id, int decimals)
+        {
+            if (id == "checks") return ("5 faults", "");
+            var slot = Groups.SelectMany(g => g.Slots).First(s => s.Id == id);
+            return (BoxArt.Format(slot.Unit, decimals, slot.Most), slot.Unit == "FPS" ? "" : slot.Unit);
+        }
+
         public static string ColourOf(string group) => Groups.First(g => g.Name == group).Colour;
 
         /// <summary>What the FPS group says, as a button, until the one-time permission is given.</summary>

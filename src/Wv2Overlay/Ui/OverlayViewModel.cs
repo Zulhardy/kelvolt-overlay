@@ -134,6 +134,8 @@ namespace Wv2Overlay.Ui
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile) { WithoutWireView = true };
             Custom.BarWidth = () => BarLayout.Width(BarModel.Build(this));
             Custom.FullBarWidth = () => BarLayout.Width(BarModel.BuildFull(this));
+            Custom.TextWidth = () => TextLineLayout.DesignWidth(Custom.Shape, TextLineLayout.Items(this, Custom.Tiles));
+            Custom.FullTextWidth = () => TextLineLayout.DesignWidth(Custom.Shape, TextLineLayout.Items(this, Custom.AllTiles()));
             Custom.Changed += ApplyBoxOpacity;
             Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedGroup) or nameof(CustomLayoutViewModel.ChosenReading)) Repaint(); };
@@ -692,7 +694,7 @@ namespace Wv2Overlay.Ui
             {
                 if (!Set(ref _decimals, System.Math.Min(3, System.Math.Max(1, value)))) return;
                 Render(); Repaint();
-                if (Custom.Bar) Custom.Remeasure();     // longer numbers take wider places
+                if (Custom.Bar || Custom.TextLine) Custom.Remeasure();     // longer numbers take wider places
             }
         }
 
@@ -757,12 +759,12 @@ namespace Wv2Overlay.Ui
             Name(t, double.IsNaN(v) ? "" : "via " + ToolName);
         }
 
-        /// <summary>A name coming or going changes how wide the bar is.</summary>
+        /// <summary>A name coming or going changes how wide the bar or the text line is.</summary>
         private void Name(TileViewModel t, string source)
         {
             if ((t.SubText ?? "") == source) return;
             t.SubText = source;
-            if (Custom.Bar) Custom.Remeasure();
+            if (Custom.Bar || Custom.TextLine) Custom.Remeasure();
         }
 
         /// <summary>GPU temperatures arrive independently of the WireView link; NaN shows as a dash.</summary>

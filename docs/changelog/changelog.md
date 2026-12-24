@@ -16,6 +16,16 @@
 - **Limit lines**, **Stats strip** and **Status timeline** show in a reading's options only when its tile has a design that draws them, here and on the Readings page. Before, they were always there and did nothing on most designs. The line is now called **On the graph**.
 - A Freeform tile starts to move once the mouse has gone a few pixels, so a click with an unsteady hand no longer shifts it.
 
+## 2026-12-24 — A tidier Text line
+
+### Changed
+- **Row:** each value sits right beside its own name, with a line between readings, and each reading takes only the width it needs. Before, all had the same width, so a value was often closer to the next reading's name than to its own.
+- **Row:** the six pins are one group, **Pins** and six values. Each value still takes its own warning colour. Grid and Column list the pins one by one, as before.
+- **Grid** and **Column** are a table, with thin lines between the readings and the values lined up at the right.
+- All names are the same size, and so are all values. Long names used to be shrunk one by one. Units are small and grey, and FPS has none, as its name says it.
+- A Row too wide for the screen shrinks to fit it, as the bar does.
+- The width follows the readings that are on, so a saved text line can open a little wider or narrower than before. It still does not change as the values do.
+
 ## 2026-12-24 — The overlay stays a moment after Done
 
 ### Changed

@@ -318,6 +318,13 @@ namespace Wv2Overlay.Ui
         /// <summary>The same with nothing left out (see <see cref="FullDesignSize"/>).</summary>
         public Func<double>? FullBarWidth { get; set; }
 
+        /// <summary>The design width of the text line, and the same with nothing left out.</summary>
+        public Func<double>? TextWidth { get; set; }
+        public Func<double>? FullTextWidth { get; set; }
+
+        /// <summary>One line that is as wide as its readings, and shrinks to the screen instead of running off it.</summary>
+        public bool FitsScreen => _bar || (_textLine && _shape == LayoutShape.Row);
+
         /// <summary>True when the readings are shown as a one-line bar.</summary>
         public bool Bar
         {
@@ -502,7 +509,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Grid columns the panel lays out on: 12, the sum of a Row, or a Column's width.</summary>
         public int Columns => ShapeLayout.Columns(_shape, Spans());
         public int RowCount => ShapeLayout.Rows(_shape, Spans());
-        public double DesignWidth => IsFree ? _canvas.Width : _bar && BarWidth != null ? BarWidth() : _textLine ? TextLineLayout.DesignWidth(_shape, ReadingCount) : ShapeLayout.DesignWidth(_shape, Spans());
+        public double DesignWidth => IsFree ? _canvas.Width : _bar && BarWidth != null ? BarWidth() : _textLine && TextWidth != null ? TextWidth() : ShapeLayout.DesignWidth(_shape, Spans());
         public double DesignHeight => IsFree ? ShapeLayout.HeaderAndPadding + _canvas.Height : _bar ? BarLayout.DesignHeight : _textLine ? TextLineLayout.DesignHeight(_shape, ReadingCount, _roomy) : ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
 
         /// <summary>
@@ -518,7 +525,7 @@ namespace Wv2Overlay.Ui
                 var tiles = AllTiles();
                 var spans = tiles.Select(t => t.Span).ToList();
                 int readings = TextReadings.Count(tiles.Select(t => t.Id));
-                return _textLine ? new Size(TextLineLayout.DesignWidth(_shape, readings), TextLineLayout.DesignHeight(_shape, readings, _roomy))
+                return _textLine && FullTextWidth != null ? new Size(FullTextWidth(), TextLineLayout.DesignHeight(_shape, readings, _roomy))
                     : new Size(ShapeLayout.DesignWidth(_shape, spans), ShapeLayout.DesignHeight(_shape, spans, _roomy));
             }
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
@@ -8,7 +9,7 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>Draws a Custom layout set to "Text line": every reading as a label and its value in a fixed cell, flowing as a Grid, Row or Column.</summary>
+    /// <summary>Draws a Custom layout set to "Text line": every reading as a name and its value, with lines between them, flowing as a Grid, Row or Column.</summary>
     public sealed class TextLineArt : FrameworkElement
     {
         private static readonly Typeface Face = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
@@ -31,7 +32,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The box of an alert to write, on a dark panel of its own; null writes the whole layout.</summary>
         public CustomItemViewModel? Box { get => (CustomItemViewModel?)GetValue(BoxProperty); set => SetValue(BoxProperty, value); }
 
-        private static readonly Brush PanelBrush = Frozen("#0B131B");
+        private static readonly Brush PanelBrush = Frozen("#0B131B"), LineBrush = Frozen("#46586A"), FaintBrush = Frozen("#2A3947");
 
         /// <summary>Changes whenever a reading does, so the text is drawn again.</summary>
         public int Revision { get => (int)GetValue(RevisionProperty); set => SetValue(RevisionProperty, value); }
@@ -42,16 +43,21 @@ namespace Wv2Overlay.Ui
         private static Pen FrozenPen() { var pen = new Pen(Frozen("#17A9E1"), 1.5); pen.Freeze(); return pen; }
 
         /// <summary>Every cell of the text line with its reading, in this element's own units. The pins are one reading with a cell each.</summary>
-        private System.Collections.Generic.IEnumerable<(string Id, Rect Place)> Cells()
+        private IEnumerable<(string Id, Rect Place)> Cells()
         {
             if (Overlay is not { ShowCustomText: true } vm || Box != null || ActualWidth <= 0) yield break;
-            var ids = vm.Custom.Tiles.SelectMany(t => TextReadings.Of(vm, t).Select(_ => t.Id)).ToList();
-            double s = ActualWidth / (TextLineLayout.DesignWidth(vm.Custom.Shape, ids.Count) - TextLineLayout.SidePadding);
-            for (int i = 0; i < ids.Count; i++)
-            {
-                var cell = TextLineLayout.Cell(vm.Custom.Shape, ids.Count, i, vm.Custom.Roomy);
-                yield return (ids[i], new Rect(cell.X * s, cell.Y * s, cell.Width * s, cell.Height * s));
-            }
+            var (items, cells, k) = Placed(vm);
+            for (int i = 0; i < items.Count; i++) yield return (items[i].Id, new Rect(cells[i].X * k, cells[i].Y * k, cells[i].Width * k, cells[i].Height * k));
+        }
+
+        /// <summary>The readings, their cells in design units, and the scale: whichever of width and height runs out first.</summary>
+        private (IReadOnlyList<TextItem> Items, IReadOnlyList<Rect> Cells, double Scale) Placed(OverlayViewModel vm)
+        {
+            var custom = vm.Custom;
+            var items = TextLineLayout.Items(vm, custom.Tiles);
+            double tall = Math.Max(1, TextLineLayout.Lines(custom.Shape, items.Count)) * TextLineLayout.LineHeight(custom.Roomy);
+            double wide = TextLineLayout.DesignWidth(custom.Shape, items) - TextLineLayout.SidePadding;
+            return (items, TextLineLayout.Cells(custom.Shape, items, custom.Roomy), Math.Min(ActualWidth / wide, ActualHeight / tall));
         }
 
         /// <summary>The reading at a point; null for empty space.</summary>
@@ -66,19 +72,54 @@ namespace Wv2Overlay.Ui
             if (vm == null || ActualWidth <= 0) return;
             if (Box != null) { DrawAlert(dc, vm, Box); return; }
             var custom = vm.Custom;
-            var readings = TextReadings.Build(vm);
-            double design = TextLineLayout.DesignWidth(custom.Shape, readings.Count) - TextLineLayout.SidePadding;
-            double s = ActualWidth / design;                               // the window scales everything alike, so draw in design units and scale once
+            var (items, cells, s) = Placed(vm);
             dc.PushTransform(new ScaleTransform(s, s));
-            for (int i = 0; i < readings.Count; i++)
-            {
-                var cell = TextLineLayout.Cell(custom.Shape, readings.Count, i, custom.Roomy);
-                var r = readings[i];
-                DrawCell(dc, cell, r.Label, r.Value, r.Ink);
-            }
+            Lines(dc, custom.Shape, cells);
+            for (int i = 0; i < items.Count; i++) DrawItem(dc, custom.Shape, cells[i], items[i]);
             dc.Pop();
             if (custom.ChosenReading is { } chosen)
                 foreach (var (_, place) in Cells().Where(c => c.Id == chosen)) dc.DrawRoundedRectangle(null, Mark, Rect.Inflate(place, -1, -1), 4, 4);
+        }
+
+        /// <summary>A line between two readings side by side, and a fainter one between two lines of a Grid or Column.</summary>
+        private static void Lines(DrawingContext dc, LayoutShape shape, IReadOnlyList<Rect> cells)
+        {
+            foreach (var cell in cells)
+            {
+                double inset = shape == LayoutShape.Row ? 6 : 0;
+                if (cell.X > 0) dc.DrawRectangle(LineBrush, null, new Rect(cell.X, cell.Y + inset, 1, cell.Height - 2 * inset));
+                if (cell.Y > 0) dc.DrawRectangle(FaintBrush, null, new Rect(cell.X, cell.Y, cell.Width, 1));
+            }
+        }
+
+        /// <summary>Name, value and unit on one baseline. A Row keeps the value beside its name; a table puts it at the right.</summary>
+        private void DrawItem(DrawingContext dc, LayoutShape shape, Rect cell, TextItem item)
+        {
+            double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            FormattedText Of(string text, double size, Brush brush) => new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, brush, dpi);
+            var label = Of(item.Label, TextLineLayout.LabelSize, LabelBrush);
+            var values = item.Values.Select(v => (Text: Of(v.Text, TextLineLayout.ValueSize, v.Ink), Own: v.Text)).ToList();
+            double baseline = cell.Y + cell.Height / 2 - values[0].Text.Height / 2 + values[0].Text.Baseline;
+            void Write(FormattedText drawn, string text, double size, double x)
+            {
+                var at = new Point(x, baseline - drawn.Baseline);
+                dc.DrawText(Shadow(text, size, dpi), new Point(at.X + 1, at.Y + 1));
+                dc.DrawText(drawn, at);
+            }
+            double left = cell.X + TextLineLayout.Pad;
+            double length = values.Sum(v => v.Text.Width) + TextLineLayout.ValueGap * (values.Count - 1) + TextLineLayout.UnitWidth(item.Unit);
+            double x = shape == LayoutShape.Row ? left + label.WidthIncludingTrailingWhitespace + TextLineLayout.LabelGap : cell.Right - TextLineLayout.Pad - length;
+            double room = cell.Right - 4 - left, needs = x + length - left;
+            bool tight = shape == LayoutShape.Row && needs > room;                  // several pins at 10 A or more
+            if (tight) dc.PushTransform(new ScaleTransform(room / needs, room / needs, left, baseline));
+            Write(label, item.Label, TextLineLayout.LabelSize, left);
+            foreach (var (drawn, own) in values)
+            {
+                Write(drawn, own, TextLineLayout.ValueSize, x);
+                x += drawn.Width + TextLineLayout.ValueGap;
+            }
+            if (item.Unit.Length > 0) Write(Of(item.Unit, TextLineLayout.UnitSize, LabelBrush), item.Unit, TextLineLayout.UnitSize, x - TextLineLayout.ValueGap + TextLineLayout.UnitGap);
+            if (tight) dc.Pop();
         }
 
         private void DrawAlert(DrawingContext dc, OverlayViewModel vm, CustomItemViewModel box)
@@ -97,6 +138,7 @@ namespace Wv2Overlay.Ui
             {
                 var r = readings[i];
                 var cell = new Rect(i % TextLineLayout.AlertPerLine * TextLineLayout.AlertCellWidth + 2, i / TextLineLayout.AlertPerLine * line, TextLineLayout.AlertCellWidth - 4, line);
+                if (i % TextLineLayout.AlertPerLine > 0) dc.DrawRectangle(LineBrush, null, new Rect(cell.X - 2, cell.Y + 6, 1, line - 12));
                 DrawCell(dc, cell, r.Label, r.Value, r.Ink);
             }
             dc.Pop();
