@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 (v1.10.1 — the pin tiles are back)
+
+Version 1.10.1 has everything below down to v1.10.0. Settings and layouts from v1.10.0 and older still load, and the old settings file is copied before it is changed.
+
 ## 2026-12-24 — The six pin tiles are back
 
 ### Added

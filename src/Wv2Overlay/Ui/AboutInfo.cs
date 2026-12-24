@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
             get
             {
                 var info = typeof(AboutInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-                if (string.IsNullOrEmpty(info)) return "1.10.0";
+                if (string.IsNullOrEmpty(info)) return "1.10.1";
                 int plus = info.IndexOf('+');
                 return plus >= 0 ? info.Substring(0, plus) : info;      // drop the source-revision suffix the SDK appends
             }
