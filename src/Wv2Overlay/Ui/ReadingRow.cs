@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -22,7 +23,7 @@ namespace Wv2Overlay.Ui
             show.VerticalAlignment = VerticalAlignment.Center;
             _name.ToolTip = info.Tip;
 
-            Bell = new SwitchBox { VerticalAlignment = VerticalAlignment.Center, ToolTip = "Alert me about this reading. Used by alert mode, on the Alerts page." };
+            Bell = new SwitchBox { VerticalAlignment = VerticalAlignment.Center, };
             Bell.SetResourceReference(StyleProperty, "Bell");
             Bell.Click += (_, __) => _overlay.SetWatched(_id, Bell.IsChecked == true);
 
@@ -47,6 +48,8 @@ namespace Wv2Overlay.Ui
             Refresh();
         }
 
+        private const string NeedsToBeOn = "Switch this reading on too: only readings on the overlay can alert.";
+
         public CheckBox Switch { get; }
         public SwitchBox Bell { get; }
 
@@ -58,6 +61,9 @@ namespace Wv2Overlay.Ui
 
         public string Title => _name.Text;
 
+        /// <summary>Watched, but not on the overlay, so it cannot alert.</summary>
+        public bool WatchedButOff { get; private set; }
+
         /// <summary>The square's colour, <c>#RRGGBB</c>.</summary>
         public string Colour { get; private set; } = "";
 
@@ -65,7 +71,7 @@ namespace Wv2Overlay.Ui
         public void Show(bool open)
         {
             if (open == (Options != null)) return;
-            if (open) Children.Add(Options = new ReadingOptions(_overlay, _id));
+            if (open) Children.Add(Options = new ReadingOptions(_overlay, _id) { AlertNote = { Text = NeedsToBeOn } });
             else
             {
                 var closing = Options!;
@@ -83,7 +89,12 @@ namespace Wv2Overlay.Ui
             _arrow.Text = Options == null ? "\u25B8" : "\u25BE";
             Colour = _overlay.StyleOf(_id).Normal;
             _square.Background = FaultViewModel.Frozen(Colour);
-            Bell.IsChecked = _overlay.IsWatched(_id);
+            bool watched = _overlay.IsWatched(_id);
+            WatchedButOff = watched && !_overlay.BoxesOnScreen().Contains(_id);
+            Bell.IsChecked = watched;
+            Bell.Tag = WatchedButOff ? "Off" : null;   // an outline instead of a full bell
+            Bell.ToolTip = WatchedButOff ? NeedsToBeOn : "Alert me about this reading. Used by alert mode, on the Alerts page.";
+            Options?.ShowAlertNote(WatchedButOff);
             AutomationProperties.SetName(Switch, "Show " + _name.Text);
             AutomationProperties.SetName(Bell, "Alert me about " + _name.Text);
             if (OpenButton != null) AutomationProperties.SetName(OpenButton, "Options for " + _name.Text);

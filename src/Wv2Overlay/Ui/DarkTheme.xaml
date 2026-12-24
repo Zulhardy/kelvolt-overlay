@@ -210,7 +210,7 @@
         </Setter>
     </Style>
 
-    <!-- Whether a reading alerts: a grey outline, or a filled yellow bell. -->
+    <!-- Whether a reading alerts: a grey outline, or a filled yellow bell. Tag "Off" is a watched reading that is not on the overlay: a yellow outline. -->
     <Style x:Key="Bell" TargetType="CheckBox">
         <Setter Property="Foreground" Value="#6B7F94"/>
         <Setter Property="Margin" Value="6,0,8,0"/>
@@ -233,6 +233,7 @@
                             <Setter Property="Foreground" Value="#F2C200"/>
                             <Setter TargetName="Icon" Property="Fill" Value="#F2C200"/>
                         </Trigger>
+                        <Trigger Property="Tag" Value="Off"><Setter TargetName="Icon" Property="Fill" Value="{x:Null}"/></Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

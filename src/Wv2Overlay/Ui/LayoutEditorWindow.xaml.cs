@@ -525,7 +525,7 @@ namespace Wv2Overlay.Ui
 
         private UIElement MakeRow(ComponentInfo info)
         {
-            var box = new CheckBox { Style = (Style)FindResource("Switch"), Tag = info.Id };
+            var box = new SwitchBox { Style = (Style)FindResource("Switch"), Tag = info.Id };
             box.Checked += OnToggle; box.Unchecked += OnToggle;
             _boxes[info.Id] = box;
             if (_overlay == null) { box.Content = new TextBlock { Text = info.Title }; return box; }

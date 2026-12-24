@@ -55,7 +55,10 @@ namespace Wv2Overlay.Ui
             AlertTick.Content = InfoTip.Beside(Text("Alert me at the warning number"), AlertTick);
             AutomationProperties.SetName(AlertTick, "Alert me at the warning number");
             AlertTick.Click += (_, __) => _overlay.SetWatched(id, AlertTick.IsChecked == true);
-            AddLine(AlertTick);
+            var alert = new StackPanel();
+            alert.Children.Add(AlertTick);
+            alert.Children.Add(AlertNote);
+            AddLine(alert);
 
             if (_editor.HasGraph)
             {
@@ -77,7 +80,7 @@ namespace Wv2Overlay.Ui
             void Button(string text, string tip, Action action)
             {
                 var b = new Button { Content = text, ToolTip = tip, FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 3, 6, 3) };
-                b.Click += (_, __) => { Commit(); action(); ShowNumbers(); };
+                b.Click += (_, __) => { Commit(); action(); ShowNumbers(); Colour.ShowTyped(); foreach (var level in _levels.Values) level.Choice.ShowTyped(); };
                 _buttons.Add(b);
                 row.Children.Add(b);
             }
@@ -99,6 +102,9 @@ namespace Wv2Overlay.Ui
         public ColourChoice Colour { get; }
         public SwitchBox AlertTick { get; }
         public TextBlock OrderNote { get; }
+
+        /// <summary>Says that a watched reading has to be on the overlay to alert.</summary>
+        public TextBlock AlertNote { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = FaultViewModel.Frozen("#F2C200"), Visibility = Visibility.Collapsed };
         public IReadOnlyList<SwitchBox> Extras => _extras;
         public IReadOnlyList<Button> Buttons => _buttons;
         public SwitchBox LevelSwitch(BoxLevel level) => _levels[level].On;
@@ -130,6 +136,8 @@ namespace Wv2Overlay.Ui
             foreach (var (level, text) in colours) if (text != null) _editor.SetLevelColour(level, text);
             ShowNumbers();
         }
+
+        public void ShowAlertNote(bool show) => AlertNote.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
 
         private void CommitName() => NameBox?.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
 

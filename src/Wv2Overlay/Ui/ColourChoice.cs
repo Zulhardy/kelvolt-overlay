@@ -57,14 +57,17 @@ namespace Wv2Overlay.Ui
         public void Commit()
         {
             if (Pending is { } text) _set(text);
-            Typed.Text = _current();
+            ShowTyped();
         }
+
+        /// <summary>Puts the colour in use in the box, also while the cursor is there.</summary>
+        public void ShowTyped() => Typed.Text = _current();
 
         public void Refresh()
         {
             string current = _current();
             foreach (var pair in _swatches) pair.Value.BorderBrush = string.Equals(pair.Key, current, StringComparison.OrdinalIgnoreCase) ? Brushes.White : Brushes.Transparent;
-            if (!Typed.IsKeyboardFocused) Typed.Text = current;
+            if (!Typed.IsKeyboardFocused) ShowTyped();
         }
     }
 }

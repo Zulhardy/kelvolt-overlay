@@ -107,11 +107,27 @@ namespace Wv2Overlay.Ui
             foreach (var id in Offered)
             {
                 var choice = new Button { FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 2, 6, 4) };
-                choice.Click += (_, __) => { Commit(); _overlay!.SetWatched(id, true); };
+                choice.Click += (_, __) => Watch(id, true, choice);
                 _choices[id] = choice;
                 Choices.Children.Add(choice);
             }
             AddButton.IsEnabled = Offered.Count > 0;
+        }
+
+        /// <summary>The button that was pressed disappears with its line. The keyboard focus goes to the one that takes its place; left alone it would fall back
+        /// to the window, where the next Enter presses Done.</summary>
+        private void Watch(string id, bool on, Button pressed)
+        {
+            bool focused = pressed.IsKeyboardFocused;
+            int at = (on ? Offered : Ids).ToList().IndexOf(id);
+            Commit();
+            _overlay!.SetWatched(id, on);
+            if (!focused) return;
+            UpdateLayout();
+            if (on && Offered.Count > 0) _choices[Offered[Math.Min(at, Offered.Count - 1)]].Focus();
+            else if (on) _rows[Ids[^1]].Stop.Focus();
+            else if (Ids.Count > 0) _rows[Ids[Math.Min(at, Ids.Count - 1)]].Stop.Focus();
+            else AddButton.Focus();
         }
 
         private Row MakeRow(string id)
@@ -122,7 +138,7 @@ namespace Wv2Overlay.Ui
             var name = new TextBlock { ToolTip = ComponentCatalog.Find(id)?.Tip, VerticalAlignment = VerticalAlignment.Center };
             var note = new TextBlock { Foreground = FaultViewModel.Frozen("#F2C200"), FontSize = 11, TextWrapping = TextWrapping.Wrap };
             var stop = new Button { Content = "\u2715", Padding = new Thickness(7, 2, 7, 2), ToolTip = "Stop watching", VerticalAlignment = VerticalAlignment.Center };
-            stop.Click += (_, __) => { Commit(); _overlay!.SetWatched(id, false); };
+            stop.Click += (_, __) => Watch(id, false, stop);
 
             var line = new DockPanel { LastChildFill = false };
             void Put(UIElement e, Dock side) { DockPanel.SetDock(e, side); line.Children.Add(e); }
@@ -159,6 +175,7 @@ namespace Wv2Overlay.Ui
             var watched = (alerts.Watched ?? AlertSettings.DefaultWatched).Where(id => !here.Contains(id)).Concat(AlertSettings.DefaultWatched.Where(here.Contains));
             var extra = alerts.Show == AlertShow.TrippedAndChosen ? alerts.Extra?.Where(id => !here.Contains(id)).ToArray() : alerts.Extra;   // left alone while they are not on the page
             _overlay.Alerts = alerts with { Watched = watched.ToArray(), Extra = extra };
+            foreach (var row in _rows.Values) if (row.Number != null) row.Number.Text = row.Editor.LimitText(BoxLevel.Warning);   // also where the cursor is
         }
     }
 }
