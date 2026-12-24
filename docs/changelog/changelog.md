@@ -11,8 +11,8 @@
 - A graph with **Limit lines** on marks a limit that is out of its view, such as **▲ Warning 2520 MHz** at its top edge. Graphs zoom in on the last minute, so a limit far from the reading has no line, and the switch seemed to do nothing.
 
 ### Changed
-- **The bar has its own colours.** With **Bar** showing, picking a reading's colour changes its text on the bar; with tiles showing, it changes the tile's fill. Each keeps its own, and so do the colours of Warning and Critical. The limits themselves are still shared. Bar text stays white until you pick a colour.
-- On the bar, a clock past its Warning number no longer turns into its tile's colour. It keeps the colour picked for the bar.
+- **Tiles, the bar and the text line each have their own colours.** With **Bar** or **Text line** showing, picking a reading's colour changes its text there; with tiles showing, it changes the tile's fill. Each keeps its own, and so do the colours of Warning and Critical. The limits themselves are still shared. The text stays white until you pick a colour.
+- On the bar and the text line, a clock past its Warning number no longer turns into its tile's colour. It keeps the colour picked there.
 - **Limit lines**, **Stats strip** and **Status timeline** show in a reading's options only when its tile has a design that draws them, here and on the Readings page. Before, they were always there and did nothing on most designs. The line is now called **On the graph**.
 - A Freeform tile starts to move once the mouse has gone a few pixels, so a click with an unsteady hand no longer shifts it.
 

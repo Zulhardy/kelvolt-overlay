@@ -9,16 +9,19 @@ namespace Wv2Overlay.Settings
     /// <summary>One level of a box (Warning or Critical): whether it is used, the number it starts at and its colour (<c>#RRGGBB</c>).</summary>
     public sealed record LevelRule(bool On, double Limit, string Color);
 
-    /// <summary>A reading's colours on the bar (<c>#RRGGBB</c>), apart from those of its tile.</summary>
-    public sealed record BarColours(string Normal, string Warning, string Critical);
+    /// <summary>What shows the readings; each has its own colours for them.</summary>
+    public enum ReadingView { Tiles, Bar, Text }
+
+    /// <summary>A reading's colours on the bar or in the text line (<c>#RRGGBB</c>), apart from those of its tile.</summary>
+    public sealed record TextColours(string Normal, string Warning, string Critical);
 
     /// <summary>
     /// A box's colours and limits. <see cref="HigherIsWorse"/> belongs to the box (FPS and voltage are the other way round) and is not chosen by the user.
     /// The last three choose what a Large box's graph adds: its limits as lines, a strip of numbers, and a band of levels over time.
-    /// <see cref="Bar"/> holds the reading's own colours on the bar once they differ from what the bar starts with; the limits are shared.
+    /// <see cref="Bar"/> and <see cref="Text"/> hold the reading's own colours there once they differ from what those start with; the limits are shared.
     /// </summary>
     public sealed record BoxStyle(string Normal, LevelRule Warning, LevelRule Critical, bool HigherIsWorse = true,
-        bool LimitLines = true, bool StatsStrip = true, bool Timeline = true, BarColours? Bar = null);
+        bool LimitLines = true, bool StatsStrip = true, bool Timeline = true, TextColours? Bar = null, TextColours? Text = null);
 
     public enum StylePreset { Default, ColourBlindSafe, SingleColour }
 
@@ -120,28 +123,40 @@ namespace Wv2Overlay.Settings
                 CleanRule(style.Warning, def.Warning),
                 CleanRule(style.Critical, def.Critical),
                 def.HigherIsWorse, style.LimitLines, style.StatsStrip, style.Timeline);
-            if (style.Bar is not { } bar) return clean;
-            var start = ColoursOf(OnBar(id, clean));
-            static string Read(string? text, string fallback) => TryParseColor(text, out var hex) ? hex : fallback;
-            bar = new BarColours(Read(bar.Normal, start.Normal), Read(bar.Warning, start.Warning), Read(bar.Critical, start.Critical));
-            return bar == start ? clean : clean with { Bar = bar };
+            return clean with { Bar = CleanColours(style.Bar, In(ReadingView.Bar, id, clean)), Text = CleanColours(style.Text, In(ReadingView.Text, id, clean)) };
         }
 
-        private static BarColours ColoursOf(BoxStyle style) => new BarColours(style.Normal, style.Warning.Color, style.Critical.Color);
+        /// <summary>Null when they are what the view starts with.</summary>
+        private static TextColours? CleanColours(TextColours? colours, BoxStyle start)
+        {
+            if (colours == null) return null;
+            static string Read(string? text, string fallback) => TryParseColor(text, out var hex) ? hex : fallback;
+            var clean = new TextColours(Read(colours.Normal, start.Normal), Read(colours.Warning, start.Warning.Color), Read(colours.Critical, start.Critical.Color));
+            return clean == ColoursOf(start) ? null : clean;
+        }
 
-        /// <summary>The style as the bar shows it: white text (the pins, which are filled, keep the tile's colour) until the user picks another colour there.</summary>
-        public static BoxStyle OnBar(string id, BoxStyle style) => Coloured(style, style.Bar ?? ColoursOf(style) with { Normal = id == "pins" ? style.Normal : "#FFFFFF" });
+        private static TextColours ColoursOf(BoxStyle style) => new TextColours(style.Normal, style.Warning.Color, style.Critical.Color);
 
-        private static BoxStyle Coloured(BoxStyle style, BarColours colours) => style with
+        /// <summary>The style as a view shows it. Text is white (the bar's pins, which are filled, take the tile's colour) until the user picks another colour there.</summary>
+        public static BoxStyle In(ReadingView view, string id, BoxStyle style) => view == ReadingView.Tiles ? style
+            : Coloured(style, (view == ReadingView.Bar ? style.Bar : style.Text)
+                ?? ColoursOf(style) with { Normal = view == ReadingView.Bar && id == "pins" ? style.Normal : "#FFFFFF" });
+
+        private static BoxStyle Coloured(BoxStyle style, TextColours colours) => style with
         {
             Normal = colours.Normal, Warning = style.Warning with { Color = colours.Warning }, Critical = style.Critical with { Color = colours.Critical },
         };
 
-        /// <summary>Takes a change made to the tile's style; the bar keeps the colours it had.</summary>
-        public static BoxStyle ChangeTile(string id, BoxStyle before, BoxStyle after) => after with { Bar = ColoursOf(OnBar(id, before)) };
-
-        /// <summary>Takes a change made to the style as the bar shows it: the limits are shared, the tile keeps its colours and what its graph adds.</summary>
-        public static BoxStyle ChangeBar(BoxStyle before, BoxStyle after) => Coloured(before with { Warning = after.Warning, Critical = after.Critical }, ColoursOf(before)) with { Bar = ColoursOf(after) };
+        /// <summary>
+        /// Takes a change made to the style as a view shows it. The limits are shared; the other views keep the colours they had, and the tile what its graph adds.
+        /// </summary>
+        public static BoxStyle Change(ReadingView view, string id, BoxStyle before, BoxStyle after)
+        {
+            if (view == ReadingView.Tiles)
+                return after with { Bar = ColoursOf(In(ReadingView.Bar, id, before)), Text = ColoursOf(In(ReadingView.Text, id, before)) };
+            var kept = Coloured(before with { Warning = after.Warning, Critical = after.Critical }, ColoursOf(before));
+            return view == ReadingView.Bar ? kept with { Bar = ColoursOf(after) } : kept with { Text = ColoursOf(after) };
+        }
 
         private static LevelRule CleanRule(LevelRule? rule, LevelRule fallback)
         {

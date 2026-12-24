@@ -1,12 +1,12 @@
 # Bug fixes
 
-## 2026-12-24 — A colour picked on the bar changed the tile instead
+## 2026-12-24 — A colour picked on the bar or the text line changed the tile instead
 
-- Problem: with Bar showing, picking a reading's colour changed nothing on the bar, but changed the fill of its tile.
-- Root cause: the bar drew every normal value in white, and each reading had one saved colour, which only the tiles used.
-- Fix: a reading's saved style has an optional set of bar colours (`BoxStyle.Bar`). The options read and change the bar's set while the bar shows and the tile's otherwise (`BoxStyles.ChangeBar`, `ChangeTile`); limits are shared.
+- Problem: with Bar or Text line showing, picking a reading's colour changed nothing there, but changed the fill of its tile.
+- Root cause: the bar and the text line drew every normal value in white, and each reading had one saved colour, which only the tiles used.
+- Fix: a reading's saved style has an optional set of colours for each (`BoxStyle.Bar`, `BoxStyle.Text`). The options read and change those of the view that is showing (`BoxStyles.In`, `BoxStyles.Change`); limits are shared.
 - Tests: `BarColourTests` (local only).
-- Regression risk: medium. The settings file has a new optional entry for each reading; older versions of the app ignore it. A tile colour changed by mistake while the bar was showing stays as it was saved.
+- Regression risk: medium. The settings file has two new optional entries for each reading; older versions of the app ignore it. A tile colour changed by mistake while the bar or text line was showing stays as it was saved.
 
 ## 2026-12-24 — Graph choices offered for designs without them
 

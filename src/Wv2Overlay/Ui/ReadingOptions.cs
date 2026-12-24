@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>
     /// A reading's name (the probes), colours, limits and alert, open below its line on the Readings page. Each change goes straight to the overlay, which
-    /// is the preview. The limits are the same in every layout, the bar has its own colours, and a probe's name belongs to the layout.
+    /// is the preview. The limits are the same in every layout, tiles, the bar and the text line each have their own colours, and a probe's name belongs to the layout.
     /// </summary>
     public sealed class ReadingOptions : Border
     {
@@ -215,12 +215,12 @@ namespace Wv2Overlay.Ui
             AddLine(stack);
         }
 
-        private bool _onBar;
+        private ReadingView _view;
 
-        /// <summary>The colours follow a switch between the bar and the tiles. Any other change must leave what is being typed alone.</summary>
+        /// <summary>The colours follow a switch between tiles, bar and text line. Any other change must leave what is being typed alone.</summary>
         private void OnLayout()
         {
-            if (_onBar != _overlay.Custom.Bar) Refresh(); else ShowExtras();
+            if (_view != _overlay.View) Refresh(); else ShowExtras();
         }
 
         /// <summary>Offers only what the tile's design draws, and nothing on the bar, the text line or for a reading that is off.</summary>
@@ -239,7 +239,7 @@ namespace Wv2Overlay.Ui
 
         private void Refresh()
         {
-            _onBar = _overlay.Custom.Bar;
+            _view = _overlay.View;
             var style = _editor.Style;
             bool watched = _overlay.IsWatched(_editor.Id);
             foreach (var (level, line) in _levels)

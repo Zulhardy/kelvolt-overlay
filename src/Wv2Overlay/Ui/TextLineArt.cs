@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using Wv2Overlay.Display;
+using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
@@ -16,8 +17,6 @@ namespace Wv2Overlay.Ui
 
         /// <summary>A soft dark copy drawn just behind the text so it stands out on any background.</summary>
         public static readonly Brush ShadowBrush = Frozen("#B0000000");
-
-        private static readonly Brush White = Brushes.White;
 
         public static readonly DependencyProperty OverlayProperty = DependencyProperty.Register(
             nameof(Overlay), typeof(OverlayViewModel), typeof(TextLineArt), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -75,8 +74,7 @@ namespace Wv2Overlay.Ui
             {
                 var cell = TextLineLayout.Cell(custom.Shape, readings.Count, i, custom.Roomy);
                 var r = readings[i];
-                var valueBrush = r.Level != BoxLevel.Normal && r.Accent != null ? r.Accent : White;
-                DrawCell(dc, cell, r.Label, r.Value, valueBrush);
+                DrawCell(dc, cell, r.Label, r.Value, r.Ink);
             }
             dc.Pop();
             if (custom.ChosenReading is { } chosen)
@@ -93,13 +91,13 @@ namespace Wv2Overlay.Ui
             dc.DrawRoundedRectangle(PanelBrush, null, new Rect(1, 1, box.Box.Width - 2, box.Box.Height - 2), 6, 6);
             dc.Pop();
             dc.PushOpacity(tile.ContentOpacity);
-            var readings = TextReadings.Of(vm, box).ToList();
+            var readings = TextReadings.Of(vm, box, vm.View == ReadingView.Bar ? ReadingView.Bar : ReadingView.Text).ToList();
             double line = box.Box.Height / Math.Max(1, (readings.Count + TextLineLayout.AlertPerLine - 1) / TextLineLayout.AlertPerLine);
             for (int i = 0; i < readings.Count; i++)
             {
                 var r = readings[i];
                 var cell = new Rect(i % TextLineLayout.AlertPerLine * TextLineLayout.AlertCellWidth + 2, i / TextLineLayout.AlertPerLine * line, TextLineLayout.AlertCellWidth - 4, line);
-                DrawCell(dc, cell, r.Label, r.Value, r.Level != BoxLevel.Normal && r.Accent != null ? r.Accent : White);
+                DrawCell(dc, cell, r.Label, r.Value, r.Ink);
             }
             dc.Pop();
             dc.Pop();

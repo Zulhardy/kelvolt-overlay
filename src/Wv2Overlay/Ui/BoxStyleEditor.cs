@@ -28,7 +28,7 @@ namespace Wv2Overlay.Ui
 
         public string Unit => BoxStyles.UnitOf(_id);
 
-        /// <summary>The limits, and the colours of what the layout shows: the bar's, or otherwise the tile's.</summary>
+        /// <summary>The limits, and the colours of what the layout shows: the bar's, the text line's or the tile's.</summary>
         public BoxStyle Style => _overlay.ShownStyleOf(_id);
         public bool HigherIsWorse => Style.HigherIsWorse;
         public bool IsTemperature => BoxStyles.IsTemperature(_id);
@@ -98,8 +98,8 @@ namespace Wv2Overlay.Ui
         public void ApplyPreset(StylePreset preset) => Change(s =>
         {
             var styled = BoxStyles.Apply(preset, s, _id);
-            if (!_overlay.Custom.Bar) return styled;
-            if (preset == StylePreset.Default) return styled with { Normal = BoxStyles.OnBar(_id, _overlay.DefaultStyle(_id)).Normal };
+            if (_overlay.View == ReadingView.Tiles) return styled;
+            if (preset == StylePreset.Default) return styled with { Normal = BoxStyles.In(_overlay.View, _id, _overlay.DefaultStyle(_id)).Normal };
             return preset == StylePreset.ColourBlindSafe ? styled with { Normal = "#56B4E9" } : styled;      // the tile's dark blue is hard to read as text
         });
 
@@ -115,14 +115,13 @@ namespace Wv2Overlay.Ui
         /// <summary>Puts back only the Warning number; the colours, switches and Critical stay as they are.</summary>
         public void ResetWarningLimit() => Change(s => s with { Warning = s.Warning with { Limit = _overlay.DefaultStyle(_id).Warning.Limit } });
 
-        public void Reset() => Change(_ => _overlay.Custom.Bar ? BoxStyles.OnBar(_id, _overlay.DefaultStyle(_id)) : _overlay.DefaultStyle(_id));
+        public void Reset() => Change(_ => BoxStyles.In(_overlay.View, _id, _overlay.DefaultStyle(_id)));
 
         private void Change(System.Func<BoxStyle, BoxStyle> edit) => Change(_id, edit);
 
         private void Change(string id, System.Func<BoxStyle, BoxStyle> edit)
         {
-            var (before, after) = (_overlay.StyleOf(id), edit(_overlay.ShownStyleOf(id)));
-            _overlay.SetStyle(id, _overlay.Custom.Bar ? BoxStyles.ChangeBar(before, after) : BoxStyles.ChangeTile(id, before, after));
+            _overlay.SetStyle(id, BoxStyles.Change(_overlay.View, id, _overlay.StyleOf(id), edit(_overlay.ShownStyleOf(id))));
         }
     }
 }

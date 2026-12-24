@@ -58,9 +58,9 @@ namespace Wv2Overlay.Ui
         private static BarPart Part(OverlayViewModel vm, CustomItemViewModel item, Slot slot)
         {
             string widest = BoxArt.Format(slot.Unit, vm.Decimals, slot.Most);
-            if (slot.Kind == BarKind.Pins) return new BarPart(slot.Kind, slot.Id, "", "", slot.Unit, widest, slot.Unit, BoxLevel.Normal, vm.BarBrush(slot.Id, BoxLevel.Normal));
-            var reading = TextReadings.Of(vm, item).First();
-            if (slot.Id == "checks") return new BarPart(slot.Kind, slot.Id, slot.Label, reading.Value, "", "5 faults", "", reading.Level, reading.Level != BoxLevel.Normal && reading.Accent != null ? reading.Accent : Brushes.White);
+            if (slot.Kind == BarKind.Pins) return new BarPart(slot.Kind, slot.Id, "", "", slot.Unit, widest, slot.Unit, BoxLevel.Normal, vm.InkOf(ReadingView.Bar, slot.Id, BoxLevel.Normal));
+            var reading = TextReadings.Of(vm, item, ReadingView.Bar).First();
+            if (slot.Id == "checks") return new BarPart(slot.Kind, slot.Id, slot.Label, reading.Value, "", "5 faults", "", reading.Level, reading.Ink);
             int space = reading.Value.LastIndexOf(' ');
             string value = space < 0 ? reading.Value : reading.Value[..space], unit = space < 0 ? "" : reading.Value[(space + 1)..];
             string symbol = slot.Unit;
@@ -69,9 +69,8 @@ namespace Wv2Overlay.Ui
             string tool = TextReadings.Tool(slot.Id, item.Tile);
             string label = slot.Id is "external1" or "external2" ? reading.Label : tool.Length > 0 ? tool
                 : slot.Id == "gpuPower" && vm.Custom.Tiles.Any(t => t.Id == "totalPower") ? "GPU" : slot.Label;      // two watts side by side need telling apart
-            // a clock's limits are zones on its dial, not a warning; the graph draws many readings, not one level
-            bool byLevel = item.Tile!.ColourByLevel && slot.Kind != BarKind.Graph;
-            return new BarPart(slot.Kind, slot.Id, label, value, unit, widest, symbol, reading.Level, vm.BarBrush(slot.Id, byLevel ? reading.Level : BoxLevel.Normal));
+            var ink = slot.Kind == BarKind.Graph ? vm.InkOf(ReadingView.Bar, slot.Id, BoxLevel.Normal) : reading.Ink;      // it draws many readings, not one level
+            return new BarPart(slot.Kind, slot.Id, label, value, unit, widest, symbol, reading.Level, ink);
         }
     }
 }

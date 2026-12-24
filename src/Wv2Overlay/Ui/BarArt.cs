@@ -271,7 +271,7 @@ namespace Wv2Overlay.Ui
                     double tall = well.Height * Math.Clamp(pin.Fill, 0, 1);
                     if (tall <= 0) continue;
                     var fill = new Rect(well.X, well.Bottom - tall, well.Width, tall);
-                    var brush = vm.BarBrush("pins", pin.Level);
+                    var brush = vm.InkOf(ReadingView.Bar, "pins", pin.Level);
                     if (look == BoxLook.Glow) dc.DrawRoundedRectangle(Halo(brush), null, Rect.Inflate(fill, 1, 2), 2, 2);
                     dc.DrawRectangle(brush, null, fill);
                 }
