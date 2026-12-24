@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 — Two bugs found by clicking through the app at random
+
+### Fixed
+- In a Freeform layout, tiles no longer end up on top of each other after a group is switched off on the bar, the tiles are rearranged, and the group is switched on again. A reading keeps its old place if that is still free, and otherwise gets a new one.
+- A damaged settings file with an impossible alert position no longer closes the app. That position is forgotten, and alerts appear at the top left until you pick a spot again.
+
 ## 2026-12-24 — FPS and NVIDIA temperatures recover by themselves
 
 ### Fixed

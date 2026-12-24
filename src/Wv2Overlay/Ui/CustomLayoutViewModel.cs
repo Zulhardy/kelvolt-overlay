@@ -655,7 +655,7 @@ namespace Wv2Overlay.Ui
             if (on)
             {
                 foreach (var id in GroupList(group))
-                    Tiles.Add(_barOff.FirstOrDefault(i => i.Id == id) is { } had ? FromItem(had) : NewItem(ComponentCatalog.Find(id)!, ComponentCatalog.Find(id)!.DefaultSpan));
+                    Tiles.Add(_barOff.FirstOrDefault(i => i.Id == id) is { } had ? BackFromBarOff(had) : NewItem(ComponentCatalog.Find(id)!, ComponentCatalog.Find(id)!.DefaultSpan));
                 Forget(group);
             }
             else
@@ -666,6 +666,15 @@ namespace Wv2Overlay.Ui
             }
             HideOrShowTiles();
             Touched();
+        }
+
+        /// <summary>A reading as it was. Its place in Free is kept only if that still fits: the other boxes may have moved; without one, it gets a new place.</summary>
+        private CustomItemViewModel BackFromBarOff(LayoutItem had)
+        {
+            var tile = FromItem(had);
+            if (tile.Free is Rect box && (box.Width < FreeLayout.MinWidth || box.Height < FreeLayout.MinHeight || AllTiles().Any(t => t.Free is Rect b && FreeLayout.Overlaps(b, box))))
+                tile.Free = null;
+            return tile;
         }
 
         private void Forget(string group) => _barOff.RemoveAll(i => BarOrder.GroupOf(i.Id) == group);

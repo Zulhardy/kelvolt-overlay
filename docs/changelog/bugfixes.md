@@ -1,5 +1,21 @@
 # Bug fixes
 
+## 2026-12-24 — Tiles on top of each other after a group came back on the bar
+
+- Problem: switch a group off on the bar, rearrange the tiles in Freeform, and switch the group on again: in Freeform its tiles covered others, and stayed so after a restart.
+- Root cause: a reading switched off with its group is kept with its place in Freeform (`BarOff`), as a part of the layout's area. It came back at that place without a look at what is there now, and with another size if the area had changed.
+- Fix: `CustomLayoutViewModel.BackFromBarOff` forgets the place if another tile is there, or if it is now smaller than a tile can be. The reading then gets a free place, like one that was just added.
+- Tests: `A_group_that_comes_back_never_lands_on_tiles_moved_in_Free_meanwhile` (local only), and the click robot, which found it, over every pair of layout choices.
+- Regression risk: low. A layout already saved with tiles on top of each other stays as it is; drag them apart once.
+
+## 2026-12-24 — A damaged alert position closed the app
+
+- Problem: with an endless number (such as `1e999`) as the alert position in the settings file, the app closed the next time it saved its settings.
+- Root cause: `AlertSettings.Clean` passed the position on unchecked. Reading turns such a number into infinity, which cannot be written back, and the error was not caught.
+- Fix: `Clean` keeps the position only if both numbers are finite.
+- Tests: `An_impossible_alert_spot_is_forgotten_and_a_real_one_is_kept`, and `No_number_in_a_damaged_file_stops_the_settings_from_being_saved`, which tries it with every number in a file with a Freeform layout (local only).
+- Regression risk: low.
+
 ## 2026-12-24 — FPS stuck after the Windows clock was set
 
 - Problem: after the Windows clock moved forward, FPS read 0 for as long as the jump was, so after an hour's jump until a restart. After it moved back, FPS stayed at its last value and the 1% low went blank.

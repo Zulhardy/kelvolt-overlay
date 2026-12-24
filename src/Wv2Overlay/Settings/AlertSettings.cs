@@ -30,13 +30,14 @@ namespace Wv2Overlay.Settings
 
         public static System.Collections.Generic.IReadOnlyList<string> DefaultWatched { get; } = new[] { "pins", "pinMax", "pinImbalance", "gpuHotSpot", "gpuMemory" };
 
-        /// <summary>Drops ids that are not boxes and an unknown choice.</summary>
+        /// <summary>Drops ids that are not boxes, an unknown choice and a spot that is not a place (which could not be saved again).</summary>
         public AlertSettings Clean()
         {
+            bool spot = SpotX is double x && SpotY is double y && double.IsFinite(x) && double.IsFinite(y);
             static string[]? Known(string[]? ids) => ids?.Where(id => id != null && ComponentCatalog.Find(id) != null).Distinct().ToArray();
             return new AlertSettings(On, Enum.IsDefined(typeof(AlertShow), Show) ? Show : AlertShow.Tripped, Known(Watched), Known(Extra),
                 Math.Clamp(PeekSeconds, MinPeek, MaxPeek),
-                Enum.IsDefined(typeof(AlertPlace), Place) ? Place : AlertPlace.TopLeft, SpotX, SpotY,
+                Enum.IsDefined(typeof(AlertPlace), Place) ? Place : AlertPlace.TopLeft, spot ? SpotX : null, spot ? SpotY : null,
                 Math.Clamp(DelaySeconds, 0, MaxDelay), Math.Clamp(StaySeconds, MinStay, MaxStay), AsText);
         }
     }
