@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -7,9 +9,10 @@ namespace Wv2Overlay.Updates
 {
     public enum UpdateState { Available, UpToDate, Failed }
 
-    public sealed record UpdateStatus(UpdateState State, string Message, string? Url = null, string? Version = null);
+    public sealed record UpdateStatus(UpdateState State, string Message, string? Url = null, string? Version = null, IReadOnlyList<NoteLine>? Notes = null, string Details = "");
 
-    public sealed record ReleaseInfo(string Tag, string Url);
+    /// <summary>Details is the size of the exe and the date of the release, as far as they are known.</summary>
+    public sealed record ReleaseInfo(string Tag, string Url, string Body = "", string Details = "");
 
     /// <summary>Asks GitHub for the latest release. Runs when the user clicks "Check for updates" and, unless they turned that off, once after the start; sends nothing about the user.</summary>
     public static class UpdateChecker
@@ -39,10 +42,33 @@ namespace Wv2Overlay.Updates
                 if (!doc.RootElement.TryGetProperty("tag_name", out var tag) || tag.ValueKind != JsonValueKind.String) return null;
                 string url = doc.RootElement.TryGetProperty("html_url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() ?? "" : "";
                 if (!url.StartsWith("https://github.com/", StringComparison.Ordinal)) url = ReleasesPage;   // only ever open a GitHub page
-                return new ReleaseInfo(tag.GetString() ?? "", url);
+                string body = doc.RootElement.TryGetProperty("body", out var b) && b.ValueKind == JsonValueKind.String ? b.GetString() ?? "" : "";
+                return new ReleaseInfo(tag.GetString() ?? "", url, body, Details(doc.RootElement));
             }
             catch (JsonException) { return null; }
         }
+
+        private static string Details(JsonElement release)
+        {
+            var parts = new List<string>();
+            if (release.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+                foreach (var file in assets.EnumerateArray())
+                    if (file.ValueKind == JsonValueKind.Object && file.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String
+                        && name.GetString()!.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                        && file.TryGetProperty("size", out var size) && size.ValueKind == JsonValueKind.Number && size.TryGetInt64(out long bytes))
+                    {
+                        parts.Add(SizeText(bytes));
+                        break;
+                    }
+            if (release.TryGetProperty("published_at", out var at) && at.ValueKind == JsonValueKind.String && at.TryGetDateTime(out var date))
+                parts.Add(date.ToString("d MMM yyyy", CultureInfo.InvariantCulture));
+            return string.Join(" · ", parts);
+        }
+
+        /// <summary>A file's size as Windows shows it.</summary>
+        public static string SizeText(long bytes) => bytes >= 1 << 20
+            ? (bytes / (double)(1 << 20)).ToString("0.0", CultureInfo.InvariantCulture) + " MB"
+            : Math.Ceiling(bytes / 1024.0).ToString(CultureInfo.InvariantCulture) + " KB";
 
         public static async Task<UpdateStatus> CheckAsync(string currentVersion, Func<Task<string>> fetch)
         {
@@ -51,8 +77,9 @@ namespace Wv2Overlay.Updates
                 var release = Parse(await fetch().ConfigureAwait(false));
                 if (release == null || !TryVersion(release.Tag, out _))
                     return new UpdateStatus(UpdateState.Failed, "Couldn't read the latest release from GitHub.");
+                string version = release.Tag.TrimStart('v', 'V');
                 return IsNewer(currentVersion, release.Tag)
-                    ? new UpdateStatus(UpdateState.Available, "Version " + release.Tag.TrimStart('v', 'V') + " is available.", release.Url, release.Tag.TrimStart('v', 'V'))
+                    ? new UpdateStatus(UpdateState.Available, "Version " + version + " is available.", release.Url, version, ReleaseNotes.WhatsNew(release.Body, version), release.Details)
                     : new UpdateStatus(UpdateState.UpToDate, "You're up to date.");
             }
             catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException)

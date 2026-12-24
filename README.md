@@ -238,7 +238,7 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
 - **Right-click** the overlay or the tray icon for the menu: connection status, **Layout** (the presets, then your own), hide/show, **Lock overlay** (clicks pass through), **Alert mode**,
-  **Settings…**, **Reset position and size**, **Help** and **Quit**. Everything you set once is in Settings; **About** there has the version, the author and *Check for updates* against the GitHub releases.
+  **Settings…**, **Reset position and size**, **Help** and **Quit**. Everything you set once is in Settings; **About** there has the version, the author and *Check for updates* against the GitHub releases, which also shows what is new in a newer version.
   The menu stays open while you try layouts; click elsewhere or press Esc to close it.
   Switching layout keeps the text size and changes only the window height.
 - **Updates:** a few seconds after the start, the app asks GitHub once whether there is a newer version, and shows **Download update?** at the bottom right of the screen if there is. **Yes** opens the download page. Turn this off with **Don't tell me again**, or with **Tell me about updates when the app starts** on the About page.

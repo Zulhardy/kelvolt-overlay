@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 — What's new in an update
+
+### Added
+- When **Check for updates** finds a newer version, the About page shows what is new in it, with the size of the download and its date. The text comes from the release page on GitHub, in the same answer as before, so nothing more is asked or sent.
+
 ## 2026-12-24 — New readings start at S
 
 ### Fixed
