@@ -21,15 +21,15 @@ namespace Wv2Overlay.Hardware
     }
 
     /// <summary>
-    /// Core and memory temperature straight from the NVIDIA driver (nvapi64.dll). Verified on an RTX 5090 only; any failure
-    /// (no DLL, no NVIDIA GPU, non-OK status) marks the source unavailable for good and returns NaNs.
+    /// Core and memory temperature straight from the NVIDIA driver (nvapi64.dll). Verified on an RTX 5090 only. A missing file or
+    /// function turns it off for good; a failed call opens the connection to the driver again, as after a driver restart or sleep.
     /// </summary>
-    public sealed class NvapiThermalSource : IGpuSensorSource
+    public sealed class NvapiThermalSource : NativeGpuSource
     {
-        private const uint IdInitialize = 0x0150E828, IdEnumPhysicalGpus = 0xE5AC921F, IdGetThermalSensors = 0x65FE3AAD;
+        public const uint IdInitialize = 0x0150E828, IdUnload = 0xD22BDD7E, IdEnumPhysicalGpus = 0xE5AC921F, IdGetThermalSensors = 0x65FE3AAD;
 
         [StructLayout(LayoutKind.Sequential, Pack = 8)]
-        private struct NvThermalSensors
+        public struct NvThermalSensors
         {
             public uint Version;
             public uint Mask;
@@ -37,36 +37,47 @@ namespace Wv2Overlay.Hardware
             [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)] public int[] Temperatures;
         }
 
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int InitializeFn();
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int EnumGpusFn([Out, MarshalAs(UnmanagedType.LPArray, SizeConst = 64)] IntPtr[] handles, out int count);
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int GetSensorsFn(IntPtr handle, ref NvThermalSensors sensors);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate int PlainFn();
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate int EnumGpusFn([Out, MarshalAs(UnmanagedType.LPArray, SizeConst = 64)] IntPtr[] handles, out int count);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate int GetSensorsFn(IntPtr handle, ref NvThermalSensors sensors);
 
         [DllImport("nvapi64.dll", EntryPoint = "nvapi_QueryInterface", CallingConvention = CallingConvention.Cdecl)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern IntPtr QueryInterface(uint id);
 
-        private bool _initialised, _unavailable;
+        private readonly Func<uint, Delegate?> _find;
+        private bool _open;
         private IntPtr _gpu;
         private uint _mask;
         private GetSensorsFn? _getSensors;
 
-        public GpuSensorReading Read()
+        public NvapiThermalSource() : this(InDriver) { }
+
+        /// <param name="find">The driver's function for an id, as one of the delegates above; null when it has none.</param>
+        public NvapiThermalSource(Func<uint, Delegate?> find) => _find = find;
+
+        /// <summary>The function in the installed driver.</summary>
+        public static Delegate? InDriver(uint id)
         {
-            if (_unavailable) return GpuSensorReading.Unavailable;
-            try
+            IntPtr p = QueryInterface(id);
+            if (p == IntPtr.Zero) return null;
+            return id switch
             {
-                if (!_initialised && !Initialise()) { _unavailable = true; return GpuSensorReading.Unavailable; }
-                var s = NewStruct(_mask);
-                if (_getSensors!(_gpu, ref s) != 0) return GpuSensorReading.Unavailable;
-                var (core, mem) = NvapiThermalDecoder.Decode(s.Temperatures);
-                return new GpuSensorReading(core, double.NaN, mem);
-            }
-            catch (Exception ex) when (ex is DllNotFoundException || ex is EntryPointNotFoundException || ex is BadImageFormatException
-                                       || ex is MarshalDirectiveException || ex is AccessViolationException || ex is SEHException)
-            {
-                _unavailable = true;
-                return GpuSensorReading.Unavailable;
-            }
+                IdEnumPhysicalGpus => Marshal.GetDelegateForFunctionPointer<EnumGpusFn>(p),
+                IdGetThermalSensors => Marshal.GetDelegateForFunctionPointer<GetSensorsFn>(p),
+                _ => Marshal.GetDelegateForFunctionPointer<PlainFn>(p),
+            };
+        }
+
+        /// <summary>A driver that just restarted has given the card another handle, so one failed answer asks again with a new one.</summary>
+        protected override GpuSensorReading? Ask() => AskOnce() ?? (SetUp() ? AskOnce() : null);
+
+        private GpuSensorReading? AskOnce()
+        {
+            var s = NewStruct(_mask);
+            if (_getSensors!(_gpu, ref s) != 0) return null;
+            var (core, mem) = NvapiThermalDecoder.Decode(s.Temperatures);
+            return new GpuSensorReading(core, double.NaN, mem);
         }
 
         private static NvThermalSensors NewStruct(uint mask) => new NvThermalSensors
@@ -77,13 +88,14 @@ namespace Wv2Overlay.Hardware
             Temperatures = new int[32],
         };
 
-        private bool Initialise()
+        protected override bool SetUp()
         {
-            var init = Bind<InitializeFn>(IdInitialize);
-            var enumGpus = Bind<EnumGpusFn>(IdEnumPhysicalGpus);
-            var get = Bind<GetSensorsFn>(IdGetThermalSensors);
-            if (init == null || enumGpus == null || get == null) return false;
+            Close();
+            var init = Function<PlainFn>(IdInitialize);
+            var enumGpus = Function<EnumGpusFn>(IdEnumPhysicalGpus);
+            var get = Function<GetSensorsFn>(IdGetThermalSensors);
             if (init() != 0) return false;
+            _open = true;
             var handles = new IntPtr[64];
             if (enumGpus(handles, out int count) != 0 || count < 1) return false;
             _gpu = handles[0];
@@ -97,16 +109,24 @@ namespace Wv2Overlay.Hardware
                 if (get(_gpu, ref probe) != 0) break;
                 good = bit == 31 ? uint.MaxValue : (1u << (bit + 1)) - 1;
             }
-            if (good == 0) return false;
             _mask = good;
-            _initialised = true;
-            return true;
+            return good != 0;
         }
 
-        private static T? Bind<T>(uint id) where T : Delegate
+        /// <summary>
+        /// Closes the connection, once for each time it was opened: while it is open, opening it again does nothing. A card's handle must
+        /// not be used after this, as that crashes the app, so it is forgotten first.
+        /// </summary>
+        private void Close()
         {
-            IntPtr p = QueryInterface(id);
-            return p == IntPtr.Zero ? null : Marshal.GetDelegateForFunctionPointer<T>(p);
+            _gpu = IntPtr.Zero;
+            _getSensors = null;
+            if (!_open) return;
+            _open = false;
+            (_find(IdUnload) as PlainFn)?.Invoke();
         }
+
+        private T Function<T>(uint id) where T : Delegate =>
+            _find(id) as T ?? throw new EntryPointNotFoundException($"nvapi64.dll has no function 0x{id:X8}");
     }
 }
