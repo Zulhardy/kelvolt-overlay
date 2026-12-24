@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-25 (v1.11.1 — an easier FPS setup)
+
+Version 1.11.1 has everything below down to v1.11.0. Settings and layouts from v1.11.0 and older still load.
+
+## 2026-12-25 (README pictures with Flowing graphs)
+
+### Changed
+- The README pictures of graphs show **Flowing graphs** on, as the app starts: the last minute, with rounded lines.
+
 ## 2026-12-25 — FPS setup at the top of Readings
 
 ### Added
