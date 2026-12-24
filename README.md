@@ -10,8 +10,8 @@ does not need to be running** — but the two can run side by side.
 **No WireView Pro II?** The overlay still works. Total power, total current and voltage can come from your graphics card
 through GPU-Z, HWiNFO64 or AIDA64 (see [Without a WireView](#without-a-wireview)). The wire currents and the connector and
 probe temperatures show "—", and the status says "WVP2 not detected". You can still
-show FPS, GPU, CPU and memory readings, and the **Gaming** and **Temperatures** layouts need no WireView. GPU readings work with
-NVIDIA cards. AMD and Intel Arc: should work, not tested yet (see [GPU readings](#gpu-readings)).
+show FPS, GPU, CPU and memory readings, and the **Gaming** and **Temperatures** layouts need no WireView. GPU readings come from
+the NVIDIA, AMD or Intel driver, or from Windows (see [GPU readings](#gpu-readings)).
 
 > **⚠️ Important:** Lock the overlay in place so you don't accidentally move it while gaming — click the **lock icon** at the top right, or press **Ctrl+Alt+L**.
 
@@ -66,9 +66,7 @@ nothing. Nothing extra to install, except for Hot Spot Temp on cards that are no
 | GPU Load, GPU RAM Used | NVIDIA driver | Windows | Windows |
 | Hot Spot Temp | the tool you pick | AMD driver, or the tool you pick | the tool you pick |
 
-**AMD and Intel Arc: should work, not tested yet.** If you have one of these cards, please say on
-[GitHub](https://github.com/Zulhardy/kelvolt-overlay/issues) what works and what shows "—". Graphics built into a processor are used
-when the PC has no card; they give load and memory, and rarely a temperature or power. With several chips, the overlay
+Graphics built into a processor are used when the PC has no card; they give load and memory, and rarely a temperature or power. With several chips, the overlay
 shows the card with the most memory.
 
 If the app closes while it first calls an AMD or Intel driver, it leaves that driver alone from then on and reads the card
@@ -199,7 +197,7 @@ reading on the **Readings** page watches it too:
 ## Download and run
 
 Download `KelVolt.exe` from the repository's **Releases** page and run it.
-It is a tiny (under 1 MB) single file and needs the **.NET 10 Desktop Runtime** (64-bit Windows 10/11).
+It is a tiny (about 1 MB) single file and needs the **.NET 10 Desktop Runtime** (64-bit Windows 10/11).
 If it is missing, Windows shows "You must install .NET Desktop Runtime to run this application"
 with a **Download it now** button — install it once and launch the overlay again.
 
