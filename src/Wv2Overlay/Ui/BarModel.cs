@@ -3,6 +3,7 @@ using System.Linq;
 using System.Windows.Media;
 using Wv2Overlay.Display;
 using Wv2Overlay.Hardware;
+using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
@@ -13,7 +14,7 @@ namespace Wv2Overlay.Ui
 
     public sealed record BarGroup(string Name, string Colour, IReadOnlyList<BarPart> Parts);
 
-    /// <summary>Gathers the readings added to the Custom layout into the bar's groups. Groups, and the readings in each, run in the layout's own order.</summary>
+    /// <summary>Gathers the readings added to the Custom layout into the bar's groups. Groups, and the readings in each, run in the layout's bar order.</summary>
     public static class BarModel
     {
         private sealed record Slot(string Id, BarKind Kind, string Label, string Unit, double Most);
@@ -38,16 +39,13 @@ namespace Wv2Overlay.Ui
         /// <summary>What the FPS group says, as a button, until the one-time permission is given.</summary>
         private const string SetUpFps = "Set up FPS";
 
-        /// <summary>The name of the group a reading sits in.</summary>
-        public static string GroupOf(string id) => Groups.First(g => g.Slots.Any(s => s.Id == id)).Name;
-
         public static IReadOnlyList<BarGroup> Build(OverlayViewModel vm) => Build(vm, vm.Custom.Tiles, vm.FpsStatus == SetupStatus.NeedsSetup);
 
         /// <summary>The bar with nothing left out: every tile of the layout, and the FPS readings instead of the button.</summary>
         public static IReadOnlyList<BarGroup> BuildFull(OverlayViewModel vm) => Build(vm, vm.Custom.AllTiles(), setUpFps: false);
 
         private static IReadOnlyList<BarGroup> Build(OverlayViewModel vm, IEnumerable<CustomItemViewModel> tiles, bool setUpFps) =>
-            tiles.GroupBy(t => GroupOf(t.Id)).Select(added =>
+            vm.Custom.AllOnBar.Join(tiles, id => id, t => t.Id, (_, t) => t).GroupBy(t => BarOrder.GroupOf(t.Id)).Select(added =>
             {
                 var (name, colour, slots) = Groups.First(g => g.Name == added.Key);
                 if (name == "FPS" && setUpFps)

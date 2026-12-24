@@ -137,9 +137,10 @@ namespace Wv2Overlay.Ui
             _grabbed = _over = _hover = null;
             if (held != null && target != null && held != target)
             {
-                var groups = BarModel.Build(Overlay!);
-                string First(string name) => groups.First(g => g.Name == name).Parts[0].Id;
-                Overlay!.Custom.MoveOnBar(First(held), First(target));
+                var others = BarModel.Build(Overlay!).Select(g => g.Name).ToList();
+                int at = others.IndexOf(target);
+                others.Remove(held);
+                Overlay!.Custom.PlaceGroup(held, others, at);
             }
             InvalidateVisual();
         }
