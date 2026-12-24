@@ -473,7 +473,7 @@
                                                 <TextBlock Text="Hide again after"/>
                                                 <ui:InfoTip Of="{Binding ElementName=PeekSlider}"/>
                                             </StackPanel>
-                                            <TextBlock Text="The countdown when you click the corner bell" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                            <TextBlock Text="The countdown when you click the corner bell. It waits while your mouse is on the overlay" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>

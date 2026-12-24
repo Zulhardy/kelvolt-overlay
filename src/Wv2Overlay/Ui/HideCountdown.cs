@@ -3,9 +3,17 @@ using System.Windows.Threading;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>Counts whole seconds down after the corner button brought the overlay back in alert mode; at the end the overlay hides again.</summary>
+    /// <summary>Counts whole seconds down after the corner button brought the overlay back in alert mode; at the end the overlay hides again.
+    /// It does not count while the pointer is on the overlay, and starts from the top once the pointer has been away for <see cref="AwayFor"/>.</summary>
     public sealed class HideCountdown
     {
+        /// <summary>How long the pointer must be off the overlay before the countdown starts.</summary>
+        public static readonly TimeSpan AwayFor = TimeSpan.FromSeconds(3);
+
+        private int _seconds;            // the length asked for; 0 while the overlay is not to hide by itself
+        private bool _waiting;           // the pointer is on the overlay, or has not been away for long enough
+        private TimeSpan? _awaySince;
+
         private readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
 
         public HideCountdown() => _timer.Tick += (_, __) => Step();
@@ -16,9 +24,30 @@ namespace Wv2Overlay.Ui
         public event Action? Changed;
         public event Action? Ended;
 
-        public void Start(int seconds) { _timer.Stop(); _timer.Start(); Set(seconds); }
+        /// <summary>Counting, or waiting for the pointer to leave.</summary>
+        public bool Active => _seconds > 0;
 
-        public void Stop() { _timer.Stop(); Set(0); }
+        public void Start(int seconds) { _seconds = seconds; _waiting = false; _timer.Stop(); _timer.Start(); Set(seconds); }
+
+        public void Stop() { _seconds = 0; _waiting = false; _timer.Stop(); Set(0); }
+
+        /// <summary>Where the pointer is now; called all the time while <see cref="Active"/>.</summary>
+        public void Follow(bool onOverlay, TimeSpan now)
+        {
+            if (!Active) return;
+            if (onOverlay)
+            {
+                _waiting = true;
+                _awaySince = null;
+                _timer.Stop();
+                Set(0);
+            }
+            else if (_waiting)
+            {
+                _awaySince ??= now;
+                if (now - _awaySince > AwayFor) Start(_seconds);
+            }
+        }
 
         /// <summary>One second has passed.</summary>
         public void Step()

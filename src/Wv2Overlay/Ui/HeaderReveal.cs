@@ -16,7 +16,7 @@ namespace Wv2Overlay.Ui
 
         private TimeSpan? _restingSince, _leftAt;
 
-        /// <summary>True when <see cref="Shown"/> or <see cref="Progress"/> changed. Held keeps the row up: a drag, the menu or the editor.</summary>
+        /// <summary>True when <see cref="Shown"/> or <see cref="Progress"/> changed. Held keeps the row up: a drag, the menu, the editor or the countdown to hiding.</summary>
         public bool Tick(TimeSpan now, bool over, bool held)
         {
             bool shown = Shown;
