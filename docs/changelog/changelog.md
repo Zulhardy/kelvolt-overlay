@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 — The overlay stays a moment after Done
+
+### Changed
+- With alert mode on, closing Settings no longer hides the overlay at once. The countdown to hiding starts 3 seconds after you click **Done**, and is as long as the one after a click on the corner bell. It waits while your mouse is on the overlay.
+
 ## 2026-12-24 — Set order
 
 ### Added

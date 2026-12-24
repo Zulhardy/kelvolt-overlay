@@ -422,9 +422,11 @@ namespace Wv2Overlay.Ui
             {
                 _editor = null;
                 if (!_vm.KeepShown) return;   // only Help or About was read
+                if (_vm.Alerts.On) _choice = VisibleChoice.Shown;   // first, so the overlay does not start to fade in between
                 _vm.IsEditing = false;
                 _vm.KeepShown = false;
-                _choice = AlertVisibility.AfterEditor(_choice, _vm.Alerts.On);
+                if (_vm.AlertActive) _countdown.StartLater(_vm.Alerts.PeekSeconds);   // back to waiting after a last look
+                else _choice = AlertVisibility.AfterEditor(_choice, _vm.Alerts.On);
                 ApplyClickThrough();
                 ApplyVisibility();
                 SaveNow();
