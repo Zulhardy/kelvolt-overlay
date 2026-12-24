@@ -60,7 +60,8 @@ namespace Wv2Overlay.Ui
                     "Open the **Layout** page and pick **Bar**.",
                     "Under **Groups on the bar**, drag a group up or down. The bar on your screen changes as you drag.",
                     "Use the switch beside a group to turn all of it off or on.",
-                    "Click **Change** to choose its readings. Click their names in the order you want them.",
+                    "Click **Change** to choose its readings with their switches.",
+                    "To change their order, click **Set order**, then click the readings one after another. Each gets its number as you click.",
                     "Click **Save** at the bottom.",
                 }, "A reading you turn off keeps its place, so it comes back where it was. **Reset to default** puts a group's readings back in the order they started in.", SettingsPage.Layout),
                 new HelpTopic("Change colours and warning limits", new[]
@@ -75,7 +76,7 @@ namespace Wv2Overlay.Ui
                     "Under **Watch these readings**, check each warning number. Click **Add a reading** to watch another one, or ✕ to stop watching one.",
                     "Under **When it happens**, pick what appears, and where on the screen. Switch on **As text instead of a tile** for a line of text.",
                     "An alert appears {delay}, and stays for {stay} after the reading is back to normal. To change this, open **Timing**.",
-                    "Click **Done**. The overlay hides, and a small bell waits in the corner of the screen.",
+                    "Click **Done**. The overlay counts down and hides, and a small bell waits in the corner of the screen.",
                 }, "Click that bell to see the whole overlay for {peek}, or press {show} to keep it up. It also stays while your mouse is on it: the countdown starts 3 seconds after the mouse leaves.", SettingsPage.Alerts),
                 new HelpTopic("Show or lock the overlay with the keyboard", new[]
                 {

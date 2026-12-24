@@ -137,6 +137,11 @@ namespace Wv2Overlay.Ui
             _countdown.Changed += () => _vm.HideIn = _countdown.Left;
             _countdown.Ended += () => Choose(VisibleChoice.Auto);   // back to waiting; an alert that came meanwhile stays up
             _alertsWereOn = _vm.Alerts.On;
+            if (_vm.AlertActive)      // a look at the overlay before it starts waiting, as after Settings
+            {
+                _choice = VisibleChoice.Shown;
+                _countdown.StartLater(_vm.Alerts.PeekSeconds);
+            }
             _vm.AlertSettingsChanged += OnAlertSettings;
             _vm.AlertStateChanged += ApplyVisibility;
             _window.Dispatcher.BeginInvoke(new Action(ApplyVisibility), DispatcherPriority.Loaded);   // after the window is first shown
@@ -422,9 +427,11 @@ namespace Wv2Overlay.Ui
             {
                 _editor = null;
                 if (!_vm.KeepShown) return;   // only Help or About was read
+                if (_vm.Alerts.On) _choice = VisibleChoice.Shown;   // first, so the overlay does not start to fade in between
                 _vm.IsEditing = false;
                 _vm.KeepShown = false;
-                _choice = AlertVisibility.AfterEditor(_choice, _vm.Alerts.On);
+                if (_vm.AlertActive) _countdown.StartLater(_vm.Alerts.PeekSeconds);   // back to waiting after a last look
+                else _choice = AlertVisibility.AfterEditor(_choice, _vm.Alerts.On);
                 ApplyClickThrough();
                 ApplyVisibility();
                 SaveNow();

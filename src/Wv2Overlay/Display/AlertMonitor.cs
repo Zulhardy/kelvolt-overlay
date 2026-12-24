@@ -100,7 +100,7 @@ namespace Wv2Overlay.Display
         public static bool Wanted(VisibleChoice choice, bool alertMode, bool tripped, bool editing) =>
             editing || choice == VisibleChoice.Shown || (choice == VisibleChoice.Auto && (!alertMode || tripped));
 
-        /// <summary>Closing the layout editor in alert mode goes back to waiting, even if the overlay had been shown or hidden by hand.</summary>
+        /// <summary>Closing Settings in alert mode goes back to waiting, even if the overlay had been shown or hidden by hand. With a reading to watch, a countdown comes first.</summary>
         public static VisibleChoice AfterEditor(VisibleChoice choice, bool alertMode) => alertMode ? VisibleChoice.Auto : choice;
 
         /// <summary>An overlay the user hid leaves the eye; one that alert mode is holding back leaves the ! mark.</summary>
