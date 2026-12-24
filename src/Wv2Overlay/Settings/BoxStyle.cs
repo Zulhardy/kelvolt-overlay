@@ -43,11 +43,12 @@ namespace Wv2Overlay.Settings
             ["gpuLoad"] = new Entry("#29B6F6", 90, 99, "%"),
             ["cpuLoad"] = new Entry("#66BB6A", 90, 99, "%"),
             ["vramUsed"] = VramUsed(0),
+            ["gpuPower"] = new Entry("#FF8A65", 500, 600, "W"),
             ["ramUsed"] = RamUsed(Hardware.SystemMemory.TotalGB),
             ["ramClock"] = new Entry("#5C9DED", 0.72 * 10000, 9000, "MT/s", On: true),
             // The dials' yellow zone starts at 72 % of the scale and the red zone at the dial's own limit: today's look.
             ["gpuCoreClock"] = new Entry("#26A69A", 0.72 * 3500, 3100, "MHz", On: true),
-            ["gpuMemoryClock"] = new Entry("#AB47BC", 0.72 * 2000, 1800, "MHz", On: true),
+            ["gpuMemoryClock"] = MemoryClock(Hardware.GpuCards.Current?.Brand ?? Hardware.GpuBrand.Nvidia),
             ["cpuClock"] = new Entry("#66BB6A", 0.72 * 6000, 5500, "MHz", On: true),
             ["fps"] = new Entry("#2ECC71", 60, 30, "FPS", HigherIsWorse: false),
             ["fpsLow1"] = new Entry("#2ECC71", 45, 25, "FPS", HigherIsWorse: false),
@@ -60,6 +61,16 @@ namespace Wv2Overlay.Settings
         {
             double total = totalGB > 0 ? totalGB : 32;
             return new Entry("#5C9DED", Math.Round(total * 0.85, 1), Math.Round(total * 0.95, 1), "GB");
+        }
+
+        /// <summary>The scale of the GPU RAM clock and where its yellow and red begin. AMD and Intel count the clock differently: about 2500 MHz is normal there, while NVIDIA cards stay under 2000.</summary>
+        public static (double Top, double Warning, double Critical) MemoryClockRange(Hardware.GpuBrand brand) =>
+            brand is Hardware.GpuBrand.Amd or Hardware.GpuBrand.Intel ? (3500, 2700, 3200) : (2000, 1440, 1800);
+
+        private static Entry MemoryClock(Hardware.GpuBrand brand)
+        {
+            var (_, warning, critical) = MemoryClockRange(brand);
+            return new Entry("#AB47BC", warning, critical, "MHz", On: true);
         }
 
         /// <summary>The limits for a graphics card with this much memory, 87.5 % and 93.75 % of it: 7 and 7.5 on an 8 GB card, 28 and 30 on a 32 GB one. 0 is a card not read yet.</summary>

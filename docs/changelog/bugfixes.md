@@ -1,5 +1,32 @@
 # Bug fixes
 
+## 2026-12-24 — Any graphics card: four problems found in review
+
+All found by a code review before release. No AMD or Intel Arc card was at hand, so the fixes are checked with made-up readings only.
+
+- Problem: a driver that was not ready at start could crash the app ten seconds after every start, without the guard noticing.
+- Root cause: the crash note was only left before the very first call, even when that call had failed.
+- Fix: a note is left before every call until the driver has answered, and again after it had to be set up anew.
+- Problem: an AMD card without a screen plugged into it could show no power, GPU RAM temperature or hot spot.
+- Root cause: the driver's entries without a screen were skipped.
+- Fix: an entry with a screen is preferred, and one without is used when there is no other.
+- Problem: on an AMD processor's own graphics, GPU Power could show the whole processor's power.
+- Root cause: without a figure for the whole card, the "chip" figure was used for every chip.
+- Fix: that figure is used for graphics cards only.
+- Problem: a virtual display, such as remote desktop programs add, could be chosen instead of the real chip, leaving every graphics reading empty.
+- Root cause: only Windows' software renderer was left out.
+- Fix: only adapters that draw and are not virtual displays count.
+- Tests: `DriverGuardTests`, `GpuDriverSourceTests`, `GpuCardsTests` (local only).
+- Regression risk: low. NVIDIA cards do not use the first three, and the RTX 5090 and UHD 770 are still found.
+
+## 2026-12-24 — The wrong graphics chip could be named
+
+- Problem: on a PC with both AMD and NVIDIA graphics (an AMD processor with its own graphics, or two cards) the overlay could show the name of the wrong one. After swapping a card it could also keep the old card's name.
+- Root cause: the name came from the driver list in the registry, taking the first AMD or NVIDIA entry. That list does not say which chip is a card, and keeps entries of cards that are gone.
+- Fix: the chips are listed through Windows itself (`GpuCards`), which knows what is present and what is built into the processor. A card comes first, then the one with the most memory. The registry is only asked when Windows lists nothing.
+- Tests: `GpuCardsTests` (local only).
+- Regression risk: low. On a PC with one card the name is the same. NVIDIA readings still come from the driver's first card, as before.
+
 ## 2026-12-24 — Readings without a WireView: five problems found in review
 
 All found by a code review before release. Tests are in `ConnectorFallbackTests` (local only).

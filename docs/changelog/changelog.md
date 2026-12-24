@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-24 — Any graphics card
+
+### Added
+- Graphics readings on AMD and Intel cards, with nothing extra to install: temperatures and power from the card's own driver, load, memory, clocks and a core temperature from Windows. AMD and Intel Arc: should work, not tested yet; written from the makers' published documents.
+- **GPU Power**: the whole graphics card's power, on every brand. On the Bar it sits in the power group.
+- On an AMD card, Hot Spot Temp comes from the driver, without GPU-Z, HWiNFO64 or AIDA64.
+- If the app closes while it first calls an AMD or Intel driver, it does not call that driver again until the driver or KelVolt is updated. Windows still gives the other readings.
+
+### Changed
+- The GPU card on the Readings page names the source in use: NVIDIA driver, AMD driver, Intel driver or Windows.
+- With several graphics chips, a graphics card comes before the processor's own graphics, then the one with the most memory.
+- GPU RAM Clock has a wider scale on AMD and Intel cards, where about 2500 MHz is normal.
+
 ## 2026-12-24 — Readings without a WireView
 
 ### Added

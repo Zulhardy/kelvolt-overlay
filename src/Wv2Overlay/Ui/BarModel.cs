@@ -26,7 +26,7 @@ namespace Wv2Overlay.Ui
             ("CPU", "#FF7B72", new Slot[] { new("cpuLoad", BarKind.Large, "", "%", 100), new("cpuClock", BarKind.Small, "", "MHz", 8888) }),
             ("VRAM", "#B4E45C", new Slot[] { new("vramUsed", BarKind.Large, "", "GB", 88), new("gpuMemoryClock", BarKind.Small, "", "MHz", 8888) }),
             ("RAM", "#FF9C8A", new Slot[] { new("ramUsed", BarKind.Large, "", "GB", 188), new("ramClock", BarKind.Small, "", "MT/s", 8888) }),
-            ("PWR", "#FFA726", new Slot[] { new("totalPower", BarKind.Large, "", "W", 1888), new("totalCurrent", BarKind.Small, "", "A", 88),
+            ("PWR", "#FFA726", new Slot[] { new("totalPower", BarKind.Large, "", "W", 1888), new("gpuPower", BarKind.Large, "", "W", 1888), new("totalCurrent", BarKind.Small, "", "A", 88),
                 new("avgVoltage", BarKind.Small, "", "V", 88) }),
             ("PINS", "#17A9E1", new Slot[] { new("pins", BarKind.Pins, "", "A", 88), new("pinMax", BarKind.Large, "", "A", 88),
                 new("pinImbalance", BarKind.Small, "\u0394", "A", 88) }),
@@ -55,7 +55,8 @@ namespace Wv2Overlay.Ui
             if (value == "\u2014" && unit.Length == 0) unit = symbol;       // a lone dash would not say what is missing
             if (slot.Unit == "FPS") unit = symbol = "";       // the group is already named FPS
             string tool = TextReadings.Tool(slot.Id, item.Tile);
-            string label = slot.Id is "external1" or "external2" ? reading.Label : tool.Length > 0 ? tool : slot.Label;
+            string label = slot.Id is "external1" or "external2" ? reading.Label : tool.Length > 0 ? tool
+                : slot.Id == "gpuPower" && vm.Custom.Tiles.Any(t => t.Id == "totalPower") ? "GPU" : slot.Label;      // two watts side by side need telling apart
             return new BarPart(slot.Kind, slot.Id, label, value, unit, widest, symbol, reading.Level, reading.Accent);
         }
     }

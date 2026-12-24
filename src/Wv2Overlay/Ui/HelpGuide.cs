@@ -118,7 +118,8 @@ namespace Wv2Overlay.Ui
                 }, Page: SettingsPage.Boxes),
                 new HelpTopic("Hot Spot Temp shows no number", new[]
                 {
-                    "This reading comes from another program. Start **GPU-Z**, **HWiNFO64** or **AIDA64** and leave it running.",
+                    "On an AMD card it comes from the driver and needs nothing else.",
+                    "On other cards it comes from another program. Start **GPU-Z**, **HWiNFO64** or **AIDA64** and leave it running.",
                     "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, switch on shared memory.",
                     "Right-click the overlay, choose **GPU tool source** and pick the program you use.",
                 }),

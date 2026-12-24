@@ -10,7 +10,8 @@ does not need to be running** — but the two can run side by side.
 **No WireView Pro II?** The overlay still works. Total power, total current and voltage can come from your graphics card
 through GPU-Z, HWiNFO64 or AIDA64 (see [Without a WireView](#without-a-wireview)). The wire currents and the connector and
 probe temperatures show "—", and the status says "WVP2 not detected". You can still
-show FPS, GPU, CPU and memory readings in a **Custom** layout, and switch the WireView readings off there. GPU temperatures and clocks need an NVIDIA card.
+show FPS, GPU, CPU and memory readings in a **Custom** layout, and switch the WireView readings off there. GPU readings work with
+NVIDIA cards. AMD and Intel Arc: should work, not tested yet (see [GPU readings](#gpu-readings)).
 
 > **⚠️ Important:** Lock the overlay in place so you don't accidentally move it while gaming — click the **lock icon** at the top right, or press **Ctrl+Alt+L**.
 
@@ -46,13 +47,27 @@ layout over a bright background:
 
 The pin fill is blue, turns yellow above 9.5 A, and the whole tile turns red above 10 A.
 
-### GPU temperatures
+### GPU readings
 
-| Tile | Source | Needs |
-|---|---|---|
-| GPU Core Temp | NVIDIA driver (NVAPI) | nothing extra |
-| GPU RAM Temp | NVIDIA driver (NVAPI) | nothing extra |
-| Hot Spot Temp | the tool you pick | that tool running (see below) |
+The overlay finds the graphics card by itself and reads it from its own driver, or from Windows where the driver says
+nothing. Nothing extra to install, except for Hot Spot Temp on cards that are not AMD.
+
+| Tile | NVIDIA | AMD | Intel Arc |
+|---|---|---|---|
+| GPU Core Temp | NVIDIA driver | AMD driver or Windows | Intel driver or Windows |
+| GPU RAM Temp | NVIDIA driver | AMD driver | Intel driver |
+| GPU Power (the whole card) | NVIDIA driver | AMD driver | Intel driver |
+| GPU Clock, GPU RAM Clock | NVIDIA driver | Windows | Windows |
+| GPU Load, GPU RAM Used | NVIDIA driver | Windows | Windows |
+| Hot Spot Temp | the tool you pick | AMD driver, or the tool you pick | the tool you pick |
+
+**AMD and Intel Arc: should work, not tested yet.** If you have one of these cards, please say on
+[GitHub](https://github.com/Zulhardy/kelvolt-overlay/issues) what works and what shows "—". Graphics built into a processor are used
+when the PC has no card; they give load and memory, and rarely a temperature or power. With several chips, the overlay
+shows the card with the most memory.
+
+If the app closes while it first calls an AMD or Intel driver, it leaves that driver alone from then on and reads the card
+through Windows, until the driver or KelVolt is updated.
 
 NVIDIA does not expose the hot spot temperature of RTX 50 cards through its public driver API, so the overlay
 reads it from another monitoring tool. Pick one under **GPU tool source** in the right-click or tray menu, or from the dropdown beside *Hot Spot Temp* in the layout editor:
@@ -81,10 +96,9 @@ on an RTX 5090; a card with no 16-pin connector shows "—".
 
 ### GPU clocks
 
-The **GPU Clock** and **GPU RAM Clock** tiles are in Custom layouts only and come from the NVIDIA driver (NVML), so no
-other tool has to run. Their meter ranges and yellow and red parts are for looks, not safety limits, unless you set a
+The **GPU Clock** and **GPU RAM Clock** tiles are in Custom layouts only and need no other tool. Their meter ranges and yellow and red parts are for looks, not safety limits, unless you set a
 Warning or Critical level. The memory clock matches GPU-Z on GDDR6X and GDDR7 cards; on plain GDDR6 cards it reads half
-of GPU-Z's figure.
+of GPU-Z's figure. On AMD and Intel cards it is shown as Windows gives it.
 
 ### Tile sizes and designs
 
@@ -127,7 +141,7 @@ has an outline. Move the mouse over a tile to see its buttons: the **S / M / L**
 The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
 - *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin Max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp and Probe 2 Temp
-- *GPU* (NVIDIA driver) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, and Hot Spot Temp (needs an external tool)
+- *GPU* (the card's own driver, or Windows) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, GPU Power, and Hot Spot Temp (may need an external tool)
 - *CPU and RAM* (Windows) — CPU Load, CPU Clock, System RAM (in use) and System RAM Clock (the speed the memory is set to, in MT/s as in Task Manager; it does not change while the PC runs)
 - *Game performance* (Windows) — FPS, Frame Time, 1% Low and 0.1% Low
 
@@ -250,7 +264,6 @@ dotnet build
 
 From the final review (all minor, none affect normal use):
 
-- After swapping to a different GPU of the same vendor, the header may still show the old GPU name (Windows keeps stale driver entries). Hide it from the tray menu if so.
 - If the tray icon is unavailable (hidden, Explorer restarted) while the overlay is **locked**, use the lock hotkey (Ctrl+Alt+L by default); if that is off too, delete `%APPDATA%\wv2-overlay\settings.json` to reset.
 - A hand-edited `settings.json` with missing fields falls back to tiny/transparent values instead of defaults.
 - At very small window sizes the text can overlap neighbouring tiles.
