@@ -109,11 +109,13 @@ namespace Wv2Overlay.Ui
             if (_overlay != null)
             {
                 NavAlerts.Visibility = Visibility.Visible;
+                WatchList.Attach(_overlay);
                 SyncAlerts();
                 _overlay.AlertSettingsChanged += SyncAlerts;
+                _overlay.StylesChanged += WatchList.Refresh;
                 _vm.Changed += SyncAlerts;   // ticking a box changes how many are watched
                 IsVisibleChanged += (_, __) => SyncSpot();
-                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _vm.Changed -= SyncAlerts; _alertWindow?.Close(); };
+                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _vm.Changed -= SyncAlerts; _overlay.StylesChanged -= WatchList.Refresh; };
             }
             if (_options != null)
             {
@@ -245,7 +247,7 @@ namespace Wv2Overlay.Ui
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
             Hotkeys.Sync();
             PageHelp.SetHotkeys(o.VisibleHotkey ?? "", o.LockHotkey ?? "");
-            SyncGuide();
+            SyncHelpTimes();
             _showingOptions = false;
         }
 
@@ -322,12 +324,10 @@ namespace Wv2Overlay.Ui
 
         private void OnResetPosition(object sender, RoutedEventArgs e) => _options!.ResetPosition();
 
-        private AlertWindow? _alertWindow;
-
         private void SyncAlerts()
         {
             var alerts = _overlay!.Alerts;
-            SyncGuide();
+            SyncHelpTimes();
             AlertBox.IsChecked = alerts.On;
             AlertOptions.Visibility = alerts.On ? Visibility.Visible : Visibility.Collapsed;
             foreach (var button in new[] { AlertEverything, AlertTripped, AlertChosen })
@@ -342,19 +342,39 @@ namespace Wv2Overlay.Ui
             PeekSlider.Value = alerts.PeekSeconds;
             DelaySlider.Value = alerts.DelaySeconds;
             StaySlider.Value = alerts.StaySeconds;
-            int watched = _overlay.WatchedOnScreen;
-            AlertNote.Text = watched == 0 ? "Nothing in this layout is watched, so the overlay stays visible."
-                : $"Watching {watched} {(watched == 1 ? "reading" : "readings")} in this layout.";
+            TimingNow.Text = $"wait {alerts.DelaySeconds} s, keep {alerts.StaySeconds} s, hide again after {alerts.PeekSeconds} s";
+            WatchList.Refresh();
+            SyncAlsoShow();
         }
 
-        /// <summary>The guide's last step names the show/hide keys, when there are any; it and the Help page name the times as they are set now.</summary>
-        private void SyncGuide()
+        /// <summary>The readings that come with every warning, for "Plus chosen".</summary>
+        private void SyncAlsoShow()
+        {
+            var ids = _overlay!.BoxesOnScreen();
+            if (!AlsoShow.Children.OfType<CheckBox>().Select(c => (string)c.Tag).SequenceEqual(ids))
+            {
+                AlsoShow.Children.Clear();
+                foreach (var id in ids)
+                {
+                    var chip = ReadingOptions.Chip("");
+                    chip.Tag = id;
+                    chip.Click += (_, __) => _overlay.SetExtra(id, chip.IsChecked == true);
+                    AlsoShow.Children.Add(chip);
+                }
+            }
+            foreach (CheckBox chip in AlsoShow.Children)
+            {
+                chip.Content = new BoxStyleEditor(_overlay, (string)chip.Tag).Title;
+                chip.IsChecked = _overlay.Alerts.Extra?.Contains((string)chip.Tag) == true;
+            }
+            AlsoShowRow.Visibility = _overlay.Alerts.Show == Settings.AlertShow.TrippedAndChosen ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>The Help page names the times as they are set now.</summary>
+        private void SyncHelpTimes()
         {
             var alerts = _overlay?.Alerts ?? new Settings.AlertSettings();
             PageHelp.SetTimes(new HelpTimes(_options?.CloseWaitSeconds ?? Settings.OverlaySettings.DefaultCloseWait, alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds));
-            string keys = _options?.VisibleHotkey ?? "";
-            GuideDoneText.Text = "The overlay hides and a small bell waits at the top left of your screen. Click the bell"
-                + $" to see the overlay for {_overlay?.Alerts.PeekSeconds ?? Settings.AlertSettings.DefaultPeek} seconds" + (keys.Length > 0 ? $", or press {keys} to keep it up." : ".");
         }
 
         private void OnAlertMode(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts with { On = AlertBox.IsChecked == true };
@@ -403,15 +423,6 @@ namespace Wv2Overlay.Ui
         {
             int seconds = (int)Math.Round(e.NewValue);
             if (IsInitialized && _overlay != null && seconds != _overlay.Alerts.StaySeconds) _overlay.Alerts = _overlay.Alerts with { StaySeconds = seconds };
-        }
-
-        private void OnChooseAlerts(object sender, RoutedEventArgs e)
-        {
-            _alertWindow?.Close();
-            var window = new AlertWindow(_overlay!);
-            window.Closed += (_, __) => { if (_alertWindow == window) _alertWindow = null; };
-            _alertWindow = window;
-            window.Show();
         }
 
         private void AddFpsBanner(StackPanel rows, Action? setUpFps, Action? undoFpsSetup)
@@ -706,10 +717,11 @@ namespace Wv2Overlay.Ui
             else _vm.Discard();
         }
 
-        /// <summary>A name box only commits when it loses focus, which Enter and the title-bar close button do not cause.</summary>
+        /// <summary>Takes every name and number still being typed. A name box only commits when it loses focus, which Enter and the title-bar close button do not cause.</summary>
         private void CommitNames()
         {
             foreach (var row in _rows.Values) row.Options?.Commit();
+            WatchList.Commit();
             if (System.Windows.Input.FocusManager.GetFocusedElement(this) is not TextBox box) return;
             if (box == NameBox) EndRename(keep: true);
             else if (box == OverlayNameBox) CommitOverlayName();
