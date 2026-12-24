@@ -27,6 +27,7 @@ namespace Wv2Overlay.Ui
         public ReadingPanel(OverlayViewModel overlay, string id)
         {
             _layout = overlay.Custom;
+            MoveWithMouse = DragMove;
             Id = id;
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/KelVolt;component/Ui/DarkTheme.xaml", UriKind.Relative) });
             WindowStyle = WindowStyle.None;
@@ -42,7 +43,8 @@ namespace Wv2Overlay.Ui
             CloseButton = new Button { Content = "\u2715", ToolTip = "Close", Padding = new Thickness(7, 1, 7, 1) };
             AutomationProperties.SetName(CloseButton, "Close");
             CloseButton.Click += (_, __) => Close();
-            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 8), Background = System.Windows.Media.Brushes.Transparent, Cursor = Cursors.SizeAll, ToolTip = "Drag to move" };
+            CloseButton.Cursor = Cursors.Arrow;
             DockPanel.SetDock(CloseButton, Dock.Right);
             head.Children.Add(CloseButton);
             head.Children.Add(_title);
@@ -91,10 +93,13 @@ namespace Wv2Overlay.Ui
             RemoveButton.Click += (_, __) => _layout.SetEnabled(id, false);      // which closes this
             all.Children.Add(RemoveButton);
 
-            var edge = new Border { BorderThickness = new Thickness(1), Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = all } };
+            // not focusable: a focusable one keeps every press for itself, and the window could not be dragged
+            var edge = new Border { BorderThickness = new Thickness(1), Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = all } };
             edge.SetResourceReference(Border.BorderBrushProperty, "Accent");
             Content = edge;
 
+            // anywhere that is not a button, a switch or a box to type in: those keep their own press
+            MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) { e.Handled = true; Drag(); } };
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Close(); } };
             Deactivated += (_, __) => { if (!_closing) Commit(); };      // a click in Settings or on the overlay: what was typed counts
             Closing += (_, __) => { _closing = true; Commit(); };
@@ -118,15 +123,32 @@ namespace Wv2Overlay.Ui
         /// <summary>Takes everything still being typed.</summary>
         public void Commit() => Options?.Commit();
 
-        /// <summary>Shows the window beside the overlay. Its height is known only once it is laid out.</summary>
-        public void OpenBeside(Rect overlay, Rect reading, Rect settings)
+        /// <summary>Moves the window with the mouse until the button is let go; replaceable for tests.</summary>
+        public Action MoveWithMouse { get; set; }
+
+        /// <summary>The user put the window somewhere else.</summary>
+        public event Action? Moved;
+
+        private void Drag()
+        {
+            var from = new Point(Left, Top);
+            MoveWithMouse();
+            if (new Point(Left, Top) == from) return;
+            StayOnScreen();
+            Moved?.Invoke();
+        }
+
+        /// <summary>Shows the window where the user put the one before it, or else beside the overlay. Its height is known only once it is laid out.</summary>
+        public void Open(Rect overlay, Rect reading, Rect settings, Point? chosen)
         {
             Left = Top = -32000;
-            LimitHeight(reading);
+            LimitHeight(chosen is { } at ? new Rect(at, new Size(Width, 1)) : reading);
             Show();
             UpdateLayout();
-            Place(overlay, reading, settings);
+            if (chosen is { } spot) { Left = spot.X; Top = spot.Y; }
+            else Place(overlay, reading, settings);
             _placed = true;
+            StayOnScreen();
         }
 
         public void Place(Rect overlay, Rect reading, Rect settings)

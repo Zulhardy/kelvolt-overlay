@@ -52,7 +52,7 @@ namespace Wv2Overlay.Ui
                     "Right-click the overlay and choose **Settings**.",
                     "Click the reading on the overlay. Its options open beside it. This works on tiles, the bar and the text line.",
                     "Pick its colour, its **Warning** and **Critical** numbers and its alert. A tile also has its size and design there.",
-                    "Click another reading to change that one, or ✕ to close the options.",
+                    "Click another reading to change that one, or ✕ to close the options. If they are in the way, drag them by the name at the top.",
                     "Click **Save** at the bottom of Settings to keep a new size or design, or a reading you removed.",
                 }, "Colours and limits are saved straight away and are the same in every layout.", SettingsPage.Layout),
                 new HelpTopic("Move and resize tiles", new[]

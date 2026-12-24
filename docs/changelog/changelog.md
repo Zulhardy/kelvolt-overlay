@@ -4,6 +4,7 @@
 
 ### Added
 - While Settings is open, click a reading on the overlay and its options open beside the overlay: colour, Warning and Critical, alert, and **Remove from overlay**. A tile also has its size and design there. It works on tiles, the bar and the text line. The reading is outlined while its options are open.
+- Drag the options by the name at the top, or by any empty part, to move them. The next reading you click opens in the same place, until Settings closes.
 - The click works from every page of Settings, and starts editing the layout if that page did not. A locked overlay passes clicks through until editing starts, so open **Layout** or **Readings** first. With Settings closed, a click does nothing new.
 - As before, size, design and removing a reading wait for **Save**; colours and limits are saved straight away, for every layout.
 - Help has a new topic, "Change one reading".

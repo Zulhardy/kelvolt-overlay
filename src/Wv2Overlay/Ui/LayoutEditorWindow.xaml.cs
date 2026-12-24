@@ -228,6 +228,7 @@ namespace Wv2Overlay.Ui
         // ---- The options of a reading clicked on the overlay ---------------------------------------------
 
         private Rect _panelReading;
+        private Point? _panelSpot;      // where the user put it; the options opened after it go there too, until Settings closes
 
         /// <summary>The options open beside the overlay; null for none.</summary>
         public ReadingPanel? Panel { get; private set; }
@@ -245,14 +246,15 @@ namespace Wv2Overlay.Ui
                 Panel = null;
                 _vm.ChosenReading = null;
             };
+            panel.Moved += () => _panelSpot = new Point(panel.Left, panel.Top);
             _vm.ChosenReading = id;
-            panel.OpenBeside(overlay, reading, Bounds(this));
+            panel.Open(overlay, reading, Bounds(this), _panelSpot);
         }
 
-        /// <summary>The overlay changed size: options it now covers move aside.</summary>
+        /// <summary>The overlay changed size: options it now covers move aside, unless the user chose their place.</summary>
         public void KeepPanelClear(Rect overlay)
         {
-            if (Panel is { } panel && Bounds(panel).IntersectsWith(overlay)) panel.Place(overlay, _panelReading, Bounds(this));
+            if (_panelSpot == null && Panel is { } panel && Bounds(panel).IntersectsWith(overlay)) panel.Place(overlay, _panelReading, Bounds(this));
         }
 
         private static Rect Bounds(Window w) => new Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);
