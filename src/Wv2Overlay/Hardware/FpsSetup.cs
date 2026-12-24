@@ -9,6 +9,9 @@ namespace Wv2Overlay.Hardware
     /// <summary>What the editor tells the user about FPS permission.</summary>
     public enum SetupStatus { Ready, NeedsSetup, NeedsSignOut, Unavailable }
 
+    /// <summary>How the last attempt to change the permission ended, when there is something to say about it.</summary>
+    public enum FpsChange { None, Failed, Undone }
+
     /// <summary>
     /// Listening for frame events needs administrator rights or membership of the Windows group "Performance Log Users".
     /// This adds (or removes) the current user from that group through one elevated <c>net.exe</c> call; the change applies after signing in again.
@@ -43,13 +46,17 @@ namespace Wv2Overlay.Hardware
         private static string Arguments(string group, string user, string action) =>
             $"localgroup \"{group.Replace("\"", "")}\" \"{user.Replace("\"", "")}\" {action}";
 
+        /// <summary>True when this sign-in carries the group itself, however the account got into it.</summary>
+        public static bool InGroup() => TokenHas(principal => principal.IsInRole(PerformanceLogUsers));
+
         /// <summary>True when this sign-in already carries the group, or the app runs as administrator.</summary>
-        public static bool TokenHasGroup()
+        public static bool TokenHasGroup() => InGroup() || TokenHas(principal => principal.IsInRole(WindowsBuiltInRole.Administrator));
+
+        private static bool TokenHas(Func<WindowsPrincipal, bool> role)
         {
             try
             {
-                var principal = new WindowsPrincipal(WindowsIdentity.GetCurrent());
-                return principal.IsInRole(PerformanceLogUsers) || principal.IsInRole(WindowsBuiltInRole.Administrator);
+                return role(new WindowsPrincipal(WindowsIdentity.GetCurrent()));
             }
             catch (Exception ex) when (ex is SystemException || ex is UnauthorizedAccessException)
             {

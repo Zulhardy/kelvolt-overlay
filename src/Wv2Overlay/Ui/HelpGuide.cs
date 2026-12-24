@@ -135,11 +135,11 @@ namespace Wv2Overlay.Ui
                 }, "With **Off**, the graphs still update each time a new reading arrives.", SettingsPage.Appearance),
                 new HelpTopic("The FPS readings are empty", new[]
                 {
-                    "Open the **Readings** page and click **Game performance**.",
-                    "Click **Set up FPS** if you see it (it is on the Bar too), and accept the Windows question.",
+                    "Open the **Readings** page. If FPS needs setting up, a yellow card at the top says so.",
+                    "Click **Set up FPS** (it is on the Bar too), and say yes when Windows asks.",
                     "Sign out of Windows and back in once.",
                     "Start a game. FPS only shows while something is drawing on screen.",
-                }, Page: SettingsPage.Boxes),
+                }, "No yellow card? Under **Game performance** on the same page, check that **FPS** is switched on. To take the permission back, click **Undo FPS setup** there.", Page: SettingsPage.Boxes),
                 new HelpTopic("Hot Spot Temp shows no number", new[]
                 {
                     "On an AMD card it comes from the driver and needs nothing else.",

@@ -1,5 +1,21 @@
 # Bug fixes
 
+## 2026-12-25 — Undo FPS setup was missing although FPS worked
+
+- Problem: with the FPS permission in place, **Undo FPS setup** did not show if the settings file did not remember the setup, for example after a reset.
+- Root cause: it depended only on `FpsSetupRequested` in the settings file, not on the permission itself.
+- Fix: it also shows when this Windows sign-in carries the group (`FpsSetup.InGroup`). The line says that other FPS tools may use the permission too, because it may have been given for one of them.
+- Tests: `Undo_is_offered_too_when_the_account_got_the_permission_elsewhere` (local only).
+- Regression risk: low. After an undo and a restart of the app, but before signing out, the line offers the undo again; trying it fails, and the message says to sign out.
+
+## 2026-12-25 — Set up FPS seemed to do nothing
+
+- Problem: clicking **Set up FPS** on the bar opened Settings, but nothing about FPS was in sight. Declining the Windows question, or a failed change, was not reported either.
+- Root cause: the setup was in the last group of the Readings page, below the visible part. `ChangeFpsGroup` returned without a word when `net.exe` did not succeed.
+- Fix: the setup is a card at the top of the page (`FpsSetupCard`), and the view model holds how the last attempt ended (`FpsChange`), which the card and the undo line show. The message also covers an account that is already in the group but has not signed in again, which Windows reports as a failure.
+- Tests: `FpsBannerTests` and `BarFpsSetupTests` (local only), with a stand-in for the Windows question. The real question was not tested automatically.
+- Regression risk: low. When the card appears or goes while the page is scrolled down, the page scrolls along so that the list stays where it was.
+
 ## 2026-12-24 — Tiles on top of each other after a group came back on the bar
 
 - Problem: switch a group off on the bar, rearrange the tiles in Freeform, and switch the group on again: in Freeform its tiles covered others, and stayed so after a restart.

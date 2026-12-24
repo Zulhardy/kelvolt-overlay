@@ -422,6 +422,7 @@ namespace Wv2Overlay.Ui
             }
             if (!LayoutEditorWindow.OnlyRead(page)) KeepShown();
             if (LayoutEditorWindow.Edits(page)) BeginEditing();
+            if (_vm.FpsChange == FpsChange.Failed) _vm.FpsChange = FpsChange.None;   // old news by now
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this, page);
             editor.OverlayWanted += KeepShown;
             editor.EditingBegan += BeginEditing;
@@ -512,6 +513,9 @@ namespace Wv2Overlay.Ui
 
         private bool _fpsBusy;
 
+        /// <summary>Asks Windows to change the group; false when that was declined or failed. Tests put a stand-in here.</summary>
+        public Func<string, bool> ChangeFpsPermission { get; set; } = FpsSetup.RunElevated;
+
         /// <summary>One Windows permission prompt, then the group change; the prompt must not freeze the overlay while it waits.</summary>
         private async void SetUpFps() => await ChangeFpsGroup(FpsSetup.AddArguments, requested: true);
 
@@ -524,8 +528,9 @@ namespace Wv2Overlay.Ui
             try
             {
                 string args = arguments(FpsSetup.GroupName(), FpsSetup.CurrentUser());
-                bool done = await System.Threading.Tasks.Task.Run(() => FpsSetup.RunElevated(args));
-                if (!done) return;   // prompt declined or the command failed: nothing changed
+                bool done = await System.Threading.Tasks.Task.Run(() => ChangeFpsPermission(args));
+                if (!done) { _vm.FpsChange = FpsChange.Failed; return; }   // prompt declined or the command failed: nothing changed
+                _vm.FpsChange = requested ? FpsChange.None : FpsChange.Undone;
                 _fpsSetupRequested = requested;
                 _vm.FpsSetupRequested = requested;
                 SaveNow();
