@@ -85,7 +85,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Get a newer version", new[]
                 {
                     "Open the **About** page and click **Check for updates**.",
-                    "If there is a newer version, click **Open the download page**. It opens in your browser.",
+                    "If there is a newer version, you see what is new in it. Click **Open the download page** to get it with your browser.",
                     "To be asked when the app starts, or not, use **Tell me about updates when the app starts** on the same page.",
                 }, Page: SettingsPage.About),
             }),

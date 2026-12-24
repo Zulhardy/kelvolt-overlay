@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using Wv2Overlay.Updates;
 
@@ -46,6 +48,7 @@ namespace Wv2Overlay.Ui
             StatusText.Foreground = Brushes.LightGray;
             StatusText.Text = "Checking…";
             DownloadLine.Visibility = Visibility.Collapsed;
+            ShowNotes(null, "");
             var s = await _check(AboutInfo.Version);
             StatusText.Text = s.Message;
             StatusText.Foreground = s.State switch
@@ -56,7 +59,37 @@ namespace Wv2Overlay.Ui
             };
             _downloadUrl = s.State == UpdateState.Available ? s.Url : null;
             DownloadLine.Visibility = _downloadUrl != null ? Visibility.Visible : Visibility.Collapsed;
+            ShowNotes(s.Notes, s.Details);
             CheckButton.IsEnabled = true;
+        }
+
+        private void ShowNotes(IReadOnlyList<NoteLine>? notes, string details)
+        {
+            DetailsText.Text = details;
+            DetailsText.Visibility = details.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            NotesPanel.Children.Clear();
+            foreach (var line in notes ?? Array.Empty<NoteLine>()) NotesPanel.Children.Add(Line(line, first: NotesPanel.Children.Count == 0));
+            NotesLine.Visibility = NotesPanel.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            NotesScroll.ScrollToTop();
+        }
+
+        /// <summary>At the end of the notes the wheel goes on with the page; left alone the box would keep it.</summary>
+        private void OnNotesWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (e.Delta > 0 ? NotesScroll.VerticalOffset > 0 : NotesScroll.VerticalOffset < NotesScroll.ScrollableHeight) return;
+            e.Handled = true;
+            NotesLine.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
+        }
+
+        private static UIElement Line(NoteLine line, bool first)
+        {
+            var text = new TextBlock { Text = line.Text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) };
+            if (line.Kind == NoteKind.Heading) { text.FontWeight = FontWeights.SemiBold; text.Margin = new Thickness(0, first ? 0 : 10, 0, 2); }
+            if (line.Kind != NoteKind.Bullet) return text;
+            var row = new DockPanel { Margin = new Thickness(4 + 16 * line.Level, 0, 0, 0) };
+            row.Children.Add(new TextBlock { Text = "•", Width = 14, Margin = text.Margin });
+            row.Children.Add(text);
+            return row;
         }
 
         private async void OnCheckClick(object sender, RoutedEventArgs e) => await RunCheckAsync();

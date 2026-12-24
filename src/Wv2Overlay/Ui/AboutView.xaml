@@ -17,7 +17,7 @@
             <StackPanel>
                 <Border Style="{StaticResource FirstLine}" Padding="0,12">
                     <DockPanel>
-                        <Button x:Name="CheckButton" DockPanel.Dock="Right" Content="Check for updates" Padding="14,5" VerticalAlignment="Center" Click="OnCheckClick"/>
+                        <Button x:Name="CheckButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Check for updates" Padding="14,5" VerticalAlignment="Center" Click="OnCheckClick"/>
                         <StackPanel>
                             <TextBlock Text="KelVolt Overlay" FontSize="16" FontWeight="SemiBold"/>
                             <TextBlock x:Name="VersionText" Foreground="{StaticResource Secondary}" Margin="0,2,0,0"/>
@@ -29,8 +29,22 @@
                         <TextBlock x:Name="DownloadLine" DockPanel.Dock="Right" Visibility="Collapsed" VerticalAlignment="Center" Margin="12,0,0,0">
                             <Hyperlink x:Name="DownloadLink" Foreground="#5DADE2" Click="OnDownloadClick">Open the download page</Hyperlink>
                         </TextBlock>
-                        <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="StatusText" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="DetailsText" x:FieldModifier="public" FontSize="11" Foreground="{StaticResource Secondary}" Visibility="Collapsed"/>
+                        </StackPanel>
                     </DockPanel>
+                </Border>
+                <Border x:Name="NotesLine" x:FieldModifier="public" Style="{StaticResource Line}" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="What's new" Margin="0,0,0,8"/>
+                        <Border Background="{StaticResource Back}" BorderBrush="#3A4859" BorderThickness="1" CornerRadius="4">
+                            <ScrollViewer x:Name="NotesScroll" x:FieldModifier="public" MaxHeight="240" VerticalScrollBarVisibility="Auto" Padding="12,8" PreviewMouseWheel="OnNotesWheel"
+                                          AutomationProperties.Name="What's new">
+                                <StackPanel x:Name="NotesPanel" x:FieldModifier="public"/>
+                            </ScrollViewer>
+                        </Border>
+                    </StackPanel>
                 </Border>
                 <Border x:Name="TellLine" Style="{StaticResource Line}" Visibility="Collapsed">
                     <ui:SwitchBox x:Name="TellBox" x:FieldModifier="public" AutomationProperties.Name="Tell me about updates when the app starts" Style="{StaticResource Switch}" Click="OnTell">
