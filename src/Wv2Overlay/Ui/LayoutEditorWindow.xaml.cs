@@ -121,6 +121,7 @@ namespace Wv2Overlay.Ui
             {
                 NavAppearance.Visibility = NavControls.Visibility = Visibility.Visible;
                 Hotkeys.Attach(_options);
+                PageAbout.Attach(_options);
                 Closed += (_, __) => Hotkeys.Stop();
                 SyncOptions();
                 _options.Changed += SyncOptions;
@@ -246,6 +247,7 @@ namespace Wv2Overlay.Ui
             foreach (var button in new[] { DoneAsks, DoneLocks, DoneLeaves })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
             Hotkeys.Sync();
+            PageAbout.Sync();
             PageHelp.SetHotkeys(o.VisibleHotkey ?? "", o.LockHotkey ?? "");
             SyncHelpTimes();
             _showingOptions = false;

@@ -1,6 +1,7 @@
 <UserControl x:Class="Wv2Overlay.Ui.AboutView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Wv2Overlay.Ui"
              Foreground="#DFE7EF">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -30,6 +31,14 @@
                         </TextBlock>
                         <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     </DockPanel>
+                </Border>
+                <Border x:Name="TellLine" Style="{StaticResource Line}" Visibility="Collapsed">
+                    <ui:SwitchBox x:Name="TellBox" x:FieldModifier="public" Style="{StaticResource Switch}" Click="OnTell">
+                        <StackPanel>
+                            <TextBlock Text="Tell me about updates when the app starts"/>
+                            <TextBlock Text="Only asks GitHub which version is newest" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                        </StackPanel>
+                    </ui:SwitchBox>
                 </Border>
                 <Border Style="{StaticResource Line}">
                     <DockPanel>
@@ -61,6 +70,6 @@
                 </Border>
             </StackPanel>
         </Border>
-        <TextBlock Text="Only contacts GitHub when you click the button." FontSize="11" Foreground="{StaticResource Secondary}"/>
+        <TextBlock Text="Only contacts GitHub to look for updates: at startup if this is on, or when you click the button." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
     </StackPanel>
 </UserControl>

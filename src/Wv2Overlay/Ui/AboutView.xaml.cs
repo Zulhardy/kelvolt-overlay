@@ -24,6 +24,20 @@ namespace Wv2Overlay.Ui
             AuthorText.Text = AboutInfo.Author;
         }
 
+        private IOverlayOptions? _options;
+
+        /// <summary>Shows the switch for the check at startup; without the options (in a test) there is none.</summary>
+        public void Attach(IOverlayOptions options)
+        {
+            _options = options;
+            TellLine.Visibility = Visibility.Visible;
+            Sync();
+        }
+
+        public void Sync() => TellBox.IsChecked = _options?.TellAboutUpdates;
+
+        private void OnTell(object sender, RoutedEventArgs e) => _options!.TellAboutUpdates = TellBox.IsChecked == true;
+
         /// <summary>Runs the update check and shows the result; awaitable so tests can wait for it.</summary>
         public async Task RunCheckAsync()
         {
@@ -50,7 +64,7 @@ namespace Wv2Overlay.Ui
         private void OnSupportClick(object sender, RoutedEventArgs e) => Open(AboutInfo.SupportPage);
         private void OnDownloadClick(object sender, RoutedEventArgs e) { if (_downloadUrl != null) Open(_downloadUrl); }
 
-        private static void Open(string url)
+        internal static void Open(string url)
         {
             try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
         }

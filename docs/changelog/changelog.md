@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 — Update notice
+
+### Added
+- About 5 seconds after the app starts, it asks GitHub once whether there is a newer version. If there is, a small window at the bottom right of the main screen asks **Download update?** **Yes** opens the download page, **No** asks again at the next start, and **Don't tell me again** turns this off. It never takes the keyboard from a game. Without a connection or a newer version, nothing is shown.
+- **Tell me about updates when the app starts** on the About page turns this on or off. It is on to start with, also for settings saved by an earlier version. The request says nothing about you or your PC's readings.
+
 ## 2026-12-24 — Readings and Alerts in one place
 
 ### Added
