@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-25 — Undo FPS setup was missing although FPS worked
+
+- Problem: with the FPS permission in place, **Undo FPS setup** did not show if the settings file did not remember the setup, for example after a reset.
+- Root cause: it depended only on `FpsSetupRequested` in the settings file, not on the permission itself.
+- Fix: it also shows when this Windows sign-in carries the group (`FpsSetup.InGroup`). The line says that other FPS tools may use the permission too, because it may have been given for one of them.
+- Tests: `Undo_is_offered_too_when_the_account_got_the_permission_elsewhere` (local only).
+- Regression risk: low. After an undo and a restart of the app, but before signing out, the line offers the undo again; trying it fails, and the message says to sign out.
+
 ## 2026-12-25 — Set up FPS seemed to do nothing
 
 - Problem: clicking **Set up FPS** on the bar opened Settings, but nothing about FPS was in sight. Declining the Windows question, or a failed change, was not reported either.

@@ -612,6 +612,9 @@ namespace Wv2Overlay.Ui
         /// <summary>True once the user pressed Set up FPS (saved in the settings); lets the editor offer Undo and say "sign out and in".</summary>
         public bool FpsSetupRequested { get => _fpsSetupRequested; set => Set(ref _fpsSetupRequested, value); }
 
+        /// <summary>True when Windows signed this account in with the FPS permission, whether or not this app asked for it: then it can be undone here.</summary>
+        public bool FpsInGroup { get; init; }
+
         private FpsChange _fpsChange;
 
         /// <summary>How the last Set up FPS or Undo ended; not saved.</summary>

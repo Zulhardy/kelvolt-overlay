@@ -9,7 +9,7 @@
 
 ### Changed
 - The FPS setup is a yellow card at the top of the **Readings** page, above **GPU tool**, with its two steps: allow it in Windows, then sign out and back in. It shows while a game performance reading is switched on and FPS is not set up, and goes away once FPS works. Before, it was in the **Game performance** group at the bottom of the page.
-- **Undo FPS setup** is the last line of **Game performance**. While FPS is not set up, that line has a button that goes up to the card.
+- **Undo FPS setup** is the last line of **Game performance**. It shows whenever your Windows account has the permission, also if the app's settings were reset or another program set it up; before, only if this app's settings remembered the setup. While FPS is not set up, that line has a button that goes up to the card.
 
 ## 2026-12-25 (README brought up to date)
 

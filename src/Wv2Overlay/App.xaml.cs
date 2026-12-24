@@ -52,6 +52,7 @@ namespace Wv2Overlay
                 GpuSource = GpuSources.FirstLabel(GpuCards.Current),
                 CpuName = CpuNameProvider.Detect(),
                 RamKind = SystemMemory.Modules.Kind,
+                FpsInGroup = FpsSetup.InGroup(),
                 PcName = DeviceNames.PcName(),
                 ShowPcName = settings.ShowGpuName,   // the saved setting keeps its old name
                 OverlayName = settings.OverlayName,   // after PcName, which it is compared with

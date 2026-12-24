@@ -46,13 +46,17 @@ namespace Wv2Overlay.Hardware
         private static string Arguments(string group, string user, string action) =>
             $"localgroup \"{group.Replace("\"", "")}\" \"{user.Replace("\"", "")}\" {action}";
 
+        /// <summary>True when this sign-in carries the group itself, however the account got into it.</summary>
+        public static bool InGroup() => TokenHas(principal => principal.IsInRole(PerformanceLogUsers));
+
         /// <summary>True when this sign-in already carries the group, or the app runs as administrator.</summary>
-        public static bool TokenHasGroup()
+        public static bool TokenHasGroup() => InGroup() || TokenHas(principal => principal.IsInRole(WindowsBuiltInRole.Administrator));
+
+        private static bool TokenHas(Func<WindowsPrincipal, bool> role)
         {
             try
             {
-                var principal = new WindowsPrincipal(WindowsIdentity.GetCurrent());
-                return principal.IsInRole(PerformanceLogUsers) || principal.IsInRole(WindowsBuiltInRole.Administrator);
+                return role(new WindowsPrincipal(WindowsIdentity.GetCurrent()));
             }
             catch (Exception ex) when (ex is SystemException || ex is UnauthorizedAccessException)
             {

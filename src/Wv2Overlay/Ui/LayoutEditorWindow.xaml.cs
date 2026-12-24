@@ -515,12 +515,13 @@ namespace Wv2Overlay.Ui
                 PageScroll.ScrollToVerticalOffset(offset + (FpsCard.IsVisible ? FpsCard.ActualHeight : 0) - before);
             }
 
+            bool allowed = _overlay.FpsSetupRequested || _overlay.FpsInGroup;
             var (text, note, button) = status switch
             {
                 SetupStatus.NeedsSetup or SetupStatus.NeedsSignOut => ("FPS is not set up yet", "The steps are at the top of this page", "Go to setup"),
                 SetupStatus.Ready when _overlay.FpsChange == FpsChange.Undone => ("FPS permission removed", "FPS stops working after you sign out of Windows", ""),
-                SetupStatus.Ready when _overlay.FpsSetupRequested && failed => ("FPS permission is on", "That didn't go through. Try again and choose Yes.", "Try again"),
-                SetupStatus.Ready when _overlay.FpsSetupRequested => ("FPS permission is on", "Your account is in " + FpsSetup.GroupName(), "Undo FPS setup"),
+                SetupStatus.Ready when allowed && failed => ("FPS permission is on", "That didn't go through. Try again and choose Yes. Already undone? Sign out of Windows and back in.", "Try again"),
+                SetupStatus.Ready when allowed => ("FPS permission is on", $"Your account is in {FpsSetup.GroupName()}. Other FPS tools may use this too.", "Undo FPS setup"),
                 _ => ("", "", ""),
             };
             FpsLine.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
