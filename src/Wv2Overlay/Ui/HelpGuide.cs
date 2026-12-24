@@ -60,7 +60,8 @@ namespace Wv2Overlay.Ui
                     "Open the **Layout** page and pick **Bar**.",
                     "Under **Groups on the bar**, drag a group up or down. The bar on your screen changes as you drag.",
                     "Use the switch beside a group to turn all of it off or on.",
-                    "Click **Change** to choose its readings. Click their names in the order you want them.",
+                    "Click **Change** to choose its readings with their switches.",
+                    "To change their order, click **Set order**, then click the readings one after another. Each gets its number as you click.",
                     "Click **Save** at the bottom.",
                 }, "A reading you turn off keeps its place, so it comes back where it was. **Reset to default** puts a group's readings back in the order they started in.", SettingsPage.Layout),
                 new HelpTopic("Change colours and warning limits", new[]

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 — Set order
+
+### Added
+- Each group under **Groups on the bar** has a **Set order** button. Click it, then click the readings one after another: each gets its number, and the bar follows. The switches are away while you do this and come back once every reading has a number, or when you click **Finish**.
+
+### Changed
+- Clicking a reading's name no longer changes the order unless **Set order** is on. The names beside the switches did not look like something to click, so the order seemed impossible to change.
+
 ## 2026-12-24 — Arrange the bar
 
 ### Added

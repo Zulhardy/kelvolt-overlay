@@ -5,11 +5,12 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>A reading in a group's options: its number and name, clicked to set the order, and its switch.</summary>
+    /// <summary>A reading in a group's options: its number, its name and its switch. While the order is being set, all of it is one button instead.</summary>
     public sealed class BarGroupCell : Border
     {
         private readonly Border _circle = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(5, 0, 8, 0) };
@@ -21,7 +22,6 @@ namespace Wv2Overlay.Ui
             BorderThickness = new Thickness(1);
             CornerRadius = new CornerRadius(5);
             Margin = new Thickness(0, 0, 6, 6);
-            Padding = new Thickness(0, 1, 9, 1);
             SetResourceReference(BorderBrushProperty, "Edge");
             _circle.Child = Number;
             var label = new DockPanel();
@@ -44,8 +44,12 @@ namespace Wv2Overlay.Ui
         public TextBlock Number { get; } = new TextBlock { FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
         /// <summary>Number 0 is a reading not clicked yet.</summary>
-        public void Set(string title, int number, bool on)
+        public void Set(string title, int number, bool on, bool ordering)
         {
+            Pick.IsEnabled = ordering;
+            Pick.Cursor = ordering ? Cursors.Hand : null;
+            Switch.Visibility = ordering ? Visibility.Collapsed : Visibility.Visible;
+            Padding = new Thickness(0, 1, ordering ? 0 : 9, 1);
             _name.Text = title;
             _name.SetResourceReference(TextBlock.ForegroundProperty, on ? "Text" : "Secondary");
             Number.Text = number > 0 ? number.ToString() : "";
@@ -58,14 +62,14 @@ namespace Wv2Overlay.Ui
         }
     }
 
-    /// <summary>The options of one group on the bar: click the names in the order wanted, switch readings on and off, and see the group as it will be.</summary>
+    /// <summary>The options of one group on the bar: switch readings on and off, set their order by clicking them one after another, and see the group as it will be.</summary>
     public sealed class BarGroupPanel : Border
     {
         private readonly CustomLayoutViewModel _vm;
         private readonly OverlayViewModel _overlay;
         private readonly string _group;
-        private readonly List<string> _picked = new();      // clicked since the order was last started
-        private readonly TextBlock _hint = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        private readonly List<string> _picked = new();      // clicked since Set order
+        private bool _ordering;                             // a click on a reading gives it its number, and the switches are away
         private readonly Border _well;
 
         public BarGroupPanel(OverlayViewModel overlay, string group)
@@ -96,20 +100,16 @@ namespace Wv2Overlay.Ui
                 grid.Children.Add(cell);
             }
 
-            _hint.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
-            ResetButton.Click += (_, __) => { _picked.Clear(); _vm.OrderReadings(_group, BarOrder.Groups.First(g => g.Name == _group).Ids); Refresh(); };
+            OrderButton.Click += (_, __) => SetOrdering(!_ordering);
+            ResetButton.Click += (_, __) => { _vm.OrderReadings(_group, BarOrder.Groups.First(g => g.Name == _group).Ids); Refresh(); };
             AutomationProperties.SetName(ResetButton, $"Reset the order of {group} to default");
-            var foot = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
-            DockPanel.SetDock(ResetButton, Dock.Right);
-            foot.Children.Add(ResetButton);
-            foot.Children.Add(_hint);
+            var foot = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0), Children = { OrderButton, ResetButton } };
 
             Child = new StackPanel
             {
                 Children =
                 {
-                    new TextBlock { Text = "Click the names in the order you want them. Use the switches to show or hide a reading.", TextWrapping = TextWrapping.Wrap },
-                    stage, grid, foot,
+                    HowText, stage, grid, foot,
                 },
             };
             _overlay.PropertyChanged += OnOverlay;
@@ -122,6 +122,8 @@ namespace Wv2Overlay.Ui
         public IReadOnlyList<BarGroupCell> Cells { get; }
         public BarGroupCell Cell(string id) => Cells.First(c => c.Id == id);
         public TextBlock NothingText { get; } = new TextBlock { Text = "Nothing shown", VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+        public TextBlock HowText { get; } = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        public Button OrderButton { get; } = new Button { Margin = new Thickness(0, 0, 8, 0) };
         public Button ResetButton { get; } = new Button { Content = "Reset to default" };
 
         private void OnOverlay(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -129,23 +131,34 @@ namespace Wv2Overlay.Ui
             if (e.PropertyName == nameof(OverlayViewModel.Revision)) Preview.InvalidateVisual();
         }
 
-        /// <summary>The first click starts a new order; one more on a numbered reading takes its number away.</summary>
+        private void SetOrdering(bool on)
+        {
+            _ordering = on;
+            _picked.Clear();
+            Refresh();
+        }
+
+        /// <summary>Gives a reading the next number, or takes away the one it has. The last number ends setting the order.</summary>
         private void Click(string id)
         {
-            if (_picked.Count == Cells.Count) _picked.Clear();
             if (!_picked.Remove(id)) _picked.Add(id);
             _vm.OrderReadings(_group, _picked.ToList());
-            Refresh();
+            if (_picked.Count < Cells.Count) { Refresh(); return; }
+            OrderButton.Focus();      // before the reading clicked stops being a button
+            SetOrdering(false);
         }
 
         public void Refresh()
         {
             var order = _vm.BarReadings(_group).ToList();
-            if (!order.Take(_picked.Count).SequenceEqual(_picked)) _picked.Clear();      // Undo, or another layout
-            bool all = _picked.Count == 0 || _picked.Count == Cells.Count;
-            foreach (var cell in Cells) cell.Set(_vm.TitleOf(cell.Id), (all ? order : _picked).IndexOf(cell.Id) + 1, _vm.IsEnabled(cell.Id));
-            _hint.Text = _picked.Count == 0 ? "The first click starts a new order." : all ? "All in order. Click again to start over." : "The ones you do not click stay after these.";
-            ResetButton.Visibility = _vm.HasStartingOrder(_group) ? Visibility.Hidden : Visibility.Visible;
+            if (!order.Take(_picked.Count).SequenceEqual(_picked)) { _picked.Clear(); _ordering = false; }      // Undo, or another layout
+            foreach (var cell in Cells) cell.Set(_vm.TitleOf(cell.Id), (_ordering ? _picked : order).IndexOf(cell.Id) + 1, _vm.IsEnabled(cell.Id), _ordering);
+            HowText.Text = !_ordering ? "Use the switches to show or hide a reading."
+                : _picked.Count == 0 ? "Click the reading you want first." : "Now click the next one. Click a number again to take it away.";
+            HowText.SetResourceReference(TextBlock.ForegroundProperty, _ordering ? "Accent" : "Text");
+            OrderButton.Content = _ordering ? "Finish" : "Set order";
+            AutomationProperties.SetName(OrderButton, _ordering ? $"Finish the order of {_group}" : $"Set the order of {_group}");
+            ResetButton.Visibility = _ordering || _vm.HasStartingOrder(_group) ? Visibility.Hidden : Visibility.Visible;
 
             bool shown = _vm.Bar && _vm.IsGroupOn(_group);
             _well.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;

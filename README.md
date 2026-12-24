@@ -121,9 +121,9 @@ Critical levels are.
 names, much like a handheld's performance bar. With Settings open, drag a group to move it left or right. With it showing, the top row hides by default.
 
 **Groups on the bar**, on the **Layout** page, lists the groups from left to right. Drag one up or down and the bar follows
-at once; the switch beside it turns the whole group off, and on again with the readings it had. **Change** opens a group:
-click the names in the order you want them, and switch readings on or off there. Every reading keeps its place when it is
-off. Each layout has its own order, and the tiles keep theirs.
+at once; the switch beside it turns the whole group off, and on again with the readings it had. **Change** opens a group,
+where you switch its readings on or off. To put them in another order, click **Set order** and then the readings one after
+another. Every reading keeps its place when it is off. Each layout has its own order, and the tiles keep theirs.
 
 **Hide it until I point at the overlay**, on the **Controls** page in Settings, fades the top row away so the overlay takes less room.
 Rest the pointer on the overlay for half a second, holding it still with no button pressed, to bring it back; until then clicks pass through to the game. The show/hide
