@@ -125,7 +125,8 @@ namespace Wv2Overlay.Ui
 
         private static double Snap(double v, double step) => Math.Round(v / step) * step;
 
-        private static bool Overlaps(Rect a, Rect b) =>
+        /// <summary>True when the boxes cover each other by more than a rounding error.</summary>
+        public static bool Overlaps(Rect a, Rect b) =>
             Math.Min(a.Right, b.Right) - Math.Max(a.Left, b.Left) > 0.5 && Math.Min(a.Bottom, b.Bottom) - Math.Max(a.Top, b.Top) > 0.5;
     }
 }
