@@ -136,7 +136,8 @@ light around the meters and lines). Depth and Glow use somewhat more of your pro
 On the two-part M designs, **⇄** (Swap sides) in edit mode puts the halves the other way round. **Pins 1-6** has the same
 designs, drawn for all six wires at once.
 
-Graphs move live and cover the last 5 to 60 seconds, depending on how often the reading updates, with the highest and lowest readings as dashed lines. Highest and lowest count from
+Graphs move live and cover the last 5 to 60 seconds, depending on how often the reading updates, with the highest and lowest readings as dashed lines. A tag on the scale shows the current value and
+moves with the dot; the graph of several pins has none. Highest and lowest count from
 when the overlay starts; double-click the tile to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
 
 ![Medium tiles: a fill tile beside a graph, a power graph, gauges and rings beside the highest and lowest, a large number and the six pins](docs/images/overlay-designs.png)

@@ -16,6 +16,11 @@
 - **Limit lines**, **Stats strip** and **Status timeline** show in a reading's options only when its tile has a design that draws them, here and on the Readings page. Before, they were always there and did nothing on most designs. The line is now called **On the graph**.
 - A Freeform tile starts to move once the mouse has gone a few pixels, so a click with an unsteady hand no longer shifts it.
 
+## 2026-12-24 — The value beside a graph's dot
+
+### Added
+- A graph in a tile shows its reading's current value in a small tag on the scale, which moves up and down with the dot. It has the colour of the line, and shows the same number as the title, without the unit. A number of the scale hides while the tag is over it. The graph of several pins has no tags: they would cover each other.
+
 ## 2026-12-24 — Your own group colours
 
 ### Added

@@ -227,6 +227,39 @@ namespace Wv2Overlay.Ui
         /// <summary>Where up the Y axis a number is written, 0 the bottom and 1 the top; a short graph has room for those two only.</summary>
         public static double[] AxisSteps(bool roomy) => roomy ? new[] { 0.0, 0.5, 1.0 } : new[] { 0.0, 1.0 };
 
+        /// <summary>
+        /// The tag with a graph's value, right of the axis at the height of its dot, and whether each number of the scale leaves it enough room.
+        /// The tag stays inside the box and below the title; its tip stays at the dot.
+        /// </summary>
+        public static (Rect Tag, bool[] Shown) TagBeside(double x1, double dot, double top, bool roomy, IReadOnlyList<double> numbers)
+        {
+            double half = roomy ? 8 : 10, middle = Math.Clamp(dot, top + 23 + half, CanvasHeight - 1 - half);
+            return (new Rect(x1 + 9, middle - half, 30, half * 2), numbers.Select(y => Math.Abs(y - middle) >= half + (roomy ? 6 : 8)).ToArray());
+        }
+
+        /// <summary>The numbers up the Y axis, and between them the reading's value in a tag that moves with the dot.</summary>
+        private void ScaleNumbers(DrawingContext dc, IReadOnlyList<(string Text, double Y)> numbers, double x1, double top, bool roomy, Point? head = null, string value = "", Brush? line = null)
+        {
+            bool[]? shown = null;
+            if (head is { } dot && value.Length > 0)
+            {
+                (var tag, shown) = TagBeside(x1, dot.Y, top, roomy, numbers.Select(n => n.Y).ToList());
+                var tip = new StreamGeometry();
+                using (var g = tip.Open())
+                {
+                    g.BeginFigure(new Point(x1 + 4, dot.Y), true, true);
+                    g.LineTo(new Point(tag.X + 1, tag.Y + 2), true, false);
+                    g.LineTo(new Point(tag.X + 1, tag.Bottom - 2), true, false);
+                }
+                tip.Freeze();
+                dc.DrawGeometry(line, null, tip);
+                dc.DrawRoundedRectangle(line, null, tag, 3, 3);
+                Text(dc, value, tag.X + tag.Width / 2, tag.Y + tag.Height / 2, roomy ? 13 : 16, TextOn(line!), tag.Width - 3);
+            }
+            for (int i = 0; i < numbers.Count; i++)
+                if (shown == null || shown[i]) Text(dc, numbers[i].Text, x1 + 20, numbers[i].Y, roomy ? 13 : 17, Dim);
+        }
+
         /// <summary>Axes, grid, highest and lowest as dashed lines and the last minute as a line, newest at the right.</summary>
         private void Graph(DrawingContext dc, string name, ReadingTrend trend, double left, double width, double top, bool compact = false, BoxStyle? extras = null)
         {
@@ -247,11 +280,12 @@ namespace Wv2Overlay.Ui
             if (x1 - x0 < 20 || y1 - y0 < 10) return;
             var (low, high) = ScaleOf(trend);
             double Y(double v) => y1 - (v - low) / (high - low) * (y1 - y0);
+            var numbers = new List<(string, double)>();
             foreach (double k in AxisSteps(roomy))
             {
                 double v = low + (high - low) * k;
                 if (roomy && k > 0 && Grid) dc.DrawLine(new Pen(GridBrush, 1), new Point(x0, Y(v)), new Point(x1, Y(v)));
-                Text(dc, v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), x1 + 20, Math.Min(Y(v), CanvasHeight - 12), roomy ? 13 : 17, Dim);   // the bottom number stays inside the box
+                numbers.Add((v.ToString(high - low < 2 ? "0.0" : "0", CultureInfo.InvariantCulture), Math.Min(Y(v), CanvasHeight - 12)));   // the bottom number stays inside the box
             }
             if (roomy)
             {
@@ -282,7 +316,8 @@ namespace Wv2Overlay.Ui
             dc.DrawLine(new Pen(AxisY, 1.5), new Point(x1, y0 - 3), new Point(x1, y1));
             dc.DrawLine(new Pen(AxisX, 1.5), new Point(x0, y1), new Point(x1, y1));
 
-            if (h.Samples.Count == 0) return;
+            if (h.Samples.Count == 0) { ScaleNumbers(dc, numbers, x1, top, roomy); return; }
+            string value = double.IsNaN(trend.Value) ? "" : Number(trend, trend.Value);
             var plot = new RectangleGeometry(PlotClip(x0, x1, y0, y1, Flowing));   // the glide draws a sample or two past the left edge
             plot.Freeze();
             var pen = Fixed(new Pen(trend.Line, 2));
@@ -298,6 +333,7 @@ namespace Wv2Overlay.Ui
                 Stroke(d, Look, line, pen);
                 d.Pop();
                 Head(d, head, pen.Brush);
+                ScaleNumbers(d, numbers, x1, top, roomy, head, value, pen.Brush);
             });
         }
 
