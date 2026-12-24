@@ -6,11 +6,13 @@
 - While Settings is open, click a reading on the overlay and its options open beside the overlay: colour, Warning and Critical, alert, and **Remove from overlay**. A tile also has its size and design there. It works on tiles, the bar and the text line. The reading is outlined while its options are open.
 - Drag the options by the name at the top, or by any empty part, to move them. The next reading you click opens in the same place, until Settings closes.
 - The click works from every page of Settings, and starts editing the layout if that page did not. A locked overlay passes clicks through until editing starts, so open **Layout** or **Readings** first. With Settings closed, a click does nothing new.
-- As before, size, design and removing a reading wait for **Save**; colours and limits are saved straight away, for every layout.
+- As before, size, design and removing a reading wait for **Save**; colours and limits are saved straight away.
 - Help has a new topic, "Change one reading".
 - A graph with **Limit lines** on marks a limit that is out of its view, such as **▲ Warning 2520 MHz** at its top edge. Graphs zoom in on the last minute, so a limit far from the reading has no line, and the switch seemed to do nothing.
 
 ### Changed
+- **The bar has its own colours.** With **Bar** showing, picking a reading's colour changes its text on the bar; with tiles showing, it changes the tile's fill. Each keeps its own, and so do the colours of Warning and Critical. The limits themselves are still shared. Bar text stays white until you pick a colour.
+- On the bar, a clock past its Warning number no longer turns into its tile's colour. It keeps the colour picked for the bar.
 - **Limit lines**, **Stats strip** and **Status timeline** show in a reading's options only when its tile has a design that draws them, here and on the Readings page. Before, they were always there and did nothing on most designs. The line is now called **On the graph**.
 - A Freeform tile starts to move once the mouse has gone a few pixels, so a click with an unsteady hand no longer shifts it.
 

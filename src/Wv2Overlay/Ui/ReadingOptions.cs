@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>
     /// A reading's name (the probes), colours, limits and alert, open below its line on the Readings page. Each change goes straight to the overlay, which
-    /// is the preview, and is the same in every layout; only a probe's name belongs to the layout.
+    /// is the preview. The limits are the same in every layout, the bar has its own colours, and a probe's name belongs to the layout.
     /// </summary>
     public sealed class ReadingOptions : Border
     {
@@ -95,7 +95,7 @@ namespace Wv2Overlay.Ui
 
             _overlay.StylesChanged += Refresh;
             _overlay.AlertSettingsChanged += Refresh;
-            _overlay.Custom.Changed += ShowExtras;
+            _overlay.Custom.Changed += OnLayout;
             ShowNumbers();
             Refresh();
         }
@@ -119,7 +119,7 @@ namespace Wv2Overlay.Ui
         {
             _overlay.StylesChanged -= Refresh;
             _overlay.AlertSettingsChanged -= Refresh;
-            _overlay.Custom.Changed -= ShowExtras;
+            _overlay.Custom.Changed -= OnLayout;
         }
 
         /// <summary>Takes a number that was typed; one that cannot be used is put back as it was.</summary>
@@ -215,6 +215,14 @@ namespace Wv2Overlay.Ui
             AddLine(stack);
         }
 
+        private bool _onBar;
+
+        /// <summary>The colours follow a switch between the bar and the tiles. Any other change must leave what is being typed alone.</summary>
+        private void OnLayout()
+        {
+            if (_onBar != _overlay.Custom.Bar) Refresh(); else ShowExtras();
+        }
+
         /// <summary>Offers only what the tile's design draws, and nothing on the bar, the text line or for a reading that is off.</summary>
         private void ShowExtras()
         {
@@ -231,6 +239,7 @@ namespace Wv2Overlay.Ui
 
         private void Refresh()
         {
+            _onBar = _overlay.Custom.Bar;
             var style = _editor.Style;
             bool watched = _overlay.IsWatched(_editor.Id);
             foreach (var (level, line) in _levels)

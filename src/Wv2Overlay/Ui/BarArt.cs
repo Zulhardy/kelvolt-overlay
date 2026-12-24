@@ -258,7 +258,7 @@ namespace Wv2Overlay.Ui
                 // the value ends where its unit begins, so a shorter number does not leave a gap before the unit
                 double unit = BarLayout.Measure(large.UnitSlot, BarLayout.UnitSize), end = block.X + block.Width - unit - 1;
                 if (large.Label.Length > 0) Write(dc, large.Label, block.X, mid, BarLayout.SmallSize, Soft);   // the tool a total comes from
-                Write(dc, large.Value, end - BarLayout.Measure(large.Value, BarLayout.LargeSize), mid, BarLayout.LargeSize, Ink(large));
+                Write(dc, large.Value, end - BarLayout.Measure(large.Value, BarLayout.LargeSize), mid, BarLayout.LargeSize, large.Ink);
                 Write(dc, large.Unit, end + 1, mid - 4, BarLayout.UnitSize, Soft);
             }
             else if (block.Pins != null)
@@ -271,12 +271,12 @@ namespace Wv2Overlay.Ui
                     double tall = well.Height * Math.Clamp(pin.Fill, 0, 1);
                     if (tall <= 0) continue;
                     var fill = new Rect(well.X, well.Bottom - tall, well.Width, tall);
-                    var brush = pin.Accent ?? Blue;
+                    var brush = vm.BarBrush("pins", pin.Level);
                     if (look == BoxLook.Glow) dc.DrawRoundedRectangle(Halo(brush), null, Rect.Inflate(fill, 1, 2), 2, 2);
                     dc.DrawRectangle(brush, null, fill);
                 }
             }
-            else if (block.Graph != null) Graph(dc, vm, new Rect(block.X, 5, block.Width, BarLayout.Height - 10), look);
+            else if (block.Graph is { } graph) Graph(dc, vm, new Rect(block.X, 5, block.Width, BarLayout.Height - 10), look, graph.Ink);
             else
                 for (int i = 0; i < block.Small.Count; i++)
                 {
@@ -284,15 +284,13 @@ namespace Wv2Overlay.Ui
                     double y = block.Small.Count == 1 ? mid : 9 + i * 12, x = block.X;
                     if (p.Label.Length > 0) Write(dc, p.Label, x, y, BarLayout.SmallSize, Soft);
                     x += BarLayout.LabelWidth(p);
-                    Write(dc, p.Value, x, y, BarLayout.SmallSize, Ink(p));
+                    Write(dc, p.Value, x, y, BarLayout.SmallSize, p.Ink);
                     Write(dc, p.Unit, x + BarLayout.Measure(p.Value, BarLayout.SmallSize) + 2, y, BarLayout.SmallSize, Soft);
                 }
         }
 
-        private static Brush Ink(BarPart p) => p.Level != BoxLevel.Normal && p.Accent != null ? p.Accent : White;
-
         /// <summary>The latest frame times as a small line, newest at the right.</summary>
-        private static void Graph(DrawingContext dc, OverlayViewModel vm, Rect r, BoxLook look)
+        private static void Graph(DrawingContext dc, OverlayViewModel vm, Rect r, BoxLook look, Brush ink)
         {
             var samples = vm.TileOf("frameTime")?.Trend?.History.Samples;
             if (samples == null) return;
@@ -308,8 +306,8 @@ namespace Wv2Overlay.Ui
                     if (i == 0) g.BeginFigure(p, false, false); else g.LineTo(p, true, true);
                 }
             }
-            if (look == BoxLook.Glow) dc.DrawGeometry(null, new Pen(Halo(White), 3.5), line);
-            dc.DrawGeometry(null, new Pen(White, 1), line);
+            if (look == BoxLook.Glow) dc.DrawGeometry(null, new Pen(Halo(ink), 3.5), line);
+            dc.DrawGeometry(null, new Pen(ink, 1), line);
         }
 
         /// <summary>Text starting at x, centred on y, with a soft dark copy behind it for bright scenes.</summary>

@@ -9,12 +9,16 @@ namespace Wv2Overlay.Settings
     /// <summary>One level of a box (Warning or Critical): whether it is used, the number it starts at and its colour (<c>#RRGGBB</c>).</summary>
     public sealed record LevelRule(bool On, double Limit, string Color);
 
+    /// <summary>A reading's colours on the bar (<c>#RRGGBB</c>), apart from those of its tile.</summary>
+    public sealed record BarColours(string Normal, string Warning, string Critical);
+
     /// <summary>
     /// A box's colours and limits. <see cref="HigherIsWorse"/> belongs to the box (FPS and voltage are the other way round) and is not chosen by the user.
     /// The last three choose what a Large box's graph adds: its limits as lines, a strip of numbers, and a band of levels over time.
+    /// <see cref="Bar"/> holds the reading's own colours on the bar once they differ from what the bar starts with; the limits are shared.
     /// </summary>
     public sealed record BoxStyle(string Normal, LevelRule Warning, LevelRule Critical, bool HigherIsWorse = true,
-        bool LimitLines = true, bool StatsStrip = true, bool Timeline = true);
+        bool LimitLines = true, bool StatsStrip = true, bool Timeline = true, BarColours? Bar = null);
 
     public enum StylePreset { Default, ColourBlindSafe, SingleColour }
 
@@ -111,12 +115,33 @@ namespace Wv2Overlay.Settings
         {
             var def = Default(id, cardGB);
             if (style == null) return def;
-            return new BoxStyle(
+            var clean = new BoxStyle(
                 TryParseColor(style.Normal, out var normal) ? normal : def.Normal,
                 CleanRule(style.Warning, def.Warning),
                 CleanRule(style.Critical, def.Critical),
                 def.HigherIsWorse, style.LimitLines, style.StatsStrip, style.Timeline);
+            if (style.Bar is not { } bar) return clean;
+            var start = ColoursOf(OnBar(id, clean));
+            static string Read(string? text, string fallback) => TryParseColor(text, out var hex) ? hex : fallback;
+            bar = new BarColours(Read(bar.Normal, start.Normal), Read(bar.Warning, start.Warning), Read(bar.Critical, start.Critical));
+            return bar == start ? clean : clean with { Bar = bar };
         }
+
+        private static BarColours ColoursOf(BoxStyle style) => new BarColours(style.Normal, style.Warning.Color, style.Critical.Color);
+
+        /// <summary>The style as the bar shows it: white text (the pins, which are filled, keep the tile's colour) until the user picks another colour there.</summary>
+        public static BoxStyle OnBar(string id, BoxStyle style) => Coloured(style, style.Bar ?? ColoursOf(style) with { Normal = id == "pins" ? style.Normal : "#FFFFFF" });
+
+        private static BoxStyle Coloured(BoxStyle style, BarColours colours) => style with
+        {
+            Normal = colours.Normal, Warning = style.Warning with { Color = colours.Warning }, Critical = style.Critical with { Color = colours.Critical },
+        };
+
+        /// <summary>Takes a change made to the tile's style; the bar keeps the colours it had.</summary>
+        public static BoxStyle ChangeTile(string id, BoxStyle before, BoxStyle after) => after with { Bar = ColoursOf(OnBar(id, before)) };
+
+        /// <summary>Takes a change made to the style as the bar shows it: the limits are shared, the tile keeps its colours and what its graph adds.</summary>
+        public static BoxStyle ChangeBar(BoxStyle before, BoxStyle after) => Coloured(before with { Warning = after.Warning, Critical = after.Critical }, ColoursOf(before)) with { Bar = ColoursOf(after) };
 
         private static LevelRule CleanRule(LevelRule? rule, LevelRule fallback)
         {

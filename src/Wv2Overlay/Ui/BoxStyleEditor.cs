@@ -27,7 +27,9 @@ namespace Wv2Overlay.Ui
         public string Title => _overlay.TileOf(_id)?.PinLabel ?? ComponentCatalog.Find(_id)?.Title ?? _id;
 
         public string Unit => BoxStyles.UnitOf(_id);
-        public BoxStyle Style => _overlay.StyleOf(_id);
+
+        /// <summary>The limits, and the colours of what the layout shows: the bar's, or otherwise the tile's.</summary>
+        public BoxStyle Style => _overlay.ShownStyleOf(_id);
         public bool HigherIsWorse => Style.HigherIsWorse;
         public bool IsTemperature => BoxStyles.IsTemperature(_id);
 
@@ -93,7 +95,13 @@ namespace Wv2Overlay.Ui
             return isDecimal ? text.Replace(',', '.') : text;
         }
 
-        public void ApplyPreset(StylePreset preset) => Change(s => BoxStyles.Apply(preset, s, _id));
+        public void ApplyPreset(StylePreset preset) => Change(s =>
+        {
+            var styled = BoxStyles.Apply(preset, s, _id);
+            if (!_overlay.Custom.Bar) return styled;
+            if (preset == StylePreset.Default) return styled with { Normal = BoxStyles.OnBar(_id, _overlay.DefaultStyle(_id)).Normal };
+            return preset == StylePreset.ColourBlindSafe ? styled with { Normal = "#56B4E9" } : styled;      // the tile's dark blue is hard to read as text
+        });
 
         /// <summary>Gives every other temperature box this box's Warning and Critical levels; each keeps its own Normal colour. Does nothing on a box that is not a temperature.</summary>
         public void CopyToAllTemperatureBoxes()
@@ -101,14 +109,20 @@ namespace Wv2Overlay.Ui
             if (!IsTemperature) return;
             var from = Style;
             foreach (var info in ComponentCatalog.All.Where(c => c.Id != _id && BoxStyles.IsTemperature(c.Id)))
-                _overlay.SetStyle(info.Id, BoxStyles.CopyLevels(from, _overlay.StyleOf(info.Id)));
+                Change(info.Id, to => BoxStyles.CopyLevels(from, to));
         }
 
         /// <summary>Puts back only the Warning number; the colours, switches and Critical stay as they are.</summary>
         public void ResetWarningLimit() => Change(s => s with { Warning = s.Warning with { Limit = _overlay.DefaultStyle(_id).Warning.Limit } });
 
-        public void Reset() => _overlay.ResetStyle(_id);
+        public void Reset() => Change(_ => _overlay.Custom.Bar ? BoxStyles.OnBar(_id, _overlay.DefaultStyle(_id)) : _overlay.DefaultStyle(_id));
 
-        private void Change(System.Func<BoxStyle, BoxStyle> edit) => _overlay.SetStyle(_id, edit(Style));
+        private void Change(System.Func<BoxStyle, BoxStyle> edit) => Change(_id, edit);
+
+        private void Change(string id, System.Func<BoxStyle, BoxStyle> edit)
+        {
+            var (before, after) = (_overlay.StyleOf(id), edit(_overlay.ShownStyleOf(id)));
+            _overlay.SetStyle(id, _overlay.Custom.Bar ? BoxStyles.ChangeBar(before, after) : BoxStyles.ChangeTile(id, before, after));
+        }
     }
 }

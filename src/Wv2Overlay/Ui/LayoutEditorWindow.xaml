@@ -208,7 +208,7 @@
 
                 <StackPanel x:Name="PageBoxes" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Readings" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="Switch a reading on to show it. Click its name for its colour, limits and alert, which are the same in every layout." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Switch a reading on to show it. Click its name for its colour, limits and alert. Limits are the same in every layout; the bar has its own colours." Style="{StaticResource PageNote}"/>
                     <Border x:Name="GpuToolCard" Style="{StaticResource CardBox}" Visibility="Collapsed">
                         <Border Style="{StaticResource FirstLine}">
                             <DockPanel>

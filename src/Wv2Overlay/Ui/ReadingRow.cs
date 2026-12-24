@@ -87,7 +87,7 @@ namespace Wv2Overlay.Ui
         {
             _name.Text = _overlay.Custom.TitleOf(_id);
             _arrow.Text = Options == null ? "\u25B8" : "\u25BE";
-            Colour = _overlay.StyleOf(_id).Normal;
+            Colour = _overlay.ShownStyleOf(_id).Normal;
             _square.Background = FaultViewModel.Frozen(Colour);
             bool watched = _overlay.IsWatched(_id);
             WatchedButOff = watched && !_overlay.BoxesOnScreen().Contains(_id);

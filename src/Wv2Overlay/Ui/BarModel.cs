@@ -9,8 +9,8 @@ namespace Wv2Overlay.Ui
 {
     public enum BarKind { Large, Small, Graph, Pins, Button }
 
-    /// <summary>One reading on the bar. Widest is the longest its value is expected to get, so its place never changes size.</summary>
-    public sealed record BarPart(BarKind Kind, string Id, string Label, string Value, string Unit, string Widest, string UnitSlot, BoxLevel Level, Brush? Accent);
+    /// <summary>One reading on the bar. Widest is the longest its value is expected to get, so its place never changes size. Ink is the colour of the value.</summary>
+    public sealed record BarPart(BarKind Kind, string Id, string Label, string Value, string Unit, string Widest, string UnitSlot, BoxLevel Level, Brush Ink);
 
     public sealed record BarGroup(string Name, string Colour, IReadOnlyList<BarPart> Parts);
 
@@ -51,16 +51,16 @@ namespace Wv2Overlay.Ui
             {
                 var (name, colour, slots) = Groups.First(g => g.Name == added.Key);
                 if (name == "FPS" && setUpFps)
-                    return new BarGroup(name, colour, new[] { new BarPart(BarKind.Button, added.First().Id, "", SetUpFps, "", SetUpFps, "", BoxLevel.Normal, null) });
+                    return new BarGroup(name, colour, new[] { new BarPart(BarKind.Button, added.First().Id, "", SetUpFps, "", SetUpFps, "", BoxLevel.Normal, Brushes.White) });
                 return new BarGroup(name, colour, added.Select(t => Part(vm, t, slots.First(s => s.Id == t.Id))).ToList());
             }).ToList();
 
         private static BarPart Part(OverlayViewModel vm, CustomItemViewModel item, Slot slot)
         {
             string widest = BoxArt.Format(slot.Unit, vm.Decimals, slot.Most);
-            if (slot.Kind == BarKind.Pins) return new BarPart(slot.Kind, slot.Id, "", "", slot.Unit, widest, slot.Unit, BoxLevel.Normal, null);
+            if (slot.Kind == BarKind.Pins) return new BarPart(slot.Kind, slot.Id, "", "", slot.Unit, widest, slot.Unit, BoxLevel.Normal, vm.BarBrush(slot.Id, BoxLevel.Normal));
             var reading = TextReadings.Of(vm, item).First();
-            if (slot.Id == "checks") return new BarPart(slot.Kind, slot.Id, slot.Label, reading.Value, "", "5 faults", "", reading.Level, reading.Accent);
+            if (slot.Id == "checks") return new BarPart(slot.Kind, slot.Id, slot.Label, reading.Value, "", "5 faults", "", reading.Level, reading.Level != BoxLevel.Normal && reading.Accent != null ? reading.Accent : Brushes.White);
             int space = reading.Value.LastIndexOf(' ');
             string value = space < 0 ? reading.Value : reading.Value[..space], unit = space < 0 ? "" : reading.Value[(space + 1)..];
             string symbol = slot.Unit;
@@ -69,7 +69,9 @@ namespace Wv2Overlay.Ui
             string tool = TextReadings.Tool(slot.Id, item.Tile);
             string label = slot.Id is "external1" or "external2" ? reading.Label : tool.Length > 0 ? tool
                 : slot.Id == "gpuPower" && vm.Custom.Tiles.Any(t => t.Id == "totalPower") ? "GPU" : slot.Label;      // two watts side by side need telling apart
-            return new BarPart(slot.Kind, slot.Id, label, value, unit, widest, symbol, reading.Level, reading.Accent);
+            // a clock's limits are zones on its dial, not a warning; the graph draws many readings, not one level
+            bool byLevel = item.Tile!.ColourByLevel && slot.Kind != BarKind.Graph;
+            return new BarPart(slot.Kind, slot.Id, label, value, unit, widest, symbol, reading.Level, vm.BarBrush(slot.Id, byLevel ? reading.Level : BoxLevel.Normal));
         }
     }
 }

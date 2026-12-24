@@ -85,7 +85,7 @@ namespace Wv2Overlay.Ui
             if (id != "checks")      // words in fixed colours, and no limits
             {
                 all.Children.Add(Options = new ReadingOptions(overlay, id));
-                var note = new TextBlock { Text = "Colours and limits are the same in every layout.", FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+                var note = new TextBlock { Text = "Limits are the same in every layout. The bar has its own colours.", FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
                 note.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
                 all.Children.Add(note);
             }

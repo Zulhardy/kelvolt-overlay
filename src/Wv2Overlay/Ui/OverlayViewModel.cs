@@ -410,6 +410,12 @@ namespace Wv2Overlay.Ui
 
         public BoxStyle StyleOf(string id) => _styleOverrides.TryGetValue(id, out var s) ? s : DefaultStyle(id);
 
+        /// <summary>The style with the colours of what the layout shows: the bar has its own.</summary>
+        public BoxStyle ShownStyleOf(string id) => Custom.Bar ? BoxStyles.OnBar(id, StyleOf(id)) : StyleOf(id);
+
+        /// <summary>The colour of a reading on the bar at a level.</summary>
+        public Brush BarBrush(string id, BoxLevel level) => Solid(BoxStyles.ColorFor(BoxStyles.OnBar(id, StyleOf(id)), level));
+
         /// <summary>The graphics card's memory in whole GB, as it is sold; 0 until the driver has told (or last session's, from the settings).</summary>
         public double GpuRamGB { get; private set; }
 
