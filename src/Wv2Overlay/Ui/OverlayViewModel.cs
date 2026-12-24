@@ -33,8 +33,10 @@ namespace Wv2Overlay.Ui
             : this(custom == null ? null : new[] { new NamedCustomLayout("Custom 1", custom) }, 0) { }
 
         public OverlayViewModel(System.Collections.Generic.IReadOnlyList<NamedCustomLayout>? customLayouts, int activeCustom,
-            IReadOnlyDictionary<string, BoxStyle>? styles = null, double gpuRamGB = 0)
+            IReadOnlyDictionary<string, BoxStyle>? styles = null, double gpuRamGB = 0, IReadOnlyDictionary<string, string>? groupColours = null)
         {
+            if (groupColours != null)
+                foreach (var (group, colour) in groupColours) Keep(group, colour);
             GpuRamGB = gpuRamGB;
             if (styles != null)
                 foreach (var (id, style) in styles)
@@ -134,9 +136,11 @@ namespace Wv2Overlay.Ui
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile) { WithoutWireView = true };
             Custom.BarWidth = () => BarLayout.Width(BarModel.Build(this));
             Custom.FullBarWidth = () => BarLayout.Width(BarModel.BuildFull(this));
+            Custom.TextSize = () => TextSizeOf(Custom.Tiles);
+            Custom.FullTextSize = () => TextSizeOf(Custom.AllTiles());
             Custom.Changed += ApplyBoxOpacity;
             Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
-            Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.MarkedGroup)) Repaint(); };
+            Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedGroup) or nameof(CustomLayoutViewModel.ChosenReading)) Repaint(); };
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
             Custom.Changed += UpdateAlerts;
@@ -404,11 +408,42 @@ namespace Wv2Overlay.Ui
 
         public event Action? StylesChanged;
 
+        private readonly Dictionary<string, string> _groupColours = new Dictionary<string, string>();
+
+        /// <summary>Only the groups whose colour differs from the one they start with.</summary>
+        public IReadOnlyDictionary<string, string> GroupColours => _groupColours;
+
+        /// <summary>The colour of a group's name on the bar and in the text line.</summary>
+        public string GroupColourOf(string group) => _groupColours.TryGetValue(group, out var own) ? own : BarModel.DefaultColourOf(group);
+
+        /// <summary>Changes a group's colour in every layout; text that is not a colour changes nothing.</summary>
+        public void SetGroupColour(string group, string text)
+        {
+            if (!Keep(group, text)) return;
+            StylesChanged?.Invoke();
+            Repaint();
+        }
+
+        private bool Keep(string group, string text)
+        {
+            if (!BoxStyles.TryParseColor(text, out var hex)) return false;
+            if (hex == BarModel.DefaultColourOf(group)) _groupColours.Remove(group); else _groupColours[group] = hex;
+            return true;
+        }
+
         public TileViewModel? TileOf(string id) => ResolveTile(id);
 
         public ReadingTrend? TrendOf(string id) => ResolveTile(id)?.Trend;
 
         public BoxStyle StyleOf(string id) => _styleOverrides.TryGetValue(id, out var s) ? s : DefaultStyle(id);
+
+        public ReadingView View => Custom.Bar ? ReadingView.Bar : Custom.TextLine ? ReadingView.Text : ReadingView.Tiles;
+
+        /// <summary>The style with the colours of what the layout shows.</summary>
+        public BoxStyle ShownStyleOf(string id) => BoxStyles.In(View, id, StyleOf(id));
+
+        /// <summary>The colour of a reading at a level, on the bar or in the text line.</summary>
+        public Brush InkOf(ReadingView view, string id, BoxLevel level) => Solid(BoxStyles.ColorFor(BoxStyles.In(view, id, StyleOf(id)), level));
 
         /// <summary>The graphics card's memory in whole GB, as it is sold; 0 until the driver has told (or last session's, from the settings).</summary>
         public double GpuRamGB { get; private set; }
@@ -684,7 +719,7 @@ namespace Wv2Overlay.Ui
             {
                 if (!Set(ref _decimals, System.Math.Min(3, System.Math.Max(1, value)))) return;
                 Render(); Repaint();
-                if (Custom.Bar) Custom.Remeasure();     // longer numbers take wider places
+                if (Custom.Bar || Custom.TextLine) Custom.Remeasure();     // longer numbers take wider places
             }
         }
 
@@ -749,12 +784,15 @@ namespace Wv2Overlay.Ui
             Name(t, double.IsNaN(v) ? "" : "via " + ToolName);
         }
 
-        /// <summary>A name coming or going changes how wide the bar is.</summary>
+        private System.Windows.Size TextSizeOf(IEnumerable<CustomItemViewModel> tiles) =>
+            TextLineLayout.DesignSize(TextLineLayout.Plan(Custom.Shape, TextLineLayout.Items(this, tiles), Custom.Roomy));
+
+        /// <summary>A name coming or going changes how wide the bar or the text line is.</summary>
         private void Name(TileViewModel t, string source)
         {
             if ((t.SubText ?? "") == source) return;
             t.SubText = source;
-            if (Custom.Bar) Custom.Remeasure();
+            if (Custom.Bar || Custom.TextLine) Custom.Remeasure();
         }
 
         /// <summary>GPU temperatures arrive independently of the WireView link; NaN shows as a dash.</summary>

@@ -123,7 +123,8 @@ names, much like a handheld's performance bar. With Settings open, drag a group 
 **Groups on the bar**, on the **Layout** page, lists the groups from left to right. Drag one up or down and the bar follows
 at once; the switch beside it turns the whole group off, and on again with the readings it had. **Change** opens a group,
 where you switch its readings on or off. To put them in another order, click **Set order** and then the readings one after
-another. Every reading keeps its place when it is off. Each layout has its own order, and the tiles keep theirs.
+another. Click the square beside a group to change
+its colour, on the bar and in the text line, for every layout. Every reading keeps its place when it is off. Each layout has its own order, and the tiles keep theirs.
 
 **Hide it until I point at the overlay**, on the **Controls** page in Settings, fades the top row away so the overlay takes less room.
 Rest the pointer on the overlay for half a second, holding it still with no button pressed, to bring it back; until then clicks pass through to the game. The show/hide
@@ -135,7 +136,8 @@ light around the meters and lines). Depth and Glow use somewhat more of your pro
 On the two-part M designs, **⇄** (Swap sides) in edit mode puts the halves the other way round. **Pins 1-6** has the same
 designs, drawn for all six wires at once.
 
-Graphs move live and cover the last 5 to 60 seconds, depending on how often the reading updates, with the highest and lowest readings as dashed lines. Highest and lowest count from
+Graphs move live and cover the last 5 to 60 seconds, depending on how often the reading updates, with the highest and lowest readings as dashed lines. A tag on the scale shows the current value and
+moves with the dot; the graph of several pins has none. Highest and lowest count from
 when the overlay starts; double-click the tile to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
 
 ![Medium tiles: a fill tile beside a graph, a power graph, gauges and rings beside the highest and lowest, a large number and the six pins](docs/images/overlay-designs.png)
@@ -148,7 +150,7 @@ when the overlay starts; double-click the tile to reset them (unlock the overlay
 
 Right-click the overlay and choose **Settings…**. The sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Controls**, **Help** and **About**. While **Layout** or **Readings** is open the overlay can be edited: it is unlocked and every tile
 has an outline. Editing lasts until you close Settings; reading Help or About does not start it. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
-The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page. Click a reading's name for its colour, its Warning and Critical limits and its alert; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed there. Colours and limits are the same in every layout. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
+The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page. Click a reading's name, or the reading itself on the overlay, for its colour, its Warning and Critical limits and its alert; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed there. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours: picking one changes the tile's fill, or the reading's text on the bar or text line, whichever is showing. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
 - *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin Max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp and WireView checks (the device's five fault checks in one)
 - *GPU* (the card's own driver, or Windows) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, GPU Power, and Hot Spot Temp (may need an external tool)

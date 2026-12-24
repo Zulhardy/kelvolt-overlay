@@ -9,7 +9,7 @@ using System.Windows.Media;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>One group on the Layout page: a grip to drag it by, what it shows, its options and its switch.</summary>
+    /// <summary>One group on the Layout page: a grip to drag it by, its colour, what it shows, its options and its switch.</summary>
     public sealed class BarGroupRow : StackPanel
     {
         private readonly CustomLayoutViewModel _vm;
@@ -32,7 +32,16 @@ namespace Wv2Overlay.Ui
             AutomationProperties.SetName(Grip, "Move " + group);
             AutomationProperties.SetHelpText(Grip, "Press the up and down arrow keys");
 
-            _name = new TextBlock { Text = group, Width = 52, FontWeight = FontWeights.SemiBold, Foreground = FaultViewModel.Frozen(BarModel.ColourOf(group)), VerticalAlignment = VerticalAlignment.Center };
+            _name = new TextBlock { Text = group, Width = 52, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            Square = new Button { ToolTip = "Change this group's colour, on the bar and in the text line", Margin = new Thickness(0, 0, 8, 0) };
+            Square.SetResourceReference(StyleProperty, "Swatch");
+            AutomationProperties.SetName(Square, group + " colour");
+            Colour = new ColourChoice(group + " colour", () => _overlay.GroupColourOf(group), text => { _overlay.SetGroupColour(group, text); Refresh(); });
+            DefaultColour = new Button { Content = "Default", ToolTip = "The colour this group started with", Padding = new Thickness(8, 1, 8, 1), Margin = new Thickness(4, 0, 0, 0) };
+            DefaultColour.Click += (_, __) => { _overlay.SetGroupColour(group, BarModel.DefaultColourOf(group)); Refresh(); Colour.ShowTyped(); };
+            Colour.Children.Add(DefaultColour);
+            Colour.Margin = new Thickness(24, 0, 0, 8);
+            Colour.Visibility = Visibility.Collapsed;
             Change = new Button { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 12, 0), Cursor = Cursors.Arrow };
             Switch = new SwitchBox { VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Arrow };
             Switch.SetResourceReference(StyleProperty, "Switch");
@@ -41,10 +50,11 @@ namespace Wv2Overlay.Ui
 
             var line = new DockPanel { Background = Brushes.Transparent };
             DockPanel.SetDock(Switch, Dock.Right); DockPanel.SetDock(Change, Dock.Right);
-            foreach (UIElement part in new UIElement[] { Switch, Change, Grip, _name, ReadingsText }) line.Children.Add(part);
+            foreach (UIElement part in new UIElement[] { Switch, Change, Grip, Square, _name, ReadingsText }) line.Children.Add(part);
             _frame.Child = line;
             Children.Add(_divider);
             Children.Add(_frame);
+            Children.Add(Colour);
             Refresh();
         }
 
@@ -60,6 +70,10 @@ namespace Wv2Overlay.Ui
 
         public string Group { get; }
         public Button Grip { get; }
+        /// <summary>The group's colour; opens the colours below the line.</summary>
+        public Button Square { get; }
+        public ColourChoice Colour { get; }
+        public Button DefaultColour { get; }
         public Button Change { get; }
         public SwitchBox Switch { get; }
         public TextBlock ReadingsText { get; } = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
@@ -68,9 +82,15 @@ namespace Wv2Overlay.Ui
         public BarGroupPanel? Panel { get; private set; }
 
         /// <summary>True for a press that takes hold of the line, and not one of the things on it.</summary>
-        public bool Holds(DependencyObject pressed) => _frame.IsAncestorOf(pressed) && !Within(Change, pressed) && !Within(Switch, pressed);
+        public bool Holds(DependencyObject pressed) => _frame.IsAncestorOf(pressed) && !Within(Square, pressed) && !Within(Change, pressed) && !Within(Switch, pressed);
 
         private static bool Within(Visual part, DependencyObject pressed) => part == pressed || part.IsAncestorOf(pressed);
+
+        public void ShowColours(bool open)
+        {
+            if (!open) Colour.Commit();
+            Colour.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        }
 
         public void Show(bool open)
         {
@@ -92,7 +112,9 @@ namespace Wv2Overlay.Ui
             bool on = _vm.IsGroupOn(Group);
             ReadingsText.Text = string.Join(", ", _vm.GroupList(Group).Select(_vm.TitleOf));
             ReadingsText.SetResourceReference(TextBlock.ForegroundProperty, on ? "Text" : "Secondary");
-            _name.Opacity = on ? 1 : 0.5;
+            _name.Foreground = Square.Background = FaultViewModel.Frozen(_overlay.GroupColourOf(Group));
+            _name.Opacity = Square.Opacity = on ? 1 : 0.5;
+            Colour.Refresh();
             Switch.IsChecked = on;
             Change.Content = Panel == null ? "Change" : "Close";
             AutomationProperties.SetName(Change, $"{Change.Content} {Group}");
@@ -116,6 +138,7 @@ namespace Wv2Overlay.Ui
             {
                 var row = new BarGroupRow(overlay, group);
                 row.Change.Click += (_, __) => OpenGroup(Open == group ? null : group);
+                row.Square.Click += (_, __) => OpenColours(row.Colour.Visibility == Visibility.Visible ? null : group);
                 row.Grip.PreviewKeyDown += (_, e) =>
                 {
                     if (e.Key is not (Key.Up or Key.Down)) return;
@@ -133,6 +156,17 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The group whose options are open; null for none.</summary>
         public string? Open => Rows.FirstOrDefault(r => r.Panel != null)?.Group;
+
+        private void OpenColours(string? group)
+        {
+            foreach (var row in Rows) row.ShowColours(row.Group == group);
+            if (group == null) return;
+            UpdateLayout();
+            Row(group).BringIntoView();
+        }
+
+        /// <summary>Takes a colour that is still being typed.</summary>
+        public void Commit() { foreach (var row in Rows) row.Colour.Commit(); }
 
         private void OpenGroup(string? group)
         {
@@ -184,6 +218,7 @@ namespace Wv2Overlay.Ui
         {
             _before = _vm!.AllOnBar;
             OpenGroup(null);
+            OpenColours(null);
             _held = group;
             Mark();
         }

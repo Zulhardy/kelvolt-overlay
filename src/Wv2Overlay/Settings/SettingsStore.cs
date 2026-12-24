@@ -141,6 +141,7 @@ namespace Wv2Overlay.Settings
                 Custom = s.Custom == null ? null : ComponentCatalog.Sanitize(s.Custom),
                 BoxStyles = CleanStyles(s.BoxStyles, cardGB),
                 GpuRamGB = cardGB,
+                GroupColours = CleanGroupColours(s.GroupColours),
                 OverlayName = OverlaySettings.CleanOverlayName(s.OverlayName),
                 Alerts = s.Alerts?.Clean(),
                 CloseWaitSeconds = Math.Clamp(s.CloseWaitSeconds, OverlaySettings.MinCloseWait, OverlaySettings.MaxCloseWait),
@@ -149,6 +150,15 @@ namespace Wv2Overlay.Settings
                 Look = Enum.IsDefined(typeof(BoxLook), s.Look) ? s.Look : BoxLook.Flat,
                 WakeDelay = OverlaySettings.ClampWake(s.WakeDelay),
             };
+        }
+
+        /// <summary>Drops groups that do not exist and colours that cannot be read; none left gives null.</summary>
+        private static Dictionary<string, string>? CleanGroupColours(Dictionary<string, string>? colours)
+        {
+            var kept = new Dictionary<string, string>();
+            foreach (var (name, _) in BarOrder.Groups)
+                if (colours != null && colours.TryGetValue(name, out var text) && Settings.BoxStyles.TryParseColor(text, out var hex)) kept[name] = hex;
+            return kept.Count == 0 ? null : kept;
         }
 
         /// <summary>Drops boxes that do not exist, repairs what can be repaired and keeps only styles that differ from the default; none left gives null.</summary>

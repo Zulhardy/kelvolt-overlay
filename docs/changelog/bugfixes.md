@@ -1,5 +1,20 @@
 # Bug fixes
 
+## 2026-12-24 — A colour picked on the bar or the text line changed the tile instead
+
+- Problem: with Bar or Text line showing, picking a reading's colour changed nothing there, but changed the fill of its tile.
+- Root cause: the bar and the text line drew every normal value in white, and each reading had one saved colour, which only the tiles used.
+- Fix: a reading's saved style has an optional set of colours for each (`BoxStyle.Bar`, `BoxStyle.Text`). The options read and change those of the view that is showing (`BoxStyles.In`, `BoxStyles.Change`); limits are shared.
+- Tests: `BarColourTests` (local only).
+- Regression risk: medium. The settings file has two new optional entries for each reading; older versions of the app ignore it. A tile colour changed by mistake while the bar or text line was showing stays as it was saved.
+
+## 2026-12-24 — Graph choices offered for designs without them
+
+- Problem: Limit lines, Stats strip and Status timeline were offered for every tile, and did nothing on most designs.
+- Root cause: `ReadingOptions` only checked whether the reading can have a graph, not whether the chosen design draws one with these extras.
+- Fix: `BoxArt.ExtrasOf` says what a tile draws as it is now, and only that is offered. Tests: `Large_tile_extras_are_offered_where_they_can_be_seen`, `A_stretched_solid_and_graph_tile_offers_the_strip_when_it_draws_it`.
+- Regression risk: low; the saved choices are untouched. A new design that draws these extras has to be added to `ExtrasOf`.
+
 ## 2026-12-24 — The bar's readings changed places when switched off and on
 
 - Problem: on the Bar, a reading switched off and on again went to the end of its group, and a group with all its readings switched off went to the end of the bar.

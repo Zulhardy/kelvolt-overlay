@@ -72,6 +72,16 @@ namespace Wv2Overlay.Ui
             else if (Box.Tile == null) PinLines(dc, width, 0, left, width);
         }
 
+        /// <summary>Which graph extras a tile shows as it is now: the limit lines, and the stats strip with the status timeline, which need a wide graph.</summary>
+        public static (bool Lines, bool StripAndTimeline) ExtrasOf(CustomItemViewModel tile)
+        {
+            if (!BoxStyles.HasGraph(tile.Id)) return (false, false);
+            if (tile.Design == BoxDesign.LGraphSpent) return (true, true);
+            if (tile.Design != BoxDesign.MSolidGraph) return (false, false);
+            bool stretched = tile.Free is { Height: > 0 } box && CanvasHeight * box.Width / box.Height * 0.75 >= CompactBelow;      // only a Freeform tile gets that wide
+            return (true, stretched);
+        }
+
         /// <summary>The solid fill bar, a quarter wide, beside a graph with the graph extras; the pins keep their six bars.</summary>
         private void SolidAndGraph(DrawingContext dc, double width)
         {

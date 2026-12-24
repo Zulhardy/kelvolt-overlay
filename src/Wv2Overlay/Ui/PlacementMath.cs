@@ -45,6 +45,29 @@ namespace Wv2Overlay.Ui
             return new Point(area.Right - w, area.Top);
         }
 
+        /// <summary>
+        /// Where the options of a clicked reading open: beside the overlay, level with the reading (right, left, below, above), clear of Settings if there is
+        /// such a spot; else beside the overlay; else beside the reading itself. Always on the reading's own screen.
+        /// </summary>
+        public static Point PanelSpot(Rect overlay, Rect reading, Size panel, Rect settings, IReadOnlyList<Rect> workAreas)
+        {
+            const double gap = 8;
+            if (workAreas.Count == 0) return new Point(overlay.Right + gap, reading.Top);
+            Rect area = PickArea(reading, workAreas);
+            var size = new Size(Math.Min(panel.Width, area.Width), Math.Min(panel.Height, area.Height));
+            double x = Math.Max(area.Left, Math.Min(reading.Left, area.Right - size.Width)), y = Math.Max(area.Top, Math.Min(reading.Top, area.Bottom - size.Height));
+            Rect[] Beside(Rect what) => new[]
+            {
+                new Rect(new Point(what.Right + gap, y), size), new Rect(new Point(what.Left - gap - size.Width, y), size),
+                new Rect(new Point(x, what.Bottom + gap), size), new Rect(new Point(x, what.Top - gap - size.Height), size),
+            };
+            var spots = Array.FindAll(Beside(overlay), area.Contains);
+            foreach (var spot in spots) if (!spot.IntersectsWith(settings)) return spot.TopLeft;
+            if (spots.Length > 0) return spots[0].TopLeft;
+            foreach (var spot in Beside(reading)) if (area.Contains(spot)) return spot.TopLeft;
+            return new Point(area.Right - size.Width, y);
+        }
+
         /// <summary>Where on a screen a Free starting shape belongs: the middle of its edge.</summary>
         public static Point ShapeSpot(FreeStart start, Size window, Rect area)
         {

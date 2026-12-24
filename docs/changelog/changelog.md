@@ -1,5 +1,43 @@
 # Changelog
 
+## 2026-12-24 — Click a reading to change it
+
+### Added
+- While Settings is open, click a reading on the overlay and its options open beside the overlay: colour, Warning and Critical, alert, and **Remove from overlay**. A tile also has its size and design there. It works on tiles, the bar and the text line. The reading is outlined while its options are open.
+- Drag the options by the name at the top, or by any empty part, to move them. The next reading you click opens in the same place, until Settings closes.
+- The click works from every page of Settings, and starts editing the layout if that page did not. A locked overlay passes clicks through until editing starts, so open **Layout** or **Readings** first. With Settings closed, a click does nothing new.
+- As before, size, design and removing a reading wait for **Save**; colours and limits are saved straight away.
+- Help has a new topic, "Change one reading".
+- A graph with **Limit lines** on marks a limit that is out of its view, such as **▲ Warning 2520 MHz** at its top edge. Graphs zoom in on the last minute, so a limit far from the reading has no line, and the switch seemed to do nothing.
+
+### Changed
+- **Tiles, the bar and the text line each have their own colours.** With **Bar** or **Text line** showing, picking a reading's colour changes its text there; with tiles showing, it changes the tile's fill. Each keeps its own, and so do the colours of Warning and Critical. The limits themselves are still shared. The text stays white until you pick a colour.
+- On the bar and the text line, a clock past its Warning number no longer turns into its tile's colour. It keeps the colour picked there.
+- **Limit lines**, **Stats strip** and **Status timeline** show in a reading's options only when its tile has a design that draws them, here and on the Readings page. Before, they were always there and did nothing on most designs. The line is now called **On the graph**.
+- A Freeform tile starts to move once the mouse has gone a few pixels, so a click with an unsteady hand no longer shifts it.
+
+## 2026-12-24 — The value beside a graph's dot
+
+### Added
+- A graph in a tile shows its reading's current value in a small tag on the scale, which moves up and down with the dot. It has the colour of the line, and shows the same number as the title, without the unit. A number of the scale hides while the tag is over it. The graph of several pins has no tags: they would cover each other.
+
+## 2026-12-24 — Your own group colours
+
+### Added
+- Under **Groups on the bar**, each group has a coloured square. Click it to pick another colour, type one with **Other…**, or click **Default** to go back. The group's name changes colour at once, on the bar and in the text line's Grid and Column.
+- Group colours are saved straight away and are the same in every layout. They change only the names; each reading keeps its own colour.
+
+## 2026-12-24 — A tidier Text line
+
+### Changed
+- **Row:** each value sits right beside its own name, with a line between readings, and each reading takes only the width it needs. Before, all had the same width, so a value was often closer to the next reading's name than to its own.
+- **Grid** and **Column:** the readings are gathered in blocks, each a small list under its group's name: FPS, GPU, CPU, VRAM, RAM, PWR, PINS and TEMP. Grid has up to three columns, Column one. Names, colours and order are the bar's. Before, readings came in the order they were switched on, so CPU Clock could be far from CPU Load. To change the order, set it on the bar.
+- Under a group's name a reading has a short name, such as **Load** in place of GPU Load. The probes keep the names you gave them.
+- The six pins are one line of six values. Each value still takes its own warning colour.
+- All names are the same size, and so are all values. Long names used to be shrunk one by one. Units are small and grey, and FPS has none, as its name says it.
+- A Row too wide for the screen shrinks to fit it, as the bar does.
+- The size follows the readings that are on, so a saved text line can open larger or smaller than before. It still does not change as the values do.
+
 ## 2026-12-24 — The overlay stays a moment after Done
 
 ### Changed

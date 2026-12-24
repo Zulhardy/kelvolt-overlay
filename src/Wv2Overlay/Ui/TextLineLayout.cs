@@ -1,16 +1,28 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
+using System.Windows.Media;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
+    /// <summary>One cell of a text line: a name, its value (six of them for the pins) and the unit. Usual is a value of the length to expect, Widest the longest.</summary>
+    public sealed record TextItem(string Id, string Label, IReadOnlyList<(string Text, Brush Ink)> Values, string Unit, string Usual, string Widest, string UnitSlot);
+
+    /// <summary>Where everything of a text line goes, in design units: a cell for each reading, the group names of a Grid or Column, and the lines between columns.</summary>
+    public sealed record TextPlan(IReadOnlyList<TextItem> Items, IReadOnlyList<Rect> Cells, IReadOnlyList<(string Name, Rect Place)> Heads, IReadOnlyList<double> Dividers, Size Size);
+
     /// <summary>
-    /// Sizes and cells for a layout shown as a text line: every reading is one fixed-width cell ("GPU Core Temp   58.1 °C"). A Grid flows the cells
-    /// three to a line, a Row puts them all on one line and a Column puts one on each line. Fixed cells keep the window from changing size as values change.
+    /// Sizes and cells for a layout shown as a text line. A Row puts every reading on one line, each as wide as it needs, its value right beside its name. A
+    /// Grid and a Column gather them in the bar's groups, each a small list under its name: a Grid in up to three columns, a Column in one. A value's place
+    /// fits its longest reading, so the window never jumps.
     /// </summary>
     public static class TextLineLayout
     {
-        public const double CellWidth = 150, GridWidth = 520, ColumnWidth = 220, SidePadding = 12, HeaderAndPadding = 48;
+        public const double LeastWidth = 220, SidePadding = 12, HeaderAndPadding = 48;
+        public const double Pad = 11, LabelGap = 7, ValueGap = 7, UnitGap = 3, LabelSize = 13, ValueSize = 15, UnitSize = 11, HeadSize = 14;
+        private const int MostColumns = 3;
 
         /// <summary>One reading of an alert written as text; the pins go three to a line.</summary>
         public const double AlertCellWidth = 170;
@@ -21,30 +33,99 @@ namespace Wv2Overlay.Ui
 
         public static double LineHeight(bool roomy) => roomy ? 28 : 22;
 
-        public static int PerLine(LayoutShape shape, int count) => shape switch
+        /// <summary>The window's design size for a plan.</summary>
+        public static Size DesignSize(TextPlan plan) => new Size(SidePadding + plan.Size.Width, HeaderAndPadding + plan.Size.Height);
+
+        /// <summary>The readings to write, the pins as one with six values. A Grid and a Column have them in the bar's order.</summary>
+        public static IReadOnlyList<TextItem> Items(OverlayViewModel vm, IEnumerable<CustomItemViewModel> tiles) => Ordered(vm.Custom, tiles).Where(tile => tile.Id == "pins" || tile.Tile != null).Select(tile =>
         {
-            LayoutShape.Row => Math.Max(1, count),
-            LayoutShape.Column => 1,
-            _ => Math.Max(1, (int)(GridWidth / CellWidth)),
+            var readings = TextReadings.Of(vm, tile).ToList();
+            var (widest, unit) = BarModel.Widest(tile.Id, vm.Decimals);
+            // three-digit temperatures, full loads and pins of 10 A are rare: they borrow from the space after the value
+            string usual = tile.Id == "pins" ? widest[1..] : widest.TrimStart('1');
+            TextItem Item(string label)
+            {
+                var values = readings.Select(r => (Split(tile.Id, r.Value), r.Ink)).ToList();
+                return new TextItem(tile.Id, label, values.Select(v => (v.Item1.Value, v.Ink)).ToList(), values.Select(v => v.Item1.Unit).FirstOrDefault(u => u.Length > 0) ?? "", usual, widest, unit);
+            }
+            bool grouped = vm.Custom.Shape != LayoutShape.Row;
+            if (tile.Id == "pins") return Item(grouped ? "" : "Pins");
+            string tool = TextReadings.Tool(tile.Id, tile.Tile);
+            return Item(grouped && ShortNames.TryGetValue(tile.Id, out var name) ? tool.Length > 0 ? $"{name} ({tool})" : name : readings[0].Label);
+        }).ToList();
+
+        private static IEnumerable<CustomItemViewModel> Ordered(CustomLayoutViewModel layout, IEnumerable<CustomItemViewModel> tiles) =>
+            layout.Shape != LayoutShape.Row ? layout.AllOnBar.Join(tiles, id => id, t => t.Id, (_, t) => t) : tiles;
+
+        /// <summary>What a reading is called below its group's name. The probes keep the names the user gave them.</summary>
+        private static readonly Dictionary<string, string> ShortNames = new Dictionary<string, string>
+        {
+            ["gpuLoad"] = "Load", ["gpuCore"] = "Core Temp", ["gpuCoreClock"] = "Clock", ["gpuHotSpot"] = "Hot Spot", ["gpuMemory"] = "RAM Temp",
+            ["cpuLoad"] = "Load", ["cpuClock"] = "Clock", ["vramUsed"] = "Used", ["gpuMemoryClock"] = "Clock", ["ramUsed"] = "Used", ["ramClock"] = "Clock",
+            ["totalPower"] = "Total", ["gpuPower"] = "GPU", ["totalCurrent"] = "Current", ["avgVoltage"] = "Voltage",
+            ["pinMax"] = "Max", ["checks"] = "Checks", ["onboardIn"] = "Onboard In", ["onboardOut"] = "Onboard Out",
         };
 
-        public static int Lines(LayoutShape shape, int count) => count <= 0 ? 0 : (count + PerLine(shape, count) - 1) / PerLine(shape, count);
-
-        public static double DesignWidth(LayoutShape shape, int count) => shape switch
+        /// <summary>The number apart from its unit. Frames per second go without: the name says it.</summary>
+        private static (string Value, string Unit) Split(string id, string text)
         {
-            LayoutShape.Row => Math.Max(CellWidth, count * CellWidth),
-            LayoutShape.Column => ColumnWidth,
-            _ => GridWidth,
-        };
+            int space = id == "checks" ? -1 : text.LastIndexOf(' ');
+            return space < 0 ? (text, "") : (text[..space], text[(space + 1)..] is var unit && unit == "FPS" ? "" : unit);
+        }
 
-        public static double DesignHeight(LayoutShape shape, int count, bool roomy) => HeaderAndPadding + Lines(shape, count) * LineHeight(roomy);
+        public static double ValueWidth(TextItem item, string value) => BarLayout.Measure(value, ValueSize) * item.Values.Count + ValueGap * (item.Values.Count - 1);
+        public static double UnitWidth(string unit) => unit.Length == 0 ? 0 : UnitGap + BarLayout.Measure(unit, UnitSize);
 
-        /// <summary>The rectangle of reading <paramref name="index"/> inside the text area (the window's design width less its side padding).</summary>
-        public static Rect Cell(LayoutShape shape, int count, int index, bool roomy)
+        private static double Needs(LayoutShape shape, TextItem item) => 2 * Pad + BarLayout.Measure(item.Label, LabelSize) + UnitWidth(item.UnitSlot)
+            + (shape == LayoutShape.Row ? LabelGap + ValueWidth(item, item.Usual) : item.Label.Length == 0 ? ValueWidth(item, item.Usual) : 2 * LabelGap + ValueWidth(item, item.Widest));
+
+        public static TextPlan Plan(LayoutShape shape, IReadOnlyList<TextItem> items, bool roomy)
         {
-            int perLine = PerLine(shape, count);
-            double width = (DesignWidth(shape, count) - SidePadding) / perLine;
-            return new Rect((index % perLine) * width, (index / perLine) * LineHeight(roomy), width, LineHeight(roomy));
+            double line = LineHeight(roomy), least = LeastWidth - SidePadding;
+            if (shape != LayoutShape.Row && items.Count > 0) return Blocks(items, roomy, shape == LayoutShape.Grid ? MostColumns : 1);
+            var cells = new List<Rect>();
+            double x = 0;
+            foreach (var item in items) { double width = Needs(shape, item); cells.Add(new Rect(x, 0, width, line)); x += width; }
+            return new TextPlan(items, cells, Array.Empty<(string, Rect)>(), cells.Skip(1).Select(r => r.X).ToList(), new Size(Math.Max(least, x), line));
+        }
+
+        /// <summary>The groups one after another down each column, the columns as even in height as they can be.</summary>
+        private static TextPlan Blocks(IReadOnlyList<TextItem> items, bool roomy, int most)
+        {
+            double line = roomy ? 24 : 20, head = line + 3, gap = roomy ? 10 : 5;
+            var groups = items.GroupBy(i => BarOrder.GroupOf(i.Id)).ToList();
+            double Tall(IEnumerable<IGrouping<string, TextItem>> column) => column.Sum(g => head + g.Count() * line + gap) - gap;
+            var columns = Split(groups, most).OrderBy(split => split.Max(Tall)).ThenBy(split => split.Sum(c => Tall(c) * Tall(c))).First();
+            var widths = columns.Select(c => c.SelectMany(g => g).Select(i => Needs(LayoutShape.Grid, i)).Max()).ToList();
+            double spare = Math.Max(0, LeastWidth - SidePadding - widths.Sum()) / columns.Count, x = 0;
+            var placed = new List<TextItem>();
+            var cells = new List<Rect>();
+            var heads = new List<(string, Rect)>();
+            var dividers = new List<double>();
+            for (int c = 0; c < columns.Count; c++)
+            {
+                double y = 0, width = widths[c] + spare;
+                if (c > 0) dividers.Add(x);
+                foreach (var group in columns[c])
+                {
+                    heads.Add((group.Key, new Rect(x, y, width, line)));
+                    y += head;
+                    foreach (var item in group) { placed.Add(item); cells.Add(new Rect(x, y, width, line)); y += line; }
+                    y += gap;
+                }
+                x += width;
+            }
+            return new TextPlan(placed, cells, heads, dividers, new Size(x, columns.Max(Tall)));
+        }
+
+        /// <summary>Every way to cut the groups, kept in order, into as many columns as there can be.</summary>
+        private static IEnumerable<IReadOnlyList<IReadOnlyList<T>>> Split<T>(IReadOnlyList<T> groups, int most)
+        {
+            if (most == 1) { yield return new[] { groups }; yield break; }
+            if (groups.Count <= MostColumns) { yield return groups.Select(g => new[] { g }).ToList(); yield break; }
+            for (int a = 1; a < groups.Count - 1; a++)
+                for (int b = a + 1; b < groups.Count; b++)
+                    yield return new[] { groups.Take(a).ToList(), groups.Skip(a).Take(b - a).ToList(), groups.Skip(b).ToList() };
         }
     }
 }

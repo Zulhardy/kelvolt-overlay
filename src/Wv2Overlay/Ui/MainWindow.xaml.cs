@@ -28,6 +28,7 @@ namespace Wv2Overlay.Ui
         public MainWindow(OverlayViewModel viewModel)
         {
             DataContext = viewModel;
+            OnScreen = PlaceOnScreen;
             InitializeComponent();
             CustomBar.SetUpFpsClicked += () => SetUpFpsRequested?.Invoke();
             ShowLayout(resize: false);
@@ -50,7 +51,7 @@ namespace Wv2Overlay.Ui
             return saved > expected * 1.5 ? expected : saved;
         }
 
-        private double? _beforeFit;     // the scale a bar had to give up to fit the screen, while nobody has resized it
+        private double? _beforeFit;     // the scale a bar or a row of text had to give up to fit the screen, while nobody has resized it
         private double _fitted;
 
         private void ShowLayout(bool resize)
@@ -69,7 +70,7 @@ namespace Wv2Overlay.Ui
             var full = vm.Custom.FullDesignSize;
             bool sameLayout = Math.Abs(full.Width - _fullDesign.Width) < 0.5 && Math.Abs(full.Height - _fullDesign.Height) < 0.5;
             _fullDesign = full;
-            if (resize && ActualWidth > 0 && sameLayout && !vm.Custom.Bar)
+            if (resize && ActualWidth > 0 && sameLayout && !vm.Custom.FitsScreen)
             {
                 // only what is left out changed: the window gives or takes just that room, and stays as the user stretched it
                 MoveTo(WithRoom(new Rect(Left, Top, Width, Height), moreWidth * keepScale, moreHeight * keepScale));
@@ -78,10 +79,10 @@ namespace Wv2Overlay.Ui
             }
             else if (resize && ActualWidth > 0)
             {
-                // a bar is never cut off: it shrinks to the screen it is on, and the size from before comes back afterwards
+                // a bar or a row of text is never cut off: it shrinks to the screen it is on, and the size from before comes back afterwards
                 if (_beforeFit is { } before && Math.Abs(keepScale - _fitted) < 0.01) keepScale = before;
                 _beforeFit = null;
-                if (vm.Custom.Bar)
+                if (vm.Custom.FitsScreen)
                 {
                     double most = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / designWidth;
                     if (most < keepScale) { _beforeFit = keepScale; keepScale = _fitted = most; }
@@ -454,6 +455,70 @@ namespace Wv2Overlay.Ui
 
         private Point _pressPoint;
 
+        // ---- A click on a reading, in every style -------------------------------------------------------
+
+        /// <summary>A reading was clicked: pressed and let go without a drag.</summary>
+        public event Action<string>? ReadingClicked;
+
+        private string? _pressedReading;
+        private Point _pressedAt;
+
+        /// <summary>A mouse event's place on the screen: a window being dragged goes along with the pointer, so its own coordinates would not show the drag.
+        /// Replaceable for tests, where the real pointer is somewhere else.</summary>
+        public Func<MouseEventArgs, Point> OnScreen { get; set; }
+
+        private Point PlaceOnScreen(MouseEventArgs e)
+        {
+            var px = PointToScreen(e.GetPosition(this));
+            double scale = SystemScale();
+            return new Point(px.X / scale, px.Y / scale);
+        }
+
+        protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+            base.OnPreviewMouseLeftButtonDown(e);
+            _pressedAt = OnScreen(e);
+            _pressedReading = ReadingAt(e);
+        }
+
+        protected override void OnPreviewMouseMove(MouseEventArgs e)
+        {
+            base.OnPreviewMouseMove(e);
+            if (_pressedReading != null && IsDragGesture(_pressedAt, OnScreen(e))) _pressedReading = null;      // also when it comes back
+        }
+
+        protected override void OnPreviewMouseLeftButtonUp(MouseButtonEventArgs e)
+        {
+            base.OnPreviewMouseLeftButtonUp(e);
+            if (_pressedReading is not { } id) return;
+            _pressedReading = null;
+            if (!IsDragGesture(_pressedAt, OnScreen(e))) Dispatcher.BeginInvoke(() => ReadingClicked?.Invoke(id));      // once the press has been let go of
+        }
+
+        /// <summary>The reading under the pointer; null for a button, a grip, the header and empty space.</summary>
+        private string? ReadingAt(MouseEventArgs e)
+        {
+            var on = e.OriginalSource as DependencyObject;
+            if (IsInsideButton(on) || on is System.Windows.Shapes.Shape { Tag: string }) return null;      // the grips are shapes with a name
+            var vm = (OverlayViewModel)DataContext;
+            if (vm.ShowCustomBar) return CustomBar.ReadingAt(e.GetPosition(CustomBar));
+            if (vm.ShowCustomText) return CustomText.ReadingAt(e.GetPosition(CustomText));
+            return vm.ShowCustomTiles ? FindItem(on)?.Id : null;
+        }
+
+        /// <summary>Where a reading is in this window; null when it is not shown.</summary>
+        public Rect? AreaOf(string id)
+        {
+            var vm = (OverlayViewModel)DataContext;
+            FrameworkElement? of = null;
+            Rect? area = null;
+            if (vm.ShowCustomBar) { of = CustomBar; area = CustomBar.AreaOf(id); }
+            else if (vm.ShowCustomText) { of = CustomText; area = CustomText.AreaOf(id); }
+            else if (vm.ShowCustomTiles && vm.Custom.Tiles.FirstOrDefault(t => t.Id == id) is { } item
+                && CustomItems.ItemContainerGenerator.ContainerFromItem(item) is FrameworkElement tile) { of = tile; area = new Rect(0, 0, tile.ActualWidth, tile.ActualHeight); }
+            return area is { } a ? of!.TransformToVisual(this).TransformBounds(a) : null;
+        }
+
         private void OnItemMouseDown(object sender, MouseButtonEventArgs e)
         {
             _pressPoint = e.GetPosition(this);
@@ -471,15 +536,16 @@ namespace Wv2Overlay.Ui
                 "BoxR" => ResizeEdge.Right, "BoxB" => ResizeEdge.Bottom, "BoxBR" => ResizeEdge.Right | ResizeEdge.Bottom, _ => ResizeEdge.Move,
             };
             var start = item.Box;
-            var from = e.GetPosition(CustomItems);
+            var from = OnScreen(e);      // the overlay stays where it is while a box is dragged
             double sx = custom.CanvasSize.Width / CustomItems.ActualWidth, sy = custom.CanvasSize.Height / CustomItems.ActualHeight;
 
             bool dragged = false;
             void Drag(object s, MouseEventArgs args)
             {
-                var now = args.GetPosition(CustomItems);
+                var now = OnScreen(args);
                 var delta = new Vector((now.X - from.X) * sx, (now.Y - from.Y) * sy);
                 if (delta.Length == 0) return;
+                if (!dragged && edge == ResizeEdge.Move && !IsDragGesture(from, now)) return;      // a click with an unsteady hand
                 dragged = true;
                 if (edge == ResizeEdge.Move) custom.MoveBox(item.Id, start, delta);
                 else custom.ResizeBox(item.Id, start, edge, delta);

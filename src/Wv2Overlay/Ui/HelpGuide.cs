@@ -47,6 +47,14 @@ namespace Wv2Overlay.Ui
                     "Click a group to open it, then switch readings on or off.",
                     "Click **Save** at the bottom.",
                 }, "This changes the layout that is showing. To put Gaming, WireView Pro 2 or Temperatures back as it was, open the **Layout** page, click **⋯** and then **Restore preset**.", SettingsPage.Boxes),
+                new HelpTopic("Change one reading", new[]
+                {
+                    "Right-click the overlay and choose **Settings**.",
+                    "Click the reading on the overlay. Its options open beside it. This works on tiles, the bar and the text line.",
+                    "Pick its colour, its **Warning** and **Critical** numbers and its alert. A tile also has its size and design there.",
+                    "Click another reading to change that one, or ✕ to close the options. If they are in the way, drag them by the name at the top.",
+                    "Click **Save** at the bottom of Settings to keep a new size or design, or a reading you removed.",
+                }, "Colours and limits are saved straight away. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours. Picking one changes only what is showing.", SettingsPage.Layout),
                 new HelpTopic("Move and resize tiles", new[]
                 {
                     "Open the **Layout** page. Every tile on the overlay now has small buttons.",
@@ -60,6 +68,7 @@ namespace Wv2Overlay.Ui
                     "Open the **Layout** page and pick **Bar**.",
                     "Under **Groups on the bar**, drag a group up or down. The bar on your screen changes as you drag.",
                     "Use the switch beside a group to turn all of it off or on.",
+                    "Click the coloured square beside a group to change its colour. The text line uses the same colours.",
                     "Click **Change** to choose its readings with their switches.",
                     "To change their order, click **Set order**, then click the readings one after another. Each gets its number as you click.",
                     "Click **Save** at the bottom.",
@@ -69,7 +78,7 @@ namespace Wv2Overlay.Ui
                     "Open the **Readings** page.",
                     "Click a group to open it, then click a reading's name. Its options open below it.",
                     "Pick its colour. For **Warning** and **Critical**, type the number where each starts, and click the square beside it to change its colour.",
-                }, "These are saved straight away and are the same in every layout. Probe 1 Temp and Probe 2 Temp can also be renamed there, for each layout.", SettingsPage.Boxes),
+                }, "These are saved straight away. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours. Probe 1 Temp and Probe 2 Temp can also be renamed there, for each layout.", SettingsPage.Boxes),
                 new HelpTopic("Get an alert only when something is wrong", new[]
                 {
                     "Open the **Alerts** page and switch on **Hide until something needs attention**.",
