@@ -65,6 +65,46 @@ namespace Wv2Overlay.Ui
             }
         }
 
+        /// <summary>Where the six pin tiles stand, side by side; the gaps between them close up in a narrow box.</summary>
+        private static Rect[] PinTileAreas(double width)
+        {
+            double gap = Math.Min(6, width / 50), tile = (width - 5 * gap) / 6;
+            return Enumerable.Range(0, 6).Select(i => new Rect(i * (tile + gap), 0, tile, CanvasHeight)).ToArray();
+        }
+
+        /// <summary>A tile for each pin, for Medium and Large: its name at the top, its current at the bottom, and a fill that rises behind them, full at 10 A.</summary>
+        private void PaintPinTiles(double width)
+        {
+            var gauges = PinGauges();
+            var areas = PinTileAreas(width);
+            Aim(gauges.Select(g => g.Value).ToArray());
+            _meterParts.Add(dc =>
+            {
+                for (int i = 0; i < gauges.Count; i++)
+                {
+                    var (g, area, pin) = (gauges[i], areas[i], Overlay!.Tiles[i]);
+                    double amps = _glide!.At(i, Step), fill = double.IsNaN(amps) ? 0 : Math.Clamp(amps / FullPin, 0, 1) * CanvasHeight;
+                    var filled = new Rect(area.X, CanvasHeight - fill, area.Width, fill);
+                    dc.PushClip(new RectangleGeometry(area, Corner, Corner));
+                    Flood(dc, Look, g.Colour, filled);
+                    // white on the dark tile; where the fill has risen behind the text, the colour that reads on it
+                    foreach (var (part, ink) in new[] { (new Rect(area.X, 0, area.Width, CanvasHeight - fill), Brushes.White), (filled, TextOn(g.Colour)) })
+                    {
+                        if (part.Height <= 0) continue;
+                        dc.PushClip(new RectangleGeometry(part));
+                        double middle = area.X + area.Width / 2, room = Math.Max(1, area.Width - 6);
+                        Text(dc, pin.PinLabel, middle, 18, BoxText.Title, ink, room);
+                        Text(dc, pin.ValueText, middle, 84, BoxText.Value, ink, room);
+                        dc.Pop();
+                    }
+                    dc.Pop();
+                }
+            });
+        }
+
+        /// <summary>The current that fills a pin's tile.</summary>
+        private const double FullPin = 10;
+
         /// <summary>The last minute beside a reading that already shows its value.</summary>
         private void SideGraph(DrawingContext dc, double left, double width)
         {
