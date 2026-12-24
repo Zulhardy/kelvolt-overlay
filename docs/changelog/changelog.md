@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-25 (README brought up to date)
+
+### Added
+- The README links the 1.11 video and the license, and describes **Arrange**, **Overlay name** and **Decimals**.
+
+### Changed
+- The old name, WV2 Overlay, is only mentioned under "Download and run", so the README no longer seems to be about version 1.7.0.
+- Corrected in the README: what the top row shows, how much time a graph covers, the name of the **Pins** reading, and how to unlock without the tray icon.
+
+### Removed
+- A known limit in the README that was fixed in v1.1.1 (an error on exit while the device is stalled).
+
 ## 2026-12-24 (v1.11.0 — a look for each alert)
 
 Version 1.11.0 has everything below down to v1.10.1. Settings and layouts from v1.10.1 and older still load. If you used **As text instead of a tile**, your alerts stay text.

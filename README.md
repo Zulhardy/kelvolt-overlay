@@ -1,9 +1,11 @@
 # KelVolt Overlay
 
-**Heat, volts and frames, in game.** A standalone overlay for the Thermal Grizzly WireView Pro II, called WV2 Overlay up to version 1.7.0.
+**Heat, volts and frames, in game.** A standalone overlay for the Thermal Grizzly WireView Pro II.
+
+**See it in action:** [What's new in 1.11, on YouTube](https://youtu.be/2Ntc1DZL0cg)
 
 A small always-on-top window that shows the six per-wire currents (Pin 1 – Pin 6) of a
-Thermal Grizzly **WireView Pro II**, the GPU name, the connection status and the total current,
+Thermal Grizzly **WireView Pro II**, the connection status and the total current,
 power and average voltage. It reads the device directly over USB serial, so **WireView2 (WV2)
 does not need to be running** — but the two can run side by side.
 
@@ -131,10 +133,10 @@ and lock hotkeys and the tray icon work as before.
 **Style** on the **Appearance** page shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft
 light around the meters and lines). Depth and Glow use somewhat more of your processor.
 
-On the two-part M designs, **⇄** (Swap sides) in edit mode puts the halves the other way round. **Pins 1-6** has the same
+On the two-part M designs, **⇄** (Swap sides) in edit mode puts the halves the other way round. **Pins** has the same
 designs, drawn for all six wires at once. At M and L it also has one of its own, which it starts with: a tile for each pin that fills with its current.
 
-Graphs move live and cover the last 5 to 60 seconds, depending on how often the reading updates, with the highest and lowest readings as dashed lines. A tag on the scale shows the current value and
+Graphs move live and show the last minute (with [Flowing graphs](#flowing-graphs) off, the last 5 to 60 seconds, depending on how often the reading updates), with the highest and lowest readings as dashed lines. A tag on the scale shows the current value and
 moves with the dot; the graph of several pins has none. Highest and lowest count from
 when the overlay starts; double-click the tile to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
 
@@ -155,6 +157,8 @@ The **◐** button at the bottom-left of a tile (it shows the current value) set
 - *CPU and RAM* (Windows) — CPU Load, CPU Clock, System RAM (in use) and System RAM Clock (the speed the memory is set to, in MT/s as in Task Manager; it does not change while the PC runs)
 - *Game performance* (Windows) — FPS, Frame Time, 1% Low and 0.1% Low
 
+**Arrange**, on the **Layout** page, puts the tiles in a **Grid**, a **Column** or a **Row**, or lets you place them anywhere with **Freeform**. The text line has the same choices except Freeform.
+
 You can keep as many layouts as you like. The **Layout** drop-down on the **Layout** page switches between them,
 and the **⋯** button beside it has **New**, **Duplicate** and **Delete**. **Rename** changes the name of the current one.
 The three presets cannot be renamed or deleted; **Duplicate** makes a copy that can. Each saved layout remembers its own readings, order, widths and probe names.
@@ -168,6 +172,10 @@ anything changed, and so does switching layouts, **New** or **Duplicate**. If th
 **Appearance**, **Controls** and the **GPU tool**, is saved as you change it.
 
 ![The Settings window on its Readings page, beside an overlay in edit mode with the size, opacity, design and remove buttons showing on the FPS tile](docs/images/layout-editor.png)
+
+### Name and decimals
+
+The top row shows your PC's name. Under **Text** on the **Appearance** page you can type another **Overlay name** or hide it, and choose 1, 2 or 3 **Decimals** for the readings.
 
 ### Graph motion
 
@@ -204,7 +212,7 @@ with a **Download it now** button — install it once and launch the overlay aga
 - The exe is not code-signed, so AV programs may trigger and Windows SmartScreen may warn about an unknown publisher.
 - A tray icon appears; right-click it (or the overlay) for the menu.
 - Position, size, opacity and the other options are remembered in `%APPDATA%\wv2-overlay\settings.json`.
-- **Coming from WV2 Overlay?** Quit the old app, run `KelVolt.exe` and delete `Wv2Overlay.exe`. Your settings and layouts carry over, because the settings folder keeps its old name.
+- **Coming from WV2 Overlay?** That was the app's name up to version 1.7.0. Quit the old app, run `KelVolt.exe` and delete `Wv2Overlay.exe`. Your settings and layouts carry over, because the settings folder keeps its old name.
 
 ## Support the project
 
@@ -275,13 +283,16 @@ dotnet build
 
 From the final review (all minor, none affect normal use):
 
-- If the tray icon is unavailable (hidden, Explorer restarted) while the overlay is **locked**, use the lock hotkey (Ctrl+Alt+L by default); if that is off too, delete `%APPDATA%\wv2-overlay\settings.json` to reset.
+- If the tray icon is unavailable (hidden, Explorer restarted) while the overlay is **locked**, click the padlock at the top of the overlay or use the lock hotkey (Ctrl+Alt+L by default).
 - A hand-edited `settings.json` with missing fields falls back to tiny/transparent values instead of defaults.
 - At very small window sizes the text can overlap neighbouring tiles.
 - On mixed-DPI multi-monitor setups the overlay is bitmap-scaled on non-primary monitors.
 - A non-WireView device that reuses the WireView's COM port number would receive one read-only command byte.
-- On exit while the device is stalled, a background thread may throw (no data loss).
 - A non-Pro-II device on the same USB ID is re-checked every 500 ms (read-only, harmless).
 
 - Pin order is assumed to match the device's sensor order (Pin 1 = first sensor). Confirm against the physical connector.
 - Hidden or minimised-to-tray WV2 is irrelevant; the overlay does not read WV2's window.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
