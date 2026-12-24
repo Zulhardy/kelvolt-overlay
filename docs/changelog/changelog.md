@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 — New readings start at S
+
+### Fixed
+- Pins starts at size S when it is added, like every other reading.
+
 ## 2026-12-24 — Update notice
 
 ### Added

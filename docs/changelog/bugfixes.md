@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-24 — Pins was added at size L
+
+- Problem: switching Pins on added it at size L, also after it had been made smaller, removed and added again. Every other reading starts at S.
+- Root cause: the list of readings gave Pins a starting size of its own (the full width), and the test for new readings left Pins out.
+- Fix: it starts at S like the others. Saved layouts and the WireView Pro 2 preset, where Pins is L, are unchanged.
+- Tests: `NewBoxSizeTests` covers all 27 readings in all four arrangements, also removed and added again (local only).
+- Regression risk: low.
+
 ## 2026-12-24 — Settings: switches without a name, and an overlay name lost while typing
 
 - Problem: screen readers read five switches in Settings without a name (Fade text and bars too, Flowing graphs, Hide until something needs attention, As text instead of a tile, Hide it until I point at the overlay).
