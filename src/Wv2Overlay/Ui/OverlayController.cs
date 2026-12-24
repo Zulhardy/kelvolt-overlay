@@ -214,7 +214,7 @@ namespace Wv2Overlay.Ui
         public HiddenEyeWindow HiddenEye => _eye;
         public HideCountdown Countdown => _countdown;
 
-        /// <summary>A click on the corner button. In alert mode it is a short look: the overlay hides again after the countdown in its bell.</summary>
+        /// <summary>A click on the corner button. In alert mode it is a short look: the overlay hides again after the countdown in its bell, which waits while the pointer is on the overlay.</summary>
         public void ShowFromCorner()
         {
             Choose(VisibleChoice.Shown);
@@ -331,6 +331,7 @@ namespace Wv2Overlay.Ui
                 if (!_reveal.Shown) _reveal.Reset();      // a wait cut short does not carry over to the next time the overlay is up
                 return;
             }
+            if (_countdown.Active) _countdown.Follow(pointerShowing && _window.OnScreenPixels().Contains(pt), now);   // a pointer a game has hidden is not on the overlay
             if (HidesHeader)
             {
                 _reveal.Wake = TimeSpan.FromSeconds(_wakeSeconds);

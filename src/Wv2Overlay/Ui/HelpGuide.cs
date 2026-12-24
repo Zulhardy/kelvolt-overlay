@@ -68,7 +68,7 @@ namespace Wv2Overlay.Ui
                     "Under **When it happens**, pick what appears, and where on the screen. Switch on **As text instead of a tile** for a line of text.",
                     "An alert appears {delay}, and stays for {stay} after the reading is back to normal. To change this, open **Timing**.",
                     "Click **Done**. The overlay hides, and a small bell waits in the corner of the screen.",
-                }, "Click that bell to see the whole overlay for {peek}, or press {show} to keep it up.", SettingsPage.Alerts),
+                }, "Click that bell to see the whole overlay for {peek}, or press {show} to keep it up. It also stays while your mouse is on it: the countdown starts 3 seconds after the mouse leaves.", SettingsPage.Alerts),
                 new HelpTopic("Show or lock the overlay with the keyboard", new[]
                 {
                     "Press {show} to show or hide the overlay.",
