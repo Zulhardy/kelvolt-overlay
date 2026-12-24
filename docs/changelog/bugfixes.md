@@ -1,5 +1,19 @@
 # Bug fixes
 
+## 2026-12-24 — Readings and Alerts: three problems
+
+- Problem: the warning number of a watched reading could not be typed in its colours and limits while its Warning level was off, although alerts use that number.
+- Root cause: the box followed only the level's switch.
+- Fix: it can be typed when the level is on or the reading is watched.
+- Problem: the list of readings to watch went out of date when the layout or its readings changed while it was open.
+- Root cause: it was a separate window that was filled once.
+- Fix: the list is on the Alerts page and follows the layout.
+- Problem: a probe renamed while its options or the alert list were open kept its old name there.
+- Root cause: the name was read once.
+- Fix: it is read each time it is shown.
+- Tests: `ReadingOptionsTests`, `AlertsPageTests` (local only).
+- Regression risk: medium for the Readings and Alerts pages, because two windows were replaced; saved settings are the same as before.
+
 ## 2026-12-24 — Settings and menu: seven problems
 
 - Problem: **Cancel** in Settings looked as if it undid everything, but only undid changes to the layout.

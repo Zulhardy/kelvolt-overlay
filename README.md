@@ -143,7 +143,7 @@ when the overlay starts; double-click the tile to reset them (unlock the overlay
 
 Right-click the overlay and choose **Settings…**. The sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Controls**, **Help** and **About**. While **Layout** or **Readings** is open the overlay can be edited: it is unlocked and every tile
 has an outline. Editing lasts until you close Settings; reading Help or About does not start it. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
-The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
+The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page. Click a reading's name for its colour, its Warning and Critical limits and its alert; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed there. Colours and limits are the same in every layout. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
 - *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin Max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp and WireView checks (the device's five fault checks in one)
 - *GPU* (the card's own driver, or Windows) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, GPU Power, and Hot Spot Temp (may need an external tool)
@@ -179,9 +179,10 @@ The bottom left of Settings shows the overlay's own processor and memory use, up
 ### Alerts
 
 On the **Alerts** page, **Hide until something needs attention** keeps the overlay hidden until a watched reading reaches its Warning number. You choose
-which readings to watch, what appears and where, how long to wait first and how long it stays:
+which readings to watch and at which number, what appears and where, and under **Timing** how long to wait first and how long it stays. The bell beside a
+reading on the **Readings** page watches it too:
 
-![The Alerts page in Settings, with its options and setup guide](docs/images/settings-alerts.png)
+![The Alerts page in Settings, with the watched readings and what appears](docs/images/settings-alerts.png)
 
 > **Disclaimer:** this is an independent, unofficial project. It is not affiliated with,
 > endorsed by, approved by or in any way connected to Thermal Grizzly. "Thermal Grizzly",

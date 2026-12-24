@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-24 — Readings and Alerts in one place
+
+### Added
+- A bell beside every reading on the Readings page. It is yellow when the reading can raise an alert.
+
+### Changed
+- Clicking a reading's name opens its options below it: colour, Warning and Critical, alert, what a Large tile shows, and the ready-made colours. One reading is open at a time.
+- Probe 1 Temp and Probe 2 Temp are renamed in their options.
+- The Alerts page lists the watched readings with their warning numbers. **Add a reading** adds one and ✕ stops watching one. **Reset to default** works as before.
+- The times on the Alerts page are folded under **Timing**, which names their current values.
+
+### Removed
+- The separate windows for colours and limits and for choosing the readings to watch. Everything in them is on the Readings and Alerts pages.
+- The setup guide on the Alerts page. The steps are in Help.
+
 ## 2026-12-24 — Simpler Settings and menu
 
 ### Added
