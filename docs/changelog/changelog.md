@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-24 — Simpler Settings and menu
+
+### Added
+- **Controls** page: hotkeys, locking, the overlay's top row, and **Reset position and size**. To change a hotkey, click it and press the new keys. There is no separate Hotkeys window any more.
+- **GPU tool** at the top of the Readings page.
+- The Layout page shows **Tiles**, **Bar** and **Text line** as small pictures.
+
+### Changed
+- The right-click menu has nine lines instead of twelve and one list instead of four. It keeps what is used while playing: layout, hide, lock, alert mode, Settings, reset, Help and Quit.
+- **Settings…** in the menu opens Settings.
+- Editing the overlay starts with the Layout or Readings page and lasts until Settings closes. The other pages do not start it. **Settings…** and the gear open on Layout.
+- The Layout page shows only the options that work with the choice made. New, Duplicate and Delete are behind **⋯**.
+- Arrange offers Grid, Column, Row and **Freeform** (before: Free).
+- Appearance is grouped into See-through, Tiles and graphs, and Text, and says that it is for every layout and saved straight away.
+- **Undo** and **Save** (before: Revert and Save) are in the bar at the bottom and show only while a layout has unsaved changes.
+- "Lock and hotkeys" is now "Controls", "GPU tool source" is "GPU tool", and "Time to confirm closing" is "Second click on X within".
+
+### Removed
+- Appearance, GPU tool source, Hotkeys, Edit layout and About in the right-click menu. All are in Settings.
+- **Cancel** and **Lock overlay and finish** in Settings.
+
 ## 2026-12-24 — Presets
 
 ### Added

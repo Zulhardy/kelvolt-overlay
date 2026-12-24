@@ -218,7 +218,7 @@ namespace Wv2Overlay.Ui
         public bool AlertShowing => AlertActive && _monitor.Showing;
 
         /// <summary>True while an alert shows only its own boxes, apart from the overlay's layout.</summary>
-        public bool AlertBoxesOnly => AlertShowing && !_isEditing && _alerts.Show != AlertShow.Everything;
+        public bool AlertBoxesOnly => AlertShowing && !_isEditing && !_keepShown && _alerts.Show != AlertShow.Everything;
 
         /// <summary>The boxes of the alert: the ones that tripped, in that order, then the chosen ones. They stay after the alert clears, so they
         /// can fade away as they were.</summary>
@@ -609,6 +609,11 @@ namespace Wv2Overlay.Ui
         private bool _isLocked;
 
         public bool IsEditing { get => _isEditing; set { if (Set(ref _isEditing, value)) { UpdateAlerts(); if (Custom.Bar) Repaint(); } } }
+
+        private bool _keepShown;
+
+        /// <summary>Settings is open on something that shows on the overlay, so all of it stays in sight, whatever hides it otherwise.</summary>
+        public bool KeepShown { get => _keepShown; set { if (Set(ref _keepShown, value)) UpdateAlerts(); } }
 
         /// <summary>The graphics card's full name; its short form captions the GPU clock boxes and the editor's GPU card names it.</summary>
         public string? GpuName

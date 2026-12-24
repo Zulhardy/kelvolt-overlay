@@ -3,21 +3,16 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
-using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
-    public sealed record MenuState(bool Visible, bool Locked, double Opacity, double TileOpacity, bool FadeContent,
-        HotSpotProvider HotSpot, int Decimals, bool ShowPcName,
-        IReadOnlyList<string> CustomNames, int PresetCount, int ActiveCustom, string VisibleHotkey, string LockHotkey,
-        string StatusText, bool StatusOk, bool AlertMode = false);
+    public sealed record MenuState(bool Visible, bool Locked, IReadOnlyList<string> CustomNames, int PresetCount, int ActiveCustom,
+        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false);
 
     /// <summary>What the right-click menu does.</summary>
-    public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible,
-        Action ToggleLock, Action<double> SetOpacity, Action<double> SetTileOpacity, Action ToggleFade,
-        Action<HotSpotProvider> SetHotSpot, Action<int> SetDecimals, Action TogglePcName, Action EditLayout,
-        Action Hotkeys, Action ResetPlacement, Action About, Action Quit, Action? ToggleAlerts = null, Action? Help = null);
+    public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible, Action ToggleLock, Action ToggleAlerts,
+        Action Settings, Action ResetPlacement, Action Help, Action Quit);
 
     /// <summary>A menu item that also shows its current value on the right.</summary>
     public sealed class ValueMenuItem : ToolStripMenuItem
@@ -54,19 +49,11 @@ namespace Wv2Overlay.Ui
     }
 
     /// <summary>
-    /// The tray and overlay right-click menu. It stays open while settings are tried out;
+    /// The tray and overlay right-click menu: what one does while using the overlay. Everything set once is in Settings. It stays open while things are tried;
     /// only items that open a window (or quit) close it.
     /// </summary>
     public sealed class OverlayMenu : IDisposable
     {
-        private static readonly double[] OpacityChoices = { 0.4, 0.6, 0.8, 1.0 };
-        private static readonly double[] TileOpacityChoices = { 0.25, 0.5, 0.75, 1.0 };
-        private static readonly (HotSpotProvider Value, string Text, string Short)[] HotSpotChoices =
-        {
-            (HotSpotProvider.GpuZ, "GPU-Z", "GPU-Z"), (HotSpotProvider.HwInfo, "HWiNFO64 (Shared Memory Support on)", "HWiNFO64"),
-            (HotSpotProvider.Aida64, "AIDA64 (shared memory on)", "AIDA64"),
-        };
-
         private readonly Func<MenuState> _state;
         private readonly MenuActions _actions;
         private readonly List<Action<MenuState>> _updates = new List<Action<MenuState>>();
@@ -82,20 +69,19 @@ namespace Wv2Overlay.Ui
             _actions = actions;
             Prepare(Strip);
 
-            var status = Value("status", "Overlay");
-            _updates.Add(s => { status.Value = s.StatusText; status.Image = s.StatusOk ? _okDot : _offDot; });
+            var status = new ToolStripMenuItem { Name = "status" };
+            _updates.Add(s => { status.Text = Plain(s.StatusText); status.Image = s.StatusOk ? _okDot : _offDot; });
             Strip.Items.Add(status);
             Strip.Items.Add(new ToolStripSeparator());
 
-            var layouts = Value("layout", "Layout");
+            var layouts = new ValueMenuItem("Layout") { Name = "layout" };
             Prepare(layouts.DropDown);
             _updates.Add(s => UpdateLayouts(layouts, s));
             Strip.Items.Add(layouts);
-            Strip.Items.Add(Window("editLayout", "Edit layout…", _actions.EditLayout));
             Strip.Items.Add(new ToolStripSeparator());
 
             var showHide = Command("showHide", "Hide overlay", _actions.ToggleVisible);
-            var locked = Command("lock", "Lock position (click-through)", _actions.ToggleLock);
+            var locked = Command("lock", "Lock overlay", _actions.ToggleLock);
             _updates.Add(s =>
             {
                 showHide.Text = s.Visible ? "Hide overlay" : "Show overlay";
@@ -105,38 +91,15 @@ namespace Wv2Overlay.Ui
             });
             Strip.Items.Add(showHide);
             Strip.Items.Add(locked);
-            var alerts = Command("alerts", "Alert mode (hide until a warning)", () => _actions.ToggleAlerts?.Invoke());
+            var alerts = Command("alerts", "Alert mode", _actions.ToggleAlerts);
             _updates.Add(s => alerts.Checked = s.AlertMode);
             Strip.Items.Add(alerts);
             Strip.Items.Add(new ToolStripSeparator());
 
-            var appearance = Submenu("appearance", "Appearance");
-            appearance.DropDownItems.Add(Choices("panelOpacity", "Panel opacity", OpacityChoices,
-                v => "opacity." + (int)Math.Round(v * 100), Percent, Percent, _actions.SetOpacity, s => s.Opacity));
-            appearance.DropDownItems.Add(Choices("boxOpacity", "Tile opacity", TileOpacityChoices,
-                v => "tile." + (int)Math.Round(v * 100), Percent, Percent, _actions.SetTileOpacity, s => s.TileOpacity));
-            var fade = Command("fade", "Also fade text and bars", _actions.ToggleFade);
-            _updates.Add(s => fade.Checked = s.FadeContent);
-            appearance.DropDownItems.Add(fade);
-            appearance.DropDownItems.Add(Choices("decimals", "Decimals", new[] { 1, 2, 3 },
-                d => "decimals." + d, d => d.ToString(), d => d.ToString(), _actions.SetDecimals, s => s.Decimals));
-            var pc = Command("pcName", "Show overlay name", _actions.TogglePcName);
-            _updates.Add(s => pc.Checked = s.ShowPcName);
-            appearance.DropDownItems.Add(pc);
-            Strip.Items.Add(appearance);
-
-            Strip.Items.Add(Choices("hotSpot", "GPU tool source", HotSpotChoices.Select(c => c.Value).ToArray(),
-                v => "hotSpot." + v, v => HotSpotChoices.First(c => c.Value == v).Text, v => HotSpotChoices.First(c => c.Value == v).Short,
-                _actions.SetHotSpot, s => s.HotSpot));
-
-            var settings = Submenu("settings", "Settings");
-            settings.DropDownItems.Add(Window("hotkeys", "Hotkeys…", _actions.Hotkeys));
-            settings.DropDownItems.Add(Command("reset", "Reset position && size", _actions.ResetPlacement));
-            Strip.Items.Add(settings);
-
+            Strip.Items.Add(Window("settings", "Settings…", _actions.Settings));
+            Strip.Items.Add(Command("reset", "Reset position and size", _actions.ResetPlacement));   // here too, for when the overlay cannot be seen
+            Strip.Items.Add(Window("help", "Help", _actions.Help));
             Strip.Items.Add(new ToolStripSeparator());
-            Strip.Items.Add(Window("help", "Help", () => _actions.Help?.Invoke()));
-            Strip.Items.Add(Window("about", "About", _actions.About));
             Strip.Items.Add(Window("quit", "Quit", _actions.Quit));
 
             Strip.Opening += (_, __) => Refresh();
@@ -159,9 +122,8 @@ namespace Wv2Overlay.Ui
             _offDot.Dispose();
         }
 
-        private static string Percent(double value) => $"{value:P0}".Replace(" ", "");
-
-        private static ValueMenuItem Value(string name, string text) => new ValueMenuItem(text) { Name = name };
+        /// <summary>A menu takes "&amp;" as the mark for an underlined letter; two of them are drawn as one.</summary>
+        private static string Plain(string text) => text.Replace("&", "&&");
 
         /// <summary>Dark colours, and clicking an item no longer dismisses the drop-down.</summary>
         private void Prepare(ToolStripDropDown dropDown)
@@ -207,35 +169,13 @@ namespace Wv2Overlay.Ui
             return item;
         }
 
-        private ToolStripMenuItem Submenu(string name, string text)
-        {
-            var item = new ToolStripMenuItem(text) { Name = name };
-            Prepare(item.DropDown);
-            return item;
-        }
-
-        private ValueMenuItem Choices<T>(string name, string text, T[] values, Func<T, string> itemName, Func<T, string> itemText,
-            Func<T, string> shortText, Action<T> set, Func<MenuState, T> current) where T : notnull
-        {
-            var parent = Value(name, text);
-            Prepare(parent.DropDown);
-            foreach (var value in values)
-            {
-                var item = Command(itemName(value), itemText(value), () => set(value));
-                _updates.Add(s => item.Checked = EqualityComparer<T>.Default.Equals(current(s), value));
-                parent.DropDownItems.Add(item);
-            }
-            _updates.Add(s => parent.Value = shortText(current(s)));
-            return parent;
-        }
-
         private int _presetsShown;
 
         /// <summary>The presets, a line, and the user's own layouts.</summary>
         private void UpdateLayouts(ValueMenuItem layouts, MenuState state)
         {
             var items = layouts.DropDownItems;
-            if (_presetsShown != state.PresetCount || !items.OfType<ToolStripMenuItem>().Select(i => i.Text).SequenceEqual(state.CustomNames))
+            if (_presetsShown != state.PresetCount || !items.OfType<ToolStripMenuItem>().Select(i => i.Text).SequenceEqual(state.CustomNames.Select(Plain)))
             {
                 _presetsShown = state.PresetCount;
                 var old = items.Cast<ToolStripItem>().ToArray();
@@ -245,7 +185,7 @@ namespace Wv2Overlay.Ui
                 {
                     int index = i;
                     if (i == state.PresetCount && i > 0) items.Add(new ToolStripSeparator());
-                    items.Add(Command("custom." + index, state.CustomNames[index], () => _actions.SetCustom(index)));
+                    items.Add(Command("custom." + index, Plain(state.CustomNames[index]), () => _actions.SetCustom(index)));
                 }
             }
             foreach (var (item, i) in items.OfType<ToolStripMenuItem>().Select((item, i) => (item, i))) item.Checked = i == state.ActiveCustom;

@@ -15,7 +15,7 @@
             <TextBlock Text="Do not ask again" Margin="4,0,0,0"/>
         </CheckBox>
         <TextBlock Foreground="{StaticResource Secondary}" FontSize="11" TextWrapping="Wrap" Margin="22,2,0,0"
-                   Text="Done will do what you pick now. To change it, open Lock and hotkeys in Settings."/>
+                   Text="Done will do what you pick now. To change it, open Controls in Settings."/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="YesButton" x:FieldModifier="public" Content="Yes" MinWidth="76" Margin="0,0,8,0" IsDefault="True"
                     Style="{StaticResource PrimaryButton}" Click="OnYes"/>

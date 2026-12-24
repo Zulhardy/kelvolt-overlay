@@ -11,7 +11,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>The pages in the settings window's sidebar.</summary>
-    public enum SettingsPage { Layout, Boxes, Appearance, Alerts, Lock, Help, About }
+    public enum SettingsPage { Layout, Boxes, Appearance, Alerts, Controls, Help, About }
 
     /// <summary>The settings window: the layout being edited, its boxes, the overlay's own options, Help and About.</summary>
     public partial class LayoutEditorWindow : Window
@@ -39,9 +39,6 @@ namespace Wv2Overlay.Ui
         public string NoteText(string id) => _notes[id].Text;
         private readonly OverlayViewModel? _overlay;
         private readonly Action<HotSpotProvider>? _chooseHotSpot;
-
-        /// <summary>Which tool feeds GPU Hot Spot; sits beside that component's tick box. Items are in enum order.</summary>
-        public ComboBox? HotSpotBox { get; private set; }
 
         /// <summary>Yes/No question before unsaved changes would be lost; true means save them.</summary>
         public Func<string, bool> AskSave { get; set; }
@@ -77,7 +74,12 @@ namespace Wv2Overlay.Ui
             InitializeComponent();
             Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
             PageHelp.PageWanted += ShowPage;
-            _vm.BeginEdit();
+            if (_overlay != null)
+            {
+                GpuToolCard.Visibility = Visibility.Visible;
+                HotSpotBox.ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" };
+                ShowGpuTool();
+            }
             foreach (var (group, items) in ComponentCatalog.Groups())
             {
                 // Board temps join the power connector's card, and Hot Spot (another tool feeds it) the GPU's.
@@ -95,7 +97,7 @@ namespace Wv2Overlay.Ui
             if (_overlay != null && _groups.TryGetValue(ComponentGroup.WvpPower, out var connector))
                 ((StackPanel)connector.Content).Children.Add(new TextBlock
                 {
-                    Text = "Without a WVP2, read from the tool picked for Hot Spot Temp", FontSize = 11, Opacity = 0.65,
+                    Text = "Without a WVP2, read from the GPU tool above", FontSize = 11, Opacity = 0.65,
                     TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0),
                 });
             UpdateConnectorSources();
@@ -115,7 +117,9 @@ namespace Wv2Overlay.Ui
             }
             if (_options != null)
             {
-                NavAppearance.Visibility = NavLock.Visibility = Visibility.Visible;
+                NavAppearance.Visibility = NavControls.Visibility = Visibility.Visible;
+                Hotkeys.Attach(_options);
+                Closed += (_, __) => Hotkeys.Stop();
                 SyncOptions();
                 _options.Changed += SyncOptions;
                 Closed += (_, __) => _options.Changed -= SyncOptions;
@@ -150,21 +154,30 @@ namespace Wv2Overlay.Ui
         /// <summary>The page on show.</summary>
         public SettingsPage Page { get; private set; }
 
-        /// <summary>True once a page other than Help and About was shown. Reading those must not touch the overlay, so editing waits for this.</summary>
+        /// <summary>True once Layout or Readings was shown. The other pages leave the layout and the lock alone, so editing waits for this, and then lasts
+        /// until the window closes.</summary>
         public bool EditingStarted { get; private set; }
 
-        /// <summary>The first page other than Help and About was opened, after the window itself was.</summary>
+        /// <summary>The first page that edits the layout was opened, after the window itself was.</summary>
         public event Action? EditingBegan;
 
-        /// <summary>Help and About: nothing to edit there.</summary>
+        private bool _overlayWanted;
+
+        /// <summary>The first page other than Help and About was opened, after the window itself was: what is changed there should be seen on the overlay.</summary>
+        public event Action? OverlayWanted;
+
+        /// <summary>Help and About: nothing to change there.</summary>
         public static bool OnlyRead(SettingsPage page) => page is SettingsPage.Help or SettingsPage.About;
+
+        /// <summary>The pages that change the layout itself.</summary>
+        public static bool Edits(SettingsPage page) => page is SettingsPage.Layout or SettingsPage.Boxes;
 
         private RadioButton NavFor(SettingsPage page) => page switch
         {
             SettingsPage.Boxes => NavBoxes,
             SettingsPage.Appearance => NavAppearance,
             SettingsPage.Alerts => NavAlerts,
-            SettingsPage.Lock => NavLock,
+            SettingsPage.Controls => NavControls,
             SettingsPage.Help => NavHelp,
             SettingsPage.About => NavAbout,
             _ => NavLayout,
@@ -177,7 +190,7 @@ namespace Wv2Overlay.Ui
             CommitNames();   // a name still being typed counts, as it does when the window closes
             foreach (var (page, body) in new (SettingsPage, FrameworkElement)[]
                 { (SettingsPage.Layout, PageLayout), (SettingsPage.Boxes, PageBoxes), (SettingsPage.Appearance, PageAppearance),
-                  (SettingsPage.Alerts, PageAlerts), (SettingsPage.Lock, PageLock), (SettingsPage.Help, PageHelp), (SettingsPage.About, PageAbout) })
+                  (SettingsPage.Alerts, PageAlerts), (SettingsPage.Controls, PageControls), (SettingsPage.Help, PageHelp), (SettingsPage.About, PageAbout) })
             {
                 bool shown = NavFor(page) == sender;
                 body.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
@@ -185,13 +198,17 @@ namespace Wv2Overlay.Ui
             }
             PageScroll.ScrollToTop();
             SyncSpot();
-            if (!OnlyRead(Page) && !EditingStarted)
+            if (!OnlyRead(Page) && !_overlayWanted)
+            {
+                _overlayWanted = true;
+                OverlayWanted?.Invoke();
+            }
+            if (Edits(Page) && !EditingStarted)
             {
                 EditingStarted = true;
+                _vm.BeginEdit();
                 EditingBegan?.Invoke();
             }
-            EditingStatus.Visibility = CancelButton.Visibility = EditingStarted ? Visibility.Visible : Visibility.Collapsed;
-            DoneButton.Content = EditingStarted ? "Done" : "Close";   // nothing to cancel or finish while only Help or About was read
         }
 
         /// <summary>Marks the chosen one of a few options.</summary>
@@ -209,7 +226,7 @@ namespace Wv2Overlay.Ui
             BoxSlider.Value = o.BoxOpacity;
             CloseWaitSlider.Value = o.CloseWaitSeconds;
             FadeBox.IsChecked = o.FadeBoxContent;
-            PcNameBox.IsChecked = o.ShowPcName;
+            PcNameBox.IsChecked = OverlayNameBox.IsEnabled = o.ShowPcName;
             FlowingBox.IsChecked = o.FlowingGraphs;
             GridBox.IsChecked = o.GraphGrid;
             HideHeaderBox.IsChecked = o.HideHeader;
@@ -224,9 +241,7 @@ namespace Wv2Overlay.Ui
                 Choose(button, int.Parse((string)button.Tag) == (int)o.Look);
             foreach (var button in new[] { DoneAsks, DoneLocks, DoneLeaves })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
-            string Keys(string text) => string.IsNullOrEmpty(text) ? "off" : text;
-            ShowKeyText.Text = Keys(o.VisibleHotkey);
-            LockKeyText.Text = Keys(o.LockHotkey);
+            Hotkeys.Sync();
             PageHelp.SetHotkeys(o.VisibleHotkey ?? "", o.LockHotkey ?? "");
             SyncGuide();
             _showingOptions = false;
@@ -248,7 +263,7 @@ namespace Wv2Overlay.Ui
         }
 
         private void OnFade(object sender, RoutedEventArgs e) => _options!.FadeBoxContent = FadeBox.IsChecked == true;
-        private void OnPcName(object sender, RoutedEventArgs e) => _options!.ShowPcName = PcNameBox.IsChecked == true;
+        private void OnPcName(object sender, RoutedEventArgs e) => _options!.ShowPcName = OverlayNameBox.IsEnabled = PcNameBox.IsChecked == true;
 
         private void OnFlowing(object sender, RoutedEventArgs e) => _options!.FlowingGraphs = FlowingBox.IsChecked == true;
 
@@ -303,14 +318,7 @@ namespace Wv2Overlay.Ui
             SyncOptions();
         }
 
-        private void OnChangeHotkeys(object sender, RoutedEventArgs e) => _options!.OpenHotkeys();
-
-        /// <summary>Editing needs the mouse, so the editor closes first (asking about unsaved changes) and then the overlay locks.</summary>
-        private void OnLock(object sender, RoutedEventArgs e)
-        {
-            Close();
-            _options!.Locked = true;
-        }
+        private void OnResetPosition(object sender, RoutedEventArgs e) => _options!.ResetPosition();
 
         private AlertWindow? _alertWindow;
 
@@ -524,25 +532,9 @@ namespace Wv2Overlay.Ui
             _boxes[info.Id] = box;
             if (_overlay == null) return box;
 
-            var row = new Grid();   // the colour button and the Hot Spot drop-down lie over the row rather than inside the tick box
+            var row = new Grid();   // the colour button lies over the row rather than inside the tick box
             row.Children.Add(box);
             if (info.Id != "checks") row.Children.Add(MakeColourButton(info));   // it has words in fixed colours, and no limits
-            if (info.Id != "gpuHotSpot") return row;
-
-            HotSpotBox = new ComboBox
-            {
-                Width = 110, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 76, 0),   // clear of the colour button and the switch underneath
-                ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" },
-                SelectedIndex = (int)_overlay.HotSpotProvider,
-                ToolTip = info.Tip + ". Choose the program it comes from. GPU-Z: keep it running. HWiNFO64: Shared Memory Support on. "
-                          + "AIDA64: shared memory on.",
-            };
-            HotSpotBox.SelectionChanged += (_, __) =>
-            {
-                if (!_syncing && HotSpotBox.SelectedIndex >= 0) _chooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex);
-            };
-            row.Children.Add(HotSpotBox);
             return row;
         }
 
@@ -636,10 +628,19 @@ namespace Wv2Overlay.Ui
             if (e.PropertyName == nameof(OverlayViewModel.WireViewConnected) || e.PropertyName == nameof(OverlayViewModel.StatusText) || e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) UpdateConnectorSources();
             if (e.PropertyName == nameof(OverlayViewModel.GpuSource)) UpdateGpuSource();
             if (e.PropertyName == nameof(OverlayViewModel.GpuName) || e.PropertyName == nameof(OverlayViewModel.CpuName)) UpdateDeviceNames();
-            if (e.PropertyName != nameof(OverlayViewModel.HotSpotProvider) || HotSpotBox == null) return;
+            if (e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) ShowGpuTool();
+        }
+
+        private void ShowGpuTool()
+        {
             _syncing = true;
             HotSpotBox.SelectedIndex = (int)_overlay!.HotSpotProvider;
             _syncing = false;
+        }
+
+        private void OnGpuTool(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_syncing && HotSpotBox.SelectedIndex >= 0) _chooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex);
         }
 
         private void OnToggle(object sender, RoutedEventArgs e)
@@ -656,29 +657,39 @@ namespace Wv2Overlay.Ui
             foreach (var (count, ids) in _counts.Values) count.Text = $"{ids.FindAll(_vm.IsEnabled).Count} of {ids.Count}";
             LayoutBox.ItemsSource = _vm.LayoutNames;
             LayoutBox.SelectedIndex = _vm.ActiveIndex;
-            NameBox.Text = _vm.ActiveName;
-            EditingText.Text = $"Editing: {_vm.ActiveName}";
             bool preset = _vm.Preset != null;
-            NameBox.IsEnabled = !preset;
+            RenameButton.IsEnabled = !preset;
+            RenameButton.ToolTip = preset ? "Presets keep their names. Duplicate this one to name your own." : null;
             DeleteButton.IsEnabled = !preset && _vm.LayoutNames.Count > 1;
             RestoreButton.Visibility = preset ? Visibility.Visible : Visibility.Collapsed;
             RestoreButton.IsEnabled = _vm.PresetChanged;
             foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column), (ShapeFree, LayoutShape.Free) })
                 Choose(button, _vm.Shape == shape);
-            Choose(ShowTiles, !_vm.TextLine && !_vm.Bar);
-            Choose(ShowBar, _vm.Bar);
-            Choose(ShowText, _vm.TextLine);
+            foreach (var (button, on) in new[] { (ShowTiles, !_vm.TextLine && !_vm.Bar), (ShowBar, _vm.Bar), (ShowText, _vm.TextLine) })
+                button.Style = (Style)FindResource(on ? "PictureOn" : "Picture");
             CompactBox.IsChecked = !_vm.Roomy;
-            FreeTools.Visibility = _vm.IsFree ? Visibility.Visible : Visibility.Collapsed;
-            TileTools.Visibility = _vm.IsFree ? Visibility.Collapsed : Visibility.Visible;
+            CompactText.Text = _vm.TextLine ? "Compact lines" : "Compact tiles";
             SnapBox.IsChecked = _vm.SnapToGrid;
-            BarShapeNote.Visibility = BarCompactNote.Visibility = _vm.Bar ? Visibility.Visible : Visibility.Collapsed;
-            HintText.Text = _vm.Bar ? "Drag a group on the overlay to move it left or right. The size button does not affect the Bar layout."
-                : (_vm.IsFree ? "Drag tiles anywhere." : "Drag tiles to reorder.") + " The size button steps Small, Medium, Large.";
+            // only what works with the way the layout is shown
+            static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+            BarNote.Visibility = When(_vm.Bar);
+            ArrangeLine.Visibility = When(!_vm.Bar);
+            ShapeFree.Visibility = When(!_vm.TextLine);
+            FreeTools.Visibility = When(_vm.IsFree);
+            CompactLine.Visibility = When(!_vm.Bar && !_vm.IsFree);
+            ArrangeNote.Text = _vm.Shape switch
+            {
+                LayoutShape.Row => "All in one line",
+                LayoutShape.Column => "All in one stack",
+                LayoutShape.Free => "Put each tile anywhere, at any size",
+                _ => _vm.TextLine ? "Three to a line" : "Wraps to new lines",
+            };
+            HintText.Text = _vm.Bar ? "How the overlay is arranged."
+                : _vm.TextLine ? "How the overlay is arranged. Every reading is a line of text."
+                : _vm.IsFree ? "Drag a tile to move it, or its corner to resize it. Drag the overlay's edge for more room."
+                : "Drag tiles on the overlay to reorder them. Their size button steps Small, Medium, Large.";
             bool unsaved = _vm.HasUnsavedChanges;
-            SaveButton.IsEnabled = unsaved;
-            ResetButton.IsEnabled = unsaved;
-            SaveButton.Style = (Style)FindResource(unsaved ? "PrimaryButton" : (object)typeof(Button));
+            UnsavedText.Text = $"\u201C{_vm.ActiveName}\u201D has unsaved changes";
             UnsavedTools.Visibility = unsaved ? Visibility.Visible : Visibility.Collapsed;
             _syncing = false;
         }
@@ -691,6 +702,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Switches layout, asking about unsaved changes first. Also used by the tray menu.</summary>
         public void SwitchLayout(int index)
         {
+            CommitNames();           // a name still being typed belongs to the layout that is being left
+            EndRename(keep: true);
             var names = _vm.LayoutNames;
             if (index < 0 || index >= names.Count || index == _vm.ActiveIndex) return;
             string target = names[index];
@@ -733,7 +746,7 @@ namespace Wv2Overlay.Ui
         private void CommitNames()
         {
             if (System.Windows.Input.FocusManager.GetFocusedElement(this) is not TextBox box) return;
-            if (box == NameBox) _vm.Rename(box.Text);
+            if (box == NameBox) EndRename(keep: true);
             else if (box == OverlayNameBox) CommitOverlayName();
             else box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         }
@@ -751,7 +764,6 @@ namespace Wv2Overlay.Ui
         }
 
         private void OnSave(object sender, RoutedEventArgs e) { CommitNames(); _vm.Save(); }
-        private void OnCancel(object sender, RoutedEventArgs e) { _vm.Discard(); Close(); }
 
         private void OnDelete(object sender, RoutedEventArgs e)
         {
@@ -761,15 +773,35 @@ namespace Wv2Overlay.Ui
 
         private void OnRestore(object sender, RoutedEventArgs e) => _vm.RestorePreset();
 
-        private void OnNameCommit(object sender, RoutedEventArgs e)
+        private void OnMore(object sender, RoutedEventArgs e) =>
+            MoreTools.Visibility = MoreTools.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+
+        /// <summary>The list becomes a box to type the new name in.</summary>
+        private void OnRename(object sender, RoutedEventArgs e)
         {
-            _vm.Rename(NameBox.Text);
+            PickLine.Visibility = Visibility.Hidden;   // it keeps its room, so nothing below moves
+            RenameLine.Visibility = Visibility.Visible;
             NameBox.Text = _vm.ActiveName;
+            NameBox.SelectAll();
+            NameBox.Focus();
         }
+
+        private void EndRename(bool keep)
+        {
+            if (RenameLine.Visibility != Visibility.Visible) return;   // hiding the box takes its focus away, which comes back here
+            RenameLine.Visibility = Visibility.Collapsed;
+            PickLine.Visibility = Visibility.Visible;
+            if (keep) _vm.Rename(NameBox.Text);
+        }
+
+        private void OnNameCommit(object sender, RoutedEventArgs e) => EndRename(keep: true);
 
         private void OnNameKey(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (e.Key == System.Windows.Input.Key.Enter) { OnNameCommit(sender, e); e.Handled = true; }
+            if (e.Key is not (System.Windows.Input.Key.Enter or System.Windows.Input.Key.Escape)) return;
+            EndRename(keep: e.Key == System.Windows.Input.Key.Enter);
+            RenameButton.Focus();
+            e.Handled = true;
         }
 
         private void OnShape(object sender, RoutedEventArgs e) =>
@@ -778,6 +810,7 @@ namespace Wv2Overlay.Ui
         private void OnShowAs(object sender, RoutedEventArgs e)
         {
             string tag = (string)((Button)sender).Tag;
+            if (tag != "Tiles" && _vm.IsFree) _vm.Shape = LayoutShape.Grid;   // a bar or lines of text cannot be placed freely
             if (tag == "Bar") _vm.Bar = true;
             else { _vm.Bar = false; _vm.TextLine = tag == "Text"; }
         }
@@ -788,7 +821,7 @@ namespace Wv2Overlay.Ui
 
         private void OnStartFrom(object sender, RoutedEventArgs e) => _vm.StartFrom(Enum.Parse<FreeStart>((string)((Button)sender).Tag));
 
-        private void OnReset(object sender, RoutedEventArgs e) => _vm.Reset();
+        private void OnUndo(object sender, RoutedEventArgs e) => _vm.Reset();
 
         /// <summary>Settles unsaved changes, then locks an unlocked overlay if the user wants that: now, or by an earlier "Do not ask again".</summary>
         private void OnDone(object sender, RoutedEventArgs e)

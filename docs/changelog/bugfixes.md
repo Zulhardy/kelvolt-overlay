@@ -1,5 +1,31 @@
 # Bug fixes
 
+## 2026-12-24 — Settings and menu: seven problems
+
+- Problem: **Cancel** in Settings looked as if it undid everything, but only undid changes to the layout.
+- Root cause: most options are saved at once, and nothing said which were not.
+- Fix: Cancel is gone. The bar at the bottom names the layout with unsaved changes and offers Undo and Save.
+- Problem: opening Settings on any page but Help and About, such as Alerts, unlocked the overlay, showed it if it was hidden and put editing buttons on every tile.
+- Root cause: editing started with the window instead of with the pages that need it.
+- Fix: only Layout and Readings start editing. It then lasts until Settings closes.
+- Problem: pressing the current hotkey in the Hotkeys window also hid or locked the overlay, and a new hotkey could act at once while still held down.
+- Root cause: the old hotkeys stayed in force while new ones were pressed, and a new one was in force as soon as it was pressed.
+- Fix: hotkeys pause while new keys are pressed, and new ones start when the keys are let go.
+- Problem: while another program used one hotkey, the other one could not be changed either.
+- Root cause: a change was refused if either hotkey could not be registered, even the one that was not being changed.
+- Fix: only a hotkey that is being changed can be refused.
+- Problem: a layout named "CPU & GPU" lost its "&" in the right-click menu.
+- Root cause: Windows menus use a single "&" to underline a letter.
+- Fix: it is written twice for the menu.
+- Problem: a probe name still being typed was lost, without a question, when another layout was picked in the right-click menu. Found in review.
+- Root cause: the name was only taken when its box lost the focus, which does not happen when another window comes forward.
+- Fix: names being typed are taken before the layout is switched.
+- Problem: resetting the position with Settings open could put the overlay behind Settings. Found in review.
+- Root cause: Settings was only placed beside the overlay when it opened.
+- Fix: it is placed again after a reset.
+- Tests: `EditingRulesTests`, `ControlsPageTests`, `OverlayMenuTests`, `HelpWordingTests`, `ClickRobotFindingsTests` (local only).
+- Regression risk: medium for editing, because which pages start and stop it changed; low for the others.
+
 ## 2026-12-24 — Presets: the window's size wore away, found in review
 
 Both found by a code review before release.

@@ -84,19 +84,11 @@ namespace Wv2Overlay.Ui
                 SetCustom: SetCustomLayout,
                 ToggleVisible: ToggleVisible,
                 ToggleLock: () => SetLocked(!_locked),
-                SetOpacity: SetOpacity,
-                SetTileOpacity: SetTileOpacity,
-                ToggleFade: () => SetFadeContent(!_fadeContent),
-                SetHotSpot: SetHotSpot,
-                SetDecimals: SetDecimals,
-                TogglePcName: () => SetShowPcName(!_vm.ShowPcName),
-                EditLayout: OpenEditor,
-                Hotkeys: OpenHotkeys,
-                ResetPlacement: ResetPosition,
-                About: () => OpenSettings(SettingsPage.About),
-                Quit: Quit,
                 ToggleAlerts: ToggleAlerts,
-                Help: () => OpenSettings(SettingsPage.Help)));
+                Settings: OpenEditor,
+                ResetPlacement: ResetPosition,
+                Help: () => OpenSettings(SettingsPage.Help),
+                Quit: Quit));
 
             _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
@@ -171,10 +163,15 @@ namespace Wv2Overlay.Ui
             return (v, l);
         }
 
-        /// <summary>All-or-nothing: if either combination cannot be registered the previous ones stay in force.</summary>
+        /// <summary>
+        /// All-or-nothing: if a new combination cannot be registered the previous ones stay in force. One that is not new may fail: another program had
+        /// it already, and that must not stand in the way of changing the other.
+        /// </summary>
         private (bool VisibleOk, bool LockOk) TryApplyHotkeys(string visible, string lockKey)
         {
             var result = RegisterHotkeys(visible, lockKey);
+            bool same = HotkeyGesture.TryParse(visible, out var v) && HotkeyGesture.TryParse(lockKey, out var l) && v == l;
+            result = (result.VisibleOk || visible == _visibleHotkey, result.LockOk || (lockKey == _lockHotkey && !same));
             if (result.VisibleOk && result.LockOk)
             {
                 _visibleHotkey = visible; _lockHotkey = lockKey;
@@ -184,8 +181,6 @@ namespace Wv2Overlay.Ui
             else RegisterHotkeys(_visibleHotkey, _lockHotkey);
             return result;
         }
-
-        private HotkeysWindow? _hotkeysWindow;
 
         // ---- hide to an eye, and a clickable lock icon even while click-through --------------------------
 
@@ -248,7 +243,7 @@ namespace Wv2Overlay.Ui
         private void ApplyVisibility()
         {
             if (_ended) return;   // Windows is closing the app (signing out, say): a closed window cannot be shown again
-            bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing);
+            bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing || _vm.KeepShown);
             _tray.Text = _vm.AlertActive ? "KelVolt Overlay \u2013 alert mode" : "KelVolt Overlay";
             if (show && _choice == VisibleChoice.Auto && _vm.AlertBoxesOnly)   // the alert's boxes at their own place, without the overlay
             {
@@ -265,7 +260,7 @@ namespace Wv2Overlay.Ui
             {
                 _eye.Hide();
                 _alertMark.Hide();
-                _fade.Show(fade: _vm.AlertShowing && !_vm.IsEditing && _choice == VisibleChoice.Auto);
+                _fade.Show(fade: _vm.AlertShowing && !_vm.IsEditing && !_vm.KeepShown && _choice == VisibleChoice.Auto);
                 return;
             }
             _fade.Hide(fade: _choice == VisibleChoice.Auto && _vm.AlertActive);   // hiding by hand is immediate
@@ -381,14 +376,6 @@ namespace Wv2Overlay.Ui
             ClickThrough.Set(_window, !over);
         }
 
-        private void OpenHotkeys()
-        {
-            if (_hotkeysWindow != null) { _hotkeysWindow.Activate(); return; }
-            _hotkeysWindow = new HotkeysWindow(_visibleHotkey, _lockHotkey, TryApplyHotkeys);
-            _hotkeysWindow.Closed += (_, __) => _hotkeysWindow = null;
-            _hotkeysWindow.Show();
-        }
-
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); var bounds = _window.SavedBounds; return new OverlaySettings(
             bounds.X, bounds.Y, bounds.Width, bounds.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, OverlayLayout.Custom, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
             _vm.StyleOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, BoxStyle>(_vm.StyleOverrides),
@@ -408,26 +395,32 @@ namespace Wv2Overlay.Ui
 
         private void OpenEditor() => OpenSettings(SettingsPage.Layout);
 
-        /// <summary>Opens the settings window on a page. Editing starts with it, except on Help and About, which leave the overlay as it is.</summary>
+        /// <summary>
+        /// Opens the settings window on a page. Layout and Readings start editing, Help and About leave the overlay as it is, and the others only keep it in
+        /// sight. A window that is already open keeps its page when asked for Layout, which is what the gear and the menu do.
+        /// </summary>
         private void OpenSettings(SettingsPage page)
         {
             _endFirstStart?.Invoke();
             if (_editor != null)
             {
-                if (LayoutEditorWindow.OnlyRead(page) || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
+                if (page != SettingsPage.Layout || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
                 PlaceEditor();
                 _editor.Activate();
                 return;
             }
-            if (!LayoutEditorWindow.OnlyRead(page)) BeginEditing();
+            if (!LayoutEditorWindow.OnlyRead(page)) KeepShown();
+            if (LayoutEditorWindow.Edits(page)) BeginEditing();
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this, page);
+            editor.OverlayWanted += KeepShown;
             editor.EditingBegan += BeginEditing;
             PlaceEditor();
             _editor.Closed += (_, __) =>
             {
                 _editor = null;
-                if (!editor.EditingStarted) return;   // only Help or About was read
+                if (!_vm.KeepShown) return;   // only Help or About was read
                 _vm.IsEditing = false;
+                _vm.KeepShown = false;
                 _choice = AlertVisibility.AfterEditor(_choice, _vm.Alerts.On);
                 ApplyClickThrough();
                 ApplyVisibility();
@@ -436,12 +429,18 @@ namespace Wv2Overlay.Ui
             _editor.Show();
         }
 
+        /// <summary>Shows all of the overlay, waiting for an alert, hidden or not, until Settings closes.</summary>
+        private void KeepShown()
+        {
+            _countdown.Stop();
+            _vm.KeepShown = true;
+            ApplyVisibility();
+        }
+
         /// <summary>Unlocks while editing.</summary>
         private void BeginEditing()
         {
-            _countdown.Stop();
             _vm.IsEditing = true;
-            ApplyVisibility();   // every box must be there to edit, waiting for an alert or not
             ClickThrough.Set(_window, false);
         }
 
@@ -613,7 +612,17 @@ namespace Wv2Overlay.Ui
         }
         string IOverlayOptions.VisibleHotkey => _visibleHotkey;
         string IOverlayOptions.LockHotkey => _lockHotkey;
-        void IOverlayOptions.OpenHotkeys() => OpenHotkeys();
+        (bool VisibleOk, bool LockOk) IOverlayOptions.SetHotkeys(string visible, string lockKey) => TryApplyHotkeys(visible, lockKey);
+
+        bool IOverlayOptions.HotkeysPaused
+        {
+            set
+            {
+                if (!value) { RegisterHotkeys(_visibleHotkey, _lockHotkey); return; }
+                _hotkeys.Unregister(VisibleHotkeyId);
+                _hotkeys.Unregister(LockHotkeyId);
+            }
+        }
 
         private void SetDecimals(int decimals)
         {
@@ -669,11 +678,11 @@ namespace Wv2Overlay.Ui
             var d = OverlaySettings.Default;
             _window.Left = d.Left; _window.Top = d.Top;
             _window.ResetSize();
+            PlaceEditor();                    // Settings stays in front, and may stand right there
             SaveNow();
         }
 
-        private MenuState MenuState() => new MenuState(OnScreen, _locked, _opacity, _tileOpacity, _fadeContent,
-            _hotSpot, _vm.Decimals, _vm.ShowPcName, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
+        private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On);
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>

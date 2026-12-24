@@ -87,7 +87,7 @@ namespace Wv2Overlay.Ui
             return body;
         }
 
-        private static string PageName(SettingsPage page) => page == SettingsPage.Lock ? "Lock and hotkeys" : page.ToString();
+        private static string PageName(SettingsPage page) => page == SettingsPage.Boxes ? "Readings" : page.ToString();
 
         /// <summary>Text with its **marked** parts in bold. Word joiners keep a hotkey on one line.</summary>
         private TextBlock Rich(string text)

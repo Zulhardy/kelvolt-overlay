@@ -1,0 +1,39 @@
+<UserControl x:Class="Wv2Overlay.Ui.HotkeysCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary Source="DarkTheme.xaml"/>
+    </UserControl.Resources>
+    <Border Style="{StaticResource CardBox}">
+        <StackPanel>
+            <Border Style="{StaticResource FirstLine}">
+                <DockPanel>
+                    <Button x:Name="ShowOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Turn this hotkey off"
+                            AutomationProperties.Name="Turn off Show or hide"/>
+                    <Button x:Name="ShowKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
+                            PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
+                    <TextBlock Text="Show or hide" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Line}">
+                <DockPanel>
+                    <Button x:Name="LockOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Turn this hotkey off"
+                            AutomationProperties.Name="Turn off Lock or unlock"/>
+                    <Button x:Name="LockKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
+                            PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Lock or unlock"/>
+                        <TextBlock Text="Locked, clicks go through to your game" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Line}">
+                <DockPanel>
+                    <Button x:Name="DefaultsButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Defaults" Click="OnDefaults" ToolTip="Puts both hotkeys back as they came with the app"/>
+                    <TextBlock x:Name="Message" x:FieldModifier="public" FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"
+                               AutomationProperties.LiveSetting="Polite"/>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>
