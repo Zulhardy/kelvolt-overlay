@@ -48,7 +48,7 @@ namespace Wv2Overlay.Settings
 
         public static IReadOnlyList<ComponentInfo> All { get; } = new[]
         {
-            new ComponentInfo("pins", "Pins", ComponentGroup.WvpPower, 12, "The current through each of the six pins"),
+            new ComponentInfo("pins", "Pins", ComponentGroup.WvpPower, Small, "The current through each of the six pins"),
             new ComponentInfo("totalCurrent", "Total Current", ComponentGroup.WvpPower, Small),
             new ComponentInfo("totalPower", "Total Power", ComponentGroup.WvpPower, Small),
             new ComponentInfo("avgVoltage", "Avg Voltage", ComponentGroup.WvpPower, Small, "Average voltage of the pins"),
@@ -132,7 +132,7 @@ namespace Wv2Overlay.Settings
 
         public static CustomLayoutSettings Default => new CustomLayoutSettings(
             new[] { "pins", "totalCurrent", "totalPower", "avgVoltage", "gpuCore", "gpuMemory" }
-                .Select(id => new LayoutItem(id, Find(id)!.DefaultSpan)).ToArray(),
+                .Select(id => new LayoutItem(id, id == "pins" ? Columns : Small)).ToArray(),   // the pins across the top
             DefaultExternal1, DefaultExternal2);
 
         /// <summary>A layout with no boxes, for the editor's New button.</summary>
