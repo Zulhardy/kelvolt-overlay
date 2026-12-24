@@ -28,10 +28,10 @@ namespace Wv2Overlay.Ui
         public static IEnumerable<TextReading> Of(OverlayViewModel vm, CustomItemViewModel item, ReadingView view = ReadingView.Text) =>
             item.Id == "pins" ? vm.Tiles.Select(pin => Of(vm, view, item.Id, pin)) : item.Tile != null ? new[] { Named(vm, view, item.Id, item.Tile) } : Enumerable.Empty<TextReading>();
 
-        /// <summary>The checks are words in fixed colours, and a clock's limits are zones on its dial, not a warning.</summary>
+        /// <summary>The checks are words in fixed colours, and a clock's limits are zones on its dial, not a warning, unless the user asked for an alert on it.</summary>
         private static Brush InkOf(OverlayViewModel vm, ReadingView view, string id, TileViewModel tile) =>
             id == "checks" ? tile.Level != BoxLevel.Normal && tile.Accent != null ? tile.Accent : Brushes.White
-            : vm.InkOf(view, id, tile.ColourByLevel ? tile.Level : BoxLevel.Normal);
+            : vm.InkOf(view, id, tile.ColourByLevel || vm.AlertsOn && vm.IsWatched(id) ? tile.Level : BoxLevel.Normal);
 
         /// <summary>The tool a total comes from while the WireView is not detected; empty otherwise.</summary>
         public static string Tool(string id, TileViewModel? tile) =>

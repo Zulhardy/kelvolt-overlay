@@ -50,6 +50,12 @@ namespace Wv2Overlay.Ui
         /// <summary>True for an alert that is written as plain text, as a layout set to "Text line" is.</summary>
         public bool IsText { get; init; }
 
+        /// <summary>True for an alert drawn as a strip, as a reading on the bar is.</summary>
+        public bool IsBar { get; init; }
+
+        /// <summary>Whose colours an alert that is not a tile is written in.</summary>
+        public ReadingView Ink { get; init; } = ReadingView.Text;
+
         private bool _sizedByBox;
 
         /// <summary>True in the Free layout, where the S/M/L button reads the box's width rather than its grid size.</summary>

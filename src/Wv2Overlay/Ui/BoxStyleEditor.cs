@@ -112,6 +112,8 @@ namespace Wv2Overlay.Ui
                 Change(info.Id, to => BoxStyles.CopyLevels(from, to));
         }
 
+        public bool WarningLimitIsDefault => Style.Warning.Limit == _overlay.DefaultStyle(_id).Warning.Limit;
+
         /// <summary>Puts back only the Warning number; the colours, switches and Critical stay as they are.</summary>
         public void ResetWarningLimit() => Change(s => s with { Warning = s.Warning with { Limit = _overlay.DefaultStyle(_id).Warning.Limit } });
 

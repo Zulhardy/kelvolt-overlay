@@ -370,6 +370,10 @@
                         </StackPanel>
                     </Border>
                     <StackPanel x:Name="AlertOptions" x:FieldModifier="public" Visibility="Collapsed">
+                        <StackPanel x:Name="AlertPreviewPart" x:FieldModifier="public">
+                            <TextBlock Text="Preview, if all of these went off" Style="{StaticResource CardTitle}"/>
+                            <ui:AlertPreview x:Name="AlertPicture" x:FieldModifier="public"/>
+                        </StackPanel>
                         <TextBlock Text="Watch these readings" Style="{StaticResource CardTitle}"/>
                         <Border Style="{StaticResource CardBox}">
                             <ui:AlertWatchList x:Name="WatchList" x:FieldModifier="public"/>
@@ -423,14 +427,6 @@
                                             <TextBlock x:Name="PlaceNote" x:FieldModifier="public" Text="Drag the marker" FontSize="11" Foreground="#F2C200" Visibility="Collapsed"/>
                                         </StackPanel>
                                     </DockPanel>
-                                </Border>
-                                <Border x:Name="AlertTextRow" x:FieldModifier="public" Style="{StaticResource Line}">
-                                    <ui:SwitchBox x:Name="AlertTextBox" x:FieldModifier="public" AutomationProperties.Name="As text instead of a tile" Style="{StaticResource Switch}" Click="OnAlertText">
-                                        <StackPanel>
-                                            <TextBlock Text="As text instead of a tile"/>
-                                            <TextBlock Text="A line of text; your layout stays as it is" FontSize="11" Foreground="{StaticResource Secondary}"/>
-                                        </StackPanel>
-                                    </ui:SwitchBox>
                                 </Border>
                             </StackPanel>
                         </Border>

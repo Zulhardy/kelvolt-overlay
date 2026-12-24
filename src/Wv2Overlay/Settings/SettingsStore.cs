@@ -51,7 +51,7 @@ namespace Wv2Overlay.Settings
             if (s == null) return PresetUpgrade.FirstStart();
             if (s.DesignList < OverlaySettings.CurrentDesignList) KeepCopy($"designs{s.DesignList}");
             if (PresetUpgrade.Needed(s)) KeepCopy("presets");
-            return PresetUpgrade.Apply(DesignListUpgrade.Apply(Sanitize(s, screens)));
+            return AlertLookUpgrade.Apply(PresetUpgrade.Apply(DesignListUpgrade.Apply(Sanitize(s, screens))));
         }
 
         /// <summary>Saved layouts are about to change: keep the file as it was, once, so the change can be undone.</summary>

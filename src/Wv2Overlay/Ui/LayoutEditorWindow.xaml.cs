@@ -114,9 +114,11 @@ namespace Wv2Overlay.Ui
                 SyncAlerts();
                 _overlay.AlertSettingsChanged += SyncAlerts;
                 _overlay.StylesChanged += WatchList.Refresh;
+                _overlay.StylesChanged += SyncAlertPicture;
+                AlertPicture.IsVisibleChanged += (_, __) => SyncAlertPicture();
                 _vm.Changed += SyncAlerts;   // ticking a box changes how many are watched
                 IsVisibleChanged += (_, __) => SyncSpot();
-                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _vm.Changed -= SyncAlerts; _overlay.StylesChanged -= WatchList.Refresh; };
+                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _vm.Changed -= SyncAlerts; _overlay.StylesChanged -= WatchList.Refresh; _overlay.StylesChanged -= SyncAlertPicture; };
             }
             if (_options != null)
             {
@@ -381,8 +383,6 @@ namespace Wv2Overlay.Ui
             foreach (var button in new[] { PlaceLeft, PlaceCenter, PlaceRight, PlaceOwn })
                 Choose(button, int.Parse((string)button.Tag) == (int)alerts.Place);
             AlertPlaceRow.Visibility = alerts.Show == Settings.AlertShow.Everything ? Visibility.Collapsed : Visibility.Visible;   // the whole overlay has its own place
-            AlertTextRow.Visibility = AlertPlaceRow.Visibility;            // and its own "Show as"
-            AlertTextBox.IsChecked = _overlay.AlertsAsText;
             PlaceNote.Visibility = alerts.Place == Settings.AlertPlace.Own ? Visibility.Visible : Visibility.Collapsed;
             SyncSpot();
             PeekSlider.Value = alerts.PeekSeconds;
@@ -391,6 +391,14 @@ namespace Wv2Overlay.Ui
             TimingNow.Text = $"wait {alerts.DelaySeconds} s, keep {alerts.StaySeconds} s, hide again after {alerts.PeekSeconds} s";
             WatchList.Refresh();
             SyncAlsoShow();
+            SyncAlertPicture();
+        }
+
+        /// <summary>Drawn only while it can be seen: a layout being dragged changes many times a second.</summary>
+        private void SyncAlertPicture()
+        {
+            AlertPreviewPart.Visibility = _overlay!.Alerts.Show != Settings.AlertShow.Everything && WatchList.Ids.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (AlertPicture.IsVisible) AlertPicture.Refresh(_overlay, WatchList.Ids);
         }
 
         /// <summary>The readings that come with every warning, for "Plus chosen".</summary>
@@ -427,8 +435,6 @@ namespace Wv2Overlay.Ui
 
         private void OnAlertShow(object sender, RoutedEventArgs e) =>
             _overlay!.Alerts = _overlay.Alerts with { Show = (Settings.AlertShow)int.Parse((string)((Button)sender).Tag) };
-
-        private void OnAlertText(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts with { AsText = AlertTextBox.IsChecked == true };
 
         private void OnAlertPlace(object sender, RoutedEventArgs e) =>
             _overlay!.Alerts = _overlay.Alerts with { Place = (Settings.AlertPlace)int.Parse((string)((Button)sender).Tag) };
