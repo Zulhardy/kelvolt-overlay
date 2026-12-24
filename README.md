@@ -23,9 +23,9 @@ Until FPS has its one-time permission, it says **Set up FPS** there: click it.
 
 ![Gaming layout: one line with FPS, GPU, CPU, memory and power readings](docs/images/overlay-gaming.png)
 
-**WireView Pro 2** — the six pin currents, Total Power, Total Current, Avg Voltage and Imbalance.
+**WireView Pro 2** — the six pin currents, each in a tile that fills up to 10 A, above Total Power, Total Current, Avg Voltage and Imbalance.
 
-![WireView Pro 2 layout: the six per-wire currents above total power, total current, average voltage and imbalance](docs/images/overlay-wireview.png)
+![WireView Pro 2 layout: six filled tiles with the per-wire currents above total power, total current, average voltage and imbalance](docs/images/overlay-wireview.png)
 
 **Temperatures** — GPU Core, Hot Spot and GPU RAM, and the WireView's onboard in and out and both probes. The WireView's four are left
 out while there is no WireView.
@@ -40,7 +40,7 @@ You can change a preset like any other layout, and **Restore preset** in Setting
 
 A layout can also be shown as plain text instead of tiles (**Show as** on the **Layout** page):
 
-![A Custom layout shown as text: six readings in two lines](docs/images/overlay-text.png)
+![A Custom layout shown as text: six readings under the names of their groups](docs/images/overlay-text.png)
 
 The pictures on this page show example readings.
 
@@ -132,7 +132,7 @@ and lock hotkeys and the tray icon work as before.
 light around the meters and lines). Depth and Glow use somewhat more of your processor.
 
 On the two-part M designs, **⇄** (Swap sides) in edit mode puts the halves the other way round. **Pins 1-6** has the same
-designs, drawn for all six wires at once, and at M and L it starts with one of its own: a tile for each pin that fills with its current.
+designs, drawn for all six wires at once. At M and L it also has one of its own, which it starts with: a tile for each pin that fills with its current.
 
 Graphs move live and cover the last 5 to 60 seconds, depending on how often the reading updates, with the highest and lowest readings as dashed lines. A tag on the scale shows the current value and
 moves with the dot; the graph of several pins has none. Highest and lowest count from
