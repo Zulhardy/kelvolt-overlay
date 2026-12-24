@@ -58,16 +58,15 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Change colours and warning limits", new[]
                 {
                     "Open the **Readings** page.",
-                    "Click the colour beside a reading.",
-                    "Choose a colour for each level, and type the number where it starts.",
-                    "Click **Close**. Colours and limits are saved straight away.",
-                }, Page: SettingsPage.Boxes),
+                    "Click a group to open it, then click a reading's name. Its options open below it.",
+                    "Pick its colour. For **Warning** and **Critical**, type the number where each starts, and click the square beside it to change its colour.",
+                }, "These are saved straight away and are the same in every layout. Probe 1 Temp and Probe 2 Temp can also be renamed there, for each layout.", SettingsPage.Boxes),
                 new HelpTopic("Get an alert only when something is wrong", new[]
                 {
                     "Open the **Alerts** page and switch on **Hide until something needs attention**.",
-                    "Pick what appears, and where on the screen. Switch on **Alerts appear as text** for a line of text instead of a tile.",
-                    "An alert appears {delay}, and stays for {stay} after the reading is back to normal. To change this, use **Wait before showing** and **Keep showing for**.",
-                    "Click **Choose readings…**, switch on **Watch** for each reading that should alert you, and check its warning number.",
+                    "Under **Watch these readings**, check each warning number. Click **Add a reading** to watch another one, or ✕ to stop watching one.",
+                    "Under **When it happens**, pick what appears, and where on the screen. Switch on **As text instead of a tile** for a line of text.",
+                    "An alert appears {delay}, and stays for {stay} after the reading is back to normal. To change this, open **Timing**.",
                     "Click **Done**. The overlay hides, and a small bell waits in the corner of the screen.",
                 }, "Click that bell to see the whole overlay for {peek}, or press {show} to keep it up.", SettingsPage.Alerts),
                 new HelpTopic("Show or lock the overlay with the keyboard", new[]

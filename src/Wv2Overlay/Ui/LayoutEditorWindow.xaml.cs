@@ -109,11 +109,13 @@ namespace Wv2Overlay.Ui
             if (_overlay != null)
             {
                 NavAlerts.Visibility = Visibility.Visible;
+                WatchList.Attach(_overlay);
                 SyncAlerts();
                 _overlay.AlertSettingsChanged += SyncAlerts;
+                _overlay.StylesChanged += WatchList.Refresh;
                 _vm.Changed += SyncAlerts;   // ticking a box changes how many are watched
                 IsVisibleChanged += (_, __) => SyncSpot();
-                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _vm.Changed -= SyncAlerts; _alertWindow?.Close(); };
+                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _vm.Changed -= SyncAlerts; _overlay.StylesChanged -= WatchList.Refresh; };
             }
             if (_options != null)
             {
@@ -125,11 +127,13 @@ namespace Wv2Overlay.Ui
                 Closed += (_, __) => _options.Changed -= SyncOptions;
             }
             Closing += (_, __) => { CommitNames(); SaveOrDiscard("Do you want to save your layout?"); };
-            Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); _styleWindow?.Close(); };
+            Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); foreach (var row in _rows.Values) row.Show(false); };
             if (_overlay != null)
             {
                 _overlay.PropertyChanged += OnOverlayChanged;
-                Closed += (_, __) => _overlay.PropertyChanged -= OnOverlayChanged;
+                _overlay.StylesChanged += RefreshReadings;
+                _overlay.AlertSettingsChanged += RefreshReadings;
+                Closed += (_, __) => { _overlay.PropertyChanged -= OnOverlayChanged; _overlay.StylesChanged -= RefreshReadings; _overlay.AlertSettingsChanged -= RefreshReadings; };
             }
             ShowUsage();
             ShowPage(page);
@@ -243,7 +247,7 @@ namespace Wv2Overlay.Ui
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
             Hotkeys.Sync();
             PageHelp.SetHotkeys(o.VisibleHotkey ?? "", o.LockHotkey ?? "");
-            SyncGuide();
+            SyncHelpTimes();
             _showingOptions = false;
         }
 
@@ -320,12 +324,10 @@ namespace Wv2Overlay.Ui
 
         private void OnResetPosition(object sender, RoutedEventArgs e) => _options!.ResetPosition();
 
-        private AlertWindow? _alertWindow;
-
         private void SyncAlerts()
         {
             var alerts = _overlay!.Alerts;
-            SyncGuide();
+            SyncHelpTimes();
             AlertBox.IsChecked = alerts.On;
             AlertOptions.Visibility = alerts.On ? Visibility.Visible : Visibility.Collapsed;
             foreach (var button in new[] { AlertEverything, AlertTripped, AlertChosen })
@@ -340,19 +342,39 @@ namespace Wv2Overlay.Ui
             PeekSlider.Value = alerts.PeekSeconds;
             DelaySlider.Value = alerts.DelaySeconds;
             StaySlider.Value = alerts.StaySeconds;
-            int watched = _overlay.WatchedOnScreen;
-            AlertNote.Text = watched == 0 ? "Nothing in this layout is watched, so the overlay stays visible."
-                : $"Watching {watched} {(watched == 1 ? "reading" : "readings")} in this layout.";
+            TimingNow.Text = $"wait {alerts.DelaySeconds} s, keep {alerts.StaySeconds} s, hide again after {alerts.PeekSeconds} s";
+            WatchList.Refresh();
+            SyncAlsoShow();
         }
 
-        /// <summary>The guide's last step names the show/hide keys, when there are any; it and the Help page name the times as they are set now.</summary>
-        private void SyncGuide()
+        /// <summary>The readings that come with every warning, for "Plus chosen".</summary>
+        private void SyncAlsoShow()
+        {
+            var ids = _overlay!.BoxesOnScreen();
+            if (!AlsoShow.Children.OfType<CheckBox>().Select(c => (string)c.Tag).SequenceEqual(ids))
+            {
+                AlsoShow.Children.Clear();
+                foreach (var id in ids)
+                {
+                    var chip = ReadingOptions.Chip("");
+                    chip.Tag = id;
+                    chip.Click += (_, __) => _overlay.SetExtra(id, chip.IsChecked == true);
+                    AlsoShow.Children.Add(chip);
+                }
+            }
+            foreach (CheckBox chip in AlsoShow.Children)
+            {
+                chip.Content = new BoxStyleEditor(_overlay, (string)chip.Tag).Title;
+                chip.IsChecked = _overlay.Alerts.Extra?.Contains((string)chip.Tag) == true;
+            }
+            AlsoShowRow.Visibility = _overlay.Alerts.Show == Settings.AlertShow.TrippedAndChosen ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>The Help page names the times as they are set now.</summary>
+        private void SyncHelpTimes()
         {
             var alerts = _overlay?.Alerts ?? new Settings.AlertSettings();
             PageHelp.SetTimes(new HelpTimes(_options?.CloseWaitSeconds ?? Settings.OverlaySettings.DefaultCloseWait, alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds));
-            string keys = _options?.VisibleHotkey ?? "";
-            GuideDoneText.Text = "The overlay hides and a small bell waits at the top left of your screen. Click the bell"
-                + $" to see the overlay for {_overlay?.Alerts.PeekSeconds ?? Settings.AlertSettings.DefaultPeek} seconds" + (keys.Length > 0 ? $", or press {keys} to keep it up." : ".");
         }
 
         private void OnAlertMode(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts with { On = AlertBox.IsChecked == true };
@@ -401,15 +423,6 @@ namespace Wv2Overlay.Ui
         {
             int seconds = (int)Math.Round(e.NewValue);
             if (IsInitialized && _overlay != null && seconds != _overlay.Alerts.StaySeconds) _overlay.Alerts = _overlay.Alerts with { StaySeconds = seconds };
-        }
-
-        private void OnChooseAlerts(object sender, RoutedEventArgs e)
-        {
-            _alertWindow?.Close();
-            var window = new AlertWindow(_overlay!);
-            window.Closed += (_, __) => { if (_alertWindow == window) _alertWindow = null; };
-            _alertWindow = window;
-            window.Show();
         }
 
         private void AddFpsBanner(StackPanel rows, Action? setUpFps, Action? undoFpsSetup)
@@ -512,46 +525,44 @@ namespace Wv2Overlay.Ui
 
         private UIElement MakeRow(ComponentInfo info)
         {
-            var box = new CheckBox { Style = (Style)FindResource("Switch"), Tag = info.Id };
-            if (info.Id == "external1" || info.Id == "external2")
-            {
-                var name = new TextBox { Width = 170, MaxLength = ComponentCatalog.MaxNameLength };
-                name.SetBinding(TextBox.TextProperty, new Binding(info.Id == "external1" ? nameof(CustomLayoutViewModel.External1Name) : nameof(CustomLayoutViewModel.External2Name))
-                { Source = _vm, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus });
-                name.ToolTip = "Rename this sensor";
-                box.Content = name;
-            }
-            else box.Content = new TextBlock { Text = info.Title, ToolTip = info.Tip, TextWrapping = TextWrapping.Wrap, MaxWidth = 290 };
-            if (_overlay != null && ComponentCatalog.CardOf(info.Group) == ComponentGroup.WvpPower)
-            {
-                var name = (UIElement)box.Content;
-                box.Content = null;   // an element can only have one parent
-                box.Content = WithNote(info.Id, name);
-            }
+            var box = new SwitchBox { Style = (Style)FindResource("Switch"), Tag = info.Id };
             box.Checked += OnToggle; box.Unchecked += OnToggle;
             _boxes[info.Id] = box;
-            if (_overlay == null) return box;
+            if (_overlay == null) { box.Content = new TextBlock { Text = info.Title }; return box; }
 
-            var row = new Grid();   // the colour button lies over the row rather than inside the tick box
-            row.Children.Add(box);
-            if (info.Id != "checks") row.Children.Add(MakeColourButton(info));   // it has words in fixed colours, and no limits
+            var row = new ReadingRow(_overlay, info, box, ComponentCatalog.CardOf(info.Group) == ComponentGroup.WvpPower ? MakeNote(info.Id) : null);
+            if (row.OpenButton != null) row.OpenButton.Click += (_, __) => OpenReading(row);
+            _rows[info.Id] = row;
             return row;
         }
 
+        private readonly Dictionary<string, ReadingRow> _rows = new Dictionary<string, ReadingRow>();
+
+        public ReadingRow Reading(string id) => _rows[id];
+
+        /// <summary>Opens a reading's options and closes the ones that were open; closes them when they are its own.</summary>
+        private void OpenReading(ReadingRow row)
+        {
+            bool open = row.Options == null;
+            foreach (var other in _rows.Values) other.Show(false);
+            if (!open) return;
+            row.Show(true);
+            row.UpdateLayout();
+            row.BringIntoView();
+        }
+
+        private void RefreshReadings() { foreach (var row in _rows.Values) row.Refresh(); }
+
         /// <summary>A small outlined label after a connector reading's name, saying where its value comes from.</summary>
-        private UIElement WithNote(string id, UIElement name)
+        private UIElement MakeNote(string id)
         {
             var text = new TextBlock { FontSize = 11, Opacity = 0.75 };
-            var note = new Border
+            _notes[id] = text;
+            return new Border
             {
                 Child = text, BorderBrush = Frozen("#3C5266"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9),
                 Padding = new Thickness(8, 0, 8, 1), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
             };
-            _notes[id] = text;
-            var line = new StackPanel { Orientation = Orientation.Horizontal };
-            line.Children.Add(name);
-            line.Children.Add(note);
-            return line;
         }
 
         private static void ShowSource(TextBlock label, string text, string colours)
@@ -583,43 +594,6 @@ namespace Wv2Overlay.Ui
                 pair.Value.Text = ComponentCatalog.ConnectorNote(pair.Key, _overlay.WireViewConnected, _overlay.ToolName);
                 ((Border)pair.Value.Parent).Visibility = pair.Value.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
-        }
-
-        /// <summary>One small button per row, filled with the box's own colour, that opens "Colours and limits" for that box.</summary>
-        public IReadOnlyDictionary<string, Button> ColourButtons => _colourButtons;
-        private readonly Dictionary<string, Button> _colourButtons = new Dictionary<string, Button>();
-        private BoxStyleWindow? _styleWindow;
-
-        private UIElement MakeColourButton(ComponentInfo info)
-        {
-            var swatch = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3) };
-            var button = new Button
-            {
-                Content = swatch, Width = 26, Height = 22, Padding = new Thickness(0), BorderBrush = Brushes.Transparent,
-                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 44, 0),   // clear of the switch underneath
-                ToolTip = "Colours and limits", Tag = info.Id,
-            };
-            void Paint() => swatch.Background = FaultViewModel.Frozen(_overlay!.StyleOf(info.Id).Normal);
-            Paint();
-            _overlay!.StylesChanged += Paint;
-            Closed += (_, __) => _overlay.StylesChanged -= Paint;
-            button.Click += (_, __) => OpenStyleWindow(info.Id);
-            _colourButtons[info.Id] = button;
-            return button;
-        }
-
-        private void OpenStyleWindow(string id)
-        {
-            _styleWindow?.Close();
-            var window = new BoxStyleWindow(_overlay!, id);
-            // beside the editor when there is room, else wherever all of it can be seen
-            var spot = PlacementMath.EditorSpot(new Rect(Left, Top, ActualWidth, ActualHeight),
-                new Size(double.IsNaN(window.Width) ? 320 : window.Width, double.IsNaN(window.Height) ? window.MaxHeight : window.Height), MainWindow.WorkAreasDip());
-            window.Left = spot.X; window.Top = spot.Y;
-            _styleWindow = window;
-            window.Closed += (_, __) => { if (_styleWindow == window) _styleWindow = null; };
-            window.Show();
         }
 
         private void OnOverlayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -654,6 +628,7 @@ namespace Wv2Overlay.Ui
         {
             _syncing = true;
             foreach (var pair in _boxes) pair.Value.IsChecked = _vm.IsEnabled(pair.Key);
+            RefreshReadings();   // a probe's name belongs to the layout
             foreach (var (count, ids) in _counts.Values) count.Text = $"{ids.FindAll(_vm.IsEnabled).Count} of {ids.Count}";
             LayoutBox.ItemsSource = _vm.LayoutNames;
             LayoutBox.SelectedIndex = _vm.ActiveIndex;
@@ -742,9 +717,11 @@ namespace Wv2Overlay.Ui
             else _vm.Discard();
         }
 
-        /// <summary>A name box only commits when it loses focus, which Enter and the title-bar close button do not cause.</summary>
+        /// <summary>Takes every name and number still being typed. A name box only commits when it loses focus, which Enter and the title-bar close button do not cause.</summary>
         private void CommitNames()
         {
+            foreach (var row in _rows.Values) row.Options?.Commit();
+            WatchList.Commit();
             if (System.Windows.Input.FocusManager.GetFocusedElement(this) is not TextBox box) return;
             if (box == NameBox) EndRename(keep: true);
             else if (box == OverlayNameBox) CommitOverlayName();

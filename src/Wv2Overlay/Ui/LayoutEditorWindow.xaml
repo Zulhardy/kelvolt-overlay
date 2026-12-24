@@ -201,7 +201,7 @@
 
                 <StackPanel x:Name="PageBoxes" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Readings" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="Choose which readings to show. Click a colour to change it and its limits." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Switch a reading on to show it. Click its name for its colour, limits and alert, which are the same in every layout." Style="{StaticResource PageNote}"/>
                     <Border x:Name="GpuToolCard" Style="{StaticResource CardBox}" Visibility="Collapsed">
                         <Border Style="{StaticResource FirstLine}">
                             <DockPanel>
@@ -356,18 +356,21 @@
                                 <ui:SwitchBox x:Name="AlertBox" x:FieldModifier="public" Style="{StaticResource Switch}" Click="OnAlertMode">
                                     <StackPanel>
                                         <TextBlock Text="Hide until something needs attention"/>
-                                        <TextBlock Text="Shows when a watched reading reaches its Warning number" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                        <TextBlock Text="A small bell waits in the corner. Click it to see the overlay." FontSize="11" Foreground="{StaticResource Secondary}"/>
                                     </StackPanel>
                                 </ui:SwitchBox>
                             </Border>
-                            <StackPanel x:Name="AlertOptions" x:FieldModifier="public" Visibility="Collapsed">
-                                <Border Style="{StaticResource Line}">
-                                    <DockPanel>
-                                        <Button x:Name="ChooseAlertsButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Choose readings…" Click="OnChooseAlerts" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="AlertNote" x:FieldModifier="public" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                    </DockPanel>
-                                </Border>
-                                <Border Style="{StaticResource Line}">
+                        </StackPanel>
+                    </Border>
+                    <StackPanel x:Name="AlertOptions" x:FieldModifier="public" Visibility="Collapsed">
+                        <TextBlock Text="Watch these readings" Style="{StaticResource CardTitle}"/>
+                        <Border Style="{StaticResource CardBox}">
+                            <ui:AlertWatchList x:Name="WatchList" x:FieldModifier="public"/>
+                        </Border>
+                        <TextBlock Text="When it happens" Style="{StaticResource CardTitle}"/>
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <Border Style="{StaticResource FirstLine}">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                             <UniformGrid x:Name="AlertShowChoices" Columns="3" Width="300">
@@ -379,9 +382,18 @@
                                             </UniformGrid>
                                         </Border>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="When it appears, show"/>
+                                            <TextBlock Text="Show"/>
                                             <ui:InfoTip Of="{Binding ElementName=AlertShowChoices}"/>
                                         </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border x:Name="AlsoShowRow" x:FieldModifier="public" Style="{StaticResource Line}">
+                                    <DockPanel>
+                                        <StackPanel VerticalAlignment="Center" Width="150" Margin="0,0,12,0">
+                                            <TextBlock Text="Also show"/>
+                                            <TextBlock Text="With every warning" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                        </StackPanel>
+                                        <WrapPanel x:Name="AlsoShow" x:FieldModifier="public" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                     </DockPanel>
                                 </Border>
                                 <Border x:Name="AlertPlaceRow" x:FieldModifier="public" Style="{StaticResource Line}">
@@ -398,7 +410,7 @@
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="Where it appears"/>
+                                                <TextBlock Text="Where"/>
                                                 <ui:InfoTip Of="{Binding ElementName=AlertPlaceChoices}"/>
                                             </StackPanel>
                                             <TextBlock x:Name="PlaceNote" x:FieldModifier="public" Text="Drag the marker" FontSize="11" Foreground="#F2C200" Visibility="Collapsed"/>
@@ -408,12 +420,22 @@
                                 <Border x:Name="AlertTextRow" x:FieldModifier="public" Style="{StaticResource Line}">
                                     <ui:SwitchBox x:Name="AlertTextBox" x:FieldModifier="public" Style="{StaticResource Switch}" Click="OnAlertText">
                                         <StackPanel>
-                                            <TextBlock Text="Alerts appear as text"/>
-                                            <TextBlock Text="A line of text instead of a tile; your layout stays as it is" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                            <TextBlock Text="As text instead of a tile"/>
+                                            <TextBlock Text="A line of text; your layout stays as it is" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                         </StackPanel>
                                     </ui:SwitchBox>
                                 </Border>
-                                <Border Style="{StaticResource Line}">
+                            </StackPanel>
+                        </Border>
+                        <Expander x:Name="AlertTiming" x:FieldModifier="public">
+                            <Expander.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Timing" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="TimingNow" x:FieldModifier="public" Margin="10,0,0,0" Foreground="{StaticResource Secondary}"/>
+                                </StackPanel>
+                            </Expander.Header>
+                            <StackPanel Margin="4,0">
+                                <Border Style="{StaticResource FirstLine}">
                                     <DockPanel>
                                         <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=DelaySlider, StringFormat={}{0:0} s}"/>
                                         <Slider x:Name="DelaySlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0" Maximum="60" Value="0"
@@ -456,58 +478,8 @@
                                     </DockPanel>
                                 </Border>
                             </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    <TextBlock Text="How to set up alerts" FontSize="14" FontWeight="SemiBold" Margin="0,8,0,8"/>
-                    <Border x:Name="AlertGuide" x:FieldModifier="public" Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Border Style="{StaticResource FirstLine}">
-                                <DockPanel>
-                                    <Border Style="{StaticResource StepNumber}"><TextBlock Text="1" Style="{StaticResource StepText}"/></Border>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Turn it on" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Switch on “Hide until something needs attention” above." TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <Border Style="{StaticResource Line}">
-                                <DockPanel>
-                                    <Border Style="{StaticResource StepNumber}"><TextBlock Text="2" Style="{StaticResource StepText}"/></Border>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Pick what appears and where" FontWeight="SemiBold"/>
-                                        <TextBlock Text="The warning: only the reading with the problem. Plus chosen: that reading and others you pick. My spot: drag the marker to where you want them." TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <Border Style="{StaticResource Line}">
-                                <DockPanel>
-                                    <Border Style="{StaticResource StepNumber}"><TextBlock Text="3" Style="{StaticResource StepText}"/></Border>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Pick what to watch" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Click “Choose readings…” and switch on Watch for each reading that should alert you." TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <Border Style="{StaticResource Line}">
-                                <DockPanel>
-                                    <Border Style="{StaticResource StepNumber}"><TextBlock Text="4" Style="{StaticResource StepText}"/></Border>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Set the warning number" FontWeight="SemiBold"/>
-                                        <TextBlock Text="In the same window, type the number where each alert should start." TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <Border Style="{StaticResource Line}">
-                                <DockPanel>
-                                    <Border Style="{StaticResource StepNumber}"><TextBlock Text="5" Style="{StaticResource StepText}"/></Border>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Click Done" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="GuideDoneText" x:FieldModifier="public" Text="" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                        </StackPanel>
-                    </Border>
+                        </Expander>
+                    </StackPanel>
                 </StackPanel>
 
                 <StackPanel x:Name="PageControls" x:FieldModifier="public" Visibility="Collapsed">

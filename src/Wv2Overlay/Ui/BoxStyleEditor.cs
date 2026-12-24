@@ -7,7 +7,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>
-    /// What the "Colours and limits" window does, without any controls so it can be tested. Every change goes straight to the
+    /// What a reading's options do, without any controls so it can be tested. Every change goes straight to the
     /// overlay (which repaints at once), so the overlay itself is the live preview.
     /// </summary>
     public sealed class BoxStyleEditor
@@ -19,11 +19,13 @@ namespace Wv2Overlay.Ui
         {
             _overlay = overlay;
             _id = id;
-            Title = overlay.TileOf(id)?.PinLabel ?? ComponentCatalog.Find(id)?.Title ?? id;   // the name on the box, a renamed sensor's too
         }
 
         public string Id => _id;
-        public string Title { get; }
+
+        /// <summary>The name on the tile, a renamed probe's too.</summary>
+        public string Title => _overlay.TileOf(_id)?.PinLabel ?? ComponentCatalog.Find(_id)?.Title ?? _id;
+
         public string Unit => BoxStyles.UnitOf(_id);
         public BoxStyle Style => _overlay.StyleOf(_id);
         public bool HigherIsWorse => Style.HigherIsWorse;
