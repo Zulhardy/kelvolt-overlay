@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 (v1.11.0 — a look for each alert)
+
+Version 1.11.0 has everything below down to v1.10.1. Settings and layouts from v1.10.1 and older still load. If you used **As text instead of a tile**, your alerts stay text.
+
 ## 2026-12-24 — A look for each alert
 
 ### Added
