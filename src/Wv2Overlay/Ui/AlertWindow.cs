@@ -74,15 +74,8 @@ namespace Wv2Overlay.Ui
                 name.Children.Add(note);
                 Put(name, at, 0);
 
-                var number = new TextBox { Width = 64, MaxLength = 8, ToolTip = "Type a number", VerticalAlignment = VerticalAlignment.Center };
-                number.KeyDown += (_, e) => { if (e.Key == Key.Enter) { CommitLimit(id); e.Handled = true; } };
-                number.LostKeyboardFocus += (_, __) => CommitLimit(id);   // also when another window is clicked
-                _limits[id] = (editor, number, note);
-                var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Center };
-                line.Children.Add(new TextBlock { Text = editor.HigherIsWorse ? "above" : "below", Width = 42, Foreground = grey, VerticalAlignment = VerticalAlignment.Center });
-                line.Children.Add(number);
-                line.Children.Add(new TextBlock { Text = editor.Unit, Width = 34, Margin = new Thickness(6, 0, 0, 0), Foreground = grey, VerticalAlignment = VerticalAlignment.Center });
-                Put(line, at, 1);
+                if (id == "checks") Put(new TextBlock { Text = "when one fails", Foreground = grey, Margin = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Center }, at, 1);
+                else Put(LimitLine(id, editor, note, grey), at, 1);
 
                 var watch = new SwitchBox { Style = (Style)FindResource("Switch"), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
                 watch.Click += (_, __) => _overlay.SetWatched(id, watch.IsChecked == true);
@@ -114,6 +107,20 @@ namespace Wv2Overlay.Ui
             Closed += (_, __) => { _overlay.AlertSettingsChanged -= Refresh; _overlay.StylesChanged -= Refresh; };
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
             Refresh();
+        }
+
+        /// <summary>"above 80 °C", with the number to type in.</summary>
+        private UIElement LimitLine(string id, BoxStyleEditor editor, TextBlock note, Brush grey)
+        {
+            var number = new TextBox { Width = 64, MaxLength = 8, ToolTip = "Type a number", VerticalAlignment = VerticalAlignment.Center };
+            number.KeyDown += (_, e) => { if (e.Key == Key.Enter) { CommitLimit(id); e.Handled = true; } };
+            number.LostKeyboardFocus += (_, __) => CommitLimit(id);   // also when another window is clicked
+            _limits[id] = (editor, number, note);
+            var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Center };
+            line.Children.Add(new TextBlock { Text = editor.HigherIsWorse ? "above" : "below", Width = 42, Foreground = grey, VerticalAlignment = VerticalAlignment.Center });
+            line.Children.Add(number);
+            line.Children.Add(new TextBlock { Text = editor.Unit, Width = 34, Margin = new Thickness(6, 0, 0, 0), Foreground = grey, VerticalAlignment = VerticalAlignment.Center });
+            return line;
         }
 
         public Button ResetButton { get; }

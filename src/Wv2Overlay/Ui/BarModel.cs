@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Media;
 using Wv2Overlay.Display;
+using Wv2Overlay.Hardware;
 
 namespace Wv2Overlay.Ui
 {
-    public enum BarKind { Large, Small, Graph, Pins }
+    public enum BarKind { Large, Small, Graph, Pins, Button }
 
     /// <summary>One reading on the bar. Widest is the longest its value is expected to get, so its place never changes size.</summary>
     public sealed record BarPart(BarKind Kind, string Id, string Label, string Value, string Unit, string Widest, string UnitSlot, BoxLevel Level, Brush? Accent);
@@ -29,18 +30,28 @@ namespace Wv2Overlay.Ui
             ("PWR", "#FFA726", new Slot[] { new("totalPower", BarKind.Large, "", "W", 1888), new("gpuPower", BarKind.Large, "", "W", 1888), new("totalCurrent", BarKind.Small, "", "A", 88),
                 new("avgVoltage", BarKind.Small, "", "V", 88) }),
             ("PINS", "#17A9E1", new Slot[] { new("pins", BarKind.Pins, "", "A", 88), new("pinMax", BarKind.Large, "", "A", 88),
-                new("pinImbalance", BarKind.Small, "\u0394", "A", 88) }),
+                new("pinImbalance", BarKind.Small, "\u0394", "A", 88), new("checks", BarKind.Small, "Checks", "", 0) }),
             ("TEMP", "#5EEAD4", new Slot[] { new("onboardIn", BarKind.Small, "In", "\u00B0C", 188), new("onboardOut", BarKind.Small, "Out", "\u00B0C", 188),
                 new("external1", BarKind.Small, "", "\u00B0C", 188), new("external2", BarKind.Small, "", "\u00B0C", 188) }),
         };
 
+        /// <summary>What the FPS group says, as a button, until the one-time permission is given.</summary>
+        private const string SetUpFps = "Set up FPS";
+
         /// <summary>The name of the group a reading sits in.</summary>
         public static string GroupOf(string id) => Groups.First(g => g.Slots.Any(s => s.Id == id)).Name;
 
-        public static IReadOnlyList<BarGroup> Build(OverlayViewModel vm) =>
-            vm.Custom.Tiles.GroupBy(t => GroupOf(t.Id)).Select(added =>
+        public static IReadOnlyList<BarGroup> Build(OverlayViewModel vm) => Build(vm, vm.Custom.Tiles, vm.FpsStatus == SetupStatus.NeedsSetup);
+
+        /// <summary>The bar with nothing left out: every tile of the layout, and the FPS readings instead of the button.</summary>
+        public static IReadOnlyList<BarGroup> BuildFull(OverlayViewModel vm) => Build(vm, vm.Custom.AllTiles(), setUpFps: false);
+
+        private static IReadOnlyList<BarGroup> Build(OverlayViewModel vm, IEnumerable<CustomItemViewModel> tiles, bool setUpFps) =>
+            tiles.GroupBy(t => GroupOf(t.Id)).Select(added =>
             {
                 var (name, colour, slots) = Groups.First(g => g.Name == added.Key);
+                if (name == "FPS" && setUpFps)
+                    return new BarGroup(name, colour, new[] { new BarPart(BarKind.Button, added.First().Id, "", SetUpFps, "", SetUpFps, "", BoxLevel.Normal, null) });
                 return new BarGroup(name, colour, added.Select(t => Part(vm, t, slots.First(s => s.Id == t.Id))).ToList());
             }).ToList();
 
@@ -49,6 +60,7 @@ namespace Wv2Overlay.Ui
             string widest = BoxArt.Format(slot.Unit, vm.Decimals, slot.Most);
             if (slot.Kind == BarKind.Pins) return new BarPart(slot.Kind, slot.Id, "", "", slot.Unit, widest, slot.Unit, BoxLevel.Normal, null);
             var reading = TextReadings.Of(vm, item).First();
+            if (slot.Id == "checks") return new BarPart(slot.Kind, slot.Id, slot.Label, reading.Value, "", "5 faults", "", reading.Level, reading.Accent);
             int space = reading.Value.LastIndexOf(' ');
             string value = space < 0 ? reading.Value : reading.Value[..space], unit = space < 0 ? "" : reading.Value[(space + 1)..];
             string symbol = slot.Unit;

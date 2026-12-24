@@ -97,7 +97,8 @@
                                     <Button x:Name="ResetButton" DockPanel.Dock="Right" Content="Revert" Click="OnReset" Margin="0,0,6,0" ToolTip="Undo the changes since you last saved"/>
                                     <Button Content="New" Click="OnNew" Margin="0,0,6,0"/>
                                     <Button Content="Duplicate" Click="OnDuplicate" Margin="0,0,6,0"/>
-                                    <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete"/>
+                                    <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="0,0,6,0"/>
+                                    <Button x:Name="RestoreButton" Content="Restore preset" Click="OnRestore" ToolTip="Put this preset back as it came with the app"/>
                                 </DockPanel>
                             </Border>
                         </StackPanel>

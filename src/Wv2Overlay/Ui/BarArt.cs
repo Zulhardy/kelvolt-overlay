@@ -42,7 +42,8 @@ namespace Wv2Overlay.Ui
 
         private string? _grabbed, _over, _hover;      // group names
         private static readonly Pen Mark = FrozenPen(Blue, 1.5), Editing = FrozenPen(FaultViewModel.Frozen("#AA17A9E1"), 1, DashStyles.Dash);
-        private static readonly Brush Tint = FaultViewModel.Frozen("#3317A9E1");
+        private static readonly Brush Tint = FaultViewModel.Frozen("#3317A9E1"), ButtonFill = FaultViewModel.Frozen("#0F5E80");
+        private static readonly Pen ButtonEdge = FrozenPen(Blue, 1);
 
         private static Pen FrozenPen(Brush brush, double width, DashStyle? dashes = null)
         {
@@ -68,6 +69,29 @@ namespace Wv2Overlay.Ui
             return new Rect(group.X * s, 0, group.Width * s, BarLayout.Height * s);
         }
 
+        /// <summary>"Set up FPS" was clicked.</summary>
+        public event Action? SetUpFpsClicked;
+
+        /// <summary>The "Set up FPS" button, in this element's own units; null when there is none to click. While editing, a press moves the group.</summary>
+        public Rect? SetUpFpsArea
+        {
+            get
+            {
+                if (Overlay is not { IsEditing: false, ShowCustomBar: true } || ActualWidth <= 0) return null;
+                var (placed, s) = Where();
+                return placed.SelectMany(g => g.Blocks).FirstOrDefault(b => b.Button != null) is { } button
+                    ? new Rect(button.X * s, 0, button.Width * s, BarLayout.Height * s) : null;
+            }
+        }
+
+        /// <summary>A press at a point; true when it was on the button.</summary>
+        public bool Press(Point at)
+        {
+            if (SetUpFpsArea?.Contains(at) != true) return false;
+            SetUpFpsClicked?.Invoke();
+            return true;
+        }
+
         private bool CanArrange => Overlay is { IsEditing: true, ShowCustomBar: true };
 
         private string? GroupAt(Point at)
@@ -81,7 +105,7 @@ namespace Wv2Overlay.Ui
         public void Hover(Point? at)
         {
             string? over = at is { } p ? GroupAt(p) : null;
-            Cursor = over != null || _grabbed != null ? Cursors.SizeAll : null;
+            Cursor = over != null || _grabbed != null ? Cursors.SizeAll : at is { } spot && SetUpFpsArea?.Contains(spot) == true ? Cursors.Hand : null;
             if (over == _hover) return;
             _hover = over;
             InvalidateVisual();
@@ -122,6 +146,7 @@ namespace Wv2Overlay.Ui
 
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
+            if (Press(e.GetPosition(this))) { e.Handled = true; return; }
             if (!Grab(e.GetPosition(this))) return;
             CaptureMouse();
             e.Handled = true;      // or the press would move the window
@@ -167,7 +192,7 @@ namespace Wv2Overlay.Ui
             {
                 if (group.X > 0) dc.DrawRectangle(Divider, null, new Rect(group.X, 5, 1, BarLayout.Height - 10));
                 var colour = FaultViewModel.Frozen(group.Group.Colour);
-                Write(dc, group.Group.Name, group.X + BarLayout.GroupPad, BarLayout.Height / 2, BarLayout.NameSize, colour, glow: look == BoxLook.Glow);
+                if (group.Blocks is not [{ Button: not null }]) Write(dc, group.Group.Name, group.X + BarLayout.GroupPad, BarLayout.Height / 2, BarLayout.NameSize, colour, glow: look == BoxLook.Glow);
                 foreach (var block in group.Blocks) Draw(dc, vm, block, look);
             }
             if (vm.IsEditing) MarkGroups(dc, placed);
@@ -189,7 +214,12 @@ namespace Wv2Overlay.Ui
         private void Draw(DrawingContext dc, OverlayViewModel vm, BarLayout.Block block, BoxLook look)
         {
             double mid = BarLayout.Height / 2;
-            if (block.Large is { } large)
+            if (block.Button is { } button)
+            {
+                dc.DrawRoundedRectangle(ButtonFill, ButtonEdge, new Rect(block.X, 4.5, block.Width, BarLayout.Height - 9), 5, 5);
+                Write(dc, button.Value, block.X + BarLayout.ButtonPad, mid, BarLayout.LabelSize, White);
+            }
+            else if (block.Large is { } large)
             {
                 // the value ends where its unit begins, so a shorter number does not leave a gap before the unit
                 double unit = BarLayout.Measure(large.UnitSlot, BarLayout.UnitSize), end = block.X + block.Width - unit - 1;

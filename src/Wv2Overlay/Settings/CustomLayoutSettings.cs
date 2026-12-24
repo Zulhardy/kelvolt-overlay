@@ -29,8 +29,8 @@ namespace Wv2Overlay.Settings
         double FreeWidth = 0, double FreeHeight = 0,   // the size, in design units, that the Free fractions are measured against; 0 = no free arrangement yet
         bool SnapToGrid = true, bool Bar = false);
 
-    /// <summary>One saved Custom layout: a display name plus its arrangement.</summary>
-    public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout);
+    /// <summary>One saved layout: a display name plus its arrangement, and for a preset which one it is (see <see cref="Presets"/>).</summary>
+    public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null);
 
     /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Board temps share the power connector's card and Hot Spot the GPU's.</summary>
     public enum ComponentGroup { WvpPower, WvpTemps, Gpu, GpuZReadings, Cpu, Performance }
@@ -54,6 +54,7 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("avgVoltage", "Avg Voltage", ComponentGroup.WvpPower, Small, "Average voltage of the pins"),
             new ComponentInfo("pinMax", "Pin Max", ComponentGroup.WvpPower, Small, "The highest pin"),
             new ComponentInfo("pinImbalance", "Imbalance", ComponentGroup.WvpPower, Small, "The highest pin minus the lowest"),
+            new ComponentInfo("checks", "WireView checks", ComponentGroup.WvpPower, Small, "The WireView's own five checks: sensor temperature, current, wire current, power and imbalance"),
             new ComponentInfo("onboardIn", "Onboard In Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, input side"),
             new ComponentInfo("onboardOut", "Onboard Out Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, output side"),
             new ComponentInfo("external1", DefaultExternal1, ComponentGroup.WvpTemps, Small),
@@ -193,7 +194,11 @@ namespace Wv2Overlay.Settings
             }
         }
 
-        /// <summary>Repairs a saved layout list: null/blank names, duplicate names, bad layouts, out-of-range active index. Null/empty gives (null, 0).</summary>
+        /// <summary>
+        /// Repairs a saved layout list: null/blank names, duplicate names, bad layouts, out-of-range active index. Null/empty gives (null, 0).
+        /// A preset has the app's name; a mark that is unknown or there twice is dropped, which leaves an ordinary layout. The user's own names are only
+        /// kept apart from each other, so a layout that was called "Gaming" before there was a preset of that name stays "Gaming".
+        /// </summary>
         public static (NamedCustomLayout[]? Layouts, int Active) SanitizeLibrary(NamedCustomLayout[]? layouts, int active)
         {
             if (layouts == null) return (null, 0);
@@ -201,8 +206,13 @@ namespace Wv2Overlay.Settings
             foreach (var l in layouts)
             {
                 if (l == null) continue;
-                string name = UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (result.Count + 1)), result.Select(r => r.Name));
-                result.Add(new NamedCustomLayout(name, Sanitize(l.Layout)));
+                if (Presets.Find(l.Preset) is { } preset && result.All(r => r.Preset != preset.Preset))
+                {
+                    result.Add(preset with { Layout = Sanitize(l.Layout ?? preset.Layout) });
+                    continue;
+                }
+                var own = result.Where(r => r.Preset == null).Select(r => r.Name).ToList();
+                result.Add(new NamedCustomLayout(UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (own.Count + 1)), own), Sanitize(l.Layout)));
             }
             if (result.Count == 0) return (null, 0);
             return (result.ToArray(), Math.Min(result.Count - 1, Math.Max(0, active)));

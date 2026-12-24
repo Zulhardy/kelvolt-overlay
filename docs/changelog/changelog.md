@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-24 — Presets
+
+### Added
+- Three ready-made layouts: **Gaming** (the Bar, with FPS, GPU, CPU, memory and power), **WireView Pro 2** (the six pins, power, current, voltage and imbalance) and **Temperatures**. They can be changed like any other layout, and **Restore preset** in Settings puts one back. They cannot be renamed or deleted.
+- The first start shows WireView Pro 2 if a WireView is found within a few seconds, otherwise Gaming. It is chosen once.
+- **WireView checks**: the WireView's five fault checks as one reading that any layout can have, and that alerts can watch.
+- On the Bar, **Set up FPS** stands where the frame rate would be until its one-time permission is given. Clicking it opens Settings where FPS is set up.
+
+### Changed
+- The menu has one **Layout** list: the presets, then your own layouts.
+- Temperatures leaves out its four WireView tiles while there is no WireView. A break in the link shorter than 10 seconds moves nothing.
+- Settings from an older version are copied once to `settings.json.presets.bak` before they are changed.
+
+### Removed
+- The fixed layouts Basic, Power and All. If you were using one, it is now a layout of your own with the same name and readings.
+
 ## 2026-12-24 — Any graphics card
 
 ### Added

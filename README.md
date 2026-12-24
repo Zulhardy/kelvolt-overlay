@@ -10,37 +10,42 @@ does not need to be running** — but the two can run side by side.
 **No WireView Pro II?** The overlay still works. Total power, total current and voltage can come from your graphics card
 through GPU-Z, HWiNFO64 or AIDA64 (see [Without a WireView](#without-a-wireview)). The wire currents and the connector and
 probe temperatures show "—", and the status says "WVP2 not detected". You can still
-show FPS, GPU, CPU and memory readings in a **Custom** layout, and switch the WireView readings off there. GPU readings work with
+show FPS, GPU, CPU and memory readings, and the **Gaming** and **Temperatures** layouts need no WireView. GPU readings work with
 NVIDIA cards. AMD and Intel Arc: should work, not tested yet (see [GPU readings](#gpu-readings)).
 
 > **⚠️ Important:** Lock the overlay in place so you don't accidentally move it while gaming — click the **lock icon** at the top right, or press **Ctrl+Alt+L**.
 
-Four layouts, picked from the right-click menu:
+Three ready-made layouts, called presets, under **Layout** in the right-click menu. The first time it starts, the overlay shows
+**WireView Pro 2** if it finds a WireView within a few seconds, otherwise **Gaming**.
 
-**Basic** — the six pin currents.
+**Gaming** — FPS with 1% low and a frame-time graph, GPU load, temperature and power, CPU load, GPU RAM and system RAM, on one line.
+Until FPS has its one-time permission, it says **Set up FPS** there: click it.
 
-![Basic layout: name, status, header buttons and the six per-wire currents](docs/images/overlay-basic.png)
+![Gaming layout: one line with FPS, GPU, CPU, memory and power readings](docs/images/overlay-gaming.png)
 
-**Power** — adds Total Current, Total Power and Avg Voltage tiles.
+**WireView Pro 2** — the six pin currents, Total Power, Total Current, Avg Voltage and Imbalance.
 
-![Power layout: pins plus total current, total power and average voltage](docs/images/overlay-power.png)
+![WireView Pro 2 layout: the six per-wire currents above total power, total current, average voltage and imbalance](docs/images/overlay-wireview.png)
 
-**All** — adds the four temperatures (onboard in/out, probe 1/2), the GPU temperatures (Core, Hot Spot, GPU RAM) and the fault statuses.
+**Temperatures** — GPU Core, Hot Spot and GPU RAM, and the WireView's onboard in and out and both probes. The WireView's four are left
+out while there is no WireView.
 
-![All layout: pins, totals, temperatures and fault statuses](docs/images/overlay-all.png)
+![Temperatures layout: three graphics card temperatures above four WireView temperatures](docs/images/overlay-temperatures.png)
 
-**Custom** — you choose which readings to show, in what order and how wide (see below).
+You can change a preset like any other layout, and **Restore preset** in Settings puts it back.
+
+**Your own layouts** — you choose which readings to show, in what order and how wide (see [Your own layouts](#your-own-layouts)).
 
 ![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](docs/images/overlay-custom.png)
 
-A Custom layout can also be shown as plain text instead of tiles (**Show as** on the **Layout** page):
+A layout can also be shown as plain text instead of tiles (**Show as** on the **Layout** page):
 
 ![A Custom layout shown as text: six readings in two lines](docs/images/overlay-text.png)
 
 The pictures on this page show example readings.
 
 **Opacity** — the panel and the tiles can be faded separately (**Appearance** in the menu), and single tiles can be
-given their own opacity in edit mode. Text and bars stay solid unless *Also fade text and bars* is on. The same Custom
+given their own opacity in edit mode. Text and bars stay solid unless *Also fade text and bars* is on. The same
 layout over a bright background:
 
 ![One Custom layout over a bright landscape at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](docs/images/overlay-opacity.png)
@@ -96,13 +101,13 @@ on an RTX 5090; a card with no 16-pin connector shows "—".
 
 ### GPU clocks
 
-The **GPU Clock** and **GPU RAM Clock** tiles are in Custom layouts only and need no other tool. Their meter ranges and yellow and red parts are for looks, not safety limits, unless you set a
+The **GPU Clock** and **GPU RAM Clock** tiles need no other tool. Their meter ranges and yellow and red parts are for looks, not safety limits, unless you set a
 Warning or Critical level. The memory clock matches GPU-Z on GDDR6X and GDDR7 cards; on plain GDDR6 cards it reads half
 of GPU-Z's figure. On AMD and Intel cards it is shown as Windows gives it.
 
 ### Tile sizes and designs
 
-In a Custom layout, a wider tile has more designs. The **◀ ▶** buttons in edit mode step through them, every reading has
+A wider tile has more designs. The **◀ ▶** buttons in edit mode step through them, every reading has
 the same ones, and each saved layout remembers the choice. Meters turn yellow and red where the reading's Warning and
 Critical levels are.
 
@@ -134,22 +139,22 @@ when the overlay starts; double-click the tile to reset them (unlock the overlay
 
 ![Small tiles: pin shift lights, shift lights, a VU meter and a thermometer](docs/images/overlay-compact.png)
 
-### Custom layout
+### Your own layouts
 
 Right-click the overlay and choose **Edit layout…**, which opens the settings window. Its sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Lock and hotkeys**, **Help** and **About**. While the editor is open the overlay is unlocked and every tile
 has an outline. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
 The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed. They sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
-- *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin Max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp and Probe 2 Temp
+- *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin Max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp and WireView checks (the device's five fault checks in one)
 - *GPU* (the card's own driver, or Windows) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, GPU Power, and Hot Spot Temp (may need an external tool)
 - *CPU and RAM* (Windows) — CPU Load, CPU Clock, System RAM (in use) and System RAM Clock (the speed the memory is set to, in MT/s as in Task Manager; it does not change while the PC runs)
 - *Game performance* (Windows) — FPS, Frame Time, 1% Low and 0.1% Low
 
-You can keep several Custom layouts. The **Saved layout** drop-down on the **Layout** page switches between them,
-and **New**, **Duplicate** and **Delete** manage them (the last remaining layout cannot be deleted; the name box renames
-the current one). Each saved layout remembers its own readings, order, widths and probe names.
-To switch without opening the editor, right-click the overlay or the tray icon and pick one from the **Custom** submenu.
-Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1". **Revert** undoes the
+You can keep as many layouts as you like. The **Saved layout** drop-down on the **Layout** page switches between them,
+and **New**, **Duplicate** and **Delete** manage them (the name box renames
+the current one). The three presets cannot be renamed or deleted; **Duplicate** makes a copy that can. Each saved layout remembers its own readings, order, widths and probe names.
+To switch without opening the editor, right-click the overlay or the tray icon and pick one under **Layout**.
+Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1", and Basic, Power or All becomes a layout of your own with that name if you were using it. **Revert** undoes the
 changes made since you last saved.
 
 Changes in the editor are a preview until you press **Save** (also in the bottom bar, with **Revert**, while there are unsaved changes). **Done** (or closing the window) asks whether to save if
@@ -232,7 +237,7 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
-- **Right-click** the overlay or the tray icon for the menu: connection status, layout (Basic / Power / All / Custom), Edit layout…, hide/show,
+- **Right-click** the overlay or the tray icon for the menu: connection status, **Layout** (the presets, then your own), Edit layout…, hide/show,
   lock (click-through), **Appearance** (panel opacity for the board, tile opacity for the tile backgrounds, *Also fade text and bars*, decimals 1–3, GPU name on/off), **GPU tool source**, **Settings** (Hotkeys…, reset position & size), Help (step-by-step guide), About (version, author, *Check for updates* against the GitHub releases), quit.
   The menu stays open while you try settings; click elsewhere or press Esc to close it.
   Switching layout keeps the text size and changes only the window height.

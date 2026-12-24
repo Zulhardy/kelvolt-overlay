@@ -56,25 +56,19 @@ namespace Wv2Overlay
                 ShowPcName = settings.ShowGpuName,   // the saved setting keeps its old name
                 OverlayName = settings.OverlayName,   // after PcName, which it is compared with
                 Decimals = settings.Decimals,
-                Layout = settings.Layout,
                 Alerts = settings.Alerts ?? new AlertSettings(),
             };
 
-            // A saved height that is far taller than the saved layout needs means the layout was lost
-            // (e.g. the file was rewritten by an older build): fall back to that layout's own height.
-            bool custom = settings.Layout == OverlayLayout.Custom;
-            double height = Ui.MainWindow.SensibleHeight(settings.Height, settings.Width,
-                custom ? vm.Custom.DesignWidth : Ui.MainWindow.DesignWidth,
-                custom ? vm.Custom.DesignHeight : Ui.MainWindow.DesignHeightFor(settings.Layout));
-
-            var window = new MainWindow(vm)
-            {
-                Left = settings.Left, Top = settings.Top, Width = settings.Width, Height = height,
-            };
+            _fps = new FpsMonitor();
+            var window = OverlayController.CreateWindow(vm, _fps, settings);
             window.Show();
             window.EnforceOnScreen();
-            _fps = new FpsMonitor();
             _controller = new OverlayController(window, vm, store, settings, _fps);
+            if (store.FirstStart)
+            {
+                _controller.ResetPosition();      // the size of the preset
+                _controller.WatchFirstStart(TimeSpan.FromSeconds(8));
+            }
 
             _transport = new SerialSensorTransport();
             _poller = new DevicePoller(_transport, TimeSpan.FromMilliseconds(500));

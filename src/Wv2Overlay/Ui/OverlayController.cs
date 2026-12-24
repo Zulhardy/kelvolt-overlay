@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Threading;
@@ -40,6 +41,22 @@ namespace Wv2Overlay.Ui
         private string _visibleHotkey, _lockHotkey;
         private const int VisibleHotkeyId = 1, LockHotkeyId = 2;
 
+        /// <summary>The overlay's window where and as large as it was saved.</summary>
+        public static MainWindow CreateWindow(OverlayViewModel vm, FpsMonitor fps, OverlaySettings settings)
+        {
+            // Known before the window is measured: a bar shows a button instead of its FPS readings until they are set up.
+            fps.Enabled = vm.WantsFps;
+            vm.FpsStatus = FpsSetup.Describe(fps.State, settings.FpsSetupRequested, FpsSetup.TokenHasGroup());
+
+            // A saved height that is far taller than the saved layout needs means the layout was lost
+            // (e.g. the file was rewritten by an older build): fall back to that layout's own height.
+            var full = vm.Custom.FullDesignSize;
+            double height = MainWindow.SensibleHeight(settings.Height, settings.Width, full.Width, full.Height);
+            var window = new MainWindow(vm);
+            window.StartAt(new Rect(settings.Left, settings.Top, settings.Width, height));
+            return window;
+        }
+
         public OverlayController(MainWindow window, OverlayViewModel vm, SettingsStore store, OverlaySettings initial, FpsMonitor? fps = null)
         {
             _window = window; _vm = vm; _store = store;
@@ -64,7 +81,6 @@ namespace Wv2Overlay.Ui
             _strip = new AlertStripWindow(_vm);
             _stripFade = new WindowFade(_strip);
             _menu = new OverlayMenu(MenuState, new MenuActions(
-                SetLayout: SetBuiltInLayout,
                 SetCustom: SetCustomLayout,
                 ToggleVisible: ToggleVisible,
                 ToggleLock: () => SetLocked(!_locked),
@@ -119,6 +135,7 @@ namespace Wv2Overlay.Ui
             _window.LockToggleRequested += () => SetLocked(!_locked);
             _window.AlertToggleRequested += ToggleAlerts;
             _window.EditRequested += OpenEditor;
+            _window.SetUpFpsRequested += () => OpenSettings(SettingsPage.Boxes);
             _window.Closed += (_, __) => _ended = true;
             _window.CloseRequested += Quit;
             _window.HideRequested += () => Choose(AlertVisibility.Toggle(true, _vm.AlertActive, _vm.AlertShowing));
@@ -338,6 +355,7 @@ namespace Wv2Overlay.Ui
                 if (!_reveal.Shown)
                 {
                     if (was || !_passing) { _passing = true; _hoverInteractive = false; ClickThrough.Set(_window, true); }   // nothing is caught until the row is back
+                    TakeClicks(pointerShowing && _window.SetUpFpsOnScreen()?.Contains(pt) == true);      // but a button in plain sight must work
                     return;
                 }
                 if (_passing && !held && now - _shownAt < FadeInGrace) return;   // nothing is clicked while it is still appearing
@@ -352,6 +370,12 @@ namespace Wv2Overlay.Ui
             if (!_locked || _vm.IsEditing) return;
             bool over = false;
             foreach (var r in _window.HotspotsOnScreen()) if (r.Contains(pt)) { over = true; break; }
+            TakeClicks(over);
+        }
+
+        /// <summary>Lets an overlay that passes clicks through take them, while the pointer is over a button.</summary>
+        private void TakeClicks(bool over)
+        {
             if (over == _hoverInteractive) return;
             _hoverInteractive = over;
             ClickThrough.Set(_window, !over);
@@ -365,8 +389,8 @@ namespace Wv2Overlay.Ui
             _hotkeysWindow.Show();
         }
 
-        public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); var bounds = _window.ShownBounds; return new OverlaySettings(
-            bounds.X, bounds.Y, bounds.Width, bounds.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, _vm.Layout, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
+        public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); var bounds = _window.SavedBounds; return new OverlaySettings(
+            bounds.X, bounds.Y, bounds.Width, bounds.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, OverlayLayout.Custom, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
             _vm.StyleOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, BoxStyle>(_vm.StyleOverrides),
             _vm.OverlayName,
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
@@ -387,6 +411,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Opens the settings window on a page. Editing starts with it, except on Help and About, which leave the overlay as it is.</summary>
         private void OpenSettings(SettingsPage page)
         {
+            _endFirstStart?.Invoke();
             if (_editor != null)
             {
                 if (LayoutEditorWindow.OnlyRead(page) || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
@@ -411,11 +436,10 @@ namespace Wv2Overlay.Ui
             _editor.Show();
         }
 
-        /// <summary>Switches to Custom and unlocks while editing.</summary>
+        /// <summary>Unlocks while editing.</summary>
         private void BeginEditing()
         {
             _countdown.Stop();
-            _vm.Layout = OverlayLayout.Custom;
             _vm.IsEditing = true;
             ApplyVisibility();   // every box must be there to edit, waiting for an alert or not
             ClickThrough.Set(_window, false);
@@ -643,15 +667,13 @@ namespace Wv2Overlay.Ui
             _reveal.Reset();                  // the full height is set here, so the top row has to be there
             _window.SetHeaderHidden(false);
             var d = OverlaySettings.Default;
-            bool custom = _vm.Layout == OverlayLayout.Custom;
             _window.Left = d.Left; _window.Top = d.Top;
-            _window.Width = custom ? _vm.Custom.DesignWidth : d.Width;
-            _window.Height = custom ? _vm.Custom.DesignHeight : MainWindow.DesignHeightFor(_vm.Layout);
+            _window.ResetSize();
             SaveNow();
         }
 
         private MenuState MenuState() => new MenuState(OnScreen, _locked, _opacity, _tileOpacity, _fadeContent,
-            _hotSpot, _vm.Decimals, _vm.ShowPcName, _vm.Layout, _vm.Custom.LayoutNames, _vm.Custom.ActiveIndex,
+            _hotSpot, _vm.Decimals, _vm.ShowPcName, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On);
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
@@ -662,21 +684,31 @@ namespace Wv2Overlay.Ui
             return true;
         }
 
-        /// <summary>Basic, Power or All. Settings edits only custom layouts, so an open one finishes first and asks about unsaved changes.</summary>
-        private void SetBuiltInLayout(OverlayLayout layout)
+        private Action? _endFirstStart;
+
+        /// <summary>
+        /// The first start shows Gaming. If a WireView is found within <paramref name="wait"/>, its preset takes over, once, unless the user has already
+        /// picked a layout or opened Settings. It never switches by itself again.
+        /// </summary>
+        public void WatchFirstStart(TimeSpan wait)
         {
-            if (WaitsForAnswer()) return;
-            if (_editor is { EditingStarted: true })
+            var timer = new DispatcherTimer { Interval = wait };
+            void Look(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
             {
-                if (_vm.Custom.HasUnsavedChanges) _menu.Close();   // the save prompt must not sit under the menu
-                _editor.Close();
+                if (e.PropertyName != nameof(OverlayViewModel.WireViewConnected) || !_vm.WireViewConnected) return;
+                int preset = Presets.All.ToList().FindIndex(p => p.Preset == Presets.WireView);
+                SetCustomLayout(preset);
+                _window.ResetSize();
             }
-            _vm.Layout = layout;
-            SaveNow();
+            _endFirstStart = () => { timer.Stop(); _vm.PropertyChanged -= Look; _endFirstStart = null; };
+            timer.Tick += (_, __) => _endFirstStart?.Invoke();
+            _vm.PropertyChanged += Look;
+            timer.Start();
         }
 
         private void SetCustomLayout(int index)
         {
+            _endFirstStart?.Invoke();
             if (WaitsForAnswer()) return;
             if (_editor != null)
             {
@@ -684,7 +716,6 @@ namespace Wv2Overlay.Ui
                 _editor.SwitchLayout(index);
             }
             else _vm.Custom.SwitchTo(index);
-            _vm.Layout = OverlayLayout.Custom;
             SaveNow();
         }
 
@@ -714,6 +745,7 @@ namespace Wv2Overlay.Ui
 
         public void Dispose()
         {
+            _endFirstStart?.Invoke();
             _saveTimer.Stop();
             _glideTimer.Stop();
             SaveNow();

@@ -14,7 +14,7 @@ namespace Wv2Overlay.Ui
         private double _boxOpacity = 1.0, _contentOpacity = 1.0;
 
         private Brush? _accent;
-        private Brush _onAccent = Brushes.White, _labelBrush = Brushes.White, _valueBrush = Brushes.White;
+        private Brush _onAccent = Brushes.White;
 
         public TileViewModel(string pinLabel, Brush? accent = null)
         {
@@ -27,15 +27,6 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Colour of the value text, which sits on the fill: dark on a light fill, white otherwise.</summary>
         public Brush OnAccent { get => _onAccent; set => Set(ref _onAccent, value); }
-
-        /// <summary>
-        /// Colour of the value text near the bottom of the box: like <see cref="OnAccent"/> once the fill has risen to it, white while the fill is still
-        /// below it (dark text there would sit on the dark box).
-        /// </summary>
-        public Brush ValueBrush { get => _valueBrush; set => Set(ref _valueBrush, value); }
-
-        /// <summary>Colour of the title: like <see cref="OnAccent"/> when the fill reaches up to it, white otherwise.</summary>
-        public Brush LabelBrush { get => _labelBrush; set => Set(ref _labelBrush, value); }
 
         /// <summary>False for boxes that keep their Normal colour at every level (the clock dials show their limits as zones instead).</summary>
         public virtual bool ColourByLevel => true;

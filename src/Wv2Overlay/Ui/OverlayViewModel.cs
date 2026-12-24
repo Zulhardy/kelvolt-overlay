@@ -20,7 +20,6 @@ namespace Wv2Overlay.Ui
         private int _decimals = 1;
         private LinkState _state = LinkState.Disconnected;
         private SensorFrame? _frame;
-        private OverlayLayout _layout = OverlayLayout.Basic;
         private GpuSensorReading _gpu = GpuSensorReading.Unavailable;
         private const double MaxGpuTempC = 110;
         private bool _isEditing;
@@ -130,8 +129,11 @@ namespace Wv2Overlay.Ui
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
-            Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile);
+            Checks = new TileViewModel("WireView checks");
+            Trend(Checks, "", 0, FaultLabels.Length, "#2ECC71");
+            Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile) { WithoutWireView = true };
             Custom.BarWidth = () => BarLayout.Width(BarModel.Build(this));
+            Custom.FullBarWidth = () => BarLayout.Width(BarModel.BuildFull(this));
             Custom.Changed += ApplyBoxOpacity;
             Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
             Custom.Changed += UpdateWantsFps;
@@ -206,15 +208,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>The boxes of the layout that is showing; only these can raise an alert, so whatever trips is there to be seen.</summary>
-        public System.Collections.Generic.IReadOnlyList<string> BoxesOnScreen()
-        {
-            if (_layout == OverlayLayout.Custom) return Custom.Tiles.Select(t => t.Id).ToList();
-            var ids = new System.Collections.Generic.List<string> { "pins" };
-            if (ShowMetrics) ids.AddRange(new[] { "totalCurrent", "totalPower", "avgVoltage" });
-            if (ShowTemps) ids.AddRange(new[] { "onboardIn", "onboardOut", "external1", "external2" });
-            if (ShowGpuTemps) ids.AddRange(new[] { "gpuCore", "gpuHotSpot", "gpuMemory" });
-            return ids;
-        }
+        public System.Collections.Generic.IReadOnlyList<string> BoxesOnScreen() => Custom.Tiles.Select(t => t.Id).ToList();
 
         public int WatchedOnScreen => BoxesOnScreen().Count(IsWatched);
 
@@ -247,11 +241,11 @@ namespace Wv2Overlay.Ui
             foreach (var box in boxes) AlertBoxes.Add(box);
         }
 
-        /// <summary>A box as the Custom layout draws it; the fixed layouts have no boxes of their own, so theirs get the starting size.</summary>
+        /// <summary>A box as the layout draws it.</summary>
         private CustomItemViewModel AlertBox(string id)
         {
             var info = ComponentCatalog.Find(id)!;
-            var own = _layout == OverlayLayout.Custom ? Custom.Tiles.FirstOrDefault(t => t.Id == id) : null;
+            var own = Custom.Tiles.FirstOrDefault(t => t.Id == id);
             int span = own?.Shown ?? info.DefaultSpan;
             var size = new System.Windows.Size(span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow);
             if (own != null && Custom.IsFree && own.Free is System.Windows.Rect free) size = free.Size;
@@ -393,6 +387,7 @@ namespace Wv2Overlay.Ui
             "fpsLow01" => Fps[3],
             "pinMax" => PinMax,
             "pinImbalance" => PinImbalance,
+            "checks" => Checks,
             _ => null, // pins render from Tiles; info lines are not tiles
         };
 
@@ -472,9 +467,6 @@ namespace Wv2Overlay.Ui
             return luminance > 150 ? DarkText : Brushes.White;
         }
 
-        /// <summary>How far the fill must rise for it to be behind the value text, which sits at the bottom of the box.</summary>
-        private const double ValueReach = 0.45;
-
         private void Paint(string id, TileViewModel tile, BoxStyle style, double value)
         {
             if (_alerts.On && !style.Warning.On && IsWatched(id)) style = style with { Warning = style.Warning with { On = true } };
@@ -483,8 +475,6 @@ namespace Wv2Overlay.Ui
             tile.Level = level;
             tile.Accent = Solid(hex);
             tile.OnAccent = TextOn(hex);
-            tile.LabelBrush = tile.Fill >= 0.9 ? tile.OnAccent : Brushes.White;
-            tile.ValueBrush = tile.Fill >= ValueReach ? tile.OnAccent : Brushes.White;
             if (tile.Trend is { } trend)                   // a box in its own colour keeps its built-in line colour; any other colour gets a lighter line
             {
                 string line = style.Normal == BoxStyles.Default(id).Normal ? trend.DefaultLineColor : BoxStyles.Lighten(style.Normal);
@@ -527,25 +517,22 @@ namespace Wv2Overlay.Ui
             set { if (Set(ref _tileOpacity, Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, value)))) ApplyBoxOpacity(); }
         }
 
-        /// <summary>Global value for every tile, then each Custom override on top while the Custom layout is showing.</summary>
+        /// <summary>Global value for every tile, then each of the layout's own values on top.</summary>
         private void ApplyBoxOpacity()
         {
             foreach (var t in AllTiles()) t.BoxOpacity = _tileOpacity;
-            if (_layout == OverlayLayout.Custom)
+            foreach (var item in Custom.Tiles)
             {
-                foreach (var item in Custom.Tiles)
-                {
-                    if (item.Opacity is not double o) continue;
-                    if (item.Id == "pins") { foreach (var t in Tiles) t.BoxOpacity = o; }
-                    else if (ResolveTile(item.Id) is { } tile) tile.BoxOpacity = o;
-                }
+                if (item.Opacity is not double o) continue;
+                if (item.Id == "pins") { foreach (var t in Tiles) t.BoxOpacity = o; }
+                else if (ResolveTile(item.Id) is { } tile) tile.BoxOpacity = o;
             }
             foreach (var t in AllTiles()) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
             Repaint();
         }
 
         private System.Collections.Generic.IEnumerable<TileViewModel> AllTiles() =>
-            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(GpuPower).Append(CpuClock).Append(RamUsed).Append(RamClock).Append(PinMax).Append(PinImbalance);
+            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(GpuPower).Append(CpuClock).Append(RamUsed).Append(RamClock).Append(PinMax).Append(PinImbalance).Append(Checks);
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
@@ -572,7 +559,7 @@ namespace Wv2Overlay.Ui
         private SetupStatus _fpsStatus = SetupStatus.Ready;
 
         /// <summary>Why the FPS boxes are empty, if they are: shown as their small caption and in the editor.</summary>
-        public SetupStatus FpsStatus { get => _fpsStatus; set { if (Set(ref _fpsStatus, value)) RenderFps(); } }
+        public SetupStatus FpsStatus { get => _fpsStatus; set { if (!Set(ref _fpsStatus, value)) return; RenderFps(); if (Custom.Bar) Custom.Remeasure(); } }      // the bar has a button there instead
 
         private bool _fpsSetupRequested;
 
@@ -581,44 +568,40 @@ namespace Wv2Overlay.Ui
 
         private bool _wantsFps;
 
-        /// <summary>True while the Custom layout is showing and has an FPS box: only then does the app listen for frame events.</summary>
+        /// <summary>True while the layout has an FPS box: only then does the app listen for frame events.</summary>
         public bool WantsFps => _wantsFps;
 
         private static readonly string[] FpsIds = { "fps", "frameTime", "fpsLow1", "fpsLow01" };
 
         private void UpdateWantsFps()
         {
-            bool wants = _layout == OverlayLayout.Custom && Custom.Tiles.Any(t => FpsIds.Contains(t.Id));
+            bool wants = Custom.Tiles.Any(t => FpsIds.Contains(t.Id));
             if (wants != _wantsFps) { _wantsFps = wants; Raise(nameof(WantsFps)); }
         }
         public TileViewModel PinMax { get; }
         public TileViewModel PinImbalance { get; }
         public System.Collections.Generic.IReadOnlyList<FaultViewModel> Faults { get; }
 
-        public OverlayLayout Layout
+        /// <summary>The five checks as one reading. Its history counts how many are failing.</summary>
+        public TileViewModel Checks { get; }
+
+        /// <summary>The colour of that reading's word while nothing is failing.</summary>
+        public Brush ChecksBrush => (Faults.FirstOrDefault(f => f.StateText == "LOGGED") ?? Faults[0]).StateBrush;
+
+        /// <summary>One word for the five, and the check's name when it is about one of them.</summary>
+        private void SumUpChecks()
         {
-            get => _layout;
-            set
-            {
-                if (!Set(ref _layout, value)) return;
-                Repaint();
-                Raise(nameof(ShowMetrics)); Raise(nameof(ShowTemps)); Raise(nameof(ShowFaults)); Raise(nameof(ShowGpuTemps)); Raise(nameof(ShowFixedPins)); Raise(nameof(ShowCustom)); Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); ApplyBoxOpacity(); UpdateWantsFps(); UpdateAlerts();
-            }
+            var failing = Faults.Where(f => f.StateText == "FAULT").ToList();
+            var logged = Faults.Where(f => f.StateText == "LOGGED").ToList();
+            var about = failing.Count > 0 ? failing : logged;
+            Checks.ValueText = failing.Count == 1 ? "1 fault" : failing.Count > 1 ? $"{failing.Count} faults" : logged.Count > 0 ? "Logged" : _frame == null ? Dash : "OK";
+            Checks.SubText = about.Count == 1 ? about[0].Label : "";
         }
 
-        public bool ShowMetrics => _layout == OverlayLayout.Power || _layout == OverlayLayout.All;
-        public bool ShowTemps => _layout == OverlayLayout.All;
-        public bool ShowFaults => _layout == OverlayLayout.All;
-        public bool ShowGpuTemps => _layout == OverlayLayout.All;
-
-        /// <summary>The fixed six-pin row (Basic/Power/All); Custom draws its own.</summary>
-        public bool ShowFixedPins => _layout != OverlayLayout.Custom;
-        public bool ShowCustom => _layout == OverlayLayout.Custom;
-
-        /// <summary>The Custom layout as boxes, or as a text line when the layout is set to Text line; never both.</summary>
-        public bool ShowCustomTiles => ShowCustom && !Custom.TextLine && !Custom.Bar;
-        public bool ShowCustomText => ShowCustom && Custom.TextLine;
-        public bool ShowCustomBar => ShowCustom && Custom.Bar;
+        /// <summary>The layout as boxes, as a text line or as a bar; never two of them.</summary>
+        public bool ShowCustomTiles => !Custom.TextLine && !Custom.Bar;
+        public bool ShowCustomText => Custom.TextLine;
+        public bool ShowCustomBar => Custom.Bar;
 
         /// <summary>True while the layout editor is open: tiles can be dragged and resized.</summary>
         /// <summary>True while the overlay is click-through; shown in the header so it is clear why clicks do nothing.</summary>
@@ -772,6 +755,7 @@ namespace Wv2Overlay.Ui
         public void ApplyGpu(GpuSensorReading reading)
         {
             _gpu = reading;
+            NoteMissingWireView();
             if (reading.GpuDriver.Length > 0) GpuSource = reading.GpuDriver;
             RenderGpu();
             Record(GpuTemps[0], reading.CoreC);
@@ -875,7 +859,15 @@ namespace Wv2Overlay.Ui
             UpdateAlerts();
             Repaint();
             if (was != WireViewConnected) Raise(nameof(WireViewConnected));
+            if (was && !WireViewConnected) _wireViewLost = Now();
+            NoteMissingWireView();
         }
+
+        private static readonly TimeSpan MissingAfter = TimeSpan.FromSeconds(10);
+        private TimeSpan _wireViewLost = -MissingAfter;
+
+        /// <summary>A short break in the link does not take tiles away: that needs it gone for a while, or not found yet.</summary>
+        private void NoteMissingWireView() => Custom.WithoutWireView = !WireViewConnected && Now() - _wireViewLost >= MissingAfter;
 
         private void RecordWireView(SensorFrame? f)
         {
@@ -887,6 +879,7 @@ namespace Wv2Overlay.Ui
             var pins = f == null ? new PinStats(-1, double.NaN, -1, double.NaN) : PinStats.Of(f.PinCurrentA);
             Record(PinMax, pins.MaxA);
             Record(PinImbalance, pins.ImbalanceA);
+            Record(Checks, f == null ? double.NaN : Faults.Count(c => c.StateText == "FAULT"));
             for (int i = 0; i < PinTrends.Count; i++)
             {
                 PinTrends[i].History.Add(Now(), f != null && i < f.PinCurrentA.Length ? f.PinCurrentA[i] : double.NaN);
@@ -915,6 +908,7 @@ namespace Wv2Overlay.Ui
                 Show(Temps[i], f.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN, MaxTempC, format, "°C");
             for (int i = 0; i < Faults.Count; i++)
                 Faults[i].Show((f.FaultStatus & (1 << i)) != 0, (f.FaultLog & (1 << i)) != 0);
+            SumUpChecks();
         }
 
         private void Render()
@@ -957,6 +951,7 @@ namespace Wv2Overlay.Ui
                     foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }
                     foreach (var t in new[] { PinMax, PinImbalance }) { t.ValueText = Dash; t.SubText = ""; t.Fill = 0; }
                     foreach (var f in Faults) f.Show(null, false);
+                    SumUpChecks();
                     break;
             }
         }

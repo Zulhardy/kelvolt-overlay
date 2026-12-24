@@ -526,7 +526,7 @@ namespace Wv2Overlay.Ui
 
             var row = new Grid();   // the colour button and the Hot Spot drop-down lie over the row rather than inside the tick box
             row.Children.Add(box);
-            row.Children.Add(MakeColourButton(info));
+            if (info.Id != "checks") row.Children.Add(MakeColourButton(info));   // it has words in fixed colours, and no limits
             if (info.Id != "gpuHotSpot") return row;
 
             HotSpotBox = new ComboBox
@@ -636,7 +636,6 @@ namespace Wv2Overlay.Ui
             if (e.PropertyName == nameof(OverlayViewModel.WireViewConnected) || e.PropertyName == nameof(OverlayViewModel.StatusText) || e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) UpdateConnectorSources();
             if (e.PropertyName == nameof(OverlayViewModel.GpuSource)) UpdateGpuSource();
             if (e.PropertyName == nameof(OverlayViewModel.GpuName) || e.PropertyName == nameof(OverlayViewModel.CpuName)) UpdateDeviceNames();
-            if (e.PropertyName == nameof(OverlayViewModel.Layout)) SyncAlerts();   // what is watched, and alerts as text, follow the layout on show
             if (e.PropertyName != nameof(OverlayViewModel.HotSpotProvider) || HotSpotBox == null) return;
             _syncing = true;
             HotSpotBox.SelectedIndex = (int)_overlay!.HotSpotProvider;
@@ -659,7 +658,11 @@ namespace Wv2Overlay.Ui
             LayoutBox.SelectedIndex = _vm.ActiveIndex;
             NameBox.Text = _vm.ActiveName;
             EditingText.Text = $"Editing: {_vm.ActiveName}";
-            DeleteButton.IsEnabled = _vm.LayoutNames.Count > 1;
+            bool preset = _vm.Preset != null;
+            NameBox.IsEnabled = !preset;
+            DeleteButton.IsEnabled = !preset && _vm.LayoutNames.Count > 1;
+            RestoreButton.Visibility = preset ? Visibility.Visible : Visibility.Collapsed;
+            RestoreButton.IsEnabled = _vm.PresetChanged;
             foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column), (ShapeFree, LayoutShape.Free) })
                 Choose(button, _vm.Shape == shape);
             Choose(ShowTiles, !_vm.TextLine && !_vm.Bar);
@@ -691,10 +694,12 @@ namespace Wv2Overlay.Ui
             var names = _vm.LayoutNames;
             if (index < 0 || index >= names.Count || index == _vm.ActiveIndex) return;
             string target = names[index];
+            bool preset = index < _vm.PresetCount;
             SaveOrDiscard($"Save your changes to \"{_vm.ActiveName}\" first?");
-            // Discarding can remove a new layout or undo a rename, so find the target again by name.
+            // Discarding can remove a new layout or undo a rename, so find the target again by name. Presets stay where they are, and may share a name with one.
+            if (preset) { _vm.SwitchTo(index); return; }
             var now = _vm.LayoutNames;
-            for (int i = 0; i < now.Count; i++)
+            for (int i = _vm.PresetCount; i < now.Count; i++)
                 if (now[i] == target) { _vm.SwitchTo(i); return; }
         }
 
@@ -753,6 +758,8 @@ namespace Wv2Overlay.Ui
             if (Answer(() => AskDelete($"Delete the layout \"{_vm.ActiveName}\"?")))
                 _vm.DeleteActive();
         }
+
+        private void OnRestore(object sender, RoutedEventArgs e) => _vm.RestorePreset();
 
         private void OnNameCommit(object sender, RoutedEventArgs e)
         {

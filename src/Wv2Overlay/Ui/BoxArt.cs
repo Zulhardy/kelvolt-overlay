@@ -165,7 +165,8 @@ namespace Wv2Overlay.Ui
             dc.DrawRectangle(Look == BoxLook.Flat ? BoxBrush : ShadedBox, null, new Rect(0, 0, width, CanvasHeight));
             dc.Pop();
             dc.PushOpacity(tile.ContentOpacity);
-            if (Design >= BoxDesign.LLevel) PaintLarge(dc, width);
+            if (Box.Id == "checks") Checks(dc, width);
+            else if (Design >= BoxDesign.LLevel) PaintLarge(dc, width);
             else if (Design >= BoxDesign.MFill) PaintMedium(dc, width);
             else PaintPanel(Design, 0, width, width);
             dc.Pop(); dc.Pop(); dc.Pop();

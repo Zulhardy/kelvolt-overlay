@@ -26,11 +26,7 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition x:Name="PinsRow" Height="*"/>
-                <RowDefinition x:Name="MetricsRow" Height="0"/>
-                <RowDefinition x:Name="TempsRow" Height="0"/>
-                <RowDefinition x:Name="GpuRow" Height="0"/>
-                <RowDefinition x:Name="FaultsRow" Height="0"/>
+                <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
             <Border x:Name="Header" Grid.Row="0" CornerRadius="8">
@@ -209,13 +205,6 @@
             </DockPanel>
             </Border>
 
-            <ItemsControl Grid.Row="1" ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource TileTemplate}"
-                          Visibility="{Binding ShowFixedPins, Converter={StaticResource BoolToVis}}"
-                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
             <!-- a layout set to "Text line" shows the readings as plain text instead of boxes -->
             <ui:TextLineArt x:Name="CustomText" Grid.Row="1" Visibility="{Binding ShowCustomText, Converter={StaticResource BoolToVis}}"
                             Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}"
@@ -302,34 +291,6 @@
                         </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <ItemsControl Grid.Row="2" ItemsSource="{Binding Metrics}" ItemTemplate="{StaticResource MetricTileTemplate}"
-                          Visibility="{Binding ShowMetrics, Converter={StaticResource BoolToVis}}"
-                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
-            <ItemsControl Grid.Row="3" ItemsSource="{Binding Temps}" ItemTemplate="{StaticResource MetricTileTemplate}"
-                          Visibility="{Binding ShowTemps, Converter={StaticResource BoolToVis}}"
-                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
-            <ItemsControl Grid.Row="4" ItemsSource="{Binding GpuTemps}" ItemTemplate="{StaticResource MetricTileTemplate}"
-                          Visibility="{Binding ShowGpuTemps, Converter={StaticResource BoolToVis}}"
-                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
-            <ItemsControl Grid.Row="5" ItemsSource="{Binding Faults}" ItemTemplate="{StaticResource FaultTemplate}"
-                          Visibility="{Binding ShowFaults, Converter={StaticResource BoolToVis}}"
-                          Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,4'}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
             </ItemsControl>
         </Grid>
     </Border>

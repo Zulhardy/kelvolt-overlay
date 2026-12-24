@@ -104,6 +104,27 @@ namespace Wv2Overlay.Ui
         public int ActiveIndex => _active;
         public string ActiveName => _saved[_active].Name;
 
+        /// <summary>Which preset the active layout is; null for one of the user's own.</summary>
+        public string? Preset => _saved[_active].Preset;
+
+        /// <summary>How many of the layouts are presets; they come first.</summary>
+        public int PresetCount => _saved.Count(l => l.Preset != null);
+
+        /// <summary>The active layout as the app makes it, with this layout's probe names; null when it is not a preset.</summary>
+        private NamedCustomLayout? Original => Presets.Find(Preset) is { } p
+            ? p with { Layout = ComponentCatalog.Sanitize(p.Layout) with { External1Name = _name1, External2Name = _name2 } } : null;
+
+        public bool PresetChanged => Original is { } original && !Same(new[] { _saved[_active] with { Layout = ToSettings() } }, new[] { original });
+
+        /// <summary>Puts the active preset back as the app makes it. Until it is saved this can be undone like any other change.</summary>
+        public void RestorePreset()
+        {
+            if (Original is not { } original) return;
+            _saved[_active] = original;
+            Load(original.Layout);
+            LibraryTouched();
+        }
+
         /// <summary>What should be stored: the library with the active layout folded in, plus which one is active.
         /// While the editor holds unsaved changes this is the library as last saved.</summary>
         public (NamedCustomLayout[] Layouts, int Active) ToLibrary()
@@ -144,7 +165,11 @@ namespace Wv2Overlay.Ui
                 && a.SelectMany(l => l.Layout.Items).Zip(b.SelectMany(l => l.Layout.Items), (x, y) => SameBox(x.Box, y.Box)).All(same => same);
         }
 
-        public void BeginEdit() => Rebase();
+        public void BeginEdit()
+        {
+            Rebase();
+            if (HideOrShowTiles()) Touched();
+        }
 
         public void Save()
         {
@@ -167,6 +192,7 @@ namespace Wv2Overlay.Ui
         {
             if (HasUnsavedChanges) Discard();
             _baseline = null;
+            if (HideOrShowTiles()) Touched();
         }
 
         private void Rebase()
@@ -190,7 +216,7 @@ namespace Wv2Overlay.Ui
         public void New()
         {
             Commit();
-            string name = ComponentCatalog.UniqueLayoutName("Custom " + (_saved.Count + 1), _saved.Select(l => l.Name));
+            string name = ComponentCatalog.UniqueLayoutName("Custom " + (_saved.Count - PresetCount + 1), _saved.Select(l => l.Name));
             _saved.Add(new NamedCustomLayout(name, ComponentCatalog.Blank));
             _active = _saved.Count - 1;
             Load(_saved[_active].Layout);
@@ -201,8 +227,9 @@ namespace Wv2Overlay.Ui
         {
             Commit();
             string name = ComponentCatalog.UniqueLayoutName(ActiveName + " copy", _saved.Select(l => l.Name));
-            _saved.Insert(_active + 1, new NamedCustomLayout(name, _saved[_active].Layout));
-            _active++;
+            var copy = new NamedCustomLayout(name, _saved[_active].Layout);
+            _active = Math.Max(_active + 1, PresetCount);   // below the presets, which stay together
+            _saved.Insert(_active, copy);
             Load(_saved[_active].Layout);
             LibraryTouched();
         }
@@ -210,17 +237,17 @@ namespace Wv2Overlay.Ui
         public void Rename(string name)
         {
             string clean = ComponentCatalog.CleanLayoutName(name, "");
-            if (clean.Length == 0) return;
+            if (clean.Length == 0 || clean == ActiveName || Preset != null) return;
             clean = ComponentCatalog.UniqueLayoutName(clean, _saved.Where((_, i) => i != _active).Select(l => l.Name));
             if (clean == ActiveName) return;
             _saved[_active] = _saved[_active] with { Name = clean };
             LibraryTouched();
         }
 
-        /// <summary>Deletes the active layout and activates its neighbour. The last remaining layout cannot be deleted.</summary>
+        /// <summary>Deletes the active layout and activates its neighbour. A preset and the last remaining layout cannot be deleted.</summary>
         public bool DeleteActive()
         {
-            if (_saved.Count <= 1) return false;
+            if (_saved.Count <= 1 || Preset != null) return false;
             _saved.RemoveAt(_active);
             _active = Math.Min(_active, _saved.Count - 1);
             Load(_saved[_active].Layout);
@@ -243,8 +270,49 @@ namespace Wv2Overlay.Ui
         private LayoutShape _shape = LayoutShape.Grid;
         private bool _roomy = true, _textLine, _bar;
 
+        // ---- WireView tiles without a WireView ----------------------------------------------------------
+
+        private static readonly string[] WireViewTiles = { "onboardIn", "onboardOut", "external1", "external2" };
+        private readonly System.Collections.Generic.List<(int At, CustomItemViewModel Tile)> _hidden = new();
+        private bool _withoutWireView;
+
+        /// <summary>
+        /// True while there is no WireView. The Temperatures preset then leaves its four WireView tiles out instead of showing them empty. They are still
+        /// part of the layout: what is saved has them, and editing shows them.
+        /// </summary>
+        public bool WithoutWireView
+        {
+            get => _withoutWireView;
+            set { if (_withoutWireView == value) return; _withoutWireView = value; if (HideOrShowTiles()) Touched(); }
+        }
+
+        /// <summary>Every tile of the layout, the hidden ones in their places.</summary>
+        public System.Collections.Generic.List<CustomItemViewModel> AllTiles()
+        {
+            var all = Tiles.ToList();
+            foreach (var (at, tile) in _hidden) all.Insert(Math.Min(at, all.Count), tile);
+            return all;
+        }
+
+        /// <summary>True when that changed what is showing.</summary>
+        private bool HideOrShowTiles()
+        {
+            var all = AllTiles();
+            bool hide = _withoutWireView && _baseline == null && Preset == Presets.Temperatures && all.Any(t => !WireViewTiles.Contains(t.Id));
+            if (hide ? !Tiles.Any(t => WireViewTiles.Contains(t.Id)) : _hidden.Count == 0) return false;
+            foreach (var (at, tile) in _hidden) Tiles.Insert(Math.Min(at, Tiles.Count), tile);
+            _hidden.Clear();
+            if (!hide) return true;
+            _hidden.AddRange(all.Select((tile, at) => (at, tile)).Where(t => WireViewTiles.Contains(t.tile.Id)));
+            foreach (var (_, tile) in _hidden) Tiles.Remove(tile);
+            return true;
+        }
+
         /// <summary>The design width of the bar, which the view model knows how to measure.</summary>
         public Func<double>? BarWidth { get; set; }
+
+        /// <summary>The same with nothing left out (see <see cref="FullDesignSize"/>).</summary>
+        public Func<double>? FullBarWidth { get; set; }
 
         /// <summary>True when the readings are shown as a one-line bar.</summary>
         public bool Bar
@@ -391,7 +459,7 @@ namespace Wv2Overlay.Ui
         {
             if (!IsFree || !HasCanvas || size.Width <= 0 || size.Height <= 0 || size == _canvas) return;
             double fx = size.Width / _canvas.Width, fy = size.Height / _canvas.Height;
-            foreach (var tile in Tiles)
+            foreach (var tile in AllTiles())
                 if (tile.Free is Rect b) tile.Free = new Rect(b.X * fx, b.Y * fy, b.Width * fx, b.Height * fy);
             _canvas = size;
             Touched();
@@ -433,6 +501,24 @@ namespace Wv2Overlay.Ui
         public double DesignWidth => IsFree ? _canvas.Width : _bar && BarWidth != null ? BarWidth() : _textLine ? TextLineLayout.DesignWidth(_shape, ReadingCount) : ShapeLayout.DesignWidth(_shape, Spans());
         public double DesignHeight => IsFree ? ShapeLayout.HeaderAndPadding + _canvas.Height : _bar ? BarLayout.DesignHeight : _textLine ? TextLineLayout.DesignHeight(_shape, ReadingCount, _roomy) : ShapeLayout.DesignHeight(_shape, Spans(), _roomy);
 
+        /// <summary>
+        /// The design size with everything the layout has, also what is left out for now: the WireView tiles without a WireView, and a bar's FPS readings
+        /// before they are set up. The window is saved at this size, so what happens to be missing never wears it away.
+        /// </summary>
+        public Size FullDesignSize
+        {
+            get
+            {
+                if (IsFree) return new Size(DesignWidth, DesignHeight);
+                if (_bar && FullBarWidth != null) return new Size(FullBarWidth(), DesignHeight);
+                var tiles = AllTiles();
+                var spans = tiles.Select(t => t.Span).ToList();
+                int readings = TextReadings.Count(tiles.Select(t => t.Id));
+                return _textLine ? new Size(TextLineLayout.DesignWidth(_shape, readings), TextLineLayout.DesignHeight(_shape, readings, _roomy))
+                    : new Size(ShapeLayout.DesignWidth(_shape, spans), ShapeLayout.DesignHeight(_shape, spans, _roomy));
+            }
+        }
+
         /// <summary>Gives every box the size its shape puts it at.</summary>
         private void Place()
         {
@@ -449,15 +535,25 @@ namespace Wv2Overlay.Ui
         public string External1Name { get => _name1; set => SetName(ref _name1, "external1", value, ComponentCatalog.DefaultExternal1); }
         public string External2Name { get => _name2; set => SetName(ref _name2, "external2", value, ComponentCatalog.DefaultExternal2); }
 
-        public bool IsEnabled(string id) => Tiles.Any(t => t.Id == id);
+        public bool IsEnabled(string id) => AllTiles().Any(t => t.Id == id);
 
         public void SetEnabled(string id, bool on)
         {
             var info = ComponentCatalog.Find(id);
             if (info == null || IsEnabled(id) == on) return;
             if (on) Tiles.Add(NewItem(info, info.DefaultSpan));
-            else Tiles.Remove(Tiles.First(t => t.Id == id));
+            else if (Tiles.FirstOrDefault(t => t.Id == id) is { } tile) Tiles.Remove(tile);
+            else TakeOutHidden(id);
+            HideOrShowTiles();
             Touched();
+        }
+
+        private void TakeOutHidden(string id)
+        {
+            var all = AllTiles().Where(t => t.Id != id).ToList();
+            var ids = _hidden.Select(h => h.Tile.Id).Where(i => i != id).ToList();
+            _hidden.Clear();
+            _hidden.AddRange(all.Select((tile, at) => (at, tile)).Where(t => ids.Contains(t.tile.Id)));
         }
 
         public void Move(int from, int to)
@@ -545,7 +641,7 @@ namespace Wv2Overlay.Ui
 
         public CustomLayoutSettings ToSettings()
         {
-            var items = Tiles.Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free), t.Swapped)).ToArray();
+            var items = AllTiles().Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free), t.Swapped)).ToArray();
             return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy, _textLine, _canvas.Width, _canvas.Height, _snap, _bar);
         }
 
@@ -555,6 +651,7 @@ namespace Wv2Overlay.Ui
         private void Load(CustomLayoutSettings s)
         {
             Tiles.Clear();
+            _hidden.Clear();
             _canvas = s.FreeWidth > 0 && s.FreeHeight > 0 ? new Size(s.FreeWidth, s.FreeHeight) : new Size();
             foreach (var item in s.Items)
             {
@@ -566,6 +663,7 @@ namespace Wv2Overlay.Ui
             if (s.Shape == LayoutShape.Free && Tiles.Count > 0 && Tiles.All(t => t.Free == null)) _canvas = new Size();
             _shape = s.Shape; _roomy = s.Roomy; _textLine = s.TextLine && s.Shape != LayoutShape.Free; _bar = s.Bar && s.Shape != LayoutShape.Free; _snap = s.SnapToGrid;
             Place();
+            if (HideOrShowTiles()) Place();
             Raise(nameof(IsFree)); Raise(nameof(SnapToGrid)); Raise(nameof(CanvasSize));
             Raise(nameof(Shape)); Raise(nameof(Roomy)); Raise(nameof(TextLine)); Raise(nameof(Bar)); Raise(nameof(ReadingCount)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight));
             _name1 = s.External1Name; _name2 = s.External2Name;

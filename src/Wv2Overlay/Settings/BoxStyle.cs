@@ -53,6 +53,7 @@ namespace Wv2Overlay.Settings
             ["fps"] = new Entry("#2ECC71", 60, 30, "FPS", HigherIsWorse: false),
             ["fpsLow1"] = new Entry("#2ECC71", 45, 25, "FPS", HigherIsWorse: false),
             ["fpsLow01"] = new Entry("#2ECC71", 30, 20, "FPS", HigherIsWorse: false),
+            ["checks"] = new Entry("#2ECC71", 0.5, 0.5, ""),       // the reading is how many of the five are failing, so one is enough
             ["frameTime"] = new Entry("#FFA000", 25, 40, "ms"),
         };
 
@@ -93,8 +94,8 @@ namespace Wv2Overlay.Settings
 
         public static bool IsTemperature(string id) => Temperatures.Contains(id);
 
-        /// <summary>True for every box that has a graph to add to; only the pin block, which is six boxes, has none.</summary>
-        public static bool HasGraph(string id) => id != "pins";
+        /// <summary>True for every box that has a graph to add to; the pin block, which is six boxes, and the WireView checks have none.</summary>
+        public static bool HasGraph(string id) => id is not ("pins" or "checks");
 
         public static string UnitOf(string id) => Table.TryGetValue(id, out var e) ? e.Unit : "";
 

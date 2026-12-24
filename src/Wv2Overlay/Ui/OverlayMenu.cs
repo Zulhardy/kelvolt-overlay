@@ -9,12 +9,12 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
     public sealed record MenuState(bool Visible, bool Locked, double Opacity, double TileOpacity, bool FadeContent,
-        HotSpotProvider HotSpot, int Decimals, bool ShowPcName, OverlayLayout Layout,
-        IReadOnlyList<string> CustomNames, int ActiveCustom, string VisibleHotkey, string LockHotkey,
+        HotSpotProvider HotSpot, int Decimals, bool ShowPcName,
+        IReadOnlyList<string> CustomNames, int PresetCount, int ActiveCustom, string VisibleHotkey, string LockHotkey,
         string StatusText, bool StatusOk, bool AlertMode = false);
 
     /// <summary>What the right-click menu does.</summary>
-    public sealed record MenuActions(Action<OverlayLayout> SetLayout, Action<int> SetCustom, Action ToggleVisible,
+    public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible,
         Action ToggleLock, Action<double> SetOpacity, Action<double> SetTileOpacity, Action ToggleFade,
         Action<HotSpotProvider> SetHotSpot, Action<int> SetDecimals, Action TogglePcName, Action EditLayout,
         Action Hotkeys, Action ResetPlacement, Action About, Action Quit, Action? ToggleAlerts = null, Action? Help = null);
@@ -66,7 +66,6 @@ namespace Wv2Overlay.Ui
             (HotSpotProvider.GpuZ, "GPU-Z", "GPU-Z"), (HotSpotProvider.HwInfo, "HWiNFO64 (Shared Memory Support on)", "HWiNFO64"),
             (HotSpotProvider.Aida64, "AIDA64 (shared memory on)", "AIDA64"),
         };
-        private static readonly OverlayLayout[] Layouts = { OverlayLayout.Basic, OverlayLayout.Power, OverlayLayout.All, OverlayLayout.Custom };
 
         private readonly Func<MenuState> _state;
         private readonly MenuActions _actions;
@@ -87,20 +86,11 @@ namespace Wv2Overlay.Ui
             _updates.Add(s => { status.Value = s.StatusText; status.Image = s.StatusOk ? _okDot : _offDot; });
             Strip.Items.Add(status);
             Strip.Items.Add(new ToolStripSeparator());
-            Strip.Items.Add(new ToolStripMenuItem("Layout") { Name = "layoutHeader" });
 
-            foreach (var layout in Layouts)
-            {
-                var item = layout == OverlayLayout.Custom ? Value("layout.Custom", "Custom") : new ToolStripMenuItem(layout.ToString()) { Name = "layout." + layout };
-                OnClick(item, () => _actions.SetLayout(layout));
-                _updates.Add(s => item.Checked = s.Layout == layout);
-                Strip.Items.Add(item);
-                if (item is ValueMenuItem custom)
-                {
-                    Prepare(custom.DropDown);
-                    _updates.Add(s => UpdateSavedLayouts(custom, s));
-                }
-            }
+            var layouts = Value("layout", "Layout");
+            Prepare(layouts.DropDown);
+            _updates.Add(s => UpdateLayouts(layouts, s));
+            Strip.Items.Add(layouts);
             Strip.Items.Add(Window("editLayout", "Edit layout…", _actions.EditLayout));
             Strip.Items.Add(new ToolStripSeparator());
 
@@ -239,23 +229,27 @@ namespace Wv2Overlay.Ui
             return parent;
         }
 
-        private void UpdateSavedLayouts(ValueMenuItem custom, MenuState state)
+        private int _presetsShown;
+
+        /// <summary>The presets, a line, and the user's own layouts.</summary>
+        private void UpdateLayouts(ValueMenuItem layouts, MenuState state)
         {
-            var items = custom.DropDownItems;
-            if (!items.Cast<ToolStripItem>().Select(i => i.Text).SequenceEqual(state.CustomNames))
+            var items = layouts.DropDownItems;
+            if (_presetsShown != state.PresetCount || !items.OfType<ToolStripMenuItem>().Select(i => i.Text).SequenceEqual(state.CustomNames))
             {
+                _presetsShown = state.PresetCount;
                 var old = items.Cast<ToolStripItem>().ToArray();
                 items.Clear();
                 foreach (var item in old) item.Dispose();
                 for (int i = 0; i < state.CustomNames.Count; i++)
                 {
                     int index = i;
+                    if (i == state.PresetCount && i > 0) items.Add(new ToolStripSeparator());
                     items.Add(Command("custom." + index, state.CustomNames[index], () => _actions.SetCustom(index)));
                 }
             }
-            for (int i = 0; i < items.Count; i++)
-                ((ToolStripMenuItem)items[i]).Checked = state.Layout == OverlayLayout.Custom && i == state.ActiveCustom;
-            custom.Value = state.ActiveCustom >= 0 && state.ActiveCustom < state.CustomNames.Count ? state.CustomNames[state.ActiveCustom] : "";
+            foreach (var (item, i) in items.OfType<ToolStripMenuItem>().Select((item, i) => (item, i))) item.Checked = i == state.ActiveCustom;
+            layouts.Value = state.ActiveCustom >= 0 && state.ActiveCustom < state.CustomNames.Count ? state.CustomNames[state.ActiveCustom] : "";
         }
     }
 }
