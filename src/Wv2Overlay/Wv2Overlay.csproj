@@ -12,7 +12,7 @@
     <IconDir>Assets\</IconDir>
     <IconDir Condition="Exists('..\..\branding\app.ico') And Exists('..\..\branding\AppMark.xaml')">..\..\branding\</IconDir>
     <ApplicationIcon>$(IconDir)app.ico</ApplicationIcon>
-    <Version>1.11.0</Version>
+    <Version>1.11.1</Version>
     <Authors>Zulhardy Rahim</Authors>
     <Product>KelVolt Overlay</Product>
     <Copyright>Copyright (c) 2026 Zulhardy Rahim</Copyright>
