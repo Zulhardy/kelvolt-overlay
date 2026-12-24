@@ -541,15 +541,21 @@ namespace Wv2Overlay.Ui
         {
             var info = ComponentCatalog.Find(id);
             if (info == null || IsEnabled(id) == on) return;
-            if (on) Tiles.Add(NewItem(info, info.DefaultSpan));
-            else if (Tiles.FirstOrDefault(t => t.Id == id) is { } tile) Tiles.Remove(tile);
-            else TakeOutHidden(id);
+            string group = BarOrder.GroupOf(id);
+            if (on) { Tiles.Add(NewItem(info, info.DefaultSpan)); Forget(group); }
+            else
+            {
+                var last = ToItem(AllTiles().First(t => t.Id == id));
+                TakeOut(id);
+                if (_bar && !IsGroupOn(group)) _barOff.Add(last);      // the same as switching the group off
+            }
             HideOrShowTiles();
             Touched();
         }
 
-        private void TakeOutHidden(string id)
+        private void TakeOut(string id)
         {
+            if (Tiles.FirstOrDefault(t => t.Id == id) is { } shown) { Tiles.Remove(shown); return; }
             var all = AllTiles().Where(t => t.Id != id).ToList();
             var ids = _hidden.Select(h => h.Tile.Id).Where(i => i != id).ToList();
             _hidden.Clear();
@@ -563,20 +569,86 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
-        /// <summary>A drag along the bar: a group is one block, and takes the place of the group holding the target.</summary>
-        public void MoveOnBar(string id, string targetId)
+        // ---- The bar's groups ---------------------------------------------------------------------------
+
+        private string[] _barOrder = BarOrder.Default;      // every reading, group after group; apart from the tiles, which keep an order of their own
+        private readonly System.Collections.Generic.List<LayoutItem> _barOff = new();     // the readings of the groups switched off
+
+        /// <summary>Every reading in the order of the bar, shown or not.</summary>
+        public System.Collections.Generic.IReadOnlyList<string> AllOnBar => _barOrder;
+
+        /// <summary>The groups from left to right, also the ones with nothing shown.</summary>
+        public System.Collections.Generic.IReadOnlyList<string> BarGroups => _barOrder.Select(BarOrder.GroupOf).Distinct().ToList();
+
+        /// <summary>A group's readings in their order, shown or not.</summary>
+        public System.Collections.Generic.IReadOnlyList<string> BarReadings(string group) => _barOrder.Where(id => BarOrder.GroupOf(id) == group).ToList();
+
+        public bool HasStartingOrder(string group) => BarReadings(group).SequenceEqual(BarOrder.Groups.First(g => g.Name == group).Ids);
+
+        public void SetBarOrder(System.Collections.Generic.IEnumerable<string> order)
         {
-            if (!IsEnabled(id) || !IsEnabled(targetId)) return;
-            var groups = Tiles.GroupBy(t => BarModel.GroupOf(t.Id)).Select(g => g.ToList()).ToList();
-            var from = groups.First(g => g.Any(t => t.Id == id));
-            var to = groups.First(g => g.Any(t => t.Id == targetId));
-            if (from == to) return;
-            int place = groups.IndexOf(to);
-            groups.Remove(from); groups.Insert(place, from);
-            var order = groups.SelectMany(g => g).ToList();
-            for (int i = 0; i < order.Count; i++) Tiles.Move(Tiles.IndexOf(order[i]), i);
+            var clean = BarOrder.Clean(order);
+            if (clean.SequenceEqual(_barOrder)) return;
+            _barOrder = clean;
             Touched();
         }
+
+        /// <summary>Puts these readings first in their group; its others stay behind them, in the order they have.</summary>
+        public void OrderReadings(string group, System.Collections.Generic.IReadOnlyList<string> first)
+        {
+            var own = first.Concat(BarReadings(group).Except(first)).ToList();
+            SetBarOrder(BarGroups.SelectMany(g => g == group ? own : BarReadings(g)));
+        }
+
+        /// <summary>A drag: puts a group at a position among the others in sight. The ones out of sight keep their places.</summary>
+        public void PlaceGroup(string group, System.Collections.Generic.IReadOnlyList<string> others, int at)
+        {
+            if (others.Count == 0) return;
+            var groups = BarGroups.Where(g => g != group).ToList();
+            groups.Insert(at < others.Count ? groups.IndexOf(others[at]) : groups.IndexOf(others[^1]) + 1, group);
+            SetBarOrder(groups.SelectMany(BarReadings));
+        }
+
+        private string? _markedGroup;
+
+        /// <summary>The group outlined on the bar because Settings is moving or changing it; null for none.</summary>
+        public string? MarkedGroup { get => _markedGroup; set => Set(ref _markedGroup, value); }
+
+        /// <summary>A reading's name; the probes have the user's own.</summary>
+        public string TitleOf(string id) => id == "external1" ? _name1 : id == "external2" ? _name2 : ComponentCatalog.Find(id)!.Title;
+
+        public bool IsGroupOn(string group) => AllTiles().Any(t => BarOrder.GroupOf(t.Id) == group);
+
+        /// <summary>What a group shows; when it is off, what switching it on brings: the readings it had, or the first one of a group never used.</summary>
+        public System.Collections.Generic.IReadOnlyList<string> GroupList(string group)
+        {
+            var ids = BarReadings(group);
+            if (IsGroupOn(group)) return ids.Where(IsEnabled).ToList();
+            var had = ids.Where(id => _barOff.Any(i => i.Id == id)).ToList();
+            return had.Count > 0 ? had : ids.Take(1).ToList();
+        }
+
+        /// <summary>Switches a whole group on the bar off or on. It comes back with the readings it had, as they were.</summary>
+        public void SetGroupOn(string group, bool on)
+        {
+            if (IsGroupOn(group) == on) return;
+            if (on)
+            {
+                foreach (var id in GroupList(group))
+                    Tiles.Add(_barOff.FirstOrDefault(i => i.Id == id) is { } had ? FromItem(had) : NewItem(ComponentCatalog.Find(id)!, ComponentCatalog.Find(id)!.DefaultSpan));
+                Forget(group);
+            }
+            else
+            {
+                var own = AllTiles().Where(t => BarOrder.GroupOf(t.Id) == group).ToList();
+                _barOff.AddRange(own.Select(ToItem));
+                foreach (var tile in own) TakeOut(tile.Id);
+            }
+            HideOrShowTiles();
+            Touched();
+        }
+
+        private void Forget(string group) => _barOff.RemoveAll(i => BarOrder.GroupOf(i.Id) == group);
 
         public void SetSpan(string id, int span)
         {
@@ -641,8 +713,18 @@ namespace Wv2Overlay.Ui
 
         public CustomLayoutSettings ToSettings()
         {
-            var items = AllTiles().Select(t => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free), t.Swapped)).ToArray();
-            return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy, _textLine, _canvas.Width, _canvas.Height, _snap, _bar);
+            var items = AllTiles().Select(ToItem).ToArray();
+            return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy, _textLine, _canvas.Width, _canvas.Height, _snap, _bar,
+                BarOrder.ToSave(_barOrder, _bar, items), _barOff.Count > 0 ? _barOff.ToArray() : null);
+        }
+
+        private LayoutItem ToItem(CustomItemViewModel t) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free), t.Swapped);
+
+        private CustomItemViewModel FromItem(LayoutItem item)
+        {
+            var tile = NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen, item.Swapped);
+            if (item.Box is FreeBox b && HasCanvas) tile.Free = new Rect(b.X * _canvas.Width, b.Y * _canvas.Height, b.W * _canvas.Width, b.H * _canvas.Height);
+            return tile;
         }
 
         private FreeBox? Fractions(Rect? box) => box is Rect b && HasCanvas
@@ -653,12 +735,10 @@ namespace Wv2Overlay.Ui
             Tiles.Clear();
             _hidden.Clear();
             _canvas = s.FreeWidth > 0 && s.FreeHeight > 0 ? new Size(s.FreeWidth, s.FreeHeight) : new Size();
-            foreach (var item in s.Items)
-            {
-                var tile = NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen, item.Swapped);
-                if (item.Box is FreeBox b && HasCanvas) tile.Free = new Rect(b.X * _canvas.Width, b.Y * _canvas.Height, b.W * _canvas.Width, b.H * _canvas.Height);
-                Tiles.Add(tile);
-            }
+            _barOrder = s.BarOrder ?? BarOrder.Unsaved(s.Bar && s.Shape != LayoutShape.Free, s.Items);
+            _barOff.Clear();
+            if (s.BarOff != null) _barOff.AddRange(s.BarOff);
+            foreach (var item in s.Items) Tiles.Add(FromItem(item));
             // a Free layout from a file without places is laid out afresh, as a grid
             if (s.Shape == LayoutShape.Free && Tiles.Count > 0 && Tiles.All(t => t.Free == null)) _canvas = new Size();
             _shape = s.Shape; _roomy = s.Roomy; _textLine = s.TextLine && s.Shape != LayoutShape.Free; _bar = s.Bar && s.Shape != LayoutShape.Free; _snap = s.SnapToGrid;

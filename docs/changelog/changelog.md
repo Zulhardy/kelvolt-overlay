@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-24 — Arrange the bar
+
+### Added
+- **Groups on the bar**, on the **Layout** page when a layout is shown as a Bar: drag groups up and down to put them in order, switch a whole group off and on, and click **Change** to order its readings by clicking their names, with a preview. Up and down arrow keys move a group too.
+- Help has a new topic, "Arrange the bar".
+
+### Changed
+- Dragging a group moves it on the bar straight away, instead of when it is let go. This goes for dragging on the overlay too.
+- Readings on the bar start in a fixed order, the most important first. Bars saved before keep the order of their groups; the readings inside each group move to the new starting order.
+- The bar has an order of its own, saved with each layout. Arranging it no longer changes the order of the tiles.
+
+### Fixed
+- A reading, or a whole group, switched off and on again went to the end. It now goes back to its place.
+
 ## 2026-12-24 — The countdown waits for your mouse
 
 ### Changed

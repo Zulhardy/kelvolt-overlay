@@ -85,7 +85,7 @@ namespace Wv2Overlay.Ui
 
         public void Refresh()
         {
-            _name.Text = _id == "external1" ? _overlay.Custom.External1Name : _id == "external2" ? _overlay.Custom.External2Name : ComponentCatalog.Find(_id)!.Title;
+            _name.Text = _overlay.Custom.TitleOf(_id);
             _arrow.Text = Options == null ? "\u25B8" : "\u25BE";
             Colour = _overlay.StyleOf(_id).Normal;
             _square.Background = FaultViewModel.Frozen(Colour);

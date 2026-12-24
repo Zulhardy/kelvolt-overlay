@@ -27,7 +27,9 @@ namespace Wv2Overlay.Settings
     /// <summary>Shape is how the boxes are arranged; Roomy picks the taller box size over the compact one; TextLine shows every reading as plain text instead of boxes, and Bar as a one-line bar. A file from before these existed opens as a roomy grid of boxes.</summary>
     public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name, LayoutShape Shape = LayoutShape.Grid, bool Roomy = true, bool TextLine = false,
         double FreeWidth = 0, double FreeHeight = 0,   // the size, in design units, that the Free fractions are measured against; 0 = no free arrangement yet
-        bool SnapToGrid = true, bool Bar = false);
+        bool SnapToGrid = true, bool Bar = false,
+        string[]? BarOrder = null,     // every reading in the order of the bar, group after group (see the BarOrder class); null when there is nothing to save
+        LayoutItem[]? BarOff = null);  // the readings of the groups switched off on the bar, to bring back with them
 
     /// <summary>One saved layout: a display name plus its arrangement, and for a preset which one it is (see <see cref="Presets"/>).</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null);
@@ -148,15 +150,25 @@ namespace Wv2Overlay.Settings
                 External2Name = CleanName(s?.External2Name, DefaultExternal2),
                 Shape = shape, Roomy = s?.Roomy ?? true, TextLine = s?.TextLine ?? false, Bar = s?.Bar ?? false,
             };
+            var items = CleanItems(s.Items);
+            bool bar = s.Bar && shape != LayoutShape.Free;
+            var shown = items.Select(i => BarOrder.GroupOf(i.Id)).ToHashSet();
+            var off = CleanItems(s.BarOff ?? Array.Empty<LayoutItem>()).Where(i => !shown.Contains(BarOrder.GroupOf(i.Id))).ToArray();
+            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid, bar,
+                s.BarOrder == null ? null : BarOrder.ToSave(BarOrder.Clean(s.BarOrder), bar, items), off.Length > 0 ? off : null);
+        }
+
+        private static List<LayoutItem> CleanItems(IEnumerable<LayoutItem?> from)
+        {
             var seen = new HashSet<string>();
             var items = new List<LayoutItem>();
-            foreach (var item in s.Items)
+            foreach (var item in from)
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
                 items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box), item.Swapped));
             }
-            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid, s.Bar && shape != LayoutShape.Free);
+            return items;
         }
 
         /// <summary>Far wider than every reading at Large in one row (13,000), so only a damaged file is cut.</summary>
