@@ -136,6 +136,7 @@ namespace Wv2Overlay.Ui
             Custom.FullBarWidth = () => BarLayout.Width(BarModel.BuildFull(this));
             Custom.Changed += ApplyBoxOpacity;
             Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
+            Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.MarkedGroup)) Repaint(); };
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
             Custom.Changed += UpdateAlerts;

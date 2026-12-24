@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-24 — The bar's readings changed places when switched off and on
+
+- Problem: on the Bar, a reading switched off and on again went to the end of its group, and a group with all its readings switched off went to the end of the bar.
+- Root cause: the bar had no order of its own. It used the order of the tiles, where a new tile goes last.
+- Fix: each layout saves an order for the bar with a place for every reading, shown or not (`BarOrder`). Layouts from before open with their groups where they were.
+- Tests: `BarOrderTests` (places, saving, Undo, older and damaged files, groups off and on), `BarGroupListTests` (the list in Settings) and `BarTests` (dragging on the bar) (local only).
+- Regression risk: medium. The settings file has two new optional entries for each layout; older versions of the app ignore them.
+
 ## 2026-12-24 — Pins was added at size L
 
 - Problem: switching Pins on added it at size L, also after it had been made smaller, removed and added again. Every other reading starts at S.

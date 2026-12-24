@@ -102,6 +102,7 @@ namespace Wv2Overlay.Ui
                 });
             UpdateConnectorSources();
             UpdateGpuSource();
+            if (_overlay != null) BarList.Attach(_overlay);
             // Decided once: afterwards only a click on a header opens or closes a card.
             foreach (var pair in _groups) pair.Value.IsExpanded = _counts[pair.Key].Ids.Exists(_vm.IsEnabled);
             Sync();
@@ -128,7 +129,7 @@ namespace Wv2Overlay.Ui
                 Closed += (_, __) => _options.Changed -= SyncOptions;
             }
             Closing += (_, __) => { CommitNames(); SaveOrDiscard("Do you want to save your layout?"); };
-            Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); foreach (var row in _rows.Values) row.Show(false); };
+            Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); _vm.MarkedGroup = null; foreach (var row in _rows.Values) row.Show(false); };
             if (_overlay != null)
             {
                 _overlay.PropertyChanged += OnOverlayChanged;
@@ -651,6 +652,8 @@ namespace Wv2Overlay.Ui
             // only what works with the way the layout is shown
             static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
             BarNote.Visibility = When(_vm.Bar);
+            BarGroupsPart.Visibility = When(_vm.Bar && _overlay != null);
+            BarList.Refresh();
             ArrangeLine.Visibility = When(!_vm.Bar);
             ShapeFree.Visibility = When(!_vm.TextLine);
             FreeTools.Visibility = When(_vm.IsFree);

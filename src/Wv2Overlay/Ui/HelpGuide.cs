@@ -55,6 +55,14 @@ namespace Wv2Overlay.Ui
                     "Click ◀ or ▶ for another design, ◐ to make the tile see-through, or ✕ to remove it.",
                     "Click **Save** at the bottom.",
                 }, "Changed your mind? **Undo** goes back to the last save.", SettingsPage.Layout),
+                new HelpTopic("Arrange the bar", new[]
+                {
+                    "Open the **Layout** page and pick **Bar**.",
+                    "Under **Groups on the bar**, drag a group up or down. The bar on your screen changes as you drag.",
+                    "Use the switch beside a group to turn all of it off or on.",
+                    "Click **Change** to choose its readings. Click their names in the order you want them.",
+                    "Click **Save** at the bottom.",
+                }, "A reading you turn off keeps its place, so it comes back where it was. **Reset to default** puts a group's readings back in the order they started in.", SettingsPage.Layout),
                 new HelpTopic("Change colours and warning limits", new[]
                 {
                     "Open the **Readings** page.",

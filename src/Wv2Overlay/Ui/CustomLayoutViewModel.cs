@@ -609,6 +609,14 @@ namespace Wv2Overlay.Ui
             SetBarOrder(groups.SelectMany(BarReadings));
         }
 
+        private string? _markedGroup;
+
+        /// <summary>The group outlined on the bar because Settings is moving or changing it; null for none.</summary>
+        public string? MarkedGroup { get => _markedGroup; set => Set(ref _markedGroup, value); }
+
+        /// <summary>A reading's name; the probes have the user's own.</summary>
+        public string TitleOf(string id) => id == "external1" ? _name1 : id == "external2" ? _name2 : ComponentCatalog.Find(id)!.Title;
+
         public bool IsGroupOn(string group) => AllTiles().Any(t => BarOrder.GroupOf(t.Id) == group);
 
         /// <summary>What a group shows; when it is off, what switching it on brings: the readings it had, or the first one of a group never used.</summary>
