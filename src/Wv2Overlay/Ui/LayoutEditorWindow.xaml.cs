@@ -128,7 +128,7 @@ namespace Wv2Overlay.Ui
                 _options.Changed += SyncOptions;
                 Closed += (_, __) => _options.Changed -= SyncOptions;
             }
-            Closing += (_, __) => { CommitNames(); SaveOrDiscard("Do you want to save your layout?"); };
+            Closing += (_, __) => { CommitNames(); Panel?.Close(); SaveOrDiscard("Do you want to save your layout?"); };
             Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); _vm.MarkedGroup = null; foreach (var row in _rows.Values) row.Show(false); };
             if (_overlay != null)
             {
@@ -204,18 +204,58 @@ namespace Wv2Overlay.Ui
             }
             PageScroll.ScrollToTop();
             SyncSpot();
-            if (!OnlyRead(Page) && !_overlayWanted)
-            {
-                _overlayWanted = true;
-                OverlayWanted?.Invoke();
-            }
-            if (Edits(Page) && !EditingStarted)
-            {
-                EditingStarted = true;
-                _vm.BeginEdit();
-                EditingBegan?.Invoke();
-            }
+            if (!OnlyRead(Page)) WantOverlay();
+            if (Edits(Page)) StartEditing();
         }
+
+        private void WantOverlay()
+        {
+            if (_overlayWanted) return;
+            _overlayWanted = true;
+            OverlayWanted?.Invoke();
+        }
+
+        /// <summary>Starts editing the layout, whichever page is open; it lasts until the window closes.</summary>
+        public void StartEditing()
+        {
+            WantOverlay();
+            if (EditingStarted) return;
+            EditingStarted = true;
+            _vm.BeginEdit();
+            EditingBegan?.Invoke();
+        }
+
+        // ---- The options of a reading clicked on the overlay ---------------------------------------------
+
+        private Rect _panelReading;
+
+        /// <summary>The options open beside the overlay; null for none.</summary>
+        public ReadingPanel? Panel { get; private set; }
+
+        /// <summary>Opens a reading's options beside the overlay, in place of the ones that were open. Both places are in the overlay's own screen units.</summary>
+        public void ShowReading(string id, Rect reading, Rect overlay)
+        {
+            _panelReading = reading;
+            if (Panel?.Id == id) { Panel.Activate(); return; }
+            Panel?.Close();
+            var panel = Panel = new ReadingPanel(_overlay!, id) { Owner = this };
+            panel.Closed += (_, __) =>
+            {
+                if (Panel != panel) return;
+                Panel = null;
+                _vm.ChosenReading = null;
+            };
+            _vm.ChosenReading = id;
+            panel.OpenBeside(overlay, reading, Bounds(this));
+        }
+
+        /// <summary>The overlay changed size: options it now covers move aside.</summary>
+        public void KeepPanelClear(Rect overlay)
+        {
+            if (Panel is { } panel && Bounds(panel).IntersectsWith(overlay)) panel.Place(overlay, _panelReading, Bounds(this));
+        }
+
+        private static Rect Bounds(Window w) => new Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);
 
         /// <summary>Marks the chosen one of a few options.</summary>
         private void Choose(Button button, bool on) => button.Style = (Style)FindResource(on ? "SegmentOn" : "Segment");
@@ -707,6 +747,7 @@ namespace Wv2Overlay.Ui
 
         private T Answer<T>(Func<T> question)
         {
+            Panel?.Close();   // nothing is changed there while the question is open
             Asking = true;
             try { return question(); }
             finally
@@ -728,6 +769,7 @@ namespace Wv2Overlay.Ui
         {
             foreach (var row in _rows.Values) row.Options?.Commit();
             WatchList.Commit();
+            Panel?.Commit();
             if (System.Windows.Input.FocusManager.GetFocusedElement(this) is not TextBox box) return;
             if (box == NameBox) EndRename(keep: true);
             else if (box == OverlayNameBox) CommitOverlayName();

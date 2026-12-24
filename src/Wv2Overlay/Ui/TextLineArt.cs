@@ -39,6 +39,28 @@ namespace Wv2Overlay.Ui
 
         private static Brush Frozen(string hex) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); b.Freeze(); return b; }
 
+        private static readonly Pen Mark = FrozenPen();
+        private static Pen FrozenPen() { var pen = new Pen(Frozen("#17A9E1"), 1.5); pen.Freeze(); return pen; }
+
+        /// <summary>Every cell of the text line with its reading, in this element's own units. The pins are one reading with a cell each.</summary>
+        private System.Collections.Generic.IEnumerable<(string Id, Rect Place)> Cells()
+        {
+            if (Overlay is not { ShowCustomText: true } vm || Box != null || ActualWidth <= 0) yield break;
+            var ids = vm.Custom.Tiles.SelectMany(t => TextReadings.Of(vm, t).Select(_ => t.Id)).ToList();
+            double s = ActualWidth / (TextLineLayout.DesignWidth(vm.Custom.Shape, ids.Count) - TextLineLayout.SidePadding);
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var cell = TextLineLayout.Cell(vm.Custom.Shape, ids.Count, i, vm.Custom.Roomy);
+                yield return (ids[i], new Rect(cell.X * s, cell.Y * s, cell.Width * s, cell.Height * s));
+            }
+        }
+
+        /// <summary>The reading at a point; null for empty space.</summary>
+        public string? ReadingAt(Point at) => Cells().FirstOrDefault(c => c.Place.Contains(at)).Id;
+
+        /// <summary>Where a reading is, in this element's own units; null when it is not there.</summary>
+        public Rect? AreaOf(string id) => Cells().Where(c => c.Id == id).Select(c => c.Place).ToList() is { Count: > 0 } cells ? cells.Aggregate(Rect.Union) : null;
+
         protected override void OnRender(DrawingContext dc)
         {
             var vm = Overlay;
@@ -57,6 +79,8 @@ namespace Wv2Overlay.Ui
                 DrawCell(dc, cell, r.Label, r.Value, valueBrush);
             }
             dc.Pop();
+            if (custom.ChosenReading is { } chosen)
+                foreach (var (_, place) in Cells().Where(c => c.Id == chosen)) dc.DrawRoundedRectangle(null, Mark, Rect.Inflate(place, -1, -1), 4, 4);
         }
 
         private void DrawAlert(DrawingContext dc, OverlayViewModel vm, CustomItemViewModel box)

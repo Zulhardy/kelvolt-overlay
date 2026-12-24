@@ -101,6 +101,37 @@ namespace Wv2Overlay.Ui
             return true;
         }
 
+        /// <summary>Each reading's place on the bar, in the bar's own units. Two small figures share a column, one above the other.</summary>
+        private static IEnumerable<(string Id, Rect Place)> Readings(IEnumerable<BarLayout.Placed> placed)
+        {
+            foreach (var block in placed.SelectMany(g => g.Blocks).Where(b => b.Button == null))
+            {
+                double x = block.X - BarLayout.Gap / 2, width = block.Width + BarLayout.Gap;
+                if ((block.Large ?? block.Pins ?? block.Graph) is { } one) yield return (one.Id, new Rect(x, 0, width, BarLayout.Height));
+                double tall = BarLayout.Height / Math.Max(1, block.Small.Count);
+                for (int i = 0; i < block.Small.Count; i++) yield return (block.Small[i].Id, new Rect(x, i * tall, width, tall));
+            }
+        }
+
+        /// <summary>The reading at a point; null for a group's name, the "Set up FPS" button and empty space.</summary>
+        public string? ReadingAt(Point at)
+        {
+            if (Overlay is not { ShowCustomBar: true } || ActualWidth <= 0) return null;
+            var (placed, s) = Where();
+            return Readings(placed).FirstOrDefault(r => r.Place.Contains(new Point(at.X / s, at.Y / s))).Id;
+        }
+
+        /// <summary>Where a reading is, in this element's own units; null when it is not on the bar.</summary>
+        public Rect? AreaOf(string id)
+        {
+            if (Overlay is not { ShowCustomBar: true } || ActualWidth <= 0) return null;
+            var (placed, s) = Where();
+            var found = Readings(placed).Where(r => r.Id == id).Select(r => r.Place).ToList();
+            if (found.Count == 0) return null;
+            var all = found.Aggregate(Rect.Union);
+            return new Rect(all.X * s, all.Y * s, all.Width * s, all.Height * s);
+        }
+
         private bool CanArrange => Overlay is { IsEditing: true, ShowCustomBar: true };
 
         private string? GroupAt(Point at)
@@ -200,6 +231,9 @@ namespace Wv2Overlay.Ui
                 foreach (var block in group.Blocks) Draw(dc, vm, block, look);
             }
             if (editing) MarkGroups(dc, placed);
+            if (editing && vm.Custom.ChosenReading is { } chosen)
+                foreach (var (_, place) in Readings(placed).Where(r => r.Id == chosen))
+                    dc.DrawRoundedRectangle(null, Mark, Rect.Inflate(place, 0, -1), 4, 4);
             dc.Pop();
         }
 

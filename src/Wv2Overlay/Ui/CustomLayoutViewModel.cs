@@ -14,6 +14,10 @@ namespace Wv2Overlay.Ui
 
         public CustomItemViewModel(string id, string title, int span, TileViewModel? tile, double? opacity = null, int variant = 0, bool swapped = false) { Id = id; Title = title; _span = span; Tile = tile; _opacity = opacity; _variant = variant; _swapped = swapped; }
 
+        private bool _chosen;
+        /// <summary>Outlined, because its options are open beside the overlay.</summary>
+        public bool IsChosen { get => _chosen; set => Set(ref _chosen, value); }
+
         private bool _swapped;
         /// <summary>The two halves of a Medium design are the other way round.</summary>
         public bool Swapped { get => _swapped; set => Set(ref _swapped, value); }
@@ -614,6 +618,19 @@ namespace Wv2Overlay.Ui
         /// <summary>The group outlined on the bar because Settings is moving or changing it; null for none.</summary>
         public string? MarkedGroup { get => _markedGroup; set => Set(ref _markedGroup, value); }
 
+        private string? _chosenReading;
+
+        /// <summary>The reading whose options are open beside the overlay; null for none.</summary>
+        public string? ChosenReading
+        {
+            get => _chosenReading;
+            set
+            {
+                if (!Set(ref _chosenReading, value)) return;
+                foreach (var tile in AllTiles()) tile.IsChosen = tile.Id == value;
+            }
+        }
+
         /// <summary>A reading's name; the probes have the user's own.</summary>
         public string TitleOf(string id) => id == "external1" ? _name1 : id == "external2" ? _name2 : ComponentCatalog.Find(id)!.Title;
 
@@ -751,7 +768,7 @@ namespace Wv2Overlay.Ui
             Raise(nameof(External1Name)); Raise(nameof(External2Name));
         }
 
-        private CustomItemViewModel NewItem(ComponentInfo info, int span, double? opacity = null, int variant = 0, bool swapped = false) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id), opacity, variant, swapped);
+        private CustomItemViewModel NewItem(ComponentInfo info, int span, double? opacity = null, int variant = 0, bool swapped = false) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id), opacity, variant, swapped) { IsChosen = info.Id == _chosenReading };
 
         private void SetName(ref string field, string tileId, string value, string fallback)
         {

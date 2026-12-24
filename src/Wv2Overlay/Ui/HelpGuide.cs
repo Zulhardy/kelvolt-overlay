@@ -47,6 +47,14 @@ namespace Wv2Overlay.Ui
                     "Click a group to open it, then switch readings on or off.",
                     "Click **Save** at the bottom.",
                 }, "This changes the layout that is showing. To put Gaming, WireView Pro 2 or Temperatures back as it was, open the **Layout** page, click **⋯** and then **Restore preset**.", SettingsPage.Boxes),
+                new HelpTopic("Change one reading", new[]
+                {
+                    "Right-click the overlay and choose **Settings**.",
+                    "Click the reading on the overlay. Its options open beside it. This works on tiles, the bar and the text line.",
+                    "Pick its colour, its **Warning** and **Critical** numbers and its alert. A tile also has its size and design there.",
+                    "Click another reading to change that one, or ✕ to close the options.",
+                    "Click **Save** at the bottom of Settings to keep a new size or design, or a reading you removed.",
+                }, "Colours and limits are saved straight away and are the same in every layout.", SettingsPage.Layout),
                 new HelpTopic("Move and resize tiles", new[]
                 {
                     "Open the **Layout** page. Every tile on the overlay now has small buttons.",

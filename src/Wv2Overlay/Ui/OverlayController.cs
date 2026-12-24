@@ -128,6 +128,8 @@ namespace Wv2Overlay.Ui
             _window.LockToggleRequested += () => SetLocked(!_locked);
             _window.AlertToggleRequested += ToggleAlerts;
             _window.EditRequested += OpenEditor;
+            _window.ReadingClicked += OpenReading;
+            _window.SizeChanged += (_, __) => _editor?.KeepPanelClear(WindowPlace);
             _window.SetUpFpsRequested += () => OpenSettings(SettingsPage.Boxes);
             _window.Closed += (_, __) => _ended = true;
             _window.CloseRequested += Quit;
@@ -437,6 +439,19 @@ namespace Wv2Overlay.Ui
                 SaveNow();
             };
             _editor.Show();
+        }
+
+        private System.Windows.Rect WindowPlace => new System.Windows.Rect(_window.Left, _window.Top, _window.ActualWidth, _window.ActualHeight);
+
+        /// <summary>A reading was clicked on the overlay: while Settings is open, and not waiting for an answer, its options open beside the overlay.</summary>
+        private void OpenReading(string id)
+        {
+            if (_editor is not { Asking: false } editor) return;
+            editor.StartEditing();
+            _window.UpdateLayout();      // editing can bring back tiles that were left out
+            if (_window.AreaOf(id) is not { } area) return;
+            area.Offset(_window.Left, _window.Top);
+            editor.ShowReading(id, area, WindowPlace);
         }
 
         /// <summary>Shows all of the overlay, waiting for an alert, hidden or not, until Settings closes.</summary>
