@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Wv2Overlay.Settings
@@ -13,7 +14,8 @@ namespace Wv2Overlay.Settings
     public sealed record AlertSettings(bool On = false, AlertShow Show = AlertShow.Tripped, string[]? Watched = null, string[]? Extra = null,
         int PeekSeconds = AlertSettings.DefaultPeek, AlertPlace Place = AlertPlace.TopLeft, double? SpotX = null, double? SpotY = null,
         int DelaySeconds = AlertSettings.DefaultDelay, int StaySeconds = AlertSettings.DefaultStay,
-        bool? AsText = null)   // alerts as plain text instead of boxes; null, until the user chooses, follows the layout's "Show as"
+        bool? AsText = null,   // only in files of 1.10.1 and older; AlertLookUpgrade turns it into looks
+        Dictionary<string, AlertLook>? Looks = null)   // by reading; one that is not in it alerts as the layout shows it
     {
         /// <summary>How long the corner bell shows the overlay before it hides again, in seconds.</summary>
         public const int DefaultPeek = 5, MinPeek = 3, MaxPeek = 60;
@@ -38,7 +40,27 @@ namespace Wv2Overlay.Settings
             return new AlertSettings(On, Enum.IsDefined(typeof(AlertShow), Show) ? Show : AlertShow.Tripped, Known(Watched), Known(Extra),
                 Math.Clamp(PeekSeconds, MinPeek, MaxPeek),
                 Enum.IsDefined(typeof(AlertPlace), Place) ? Place : AlertPlace.TopLeft, spot ? SpotX : null, spot ? SpotY : null,
-                Math.Clamp(DelaySeconds, 0, MaxDelay), Math.Clamp(StaySeconds, MinStay, MaxStay), AsText);
+                Math.Clamp(DelaySeconds, 0, MaxDelay), Math.Clamp(StaySeconds, MinStay, MaxStay), AsText, CleanLooks(Looks));
+        }
+
+        /// <summary>The look chosen for a reading's alert; null for as in the layout.</summary>
+        public AlertLook? LookOf(string id) => Looks != null && Looks.TryGetValue(id, out var look) ? look : null;
+
+        /// <summary>These settings with another look for one reading; null puts it back to as in the layout.</summary>
+        public AlertSettings WithLook(string id, AlertLook? look)
+        {
+            var looks = Looks == null ? new Dictionary<string, AlertLook>() : new Dictionary<string, AlertLook>(Looks);
+            if (look?.For(id) is { } known) looks[id] = known; else looks.Remove(id);
+            return this with { Looks = looks.Count == 0 ? null : looks };
+        }
+
+        private static Dictionary<string, AlertLook>? CleanLooks(Dictionary<string, AlertLook>? looks)
+        {
+            if (looks == null) return null;
+            var kept = new Dictionary<string, AlertLook>();
+            foreach (var (id, look) in looks)
+                if (ComponentCatalog.Find(id) != null && look?.For(id) is { } known) kept[id] = known;
+            return kept.Count == 0 ? null : kept;
         }
     }
 }

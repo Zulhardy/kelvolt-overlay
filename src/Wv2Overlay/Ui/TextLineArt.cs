@@ -131,7 +131,7 @@ namespace Wv2Overlay.Ui
             dc.DrawRoundedRectangle(PanelBrush, null, new Rect(1, 1, box.Box.Width - 2, box.Box.Height - 2), 6, 6);
             dc.Pop();
             dc.PushOpacity(tile.ContentOpacity);
-            var readings = TextReadings.Of(vm, box, vm.View == ReadingView.Bar ? ReadingView.Bar : ReadingView.Text).ToList();
+            var readings = TextReadings.Of(vm, box, box.Ink).ToList();
             double line = box.Box.Height / Math.Max(1, (readings.Count + TextLineLayout.AlertPerLine - 1) / TextLineLayout.AlertPerLine);
             for (int i = 0; i < readings.Count; i++)
             {

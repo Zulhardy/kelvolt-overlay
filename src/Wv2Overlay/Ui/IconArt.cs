@@ -14,6 +14,8 @@ namespace Wv2Overlay.Ui
         public static Geometry Help { get; } = Make("M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 16.5h0.01 M12 13a2 2 0 0 0 0.914 -3.782a1.98 1.98 0 0 0 -2.414 0.483");
         public static Geometry Info { get; } = Make("M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0 M12 9h0.01 M11 12h1v4h1");
 
+        public static Geometry Reset { get; } = Make("M3.06 13a9 9 0 1 0 0.49 -4.087 M3 4v5h5");
+
         private static Geometry Make(string path)
         {
             var geometry = Geometry.Parse(path);

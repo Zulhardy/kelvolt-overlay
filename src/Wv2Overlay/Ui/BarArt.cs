@@ -261,21 +261,7 @@ namespace Wv2Overlay.Ui
                 Write(dc, large.Value, end - BarLayout.Measure(large.Value, BarLayout.LargeSize), mid, BarLayout.LargeSize, large.Ink);
                 Write(dc, large.Unit, end + 1, mid - 4, BarLayout.UnitSize, Soft);
             }
-            else if (block.Pins != null)
-            {
-                for (int i = 0; i < vm.Tiles.Count && i < 6; i++)
-                {
-                    var pin = vm.Tiles[i];
-                    var well = new Rect(block.X + i * (BarLayout.PinWidth + BarLayout.PinGap), 5, BarLayout.PinWidth, BarLayout.Height - 10);
-                    dc.DrawRectangle(Well, null, well);
-                    double tall = well.Height * Math.Clamp(pin.Fill, 0, 1);
-                    if (tall <= 0) continue;
-                    var fill = new Rect(well.X, well.Bottom - tall, well.Width, tall);
-                    var brush = vm.InkOf(ReadingView.Bar, "pins", pin.Level);
-                    if (look == BoxLook.Glow) dc.DrawRoundedRectangle(Halo(brush), null, Rect.Inflate(fill, 1, 2), 2, 2);
-                    dc.DrawRectangle(brush, null, fill);
-                }
-            }
+            else if (block.Pins != null) DrawPins(dc, vm, block.X, look);
             else if (block.Graph is { } graph) Graph(dc, vm, new Rect(block.X, 5, block.Width, BarLayout.Height - 10), look, graph.Ink);
             else
                 for (int i = 0; i < block.Small.Count; i++)
@@ -287,6 +273,23 @@ namespace Wv2Overlay.Ui
                     Write(dc, p.Value, x, y, BarLayout.SmallSize, p.Ink);
                     Write(dc, p.Unit, x + BarLayout.Measure(p.Value, BarLayout.SmallSize) + 2, y, BarLayout.SmallSize, Soft);
                 }
+        }
+
+        /// <summary>The six pins as small bars from x on, in the bar's own units.</summary>
+        internal static void DrawPins(DrawingContext dc, OverlayViewModel vm, double x, BoxLook look)
+        {
+            for (int i = 0; i < vm.Tiles.Count && i < 6; i++)
+            {
+                var pin = vm.Tiles[i];
+                var well = new Rect(x + i * (BarLayout.PinWidth + BarLayout.PinGap), 5, BarLayout.PinWidth, BarLayout.Height - 10);
+                dc.DrawRectangle(Well, null, well);
+                double tall = well.Height * Math.Clamp(pin.Fill, 0, 1);
+                if (tall <= 0) continue;
+                var fill = new Rect(well.X, well.Bottom - tall, well.Width, tall);
+                var brush = vm.InkOf(ReadingView.Bar, "pins", pin.Level);
+                if (look == BoxLook.Glow) dc.DrawRoundedRectangle(Halo(brush), null, Rect.Inflate(fill, 1, 2), 2, 2);
+                dc.DrawRectangle(brush, null, fill);
+            }
         }
 
         /// <summary>The latest frame times as a small line, newest at the right.</summary>

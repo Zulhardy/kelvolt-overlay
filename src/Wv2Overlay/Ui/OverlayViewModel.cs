@@ -176,9 +176,6 @@ namespace Wv2Overlay.Ui
 
         public bool AlertsOn => _alerts.On;
 
-        /// <summary>Alerts are written as text: the user's own choice, or, until they make one, whatever the layout is shown as.</summary>
-        public bool AlertsAsText => _alerts.AsText ?? (ShowCustomText || ShowCustomBar);
-
         private int _hideIn;
 
         /// <summary>Seconds until the overlay hides again, shown in the header's bell; 0 when it is not counting.</summary>
@@ -236,9 +233,9 @@ namespace Wv2Overlay.Ui
             var onScreen = BoxesOnScreen();
             var ids = _monitor.Ids.Where(onScreen.Contains).ToList();
             if (_alerts.Show == AlertShow.TrippedAndChosen) ids.AddRange(onScreen.Where(i => (_alerts.Extra?.Contains(i) ?? false) && !ids.Contains(i)));
-            static string Key(CustomItemViewModel b) => $"{b.Id} {b.Span} {b.Variant} {b.Swapped} {b.Opacity} {b.Box.Width:0.#}x{b.Box.Height:0.#} {b.IsText}";
+            static string Key(CustomItemViewModel b) => $"{b.Id} {b.Span} {b.Variant} {b.Swapped} {b.Opacity} {b.Box.Width:0.#}x{b.Box.Height:0.#} {b.IsText} {b.IsBar} {b.Ink}";
             // a box that is already up stays the same object, so only the others fade in or out
-            var boxes = ids.Select(AlertBox).Select(b => AlertBoxes.FirstOrDefault(up => Key(up) == Key(b)) ?? b).ToList();
+            var boxes = ids.Select(id => AlertBox(id, _alerts.LookOf(id))).Select(b => AlertBoxes.FirstOrDefault(up => Key(up) == Key(b)) ?? b).ToList();
             string key = string.Join("|", boxes.Select(Key));
             if (key == _alertBoxesKey) return;
             _alertBoxesKey = key;
@@ -246,17 +243,30 @@ namespace Wv2Overlay.Ui
             foreach (var box in boxes) AlertBoxes.Add(box);
         }
 
-        /// <summary>A box as the layout draws it.</summary>
-        private CustomItemViewModel AlertBox(string id)
+        /// <summary>The box of a reading's alert in a look, or as the layout shows it for null. It shows <paramref name="readings"/> instead of this overlay's when given.</summary>
+        public CustomItemViewModel AlertBox(string id, AlertLook? look, OverlayViewModel? readings = null)
         {
+            var source = readings ?? this;
             var info = ComponentCatalog.Find(id)!;
             var own = Custom.Tiles.FirstOrDefault(t => t.Id == id);
             int span = own?.Shown ?? info.DefaultSpan;
             var size = new System.Windows.Size(span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow);
             if (own != null && Custom.IsFree && own.Free is System.Windows.Rect free) size = free.Size;
             else if (own != null && !Custom.TextLine && !Custom.Bar) size.Height = (Custom.DesignHeight - ShapeLayout.HeaderAndPadding) / Math.Max(1, Custom.RowCount);
-            if (AlertsAsText) size = TextLineLayout.AlertSize(TextReadings.Count(new[] { id }), Custom.Roomy);
-            return new CustomItemViewModel(id, info.Title, span, ResolveTile(id), own?.Opacity, own?.Variant ?? 0, own?.Swapped ?? false) { IsText = AlertsAsText, Free = new System.Windows.Rect(size) };
+            bool text = look == null ? ShowCustomText || ShowCustomBar : look.Shape == AlertShape.Text, bar = look?.Shape == AlertShape.Bar;
+            int variant = own?.Variant ?? 0;
+            if (look is { IsTile: true })
+            {
+                (span, variant) = (look.Span, look.Variant(id));
+                size = new System.Windows.Size(span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow);
+            }
+            else if (text) size = TextLineLayout.AlertSize(TextReadings.Count(new[] { id }), Custom.Roomy);
+            else if (bar) size = AlertBarArt.SizeOf(source, id);
+            return new CustomItemViewModel(id, info.Title, span, source.ResolveTile(id), own?.Opacity, variant, look == null && (own?.Swapped ?? false))
+            {
+                IsText = text, IsBar = bar, Free = new System.Windows.Rect(size),
+                Ink = bar || (look == null && ShowCustomBar) ? ReadingView.Bar : ReadingView.Text,
+            };
         }
 
         private System.Collections.Generic.IEnumerable<AlertReading> WatchedReadings()
@@ -336,7 +346,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>True while a box on screen shows a graph that should glide: in the Custom layout or in an alert.</summary>
         public bool NeedsGlide => (_visible && ShowCustomTiles && Custom.Tiles.Any(t => BoxDesigns.ShowsGraph(t.Design)))
-            || (_stripVisible && AlertBoxes.Any(t => !t.IsText && BoxDesigns.ShowsGraph(t.Design)));
+            || (_stripVisible && AlertBoxes.Any(t => !t.IsText && !t.IsBar && BoxDesigns.ShowsGraph(t.Design)));
 
         /// <summary>Counts FPS readings: four a second, so only their own boxes redraw on them.</summary>
         public int FpsRevision { get => _fpsRevision; private set => Set(ref _fpsRevision, value); }

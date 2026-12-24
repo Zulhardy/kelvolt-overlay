@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-24 — A look for each alert
+
+### Added
+- Each watched reading on the **Alerts** page has a button for how its alert looks: **As in layout**, a tile of size **S**, **M** or **L** in any design, a short **Bar** strip, or **Text**. **Use for all readings** gives every reading in the list the same look.
+- Each watched reading has a reset button, left of its ✕, that puts back its usual warning number. It is greyed out while the number is the usual one.
+- A preview at the top of the **Alerts** page shows the watched readings together, each at its warning number.
+
+### Changed
+- A clock (GPU, GPU RAM, CPU or System RAM) that is watched while alert mode is on takes its Warning and Critical colours on the bar, in the text line and in **Bar** and **Text** alerts. Any other clock keeps its everyday colour there, as before.
+
+### Removed
+- **Reset to default** on the **Alerts** page. One click also replaced the watched readings you had picked. The reset button beside each reading puts back its warning number.
+- **As text instead of a tile** on the **Alerts** page. If it was on, every reading now has the look **Text**. If it was off in a layout shown as Bar or Text line, that layout's readings keep a tile of their size and design.
+
 ## 2026-12-24 (v1.10.1 — the pin tiles are back)
 
 Version 1.10.1 has everything below down to v1.10.0. Settings and layouts from v1.10.0 and older still load, and the old settings file is copied before it is changed.

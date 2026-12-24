@@ -11,15 +11,21 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/KelVolt;component/Ui/BoxTemplates.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-            <!-- an alert is drawn as its box, or written as text -->
+            <!-- an alert is drawn as its box or as a strip, or written as text -->
             <DataTemplate x:Key="TextTemplate">
                 <ui:TextLineArt Box="{Binding}" Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"/>
+            </DataTemplate>
+            <DataTemplate x:Key="BarTemplate">
+                <ui:AlertBarArt Box="{Binding}" Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"/>
             </DataTemplate>
             <DataTemplate x:Key="AlertTemplate">
                 <ContentControl x:Name="Look" Content="{Binding}" ContentTemplate="{StaticResource BoxTemplate}" Focusable="False"/>
                 <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding IsText}" Value="True">
                         <Setter TargetName="Look" Property="ContentTemplate" Value="{StaticResource TextTemplate}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsBar}" Value="True">
+                        <Setter TargetName="Look" Property="ContentTemplate" Value="{StaticResource BarTemplate}"/>
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>

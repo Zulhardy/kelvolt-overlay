@@ -82,8 +82,9 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Get an alert only when something is wrong", new[]
                 {
                     "Open the **Alerts** page and switch on **Hide until something needs attention**.",
-                    "Under **Watch these readings**, check each warning number. Click **Add a reading** to watch another one, or ✕ to stop watching one.",
-                    "Under **When it happens**, pick what appears, and where on the screen. Switch on **As text instead of a tile** for a line of text.",
+                    "Under **Watch these readings**, check each warning number; the round arrow puts back the usual one. Click **Add a reading** to watch another one, or ✕ to stop watching one.",
+                    "To change how a reading's alert looks, click **As in layout** on its line. Pick a tile size and design, **Bar** or **Text**. **Use for all readings** gives the others the same look.",
+                    "Under **When it happens**, pick what appears, and where on the screen.",
                     "An alert appears {delay}, and stays for {stay} after the reading is back to normal. To change this, open **Timing**.",
                     "Click **Done**. The overlay counts down and hides, and a small bell waits in the corner of the screen.",
                 }, "Click that bell to see the whole overlay for {peek}, or press {show} to keep it up. It also stays while your mouse is on it: the countdown starts 3 seconds after the mouse leaves.", SettingsPage.Alerts),
