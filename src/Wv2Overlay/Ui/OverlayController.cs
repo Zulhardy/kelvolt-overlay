@@ -336,16 +336,17 @@ namespace Wv2Overlay.Ui
             {
                 _reveal.Wake = TimeSpan.FromSeconds(_wakeSeconds);
                 bool held = _vm.IsEditing || _window.IsDragging || _menu.Strip.Visible;
+                bool keep = held || _countdown.Active;   // the countdown is in the top row
                 bool was = _reveal.Shown;
                 bool resting = _window.OnScreenPixels().Contains(pt);
-                if (!was && !held)
+                if (!was && !keep)
                 {
                     // waking takes a pointer that can be seen, resting, with nothing pressed: anything else is someone playing
                     if (!resting || buttonDown || !pointerShowing) { _restingAt = null; resting = false; }
                     else if (_restingAt is { } at && (pt - at).Length > StillWithin) { _restingAt = pt; resting = false; }
                     else _restingAt ??= pt;
                 }
-                _reveal.Tick(now, resting, held);
+                _reveal.Tick(now, resting, keep);
                 if (!was && _reveal.Shown) _shownAt = now;
                 _window.WakeProgress = _reveal.Progress;
                 _window.SetHeaderHidden(!_reveal.Shown);

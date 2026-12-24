@@ -4,6 +4,7 @@
 
 ### Changed
 - After a click on the small bell in the corner, the overlay does not count down to hiding while your mouse is on it. The countdown starts from the top once the mouse has been away for more than 3 seconds. A mouse pointer that a game has hidden does not count.
+- The top row, which shows the countdown, stays until the countdown ends, also with **Hide it until I point at the overlay** switched on.
 
 ## 2026-12-24 — What's new in an update
 
