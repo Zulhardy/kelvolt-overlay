@@ -22,6 +22,7 @@ namespace Wv2Overlay.Ui
         private readonly Dictionary<BoxLevel, (SwitchBox On, TextBox Number, Button Square, ColourChoice Choice)> _levels = new();
         private readonly StackPanel _lines = new StackPanel();
         private readonly List<SwitchBox> _extras = new List<SwitchBox>();
+        private readonly Border? _extrasLine;
         private readonly List<Button> _buttons = new List<Button>();
 
         public ReadingOptions(OverlayViewModel overlay, string id)
@@ -73,7 +74,7 @@ namespace Wv2Overlay.Ui
                 Add("Limit lines", "Draw the Warning and Critical numbers as lines on the graph", _editor.SetLimitLines);
                 Add("Stats strip", "Now, average, highest, lowest and time over Warning under the graph", _editor.SetStatsStrip);
                 Add("Status timeline", "A thin colour band showing Normal, Warning and Critical over the last minute", _editor.SetTimeline);
-                AddLine(Text("On Large tiles"), chips);
+                _extrasLine = AddLine(Text("On the graph"), chips);
             }
 
             var row = new WrapPanel();
@@ -94,6 +95,7 @@ namespace Wv2Overlay.Ui
 
             _overlay.StylesChanged += Refresh;
             _overlay.AlertSettingsChanged += Refresh;
+            _overlay.Custom.Changed += ShowExtras;
             ShowNumbers();
             Refresh();
         }
@@ -117,6 +119,7 @@ namespace Wv2Overlay.Ui
         {
             _overlay.StylesChanged -= Refresh;
             _overlay.AlertSettingsChanged -= Refresh;
+            _overlay.Custom.Changed -= ShowExtras;
         }
 
         /// <summary>Takes a number that was typed; one that cannot be used is put back as it was.</summary>
@@ -212,6 +215,20 @@ namespace Wv2Overlay.Ui
             AddLine(stack);
         }
 
+        /// <summary>Offers only what the tile's design draws, and nothing on the bar, the text line or for a reading that is off.</summary>
+        private void ShowExtras()
+        {
+            if (_extrasLine == null) return;
+            var layout = _overlay.Custom;
+            var tile = layout.Bar || layout.TextLine ? null : layout.Tiles.FirstOrDefault(t => t.Id == _editor.Id);
+            var (lines, others) = tile == null ? (false, false) : BoxArt.ExtrasOf(tile);
+            lines &= _editor.Style.Warning.On || _editor.Style.Critical.On;      // nothing to draw without a limit
+            static Visibility Seen(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+            _extras[0].Visibility = Seen(lines);
+            _extras[1].Visibility = _extras[2].Visibility = Seen(others);
+            _extrasLine.Visibility = Seen(lines || others);
+        }
+
         private void Refresh()
         {
             var style = _editor.Style;
@@ -230,9 +247,9 @@ namespace Wv2Overlay.Ui
             if (_extras.Count > 0)
             {
                 _extras[0].IsChecked = style.LimitLines;
-                _extras[0].Visibility = style.Warning.On || style.Critical.On ? Visibility.Visible : Visibility.Collapsed;   // nothing to draw without a limit
                 _extras[1].IsChecked = style.StatsStrip;
                 _extras[2].IsChecked = style.Timeline;
+                ShowExtras();
             }
             OrderNote.Text = _editor.OrderNote ?? "";
             OrderNote.Visibility = _editor.OrderNote == null ? Visibility.Collapsed : Visibility.Visible;

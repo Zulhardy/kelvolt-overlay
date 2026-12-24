@@ -1,5 +1,12 @@
 # Bug fixes
 
+## 2026-12-24 — Graph choices offered for designs without them
+
+- Problem: Limit lines, Stats strip and Status timeline were offered for every tile, and did nothing on most designs.
+- Root cause: `ReadingOptions` only checked whether the reading can have a graph, not whether the chosen design draws one with these extras.
+- Fix: `BoxArt.ExtrasOf` says what a tile draws as it is now, and only that is offered. Tests: `Large_tile_extras_are_offered_where_they_can_be_seen`, `A_stretched_solid_and_graph_tile_offers_the_strip_when_it_draws_it`.
+- Regression risk: low; the saved choices are untouched. A new design that draws these extras has to be added to `ExtrasOf`.
+
 ## 2026-12-24 — The bar's readings changed places when switched off and on
 
 - Problem: on the Bar, a reading switched off and on again went to the end of its group, and a group with all its readings switched off went to the end of the bar.

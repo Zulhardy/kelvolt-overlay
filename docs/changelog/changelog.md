@@ -9,6 +9,7 @@
 - Help has a new topic, "Change one reading".
 
 ### Changed
+- **Limit lines**, **Stats strip** and **Status timeline** show in a reading's options only when its tile has a design that draws them, here and on the Readings page. Before, they were always there and did nothing on most designs. The line is now called **On the graph**.
 - A Freeform tile starts to move once the mouse has gone a few pixels, so a click with an unsteady hand no longer shifts it.
 
 ## 2026-12-24 — The overlay stays a moment after Done
