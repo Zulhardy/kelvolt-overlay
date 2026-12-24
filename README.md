@@ -132,7 +132,7 @@ and lock hotkeys and the tray icon work as before.
 light around the meters and lines). Depth and Glow use somewhat more of your processor.
 
 On the two-part M designs, **⇄** (Swap sides) in edit mode puts the halves the other way round. **Pins 1-6** has the same
-designs, drawn for all six wires at once.
+designs, drawn for all six wires at once, and at M and L it starts with one of its own: a tile for each pin that fills with its current.
 
 Graphs move live and cover the last 5 to 60 seconds, depending on how often the reading updates, with the highest and lowest readings as dashed lines. A tag on the scale shows the current value and
 moves with the dot; the graph of several pins has none. Highest and lowest count from

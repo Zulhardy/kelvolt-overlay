@@ -49,7 +49,7 @@ namespace Wv2Overlay.Settings
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);
 
-        public const int CurrentDesignList = 4;
+        public const int CurrentDesignList = 5;
 
         public const int DefaultCloseWait = 2, MinCloseWait = 1, MaxCloseWait = 10;
 

@@ -4,10 +4,11 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>How a Custom box is drawn: the nine designs of a Small box, the sixteen of a Medium one and the ten of a Large one.</summary>
+    /// <summary>How a Custom box is drawn: the nine designs of a Small box, the sixteen of a Medium one, the ten of a Large one, and the pin tiles.</summary>
     public enum BoxDesign { SFill, SLights, SVu, SGauge, SRing, SMonitor, STrace, SNeedle, SPlain,
         MFill, MFillHighLow, MLightsHighLow, MVuHighLow, MGaugeHighLow, MRingHighLow, MNeedleHighLow, MMonitorGraph, MFillGraph, MSolidGraph, MLightsGraph, MVuGraph, MGraph, MNumber, MLightsWide, MVuWide,
-        LLevel, LRev, LPeakHold, LGauge, LRings, LTuner, LReadout, LColumns, LGraphSpent, LLowNowHigh }
+        LLevel, LRev, LPeakHold, LGauge, LRings, LTuner, LReadout, LColumns, LGraphSpent, LLowNowHigh,
+        PinTiles }
 
     /// <summary>The box width picks a list of designs (S under 6 columns, M 6 to 11, L 12); the arrows step through it.</summary>
     public static class BoxDesigns
@@ -15,13 +16,15 @@ namespace Wv2Overlay.Ui
         private static BoxDesign[] From(BoxDesign first, BoxDesign last) => Enum.GetValues<BoxDesign>().Where(d => d >= first && d <= last).ToArray();
 
         private static readonly BoxDesign[] Small = From(BoxDesign.SFill, BoxDesign.SPlain), Medium = From(BoxDesign.MFill, BoxDesign.MVuWide),
-            Large = From(BoxDesign.LLevel, BoxDesign.LLowNowHigh), Checks = { BoxDesign.SPlain };
+            Large = From(BoxDesign.LLevel, BoxDesign.LLowNowHigh), Checks = { BoxDesign.SPlain },
+            MediumPins = Medium.Prepend(BoxDesign.PinTiles).ToArray(), LargePins = Large.Prepend(BoxDesign.PinTiles).ToArray();
 
         /// <summary>
         /// The designs a box of this size offers, the same for every reading, in the order the arrows step through them. The WireView checks are words, not a
-        /// number, so they have a look of their own and nothing to choose.
+        /// number, so they have a look of their own and nothing to choose. Medium and Large Pins start with a tile for each pin.
         /// </summary>
-        public static BoxDesign[] Options(string id, int span) => id == "checks" ? Checks : span >= ComponentCatalog.Columns ? Large : span >= 6 ? Medium : Small;
+        public static BoxDesign[] Options(string id, int span) => id == "checks" ? Checks
+            : span >= ComponentCatalog.Columns ? (id == "pins" ? LargePins : Large) : span >= 6 ? (id == "pins" ? MediumPins : Medium) : Small;
 
         /// <summary>True for the Medium designs made of two halves, which can change sides.</summary>
         public static bool CanSwap(BoxDesign design) => design is >= BoxDesign.MFillHighLow and <= BoxDesign.MVuGraph;

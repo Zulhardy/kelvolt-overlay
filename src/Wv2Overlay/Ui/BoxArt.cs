@@ -161,11 +161,15 @@ namespace Wv2Overlay.Ui
             if (Box == null || Overlay == null || ActualWidth <= 0 || ActualHeight <= 0) return;
             var tile = Box.Tile ?? Overlay.Tiles[0];                 // the pin block follows the pin boxes' opacity
             double width = Begin(dc);
+            bool pinTiles = Design == BoxDesign.PinTiles && Box.Tile == null;
+            if (pinTiles) dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width, CanvasHeight));      // the gaps show the panel, but still take the mouse
             dc.PushOpacity(tile.BoxOpacity);
-            dc.DrawRectangle(Look == BoxLook.Flat ? BoxBrush : ShadedBox, null, new Rect(0, 0, width, CanvasHeight));
+            foreach (var area in pinTiles ? PinTileAreas(width) : new[] { new Rect(0, 0, width, CanvasHeight) })
+                dc.DrawRoundedRectangle(Look == BoxLook.Flat ? BoxBrush : ShadedBox, null, area, pinTiles ? Corner : 0, pinTiles ? Corner : 0);
             dc.Pop();
             dc.PushOpacity(tile.ContentOpacity);
             if (Box.Id == "checks") Checks(dc, width);
+            else if (pinTiles) PaintPinTiles(width);
             else if (Design >= BoxDesign.LLevel) PaintLarge(dc, width);
             else if (Design >= BoxDesign.MFill) PaintMedium(dc, width);
             else PaintPanel(Design, 0, width, width);

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-24 — The six pin tiles are back
+
+### Added
+- **Pins** at size M and L has the filled tiles from v1.9.0 again: a tile for each pin, with its name at the top, its current at the bottom and a fill that rises behind them, full at 10 A. The fill takes the colours of Warning and Critical, and follows **Style**. It is the first design in the list.
+
+### Changed
+- **Pins** at size M and L starts with the filled tiles, also in the **WireView Pro 2** preset. Saved Pins tiles still on the first design (bars) change to them; any other design you picked stays. The bars are now the second design.
+- Updating from v1.9.0 or older keeps the filled pin tiles at size M and L. Version 1.10.0 changed them to bars.
+
 ## 2026-12-24 (v1.10.0 — any graphics card, the Bar, presets and simpler Settings)
 
 Version 1.10.0 has everything below down to v1.9.0. Settings and layouts from v1.9.0 still load, and the old settings file is copied before it is changed. Basic, Power or All becomes a layout of your own if you were using it, and saved tiles move to the closest new design.
