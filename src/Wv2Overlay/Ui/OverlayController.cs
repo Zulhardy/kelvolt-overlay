@@ -137,6 +137,11 @@ namespace Wv2Overlay.Ui
             _countdown.Changed += () => _vm.HideIn = _countdown.Left;
             _countdown.Ended += () => Choose(VisibleChoice.Auto);   // back to waiting; an alert that came meanwhile stays up
             _alertsWereOn = _vm.Alerts.On;
+            if (_vm.AlertActive)      // a look at the overlay before it starts waiting, as after Settings
+            {
+                _choice = VisibleChoice.Shown;
+                _countdown.StartLater(_vm.Alerts.PeekSeconds);
+            }
             _vm.AlertSettingsChanged += OnAlertSettings;
             _vm.AlertStateChanged += ApplyVisibility;
             _window.Dispatcher.BeginInvoke(new Action(ApplyVisibility), DispatcherPriority.Loaded);   // after the window is first shown

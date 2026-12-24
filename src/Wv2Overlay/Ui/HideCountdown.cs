@@ -3,7 +3,7 @@ using System.Windows.Threading;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>Counts whole seconds down after the corner button brought the overlay back in alert mode, or Settings closed; at the end the overlay hides again.
+    /// <summary>Counts whole seconds down after the corner button brought the overlay back in alert mode, Settings closed, or the app started; at the end the overlay hides again.
     /// It does not count while the pointer is on the overlay, and starts from the top once the pointer has been away for <see cref="AwayFor"/>.</summary>
     public sealed class HideCountdown
     {

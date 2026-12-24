@@ -4,6 +4,7 @@
 
 ### Changed
 - With alert mode on, closing Settings no longer hides the overlay at once. The countdown to hiding starts 3 seconds after you click **Done**, and is as long as the one after a click on the corner bell. It waits while your mouse is on the overlay.
+- The same goes for starting the app with alert mode on: the overlay stays up, and its countdown to hiding starts 3 seconds later.
 
 ## 2026-12-24 — Set order
 
