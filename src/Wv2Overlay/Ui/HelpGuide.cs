@@ -51,10 +51,10 @@ namespace Wv2Overlay.Ui
                 {
                     "Right-click the overlay and choose **Settings**.",
                     "Click the reading on the overlay. Its options open beside it. This works on tiles, the bar and the text line.",
-                    "Pick its colour, its **Warning** and **Critical** numbers and its alert. A tile also has its size and design there.",
+                    "Type a new **Name** for it, pick its colour, or click **Limits** for its **Warning** and **Critical** numbers and its alert. A tile also has its size, design and **Tile opacity** there.",
                     "Click another reading to change that one, or ✕ to close the options. If they are in the way, drag them by the name at the top.",
-                    "Click **Save** at the bottom of Settings to keep a new size or design, or a reading you removed.",
-                }, "Colours and limits are saved straight away. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours. Picking one changes only what is showing.", SettingsPage.Layout),
+                    "Click **Save** at the bottom of Settings to keep a new name, size, design or tile opacity, or a reading you removed.",
+                }, "Colours and limits are saved straight away. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours. Picking one changes only what is showing. Names belong to the layout, and the bar shows only new names of the probes.", SettingsPage.Layout),
                 new HelpTopic("Move and resize tiles", new[]
                 {
                     "Open the **Layout** page. Every tile on the overlay now has small buttons.",
@@ -78,7 +78,7 @@ namespace Wv2Overlay.Ui
                     "Open the **Readings** page.",
                     "Click a group to open it, then click a reading's name. Its options open below it.",
                     "Pick its colour. For **Warning** and **Critical**, type the number where each starts, and click the square beside it to change its colour.",
-                }, "These are saved straight away. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours. Probe 1 Temp and Probe 2 Temp can also be renamed there, for each layout.", SettingsPage.Boxes),
+                }, "These are saved straight away. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours. **Reset colours and limits** puts back the usual ones. A reading can also be renamed there, for each layout.", SettingsPage.Boxes),
                 new HelpTopic("Get an alert only when something is wrong", new[]
                 {
                     "Open the **Alerts** page and switch on **Hide until something needs attention**.",
@@ -100,7 +100,8 @@ namespace Wv2Overlay.Ui
                     "Open the **Appearance** page.",
                     "Drag **Background** for the panel, or **Tiles** for the tiles on it.",
                     "Switch on **Fade text and bars too** to fade everything.",
-                }, "These are saved straight away.", SettingsPage.Appearance),
+                    "For one tile, click it on the overlay while **Settings** is open and drag **Tile opacity**. Below it, **Fade text and bars too** counts for that tile only. **↺ Auto** makes either follow this page again.",
+                }, "The page is saved straight away; one tile's own settings need **Save**. A tile over its Warning or Critical number is never faded.", SettingsPage.Appearance),
                 new HelpTopic("Get a newer version", new[]
                 {
                     "Open the **About** page and click **Check for updates**.",

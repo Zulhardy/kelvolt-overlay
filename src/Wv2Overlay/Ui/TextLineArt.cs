@@ -126,11 +126,11 @@ namespace Wv2Overlay.Ui
             if (box.Box.Width <= 0) return;
             double s = ActualWidth / box.Box.Width;
             dc.PushTransform(new ScaleTransform(s, s));
-            var tile = box.Tile ?? vm.Tiles[0];                            // the pin block follows the pins' opacity
-            dc.PushOpacity(tile.BoxOpacity);
+            var fade = vm.FadeOf(box.Tile);
+            dc.PushOpacity(fade.Box);
             dc.DrawRoundedRectangle(PanelBrush, null, new Rect(1, 1, box.Box.Width - 2, box.Box.Height - 2), 6, 6);
             dc.Pop();
-            dc.PushOpacity(tile.ContentOpacity);
+            dc.PushOpacity(fade.Content);
             var readings = TextReadings.Of(vm, box, box.Ink).ToList();
             double line = box.Box.Height / Math.Max(1, (readings.Count + TextLineLayout.AlertPerLine - 1) / TextLineLayout.AlertPerLine);
             for (int i = 0; i < readings.Count; i++)

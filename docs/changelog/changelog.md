@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-25 — Names, opacity and readings that recover
+
+### Added
+- Every reading can be renamed, not only the two probes: on the **Readings** page, or in the window that opens when you click a reading on the overlay. Each layout has its own names, and **Reset name** puts the usual one back. For the pins the word before the number changes. The bar keeps its short names, except for the probes.
+- The window of a clicked reading has **Tile opacity** and **Fade text and bars too** for that tile alone. Changing one gives the tile its own value, and **↺ Auto** makes it follow the **Appearance** page again. Under **Whole overlay** it also has **Background opacity** and the **Fade text and bars too** of every tile, the same settings as on that page.
+- FPS comes back by itself, usually within a few seconds, when another program ends the Windows trace it is read from.
+- Readings whose source is lost come back by themselves. One that has worked is asked for again as long as the app runs. One that this PC does not have is left alone.
+
+### Changed
+- A tile over its Warning or Critical limit is drawn solid until its reading is back to normal, whatever its opacity.
+- In that window the limits and the alert are folded into one line. Click **Limits** to open them.
+- **Reset** in a reading's options is called **Reset colours and limits**. It leaves the name and the opacity alone.
+
+### Fixed
+- FPS stayed blank until a restart after its Windows trace was ended from outside.
+- CPU Clock stayed blank until a restart after one failed read.
+- The clocks, load, RAM used and power of NVIDIA cards could stay blank after the graphics driver restarted.
+- GPU load and RAM used of AMD and Intel cards could stay blank when Windows' counters were not ready as the overlay started.
+- A tile's own opacity was not applied after a start while **Tiles** on the **Appearance** page was at 100%.
+
 ## 2026-12-25 (v1.11.1 — an easier FPS setup)
 
 Version 1.11.1 has everything below down to v1.11.0. Settings and layouts from v1.11.0 and older still load.

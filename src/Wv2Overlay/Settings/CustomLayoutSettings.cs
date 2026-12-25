@@ -5,9 +5,9 @@ using System.Linq;
 namespace Wv2Overlay.Settings
 {
     /// <summary>One component in the Custom layout: its catalogue id and how many of the 12 columns it spans.</summary>
-    /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity.</summary>
+    /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity. Fade says whether its text and bars fade along; null follows the global switch.</summary>
     /// <summary>Alt is the second design of a box (kept so older settings files and versions still read); Variant is the design's position when a box offers three (0 = first).</summary>
-    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null, bool Swapped = false)
+    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null, bool Swapped = false, bool? Fade = null)
     {
         /// <summary>The design position this item asks for: Variant, or 1 when only the older Alt flag is set.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -29,7 +29,8 @@ namespace Wv2Overlay.Settings
         double FreeWidth = 0, double FreeHeight = 0,   // the size, in design units, that the Free fractions are measured against; 0 = no free arrangement yet
         bool SnapToGrid = true, bool Bar = false,
         string[]? BarOrder = null,     // every reading in the order of the bar, group after group (see the BarOrder class); null when there is nothing to save
-        LayoutItem[]? BarOff = null);  // the readings of the groups switched off on the bar, to bring back with them
+        LayoutItem[]? BarOff = null,   // the readings of the groups switched off on the bar, to bring back with them
+        IReadOnlyDictionary<string, string>? Names = null);  // the readings the user renamed, by id; the probes keep the two fields older versions read
 
     /// <summary>One saved layout: a display name plus its arrangement, and for a preset which one it is (see <see cref="Presets"/>).</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null);
@@ -148,14 +149,27 @@ namespace Wv2Overlay.Settings
             {
                 External1Name = CleanName(s?.External1Name, DefaultExternal1),
                 External2Name = CleanName(s?.External2Name, DefaultExternal2),
-                Shape = shape, Roomy = s?.Roomy ?? true, TextLine = s?.TextLine ?? false, Bar = s?.Bar ?? false,
+                Shape = shape, Roomy = s?.Roomy ?? true, TextLine = s?.TextLine ?? false, Bar = s?.Bar ?? false, Names = CleanNames(s?.Names),
             };
             var items = CleanItems(s.Items);
             bool bar = s.Bar && shape != LayoutShape.Free;
             var shown = items.Select(i => BarOrder.GroupOf(i.Id)).ToHashSet();
             var off = CleanItems(s.BarOff ?? Array.Empty<LayoutItem>()).Where(i => !shown.Contains(BarOrder.GroupOf(i.Id))).ToArray();
             return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid, bar,
-                s.BarOrder == null ? null : BarOrder.ToSave(BarOrder.Clean(s.BarOrder), bar, items), off.Length > 0 ? off : null);
+                s.BarOrder == null ? null : BarOrder.ToSave(BarOrder.Clean(s.BarOrder), bar, items), off.Length > 0 ? off : null, CleanNames(s.Names));
+        }
+
+        /// <summary>The usual text of a reading's name box: for the pins the word before their number, for any other reading its name.</summary>
+        public static string UsualName(string id) => id == "pins" ? "Pin" : Find(id)!.Title;
+
+        /// <summary>The names that differ from the usual ones, in catalogue order; null for none.</summary>
+        public static IReadOnlyDictionary<string, string>? CleanNames(IReadOnlyDictionary<string, string>? names)
+        {
+            var clean = new Dictionary<string, string>();
+            foreach (var info in All)
+                if (info.Id is not ("external1" or "external2") && names?.GetValueOrDefault(info.Id) is { } name
+                    && CleanName(name, UsualName(info.Id)) is var own && own != UsualName(info.Id)) clean[info.Id] = own;
+            return clean.Count > 0 ? clean : null;
         }
 
         private static List<LayoutItem> CleanItems(IEnumerable<LayoutItem?> from)
@@ -166,7 +180,7 @@ namespace Wv2Overlay.Settings
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
-                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box), item.Swapped));
+                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box), item.Swapped, item.Fade));
             }
             return items;
         }
@@ -230,7 +244,7 @@ namespace Wv2Overlay.Settings
             return (result.ToArray(), Math.Min(result.Count - 1, Math.Max(0, active)));
         }
 
-        /// <summary>A trimmed probe name of a sensible length. "External 1" and "External 2" are the names older layouts saved for probes nobody renamed.</summary>
+        /// <summary>A trimmed name of a sensible length. "External 1" and "External 2" are the names older layouts saved for probes nobody renamed.</summary>
         public static string CleanName(string? name, string fallback)
         {
             string n = (name ?? "").Trim();

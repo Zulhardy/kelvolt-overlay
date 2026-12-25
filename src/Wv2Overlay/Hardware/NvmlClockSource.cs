@@ -4,8 +4,8 @@ using System.Runtime.InteropServices;
 namespace Wv2Overlay.Hardware
 {
     /// <summary>
-    /// Core and memory clock straight from the NVIDIA driver (nvml.dll). A failed read gives NaN and re-initialises on the
-    /// next poll (driver update, sleep/resume); a missing DLL or entry point marks the source unavailable for good.
+    /// Core and memory clock straight from the NVIDIA driver (nvml.dll). A failed read gives NaN, and
+    /// <see cref="NvmlSession"/> finds the driver again after an update or sleep; a missing DLL or entry point marks the source unavailable for good.
     /// </summary>
     public sealed class NvmlClockSource : IGpuSensorSource
     {
@@ -15,16 +15,13 @@ namespace Wv2Overlay.Hardware
         private const double MemoryDivisor = 8;
 
         private readonly Func<int, double> _readRawMHz;
-        private bool _initialised, _unavailable;
-        private IntPtr _device;
+        private bool _unavailable;
 
         public NvmlClockSource() => _readRawMHz = ReadFromDriver;
 
         /// <param name="readRawMHz">NVML clock type (0 graphics, 2 memory) to MHz; NaN when the read failed.</param>
         public NvmlClockSource(Func<int, double> readRawMHz) => _readRawMHz = readRawMHz;
 
-        [DllImport("nvml.dll", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlInit_v2();
-        [DllImport("nvml.dll", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlDeviceGetHandleByIndex_v2(uint index, out IntPtr device);
         [DllImport("nvml.dll", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlDeviceGetClockInfo(IntPtr device, int type, out uint mhz);
 
         public GpuSensorReading Read()
@@ -43,16 +40,10 @@ namespace Wv2Overlay.Hardware
             }
         }
 
-        private double ReadFromDriver(int type)
+        private static double ReadFromDriver(int type)
         {
-            if (!_initialised)
-            {
-                if (nvmlInit_v2() != 0 || nvmlDeviceGetHandleByIndex_v2(0, out _device) != 0) return double.NaN;
-                _initialised = true;
-            }
-            if (nvmlDeviceGetClockInfo(_device, type, out uint mhz) == 0) return mhz;
-            _initialised = false;
-            return double.NaN;
+            uint mhz = 0;
+            return NvmlSession.Shared.Ask(device => nvmlDeviceGetClockInfo(device, type, out mhz)) ? mhz : double.NaN;
         }
     }
 }

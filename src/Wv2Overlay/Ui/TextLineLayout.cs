@@ -51,13 +51,13 @@ namespace Wv2Overlay.Ui
             bool grouped = vm.Custom.Shape != LayoutShape.Row;
             if (tile.Id == "pins") return Item(grouped ? "" : "Pins");
             string tool = TextReadings.Tool(tile.Id, tile.Tile);
-            return Item(grouped && ShortNames.TryGetValue(tile.Id, out var name) ? tool.Length > 0 ? $"{name} ({tool})" : name : readings[0].Label);
+            return Item(grouped && !vm.Custom.IsRenamed(tile.Id) && ShortNames.TryGetValue(tile.Id, out var name) ? tool.Length > 0 ? $"{name} ({tool})" : name : readings[0].Label);
         }).ToList();
 
         private static IEnumerable<CustomItemViewModel> Ordered(CustomLayoutViewModel layout, IEnumerable<CustomItemViewModel> tiles) =>
             layout.Shape != LayoutShape.Row ? layout.AllOnBar.Join(tiles, id => id, t => t.Id, (_, t) => t) : tiles;
 
-        /// <summary>What a reading is called below its group's name. The probes keep the names the user gave them.</summary>
+        /// <summary>What a reading is called below its group's name. One the user renamed keeps that name.</summary>
         private static readonly Dictionary<string, string> ShortNames = new Dictionary<string, string>
         {
             ["gpuLoad"] = "Load", ["gpuCore"] = "Core Temp", ["gpuCoreClock"] = "Clock", ["gpuHotSpot"] = "Hot Spot", ["gpuMemory"] = "RAM Temp",

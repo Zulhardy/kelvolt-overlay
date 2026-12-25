@@ -9,7 +9,8 @@ namespace Wv2Overlay.Hardware
 {
     /// <summary>
     /// Load and memory use of a graphics card from Windows' own counters, the ones Task Manager shows. Asked for by their
-    /// English names, which work whatever language Windows is in. A counter that cannot be read stays NaN.
+    /// English names, which work whatever language Windows is in. A counter that cannot be read is NaN,
+    /// and is asked for again some polls later (see <see cref="Retry"/>).
     /// </summary>
     public sealed class GpuCounters : IDisposable
     {
@@ -24,18 +25,29 @@ namespace Wv2Overlay.Hardware
         [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern uint PdhGetFormattedCounterArrayW(IntPtr counter, uint format, ref uint size, ref uint count, IntPtr items);
         [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern uint PdhCloseQuery(IntPtr query);
 
+        private const int LostAfter = 10;      // polls in a row that Windows gave nothing for the whole query
+
+        private readonly Retry _counters = new Retry();
         private IntPtr _query, _engines, _own, _shared;
+        private int _failures;
 
         public (double LoadPct, double OwnUsedBytes, double SharedUsedBytes) Read(long luid)
         {
-            if (_query == IntPtr.Zero)
+            if (_query == IntPtr.Zero && PdhOpenQueryW(null, IntPtr.Zero, out _query) != 0) { _query = IntPtr.Zero; return (double.NaN, double.NaN, double.NaN); }
+            if ((_engines == IntPtr.Zero || _own == IntPtr.Zero || _shared == IntPtr.Zero) && _counters.Due())
             {
-                if (PdhOpenQueryW(null, IntPtr.Zero, out _query) != 0) { _query = IntPtr.Zero; return (double.NaN, double.NaN, double.NaN); }
-                _engines = Add(@"\GPU Engine(*)\Utilization Percentage");
-                _own = Add(@"\GPU Adapter Memory(*)\Dedicated Usage");
-                _shared = Add(@"\GPU Adapter Memory(*)\Shared Usage");
+                if (_engines == IntPtr.Zero) _engines = Add(@"\GPU Engine(*)\Utilization Percentage");
+                if (_own == IntPtr.Zero) _own = Add(@"\GPU Adapter Memory(*)\Dedicated Usage");
+                if (_shared == IntPtr.Zero) _shared = Add(@"\GPU Adapter Memory(*)\Shared Usage");
+                if (_engines != IntPtr.Zero && _own != IntPtr.Zero && _shared != IntPtr.Zero) _counters.Worked();
+                else _counters.Failed();
             }
-            if (PdhCollectQueryData(_query) != 0) return (double.NaN, double.NaN, double.NaN);
+            if (PdhCollectQueryData(_query) != 0)
+            {
+                if (++_failures >= LostAfter) Dispose();      // opened again at the next poll
+                return (double.NaN, double.NaN, double.NaN);
+            }
+            _failures = 0;
             return (Load(Items(_engines), luid), Sum(Items(_own), luid), Sum(Items(_shared), luid));
         }
 
@@ -83,7 +95,8 @@ namespace Wv2Overlay.Hardware
         public void Dispose()
         {
             if (_query != IntPtr.Zero) PdhCloseQuery(_query);
-            _query = IntPtr.Zero;
+            _query = _engines = _own = _shared = IntPtr.Zero;
+            _failures = 0;
         }
     }
 }

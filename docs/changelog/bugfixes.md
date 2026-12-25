@@ -1,5 +1,29 @@
 # Bug fixes
 
+## 2026-12-25 — FPS stayed blank after its Windows trace was ended
+
+- Problem: FPS showed "—" until KelVolt was restarted. Seen when the automatic tests ran beside a running overlay.
+- Root cause: Windows allows one trace of a name, and starting one ends the one before. Four tests of `EtwPresentListener` used the app's own name, `WV2Overlay-FPS`. The app did not notice that its trace had ended, and never opened it again.
+- Fix: the listener tells when its trace ended (`HasEnded`), and `FpsMonitor` starts it again after two seconds. If it keeps being ended the wait doubles, up to a minute. A trace that could not start is tried again in the same way; without the Windows permission it is not, because that takes a new sign-in. The listener takes a trace name, and the tests and the click robot have their own.
+- Tests: `FpsMonitorTests` and `EtwPresentListenerTests` (local only). One of them ends a real trace from outside and waits until it is back.
+- Regression risk: two programs that both want `WV2Overlay-FPS`, such as KelVolt and the old WV2 Overlay, can take it from each other, up to once a minute.
+
+## 2026-12-25 — Some readings did not come back after their source was lost
+
+- Problem: CPU Clock went blank for good after one failed read. The clocks, load, RAM used and power of NVIDIA cards could stay blank after a driver restart. GPU load and RAM used of AMD and Intel cards could stay blank if Windows' counters were not ready at the start. Found while checking every source after the FPS fault above.
+- Root cause: `CpuSensorSource` switched its clock off on any error. The three `Nvml…` sources each opened nvml.dll again after a failure without closing it; the library counts its openings and keeps the old connection until it is closed as often. `GpuCounters` added its counters only once.
+- Fix: `NvmlSession` is one shared connection, closed and opened again after five failed answers in a row; if that fails it tries every ten seconds. `Retry` asks a failed clock or counter again every tenth poll: always if it has worked before, six times if it never has. A driver of AMD, Intel or NVIDIA temperatures that breaks after it has worked is asked again too. A missing driver file is still not asked again.
+- Tests: `SourceRecoveryTests` (local only), with stand-ins, and on a PC with an NVIDIA card by closing the real library in the test program. A real driver restart was not tried, nor any AMD or Intel card.
+- Regression risk: low; while everything answers, the same calls are made as before.
+
+## 2026-12-25 — A tile's own opacity was not applied after a start
+
+- Problem: a tile with its own opacity was drawn solid after a start, until some layout or opacity setting was changed. Only while **Tiles** on the Appearance page was at 100%.
+- Root cause: the opacities were put on the tiles only when the layout or the global value changed, and setting a global value of 100% at the start is no change.
+- Fix: `OverlayViewModel` puts them on whenever it paints the tiles, which includes the start.
+- Tests: `SolidOverLimitTests.An_own_opacity_applies_at_start` (local only); it fails without the fix.
+- Regression risk: low; the same values are applied, only sooner.
+
 ## 2026-12-25 — Undo FPS setup was missing although FPS worked
 
 - Problem: with the FPS permission in place, **Undo FPS setup** did not show if the settings file did not remember the setup, for example after a reset.

@@ -12,6 +12,9 @@ namespace Wv2Overlay.Hardware
         ListenResult Start();
         void Stop();
         event Action<int, double>? Present;
+
+        /// <summary>True once a started source has gone silent for good although nobody called <see cref="Stop"/>.</summary>
+        bool HasEnded => false;
     }
 
     /// <summary>
@@ -21,7 +24,7 @@ namespace Wv2Overlay.Hardware
     /// </summary>
     public sealed class EtwPresentListener : IPresentSource, IDisposable
     {
-        private const string SessionName = "WV2Overlay-FPS";
+        private readonly string _sessionName;
         private const int PresentStartEventId = 42;
         private static readonly Guid DxgiProvider = new Guid("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9");
 
@@ -124,15 +127,21 @@ namespace Wv2Overlay.Hardware
         private IntPtr _logger = IntPtr.Zero;
         private EventRecordCallback? _callback;
         private Thread? _thread;
+        private volatile bool _ended;
 
-        public EtwPresentListener()
+        /// <param name="sessionName">Windows allows one session of a name, and starting ends the one before. Tests pass their own, or they would end the FPS of a running overlay.</param>
+        public EtwPresentListener(string sessionName = "WV2Overlay-FPS")
         {
+            _sessionName = sessionName;
             QueryPerformanceFrequency(out long frequency);
             _ticksPerSecond = frequency > 0 ? frequency : 10_000_000;
         }
 
         /// <summary>Raised on the listener's own thread for every Present_Start: process id, seconds (QueryPerformanceCounter time).</summary>
         public event Action<int, double>? Present;
+
+        /// <summary>Another program, or Windows, stopped the session.</summary>
+        public bool HasEnded => _ended;
 
         public static bool IsAccessDenied(int win32Error) => win32Error == ErrorAccessDenied;
 
@@ -163,15 +172,15 @@ namespace Wv2Overlay.Hardware
                 try
                 {
                     props = NewProperties();
-                    uint error = StartTraceW(out _session, SessionName, props);
+                    uint error = StartTraceW(out _session, _sessionName, props);
                     if (error == ErrorAlreadyExists)
                     {
                         // a session of ours left behind by a crash: stop it by name and start again
                         IntPtr old = NewProperties();
-                        try { ControlTraceW(0, SessionName, old, ControlStop); } finally { Marshal.FreeHGlobal(old); }
+                        try { ControlTraceW(0, _sessionName, old, ControlStop); } finally { Marshal.FreeHGlobal(old); }
                         Marshal.FreeHGlobal(props);
                         props = NewProperties();
-                        error = StartTraceW(out _session, SessionName, props);
+                        error = StartTraceW(out _session, _sessionName, props);
                     }
                     if (error != 0) return Fail(error);
 
@@ -180,7 +189,7 @@ namespace Wv2Overlay.Hardware
                     if (error != 0) { StopSession(props); return Fail(error); }
 
                     _callback = OnEvent;
-                    _logger = Marshal.StringToHGlobalUni(SessionName);
+                    _logger = Marshal.StringToHGlobalUni(_sessionName);
                     var logfile = new EventTraceLogfile
                     {
                         LoggerName = _logger,
@@ -199,10 +208,12 @@ namespace Wv2Overlay.Hardware
                     if (_trace == InvalidTraceHandle) { uint e = (uint)Marshal.GetLastWin32Error(); StopSession(props); return Fail(e); }
 
                     ulong trace = _trace;
+                    _ended = false;
                     _thread = new Thread(() =>
                     {
                         uint result = ProcessTrace(new[] { trace }, 1, IntPtr.Zero, IntPtr.Zero);
                         if (result != 0) System.Diagnostics.Trace.TraceWarning("FPS listener stopped with error " + result);
+                        _ended = true;
                     }) { IsBackground = true, Name = "FPS listener" };
                     _thread.Start();
                     return ListenResult.Started;
@@ -225,7 +236,7 @@ namespace Wv2Overlay.Hardware
 
         private void StopSession(IntPtr props)
         {
-            if (_session != 0) ControlTraceW(_session, SessionName, props, ControlStop);
+            if (_session != 0) ControlTraceW(_session, _sessionName, props, ControlStop);
             _session = 0;
         }
 
@@ -262,7 +273,7 @@ namespace Wv2Overlay.Hardware
                 IntPtr props = NewProperties();
                 try
                 {
-                    if (ControlTraceW(_session, SessionName, props, 0) != 0) return null;   // 0 = query
+                    if (ControlTraceW(_session, _sessionName, props, 0) != 0) return null;   // 0 = query
                     var p = Marshal.PtrToStructure<EventTraceProperties>(props);
                     return (p.EventsLost, p.RealTimeBuffersLost);
                 }
@@ -278,6 +289,7 @@ namespace Wv2Overlay.Hardware
                 thread = _thread;
                 if (thread == null) return;
                 _thread = null;
+                if (_ended) _session = 0;      // gone already, and Windows may have given its number to a session of somebody else
                 IntPtr props = NewProperties();
                 try { StopSession(props); }
                 finally { Marshal.FreeHGlobal(props); }

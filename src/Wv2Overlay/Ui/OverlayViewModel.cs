@@ -138,6 +138,8 @@ namespace Wv2Overlay.Ui
             Custom.FullBarWidth = () => BarLayout.Width(BarModel.BuildFull(this));
             Custom.TextSize = () => TextSizeOf(Custom.Tiles);
             Custom.FullTextSize = () => TextSizeOf(Custom.AllTiles());
+            Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.Names)) NamePins(); };
+            NamePins();
             Custom.Changed += ApplyBoxOpacity;
             Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedGroup) or nameof(CustomLayoutViewModel.ChosenReading)) Repaint(); };
@@ -548,6 +550,22 @@ namespace Wv2Overlay.Ui
                 }
                 if (ResolveTile(info.Id) is { } tile) Paint(info.Id, tile, style, tile.Trend?.Value ?? double.NaN);
             }
+            FadeTiles();
+        }
+
+        private void NamePins()
+        {
+            for (int i = 0; i < Tiles.Count; i++) Tiles[i].PinLabel = $"{Custom.NameOf("pins")} {i + 1}";
+            CaptionPins();
+        }
+
+        /// <summary>Names the pin behind the highest and, for the imbalance, the lowest reading.</summary>
+        private void CaptionPins()
+        {
+            if (_state != LinkState.Connected || _frame == null) return;
+            var stats = PinStats.Of(_frame.PinCurrentA);
+            PinMax.SubText = stats.MaxIndex < 0 ? "" : Tiles[stats.MaxIndex].PinLabel;
+            PinImbalance.SubText = stats.MaxIndex < 0 ? "" : $"{Tiles[stats.MaxIndex].PinLabel} vs {Tiles[stats.MinIndex].PinLabel}";
         }
 
         private double _tileOpacity = 1.0;
@@ -563,22 +581,34 @@ namespace Wv2Overlay.Ui
             set { if (Set(ref _tileOpacity, Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, value)))) ApplyBoxOpacity(); }
         }
 
-        /// <summary>Global value for every tile, then each of the layout's own values on top.</summary>
         private void ApplyBoxOpacity()
         {
-            foreach (var t in AllTiles()) t.BoxOpacity = _tileOpacity;
-            foreach (var item in Custom.Tiles)
-            {
-                if (item.Opacity is not double o) continue;
-                if (item.Id == "pins") { foreach (var t in Tiles) t.BoxOpacity = o; }
-                else if (ResolveTile(item.Id) is { } tile) tile.BoxOpacity = o;
-            }
-            foreach (var t in AllTiles()) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            FadeTiles();
             Repaint();
         }
 
-        private System.Collections.Generic.IEnumerable<TileViewModel> AllTiles() =>
-            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(GpuPower).Append(CpuClock).Append(RamUsed).Append(RamClock).Append(PinMax).Append(PinImbalance).Append(Checks);
+        /// <summary>Global values for every tile, or the layout's own values for it; solid while it warns, so a warning can always be seen.</summary>
+        private void FadeTiles()
+        {
+            foreach (var info in ComponentCatalog.All)
+            {
+                var own = Custom.Tiles.FirstOrDefault(t => t.Id == info.Id);
+                double faded = own?.Opacity ?? _tileOpacity;
+                bool content = own?.Fade ?? _fadeContent;
+                foreach (var tile in info.Id == "pins" ? Tiles : ResolveTile(info.Id) is { } one ? new[] { one } : Array.Empty<TileViewModel>())
+                {
+                    tile.BoxOpacity = ShowsWarning(info.Id, tile) ? 1.0 : faded;
+                    tile.ContentOpacity = content ? tile.BoxOpacity : 1.0;
+                }
+            }
+        }
+
+        /// <summary>A clock's limits are zones on its dial, not a warning, unless the user asked for an alert on it.</summary>
+        public bool ShowsWarning(string id, TileViewModel tile) => tile.Level != BoxLevel.Normal && (tile.ColourByLevel || AlertsOn && IsWatched(id));
+
+        /// <summary>How solid a tile's background and its text and bars are drawn; null for the pins as one tile, which is as solid as the most solid of them.</summary>
+        public (double Box, double Content) FadeOf(TileViewModel? tile) =>
+            tile != null ? (tile.BoxOpacity, tile.ContentOpacity) : (Tiles.Max(t => t.BoxOpacity), Tiles.Max(t => t.ContentOpacity));
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
@@ -994,10 +1024,9 @@ namespace Wv2Overlay.Ui
                     }
                     var stats = PinStats.Of(_frame.PinCurrentA);
                     PinMax.ValueText = Num(stats.MaxA, format, "A");
-                    PinMax.SubText = stats.MaxIndex < 0 ? "" : $"Pin {stats.MaxIndex + 1}";
                     PinMax.Fill = TileClassifier.Fraction(stats.MaxA);
                     PinImbalance.ValueText = Num(stats.ImbalanceA, format, "A");
-                    PinImbalance.SubText = stats.MaxIndex < 0 ? "" : $"Pin {stats.MaxIndex + 1} vs Pin {stats.MinIndex + 1}";
+                    CaptionPins();
                     PinImbalance.Fill = double.IsNaN(stats.ImbalanceA) ? 0 : System.Math.Min(1, stats.ImbalanceA / 3);
                     RenderTotals(_frame, format);
                     break;
