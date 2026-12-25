@@ -1,0 +1,102 @@
+# Readings and supported cards
+
+What KelVolt can show, where each reading comes from, and which devices work.
+
+- [All readings](#all-readings)
+- [Which WireViews and cards work](#which-wireviews-and-cards-work)
+- [Without a WireView](#without-a-wireview)
+- [Graphics card readings](#graphics-card-readings)
+- [Hot Spot Temp](#hot-spot-temp)
+
+## All readings
+
+| Category | Readings | Comes from |
+|---|---|---|
+| Connector readings | Pins, Total Current, Total Power, Average Voltage, Pin Max, Imbalance | a WireView, or a graphics card with pin sensors |
+| WireView readings | WireView checks (its five fault checks in one), Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp | only a WireView |
+| GPU | GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, GPU Power, GPU Fan, Hot Spot Temp | the card's driver or Windows; [Hot Spot Temp](#hot-spot-temp) may need another tool |
+| CPU and RAM | CPU Load, CPU Clock, System RAM (in use), System RAM Clock | Windows |
+| Game performance | FPS, Frame Time, 1% Low, 0.1% Low | Windows, after a one-time permission |
+
+- **Pin colours:** blue normally, yellow above 9.5 A, red above 10 A.
+- **System RAM Clock** is the speed the memory is set to, in MT/s as in Task Manager. It does not change while the PC runs.
+- **FPS:** until it has its permission the overlay says **Set up FPS**. Click it to start.
+
+A reading that is not available shows "—".
+
+## Which WireViews and cards work
+
+KelVolt finds the pin source by itself. **Pin source**, in the [Readings menu](user-guide.md#the-readings-menu) under **Where readings come from**, says what it found.
+
+**WireViews connected over USB**
+
+- WireView Pro II
+- WireView Pro II Noctua Edition
+- WireView II (no probes)
+- WireView II Phanteks Edition (no probes)
+
+**Graphics cards with their own pin sensors**
+
+- ROG Astral RTX 5080: also OC, White OC and Hatsune Miku OC
+- ROG Astral RTX 5090: OC, White OC, LC, 5090D OC and BTF OC
+- ROG Matrix Platinum RTX 5090
+- Cooler Master RTX 5090 OEM
+
+> **Only the WireView Pro II has been tried.** The others should work, but nobody has confirmed them yet. If you have one,
+> **Report on GitHub** beside Pin source opens a new issue with your card, its driver and what the sensor answered filled in. You read it and
+> send it yourself. **Copy details** copies the same.
+
+**Does not work:** the first WireView and WireView Pro. They show readings only on their own screen; a PC cannot read them.
+
+**Both a WireView and such a card?** A list lets you choose. **Automatic** takes the pins from the WireView, and from the card while the WireView is
+unplugged. The choice changes only the pins and their totals. Board temperatures, probes and checks always come from the WireView.
+
+KelVolt never tries the pin sensor of a card that is not on the list, and it only reads.
+
+## Without a WireView
+
+With no WireView and no card with pin sensors, the status says **No pin source**. The same happens when a WireView is unplugged, unsupported or has its USB lock blocked.
+
+- **Total Power**, **Total Current** and **Average Voltage** then come from the graphics card's 16-pin readings, through GPU-Z, HWiNFO64 or AIDA64. Each says so, for example **via GPU-Z**. [Pick the tool](#hot-spot-temp) as for Hot Spot Temp.
+- Pins, Pin Max, Imbalance and the WireView's temperatures show "—".
+- Everything else works as usual. It switches back by itself when a WireView is found.
+
+These figures are the card's own and can differ from a WireView's (57.9 W against 66.3 W at idle in one reading), so a limit you
+set on them may trigger later. The current from GPU-Z and HWiNFO64 is worked out as power ÷ voltage. This has only been checked on an RTX 5090. A card
+with no 16-pin connector shows "—".
+
+## Graphics card readings
+
+The overlay finds the graphics card by itself. There is nothing extra to install, except for Hot Spot Temp on cards that are not AMD.
+
+| Reading | NVIDIA | AMD | Intel Arc |
+|---|---|---|---|
+| GPU Core Temp | NVIDIA driver | AMD driver or Windows | Intel driver or Windows |
+| GPU RAM Temp | NVIDIA driver | AMD driver | Intel driver |
+| GPU Power (the whole card) | NVIDIA driver | AMD driver | Intel driver |
+| GPU Clock, GPU RAM Clock | NVIDIA driver | Windows | Windows |
+| GPU Load, GPU RAM Used | NVIDIA driver | Windows | Windows |
+| GPU Fan | NVIDIA driver | AMD driver | Intel driver |
+| Hot Spot Temp | the tool you pick | AMD driver, or the tool you pick | the tool you pick |
+
+- **Several graphics chips:** the overlay shows the card with the most memory. Graphics built into a processor are used when there is no card; they give load and memory, and rarely a temperature or power.
+- **GPU Fan** shows the fastest fan in RPM, with its percentage under the name. If one fan stands still while the others turn, the tile says so, for example "Fan 2 stopped". 0 RPM is normal on a cool card. Its limits start switched off. NVIDIA drivers from before late 2024 give only the percentage. The AMD and Intel fan readings have not been tried on a real card yet.
+- **Clocks:** the meter ranges and their yellow and red parts are for looks, not safety limits, unless you set a Warning or Critical limit.
+- **GPU RAM Clock** matches GPU-Z on GDDR6X and GDDR7 cards. On plain GDDR6 cards it reads half of GPU-Z's figure. On AMD and Intel cards it is shown as Windows gives it.
+- **If the app closes** while it first calls an AMD or Intel driver, it leaves that driver alone from then on and reads the card through Windows, until the driver or KelVolt is updated.
+
+## Hot Spot Temp
+
+NVIDIA does not share the hot spot temperature of RTX 50 cards through its public driver interface, so the overlay reads it from another monitoring
+tool. Pick one beside **GPU tool**, in the [Readings menu](user-guide.md#the-readings-menu) under **Where readings come from**:
+
+| Tool | What to turn on |
+|---|---|
+| GPU-Z (default) | just leave GPU-Z running |
+| HWiNFO64 | *Settings → Shared Memory Support*, with the sensors window running. The free edition switches it off after 12 hours |
+| AIDA64 | shared memory under *Preferences → External Applications*, including the GPU Hotspot sensor |
+
+The tile shows "—" when the chosen tool isn't available. The overlay only reads what the tool shares on your PC: no driver, no admin, no network. The
+way GPU-Z and HWiNFO share their readings is unofficial and may change between versions.
+
+**Not supported:** HWMonitor, which has no documented way to read its values, and LibreHardwareMonitor, which reports no hot spot on RTX 50 cards.

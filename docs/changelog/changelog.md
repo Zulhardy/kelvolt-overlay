@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — A shorter README
+
+### Changed
+- The README is now a short start page: what KelVolt does, how to get started and the everyday controls. The details moved to three pages in `docs/guide/`: **User guide**, **Readings and supported cards** and **Technical notes**.
+
 ## 2026-12-26 — The Readings menu is on its own
 
 ### Added
