@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-25 — Several overlays in one layout (being built)
+## 2026-12-25 — Several overlays in one layout
 
 ### Added
 - A layout can be in up to four separate overlays, each anywhere on the screen. With Settings open, drag a tile well away from the overlay and it becomes an overlay of its own; drag it onto another one and it joins that. A Grid overlay at the left or right side of the screen stacks its tiles.
