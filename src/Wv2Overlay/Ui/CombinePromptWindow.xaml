@@ -9,7 +9,7 @@
     </Window.Resources>
     <StackPanel Margin="18,16">
         <TextBlock Text="Do you want to combine both overlays?" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
-        <TextBlock Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0" Text="No leaves them separate."/>
+        <TextBlock Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0" x:Name="Note" x:FieldModifier="public"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="YesButton" x:FieldModifier="public" Content="Yes" MinWidth="76" Margin="0,0,8,0" IsDefault="True"
                     Style="{StaticResource PrimaryButton}" Click="OnYes"/>

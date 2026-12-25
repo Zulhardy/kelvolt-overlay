@@ -67,6 +67,9 @@ namespace Wv2Overlay.Ui
         public Rect Landing => Target == null ? Rect.Empty : Target.ToScreen(_landing);
         public Window? Mark { get; private set; }
 
+        /// <summary>Says that letting go makes another overlay.</summary>
+        public DragHint Hint { get; } = new DragHint();
+
         private int _at;
         private Rect _landing;      // among the boxes of the target
 
@@ -77,6 +80,8 @@ namespace Wv2Overlay.Ui
             _picture.Left = Box.X - Pad; _picture.Top = Box.Y - Pad;
             _picture.ShowPanel(Splits);
             if (_custom.IsFree) ShowMark(); else ShowLine();
+            bool alone = _custom.PieceCount > 1 && _custom.AllTiles().Count(t => t.Piece == _from.Piece) == 1;      // that one only moves
+            Hint.Say(Splits && !alone ? "Let go to make a new overlay" : null, Rect.Inflate(Box, Pad, Pad));
         }
 
         private void Decide()
@@ -130,7 +135,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>One of the app's other windows is there: a tile let go over Settings goes nowhere.</summary>
         private bool IsOverOtherWindow() => Application.Current?.Windows.OfType<Window>()
-            .Any(w => w is not MainWindow and not HeaderWindow and not FloatingTile and not LandingMark && w.IsVisible && new Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight).Contains(_pointer)) == true;
+            .Any(w => w is not MainWindow and not HeaderWindow and not FloatingTile and not LandingMark and not DragHint && w.IsVisible && new Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight).Contains(_pointer)) == true;
 
         private void ShowLine()
         {
@@ -173,6 +178,7 @@ namespace Wv2Overlay.Ui
             _ended = true;
             RemoveLine();
             _picture.Close();
+            Hint.Close();
             Mark?.Close();
             Mark = null;
             _tile.Opacity = 1;
@@ -191,6 +197,16 @@ namespace Wv2Overlay.Ui
         internal sealed class LandingMark : Window
         {
             private static readonly Brush Tint = Frozen(Color.FromArgb(0x38, 0x17, 0xA9, 0xE1));
+
+            /// <summary>The side with a thick line; null for none.</summary>
+            public ResizeEdge? Thick { get; private set; }
+
+            public void Thicken(ResizeEdge? side)
+            {
+                Thick = side;
+                double On(ResizeEdge edge) => side == edge ? 9 : 2;
+                ((Border)Content).BorderThickness = new Thickness(On(ResizeEdge.Left), On(ResizeEdge.Top), On(ResizeEdge.Right), On(ResizeEdge.Bottom));
+            }
 
             public LandingMark()
             {

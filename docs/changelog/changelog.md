@@ -15,9 +15,10 @@
 - Text at the top or bottom has the name of each group in front of its readings.
 - Every corner of a Freeform overlay resizes it, also the inner corners of an L or a gap.
 - Drop one overlay on another and KelVolt asks **Do you want to combine both overlays?** A blue frame shows which one it would join. **Yes** puts them together, in Freeform with both arrangements kept; **No** leaves them separate. After combining, also from the menu, a small box offers **Undo**, with Settings open or closed; it puts them back where they were. It goes away after 15 seconds or with the next change.
-- Help has **Split into several overlays**.
+- Help has **Split into several overlays, or combine them**.
 - An empty Freeform layout says **Add a reading**.
-- The **Layout** page says how many overlays the layout has, such as "2 of 4", and how to make one.
+- **Separate overlays** on the **Layout** page shows with two pictures how to split and combine, and how many overlays the layout has, such as "2 of 4". **Show me how** opens the steps in Help.
+- While you drag, a label says what letting go will do: **Let go to make a new overlay** or **Let go to combine**. In a **Grid** or **Column** it also says whether the tiles go first or last, which depends on whether you hold the overlay higher or lower than the other one; in a **Row**, on left or right. A thick blue line is on that side, and the question says it too.
 
 ### Changed
 - **New**, **Duplicate** and **Delete** on the **Layout** page are always in sight, and so is **Restore preset** for a preset. The **⋯** button is gone.

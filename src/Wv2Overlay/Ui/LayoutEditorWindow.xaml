@@ -167,15 +167,6 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border x:Name="PiecesLine" Style="{StaticResource Line}">
-                                <DockPanel>
-                                    <TextBlock x:Name="PiecesCount" DockPanel.Dock="Right" VerticalAlignment="Center"/>
-                                    <StackPanel>
-                                        <TextBlock Text="Overlays"/>
-                                        <TextBlock x:Name="PiecesNote" FontSize="11" Foreground="{StaticResource Secondary}"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
                             <StackPanel x:Name="FreeTools" x:FieldModifier="public">
                                 <Border Style="{StaticResource Line}">
                                     <ui:SwitchBox x:Name="SnapBox" Style="{StaticResource Switch}" Click="OnSnap" AutomationProperties.Name="Snap to grid">
@@ -205,6 +196,52 @@
                                     </StackPanel>
                                 </ui:SwitchBox>
                             </Border>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Separate overlays" Style="{StaticResource CardTitle}"/>
+                    <Border x:Name="PiecesLine" Style="{StaticResource CardBox}">
+                        <StackPanel>
+                            <DockPanel Margin="0,8,0,8">
+                                <Button x:Name="PiecesHelp" x:FieldModifier="public" DockPanel.Dock="Right" Content="Show me how" Click="OnPiecesHelp" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="PiecesCount" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                                <StackPanel>
+                                    <TextBlock Text="Put your readings in up to 4 places on the screen" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="PiecesNote" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <UniformGrid Columns="2" Margin="0,0,0,8">
+                                <Border Background="{StaticResource Input}" CornerRadius="4" Padding="10,8" Margin="0,0,4,0">
+                                    <StackPanel>
+                                        <Canvas Width="150" Height="54">
+                                            <Rectangle Width="56" Height="37" RadiusX="4" RadiusY="4" Fill="#0B131B" Stroke="#3A4859" StrokeThickness="1" Canvas.Left="6" Canvas.Top="8"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#0FA0D8" Canvas.Left="10" Canvas.Top="12"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="36" Canvas.Top="12"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="10" Canvas.Top="28"/>
+                                            <Path Data="M0,5 H26 M20,0 L26,5 L20,10" Stroke="#DFE7EF" StrokeThickness="1.5" Canvas.Left="74" Canvas.Top="22"/>
+                                            <Rectangle Width="32" Height="21" RadiusX="4" RadiusY="4" Fill="#0B131B" Stroke="#17A9E1" StrokeThickness="1.5" Canvas.Left="112" Canvas.Top="16"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="117" Canvas.Top="20"/>
+                                        </Canvas>
+                                        <TextBlock Text="Split" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Drag a tile far away from the others and let go." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{StaticResource Input}" CornerRadius="4" Padding="10,8" Margin="4,0,0,0">
+                                    <StackPanel>
+                                        <Canvas Width="150" Height="54">
+                                            <Rectangle Width="32" Height="21" RadiusX="4" RadiusY="4" Fill="#0B131B" Stroke="#3A4859" StrokeThickness="1" Canvas.Left="6" Canvas.Top="16"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="11" Canvas.Top="20"/>
+                                            <Path Data="M0,5 H26 M20,0 L26,5 L20,10" Stroke="#DFE7EF" StrokeThickness="1.5" Canvas.Left="50" Canvas.Top="22"/>
+                                            <Rectangle Width="56" Height="37" RadiusX="4" RadiusY="4" Fill="#0B131B" Stroke="#17A9E1" StrokeThickness="1.5" Canvas.Left="88" Canvas.Top="8"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#0FA0D8" Canvas.Left="92" Canvas.Top="12"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="118" Canvas.Top="12"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="92" Canvas.Top="28"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="118" Canvas.Top="28"/>
+                                        </Canvas>
+                                        <TextBlock Text="Combine" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Drag an overlay by its Move handle and drop it on another." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
                         </StackPanel>
                     </Border>
                     <StackPanel x:Name="BarGroupsPart" Visibility="Collapsed">

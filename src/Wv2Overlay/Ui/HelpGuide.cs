@@ -36,6 +36,10 @@ namespace Wv2Overlay.Ui
     /// {peek} the times set in Settings (<see cref="HelpTimes"/>).</summary>
     public static class HelpGuide
     {
+        /// <summary>The topic about separate overlays, which the Layout page opens.</summary>
+        public static HelpTopic Separate => Sections.SelectMany(s => s.Topics).First(t => t.Title == SeparateTitle);
+        private const string SeparateTitle = "Split into several overlays, or combine them";
+
         public static IReadOnlyList<HelpSection> Sections { get; } = new[]
         {
             new HelpSection("How to", new[]
@@ -95,14 +99,14 @@ namespace Wv2Overlay.Ui
                     "Switch on **Tile alarm**. Past its Warning number the tile pulses in yellow, and past Critical in red and twice as fast.",
                     "Click **Timing** to change how long it waits, pulses and rests. The round arrow beside it follows the Alerts page again.",
                 }, "The **Alerts** page has the times for every tile, and **All on** and **All off**. The pins have their alarm on from the start. While it rests, the tile keeps its colour until the reading is back to normal. With **Alert mode** on, its alerts are used instead.", SettingsPage.Alerts, Words: "alarm warning blink flash hot yellow red"),
-                new HelpTopic("Split into several overlays", new[]
+                new HelpTopic(SeparateTitle, new[]
                 {
                     "Open the **Layout** page and pick **Tiles**.",
                     "On the overlay, drag a tile far away from the others. Let go, and it is an overlay of its own.",
                     "Drag more tiles onto it, or drag them back to join them again.",
                     "Drag **Move** in the title bar to put that overlay where you want it. Drag its corner to resize it.",
                     "Click **Save** at the bottom.",
-                }, "A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. For all at once, right-click one and choose **Combine into one overlay**. **Undo** in the box that follows separates them again. **Esc** puts back a tile you are dragging. With **Bar** or **Text line**, each overlay is a bar or text of its own: it runs across at the top or bottom of the screen and stands up at the left or right side. Locking, hiding and the other buttons work on all of them.", SettingsPage.Layout, Words: "pieces separate split multiple several freeform standing vertical"),
+                }, "A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. Hold it a little higher than the other one to put its tiles first, or lower to put them last; in a **Row** it is left or right. A label says which. For all at once, right-click one and choose **Combine into one overlay**. **Undo** in the box that follows separates them again. **Esc** puts back a tile you are dragging. With **Bar** or **Text line**, each overlay is a bar or text of its own: it runs across at the top or bottom of the screen and stands up at the left or right side. Locking, hiding and the other buttons work on all of them.", SettingsPage.Layout, Words: "pieces separate split multiple several freeform standing vertical"),
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
                     "Drag the overlay to where you want it. Drag an edge or a corner to resize it.",

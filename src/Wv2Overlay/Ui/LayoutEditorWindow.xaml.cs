@@ -930,6 +930,12 @@ namespace Wv2Overlay.Ui
 
         private void OnStartFrom(object sender, RoutedEventArgs e) => _vm.StartFrom(Enum.Parse<FreeStart>((string)((Button)sender).Tag));
 
+        private void OnPiecesHelp(object sender, RoutedEventArgs e)
+        {
+            ShowPage(SettingsPage.Help);
+            PageHelp.Open(HelpGuide.Separate);
+        }
+
         private void OnUndo(object sender, RoutedEventArgs e) => _vm.Reset();
 
         /// <summary>Settles unsaved changes, then locks an unlocked overlay if the user wants that: now, or by an earlier "Do not ask again".</summary>

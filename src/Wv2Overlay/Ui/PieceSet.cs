@@ -22,7 +22,7 @@ namespace Wv2Overlay.Ui
         {
             _first = first; _custom = custom;
             first.IsVisibleChanged += (_, __) => FollowFirst();
-            first.Closed += (_, __) => { foreach (var w in _others.ToList()) w.Close(); Title?.Close(); Question?.Close(); Undo?.Close(); _mark?.Close(); };
+            first.Closed += (_, __) => { foreach (var w in _others.ToList()) w.Close(); Title?.Close(); Question?.Close(); Undo?.Close(); _mark?.Close(); Hint?.Close(); };
             first.PlaceChanged += PlaceTitle;
         }
 
@@ -114,7 +114,13 @@ namespace Wv2Overlay.Ui
 
         // ---- One piece dropped on another ---------------------------------------------------------------
 
-        private Window? _mark;      // around the piece the one in the hand would be combined with
+        private TileDrag.LandingMark? _mark;      // around the piece the one in the hand would be combined with
+
+        /// <summary>That frame, for tests.</summary>
+        public Window? Mark => _mark;
+
+        /// <summary>Says that letting go combines, while an overlay is held on another.</summary>
+        public DragHint? Hint { get; private set; }
 
         /// <summary>The question whether to combine two pieces, while it is on screen.</summary>
         public CombinePromptWindow? Question { get; private set; }
@@ -141,16 +147,24 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        /// <summary>While a piece is moved: a frame around the one it would be combined with.</summary>
+        /// <summary>Whether the tiles of the moved piece would come before those of the other: it is higher, or in a Row further left.</summary>
+        private bool GoesFirst(MainWindow moved, MainWindow onto) => _custom.Shape == LayoutShape.Row
+            ? moved.Left + moved.ActualWidth / 2 < onto.Left + onto.ActualWidth / 2 : moved.Top + moved.ActualHeight / 2 < onto.Top + onto.ActualHeight / 2;
+
+        /// <summary>In Free the tiles go where they are dropped, and the bar and grouped text have an order of their own.</summary>
+        private bool OrderShows => _custom.ShowsTiles ? !_custom.IsFree : _custom.TextLine && _custom.Shape == LayoutShape.Row;
+
+        /// <summary>While a piece is moved: a frame around the one it would be combined with, thick on the side its tiles go to.</summary>
         internal void ShowMeeting(MainWindow moved, Point pointer)
         {
-            if (Meeting(moved, pointer) is not { } onto) { _mark?.Hide(); return; }
-            _mark ??= new TileDrag.LandingMark();
+            if (Meeting(moved, pointer) is not { } onto) { _mark?.Hide(); Hint?.Say(null, Rect.Empty); return; }
+            var mark = _mark ??= new TileDrag.LandingMark();
+            bool? first = OrderShows ? GoesFirst(moved, onto) : null;
+            mark.Thicken(first is not { } f ? null : _custom.Shape == LayoutShape.Row ? f ? ResizeEdge.Left : ResizeEdge.Right : f ? ResizeEdge.Top : ResizeEdge.Bottom);
             var at = Rect.Inflate(onto.Bounds, 2, 2);
             _mark.Left = at.X; _mark.Top = at.Y; _mark.Width = at.Width; _mark.Height = at.Height;
-            if (_mark.IsVisible) return;
-            _mark.Show();
-            ClickThrough.Set(_mark, true);
+            if (!_mark.IsVisible) { _mark.Show(); ClickThrough.Set(_mark, true); }
+            (Hint ??= new DragHint()).Say(first switch { true => "Let go to combine, with these tiles first", false => "Let go to combine, with these tiles last", _ => "Let go to combine" }, at);
         }
 
         /// <summary>The piece was let go: the one it is on, if any.</summary>
@@ -158,6 +172,8 @@ namespace Wv2Overlay.Ui
         {
             _mark?.Close();
             _mark = null;
+            Hint?.Close();
+            Hint = null;
             return Meeting(moved, pointer);
         }
 
@@ -170,9 +186,9 @@ namespace Wv2Overlay.Ui
             {
                 _custom.Combine(moved.Piece, onto.Piece,
                     _custom.IsFree ? onto.FromScreen(moved.ToScreen(_custom.AreaOfPiece(moved.Piece)).TopLeft) : null,
-                    before: moved.Top + moved.ActualHeight / 2 < onto.Top + onto.ActualHeight / 2);
+                    before: GoesFirst(moved, onto));
                 OfferUndo(before, pointer);
-            });
+            }, OrderShows ? GoesFirst(moved, onto) : null);
             void Changed() => question.Close();
             question.Closed += (_, __) => { _custom.Changed -= Changed; if (Question == question) Question = null; };
             Question = question;
