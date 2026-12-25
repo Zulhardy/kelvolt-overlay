@@ -1,5 +1,21 @@
 # Bug fixes
 
+## 2026-12-26 — A small bar at the bottom reached below the screen
+
+- Problem: an overlay that is lower than 60 pixels with its title bar, such as a small bar, was up to 8 pixels or so below the screen at the bottom edge while the title bar showed. A very narrow one could reach past the right edge in the same way. Seen after combining two overlays on a second monitor. Found by the random-click test.
+- Root cause: Windows shows the overlay at least `MinWidth` by `MinHeight` large. `PlacementMath.Clamp` was given those but did not use them, so it worked out the place from the smaller size that was asked for.
+- Fix: `Clamp` uses the least size for the place, and leaves the size alone. `MainWindow.HeaderHidden` does the same when it checks whether the overlay is on the bottom edge, so it goes back down to the edge when the title bar hides.
+- Tests: `SmallOverlayTests` (local only): combined low at the bottom of a second monitor, and the title bar hidden and shown five times there. Both failed before the fix.
+- Regression risk: low. An overlay larger than the least size is placed as before.
+
+## 2026-12-26 — A much stretched overlay came back smaller
+
+- Problem: with several overlays, one whose side was dragged to more than four times its own height or width was smaller after KelVolt was started again. Found by the random-click test.
+- Root cause: `LayoutPieces.Clean` cut the stretch to 4 when settings were loaded, while dragging a side allows anything that fits the screen.
+- Fix: the limit is 1000, which only keeps nonsense in a file out. The overlay is still cut to its screen when it opens.
+- Tests: `SmallOverlayTests.A_much_stretched_overlay_comes_back_as_large` (local only), for the bottom and the right side, saved, loaded and opened again. Failed before the fix.
+- Regression risk: low. Stretches up to 4 are read as before.
+
 ## 2026-12-25 — Windows took overlays off a monitor that had just come on
 
 - Problem: with KelVolt started while the TV was off, switching the TV on put its overlays there, and about 80 ms later they were on the main screen again. A restart put them right. Seen on a real TV (100% scaling, left of a main screen at 150%), in a recording of the window places.

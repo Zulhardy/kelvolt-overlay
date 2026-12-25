@@ -39,14 +39,15 @@ namespace Wv2Overlay.Ui
         /// Keeps the whole window inside one monitor's working area: the monitor it overlaps most
         /// (or the nearest one if it overlaps none). A window bigger than that area is shrunk to fit.
         /// </summary>
+        /// <param name="minWidth">Windows shows it at least this large, whatever size it asks for. That counts for its place; the size it asks for stays.</param>
         public static Rect Clamp(Rect window, IReadOnlyList<Rect> workAreas, double minWidth, double minHeight)
         {
             if (workAreas.Count == 0) return window;
             Rect area = PickArea(window, workAreas);
             double width = Math.Min(window.Width, area.Width);
             double height = Math.Min(window.Height, area.Height);
-            double left = Math.Max(area.Left, Math.Min(window.Left, area.Right - width));
-            double top = Math.Max(area.Top, Math.Min(window.Top, area.Bottom - height));
+            double left = Math.Max(area.Left, Math.Min(window.Left, area.Right - Math.Max(width, minWidth)));
+            double top = Math.Max(area.Top, Math.Min(window.Top, area.Bottom - Math.Max(height, minHeight)));
             return new Rect(left, top, width, height);
         }
 

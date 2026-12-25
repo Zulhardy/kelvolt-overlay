@@ -341,7 +341,8 @@ namespace Wv2Overlay.Ui
                 double scale = Scale, saves = ShapeLayout.HiddenHeaderSaves * scale;
                 var shown = ShownBounds;
                 var area = PlacementMath.PickArea(shown, WorkAreasDip());
-                bool onBottom = Math.Abs(shown.Bottom - area.Bottom) < 2;   // an overlay on the bottom edge stays on it
+                double bottom = shown.Top + Math.Max(shown.Height, FullMinHeight);
+                bool onBottom = Math.Abs(bottom - area.Bottom) < 2;   // an overlay on the bottom edge stays on it
                 _headerHidden = value;
                 _enforcing = true;       // the height and the place are set one at a time
                 try
@@ -352,7 +353,7 @@ namespace Wv2Overlay.Ui
                     {
                         MinHeight = 14;
                         Height = shown.Height - saves;
-                        if (onBottom) Top = shown.Top + saves;
+                        if (onBottom) Top = bottom - Height;
                     }
                     else
                     {

@@ -15,6 +15,12 @@
 ### Removed
 - The Readings page in Settings, with **New readings go to** and the source and device names on its groups. The driver the GPU readings come from is under **Where readings come from**.
 
+## 2026-12-26 — Small overlays keep their size and place
+
+### Fixed
+- An overlay made much taller or wider by dragging a side keeps that size after a restart. Before, it came back at no more than four times its own size.
+- A small bar at the bottom of the screen no longer reaches a few pixels below it while its title bar shows.
+
 ## 2026-12-25 — The title bar hides from the start
 
 ### Changed
