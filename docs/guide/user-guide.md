@@ -244,9 +244,10 @@ It does not count while your mouse is on the overlay, and starts 3 seconds after
 
 Pick **Glass chime**, **Wooden tap** or **Soft pulse** beside **Alarm sound** in the **Alerts** menu. It is off until you do. The button beside it plays the Warning sound and then the Critical one.
 
-- It sounds once when a reading goes past Warning, and about every 10 seconds while one is past Critical.
+- It repeats until the reading is back to normal, with one sound for Warning and another for Critical. With **Timing** set to **Don't repeat**, Warning stops when the pulsing does.
 - It follows the alerts you have: the readings with their alarm on, or in alert mode the ones it watches.
 - While you have hidden the overlay it is silent.
+- **Repeat** opens two sliders that set how often each of them repeats, from 1 to 10 seconds (2 at the start). Let go of one to hear its sound twice, that far apart; the timeline below shows both. The round arrow puts back the usual times.
 - **Volume** changes only this sound. Try it with a game running.
 
 ## Updates and settings file

@@ -36,7 +36,8 @@ namespace Wv2Overlay.Sound
             new[] { new Note(0, 554.4), new Note(0.28, 440) });
 
         /// <summary>The sound as a wave file; <see cref="Chime.Both"/> is Warning, a pause and then Critical.</summary>
-        public static byte[] Wave(AlarmSound sound, Chime chime, int volume)
+        /// <param name="longest">In seconds: each level has faded out by then, so the next one does not cut it off with a click.</param>
+        public static byte[] Wave(AlarmSound sound, Chime chime, int volume, double longest = double.PositiveInfinity)
         {
             var voice = sound switch
             {
@@ -46,8 +47,8 @@ namespace Wv2Overlay.Sound
                 _ => throw new ArgumentOutOfRangeException(nameof(sound)),
             };
             double loud = volume / 100.0;
-            double[] Warning() => Play(voice, voice.Warning, WarningPeak * loud);
-            double[] Critical() => Play(voice, voice.Critical, CriticalPeak * loud);
+            double[] Warning() => Play(voice, voice.Warning, WarningPeak * loud, longest);
+            double[] Critical() => Play(voice, voice.Critical, CriticalPeak * loud, longest);
             return File(chime switch
             {
                 Chime.Warning => Warning(),
@@ -56,9 +57,9 @@ namespace Wv2Overlay.Sound
             });
         }
 
-        private static double[] Play(Voice voice, Note[] notes, double peak)
+        private static double[] Play(Voice voice, Note[] notes, double peak, double longest)
         {
-            var wave = new double[(int)((notes.Max(n => n.At) + Tail) * Rate)];
+            var wave = new double[(int)(Math.Min(notes.Max(n => n.At) + Tail, longest) * Rate)];
             foreach (var note in notes)
                 for (int i = (int)(note.At * Rate), from = i; i < wave.Length; i++)
                 {

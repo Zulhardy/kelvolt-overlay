@@ -140,6 +140,7 @@ namespace Wv2Overlay.Ui
             _vm.FadeStarted += _fadeTimer.Start;
             _alarmTimer.Tick += (_, __) => { if (!_vm.StepAlarms()) _alarmTimer.Stop(); };
             _vm.AlarmStarted += _alarmTimer.Start;
+            _soundTimer.Tick += (_, __) => { if (!_vm.StepSound()) _soundTimer.Stop(); };
             _vm.ChimeWanted += PlayChime;
             _window.PlaceChanged += ScheduleSave;
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
@@ -249,7 +250,18 @@ namespace Wv2Overlay.Ui
         }
 
         private readonly Sound.ChimePlayer _chimes = new Sound.ChimePlayer();
-        private void PlayChime(Sound.Chime chime) => _chimes.Play(_vm.Alerts.Sound, chime, _vm.Alerts.SoundVolume);
+
+        /// <summary>Runs only while an alert is heard.</summary>
+        private readonly DispatcherTimer _soundTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+
+        private void PlayChime(Sound.Chime chime)
+        {
+            const double gap = 0.05;      // Windows needs a moment to start the next one
+            var alerts = _vm.Alerts;
+            double longest = chime switch { Sound.Chime.Warning => alerts.WarningRepeat - gap, Sound.Chime.Critical => alerts.CriticalRepeat - gap, _ => double.PositiveInfinity };
+            _chimes.Play(alerts.Sound, chime, alerts.SoundVolume, longest);
+            _soundTimer.Start();
+        }
 
         private void ToggleAlerts() => _vm.Alerts = _vm.Alerts with { On = !_vm.Alerts.On };
 
@@ -1059,6 +1071,7 @@ namespace Wv2Overlay.Ui
             _fadeTimer.Stop();
             _vm.AlarmStarted -= _alarmTimer.Start;
             _vm.ChimeWanted -= PlayChime;
+            _soundTimer.Stop();
             _chimes.Stop();
             _alarmTimer.Stop();
             SaveNow();

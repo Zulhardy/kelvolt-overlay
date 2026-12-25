@@ -173,6 +173,7 @@ namespace Wv2Overlay.Ui
                 _alerts = clean;
                 _monitor.Delay = TimeSpan.FromSeconds(clean.DelaySeconds);
                 _monitor.Stay = TimeSpan.FromSeconds(clean.StaySeconds);
+                (_chimeTiming.WarningEvery, _chimeTiming.CriticalEvery) = (TimeSpan.FromSeconds(clean.WarningRepeat), TimeSpan.FromSeconds(clean.CriticalRepeat));
                 if (!clean.On) _monitor.Reset();
                 UpdateWantsFps();
                 UpdateAlerts();
