@@ -53,8 +53,8 @@ namespace Wv2Overlay.Ui
 
         public int GlideRevision { get => (int)GetValue(GlideRevisionProperty); set => SetValue(GlideRevisionProperty, value); }
 
-        /// <summary>True when this box's design draws a graph, whose lines move on every glide frame.</summary>
-        public bool RedrawsOnGlide => BoxDesigns.ShowsGraph(Design);
+        /// <summary>True when this box's design draws a graph or fans, which move on every glide frame.</summary>
+        public bool RedrawsOnGlide => BoxDesigns.ShowsGraph(Design) || BoxDesigns.ShowsFans(Design);
 
         /// <summary>
         /// The lines that glide have a layer of their own on top of the box. Everything else (background, title, numbers, grid) is drawn only when a reading
@@ -126,7 +126,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>A reading as the plain boxes write it: clocks whole, volts always to three places.</summary>
         public static string Format(string unit, int decimals, double v) => double.IsNaN(v) ? "\u2014"
-            : v.ToString(unit == "MHz" || unit == "MT/s" || unit == "%" || unit == "FPS" ? "0" : "0." + new string('0', unit == "V" ? 3 : decimals), CultureInfo.InvariantCulture);
+            : v.ToString(unit == "MHz" || unit == "MT/s" || unit == "%" || unit == "FPS" || unit == "RPM" ? "0" : "0." + new string('0', unit == "V" ? 3 : decimals), CultureInfo.InvariantCulture);
 
         /// <summary>The box title, with the source tool where there is one.</summary>
         public static string Title(TileViewModel t) => string.IsNullOrEmpty(t.SubText) ? t.PinLabel : $"{t.PinLabel} ({t.SubText})";
@@ -164,7 +164,7 @@ namespace Wv2Overlay.Ui
             if (Box == null || Overlay == null || ActualWidth <= 0 || ActualHeight <= 0) return;
             var fade = Overlay.FadeOf(Box.Tile);
             double width = Begin(dc);
-            bool pinTiles = PinsApart;
+            bool pinTiles = PinsApart, fanTiles = FansApart && Design == BoxDesign.MFill;
             var back = Look == BoxLook.Flat ? BoxBrush : ShadedBox;
             if (pinTiles)
             {
@@ -176,6 +176,13 @@ namespace Wv2Overlay.Ui
                     dc.Pop();
                 }
             }
+            else if (fanTiles)
+            {
+                dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width, CanvasHeight));
+                dc.PushOpacity(fade.Box);
+                foreach (var area in FanTileAreas(width)) dc.DrawRoundedRectangle(back, null, area, Corner, Corner);
+                dc.Pop();
+            }
             else
             {
                 dc.PushOpacity(fade.Box);
@@ -185,6 +192,8 @@ namespace Wv2Overlay.Ui
             dc.PushOpacity(pinTiles ? 1 : fade.Content);
             if (Box.Id == "checks") Checks(dc, width);
             else if (pinTiles) PaintPinTiles(width);
+            else if (FansApart) PaintEachFan(width);
+            else if (BoxDesigns.ShowsFans(Design)) PaintFans(width);
             else if (Design >= BoxDesign.LLevel) PaintLarge(dc, width);
             else if (Design >= BoxDesign.MFill) PaintMedium(dc, width);
             else PaintPanel(Design, 0, width, width);

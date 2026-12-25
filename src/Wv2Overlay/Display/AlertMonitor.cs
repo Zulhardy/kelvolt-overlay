@@ -39,7 +39,7 @@ namespace Wv2Overlay.Display
             "W" => 20,
             "V" => 0.1,
             "GB" => 0.5,
-            "MHz" or "MT/s" => 100,
+            "MHz" or "MT/s" or "RPM" => 100,
             "FPS" => 5,
             "ms" => 2,
             _ => 0,

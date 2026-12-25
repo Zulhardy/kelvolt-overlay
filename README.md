@@ -66,6 +66,7 @@ nothing. Nothing extra to install, except for Hot Spot Temp on cards that are no
 | GPU Power (the whole card) | NVIDIA driver | AMD driver | Intel driver |
 | GPU Clock, GPU RAM Clock | NVIDIA driver | Windows | Windows |
 | GPU Load, GPU RAM Used | NVIDIA driver | Windows | Windows |
+| GPU Fan | NVIDIA driver | AMD driver | Intel driver |
 | Hot Spot Temp | the tool you pick | AMD driver, or the tool you pick | the tool you pick |
 
 Graphics built into a processor are used when the PC has no card; they give load and memory, and rarely a temperature or power. With several chips, the overlay
@@ -73,6 +74,10 @@ shows the card with the most memory.
 
 If the app closes while it first calls an AMD or Intel driver, it leaves that driver alone from then on and reads the card
 through Windows, until the driver or KelVolt is updated.
+
+**GPU Fan** shows the fastest fan on the card in RPM, with its percentage under the name. If one fan stands still while the
+others turn, the tile says so, for example "Fan 2 stopped". 0 RPM is normal on a cool card. Its limits start switched off.
+NVIDIA drivers from before late 2024 give only the percentage. The AMD and Intel fan readings have not been tried on a real card yet.
 
 NVIDIA does not expose the hot spot temperature of RTX 50 cards through its public driver API, so the overlay
 reads it from another monitoring tool. Pick one beside **GPU tool**, at the top of the **Readings** page in Settings:
@@ -107,7 +112,7 @@ of GPU-Z's figure. On AMD and Intel cards it is shown as Windows gives it.
 
 ### Tile sizes and designs
 
-A wider tile has more designs. The **◀ ▶** buttons in edit mode step through them, every reading has
+A wider tile has more designs. The **◀ ▶** buttons in edit mode step through them, almost every reading has
 the same ones, and each saved layout remembers the choice. Meters turn yellow and red where the reading's Warning and
 Critical levels are.
 
@@ -136,6 +141,10 @@ light around the meters and lines). Depth and Glow use somewhat more of your pro
 On the two-part M designs, **⇄** (Swap sides) in edit mode puts the halves the other way round. **Pins** has the same
 designs, drawn for all six wires at once. At M and L it also has one of its own, which it starts with: a tile for each pin that fills with its current.
 
+**GPU Fan** starts with a design of its own at each size: a spinning fan at S, every fan of the card at M, and the card with its
+fans at L. They replace the gauges and, at L, the ring set. On a card with more than one fan, the M fill, the full-width M VU meter, the L level bar and
+the L peak-hold meter show each fan too. The drawn fans turn faster as the real ones do, but slower than in real life.
+
 Graphs move live and show the last minute (with [Flowing graphs](#flowing-graphs) off, the last 5 to 60 seconds, depending on how often the reading updates), with the highest and lowest readings as dashed lines. A tag on the scale shows the current value and
 moves with the dot; the graph of several pins has none. Highest and lowest count from
 when the overlay starts; double-click the tile to reset them (unlock the overlay first). Nothing is redrawn while the overlay is hidden.
@@ -153,7 +162,7 @@ has an outline. Editing lasts until you close Settings; reading Help or About do
 The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page. Click a reading's name, or the reading itself on the overlay, for its name, its colour, its Warning and Critical limits and its alert. A reading clicked on the overlay opens a small window that also has its size, design, **Tile opacity** and its own **Fade text and bars too** (**↺ Auto** follows the Appearance page again), and the background opacity of the whole overlay. A new name counts in that layout; for the pins it is the word before the number, and the bar keeps its short names except for the two probes. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours: picking one changes the tile's fill, or the reading's text on the bar or text line, whichever is showing. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
 - *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin Max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp and WireView checks (the device's five fault checks in one)
-- *GPU* (the card's own driver, or Windows) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, GPU Power, and Hot Spot Temp (may need an external tool)
+- *GPU* (the card's own driver, or Windows) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, GPU Power, GPU Fan, and Hot Spot Temp (may need an external tool)
 - *CPU and RAM* (Windows) — CPU Load, CPU Clock, System RAM (in use) and System RAM Clock (the speed the memory is set to, in MT/s as in Task Manager; it does not change while the PC runs)
 - *Game performance* (Windows) — FPS, Frame Time, 1% Low and 0.1% Low
 
@@ -179,7 +188,7 @@ The top row shows your PC's name. Under **Text** on the **Appearance** page you 
 
 ### Graph motion
 
-**Graph motion** on the **Appearance** page sets how often graph lines move. **Balanced** (the default) moves them about 15 times a second, and **Smooth** about 30, which uses more of your processor. **Off** moves them only when a new reading arrives.
+**Graph motion** on the **Appearance** page sets how often graph lines move. **Balanced** (the default) moves them about 15 times a second, and **Smooth** about 30, which uses more of your processor. **Off** moves them only when a new reading arrives. It sets the same for the spinning fans of **GPU Fan**, which stand still with **Off**.
 
 ### Flowing graphs
 

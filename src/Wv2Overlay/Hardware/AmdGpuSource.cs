@@ -6,7 +6,7 @@ namespace Wv2Overlay.Hardware
     public static class AmdDecoder
     {
         // ADL_PMLOG_SENSORS in AMD's adl_defines.h
-        private const int Edge = 8, Memory = 9, ChipPower = 23, HotSpot = 27, BoardPower = 73;
+        private const int Edge = 8, Memory = 9, FanRpm = 14, FanPercent = 15, ChipPower = 23, HotSpot = 27, BoardPower = 73;
 
         // Places in AdapterInfo, from AMD's adl_structures.h
         internal const int AdapterInfoSize = 1572;
@@ -36,12 +36,13 @@ namespace Wv2Overlay.Hardware
             // older cards only know the chip's own; for built-in graphics the chip is the whole processor
             if (double.IsNaN(watts) && !builtIn) watts = GpuLimits.Watts(Of(ChipPower));
             bool any = !(double.IsNaN(core) && double.IsNaN(memory) && double.IsNaN(hot) && double.IsNaN(watts));
-            return new GpuSensorReading(core, hot, memory, GpuPowerW: watts, GpuDriver: any ? "AMD driver" : "", HotSpotFromDriver: !double.IsNaN(hot));
+            var fan = GpuFans.Reading(new[] { (Of(FanRpm), Of(FanPercent)) });      // one speed for the whole card
+            return new GpuSensorReading(core, hot, memory, GpuPowerW: watts, GpuDriver: any ? "AMD driver" : "", HotSpotFromDriver: !double.IsNaN(hot), FanRpms: fan.FanRpms, FanPct: fan.FanPct);
         }
     }
 
     /// <summary>
-    /// Temperatures and power straight from the AMD driver (atiadlxx.dll, AMD's ADL library, installed with the driver).
+    /// Temperatures, power and fan speed straight from the AMD driver (atiadlxx.dll, AMD's ADL library, installed with the driver).
     /// Written from AMD's published header files; never tried on an AMD card.
     /// </summary>
     public sealed class AmdGpuSource : NativeGpuSource

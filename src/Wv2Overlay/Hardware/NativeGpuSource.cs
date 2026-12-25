@@ -7,6 +7,8 @@ namespace Wv2Overlay.Hardware
     internal static class GpuLimits
     {
         public static double Celsius(double c) => c > 0 && c < 150 ? c : double.NaN;
+        /// <summary>0 is a fan that stands still, as on a cool card.</summary>
+        public static double Rpm(double rpm) => rpm >= 0 && rpm < 20000 ? rpm : double.NaN;
         public static double Watts(double w) => w > 0 && w < 2000 ? w : double.NaN;
     }
 

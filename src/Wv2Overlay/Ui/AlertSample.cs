@@ -27,18 +27,19 @@ namespace Wv2Overlay.Ui
             };
             var style = overlay.StyleOf(id);
             vm.SetStyle(id, style with { Warning = style.Warning with { On = true } });      // a watched reading warns whether or not its level is on
+            int fans = Math.Max(1, overlay.FanTrends.Count);
             double at = 0, end = style.Warning.Limit, from = end * (style.HigherIsWorse ? 0.85 : 1.05);
             vm.Now = () => TimeSpan.FromSeconds(at);
             for (int i = 1; i <= Steps; i++)
             {
                 at = i * 5;
                 double value = from + (end - from) * i / Steps;
-                Show(vm, id, i < Steps ? value : end + (style.HigherIsWorse ? 1 : -1) * 1e-6);      // a level starts just past its number
+                Show(vm, id, fans, i < Steps ? value : end + (style.HigherIsWorse ? 1 : -1) * 1e-6);      // a level starts just past its number
             }
             return vm;
         }
 
-        private static void Show(OverlayViewModel vm, string id, double v)
+        private static void Show(OverlayViewModel vm, string id, int fans, double v)
         {
             double card = vm.GpuRamGB > 0 ? vm.GpuRamGB : 32, memory = SystemMemory.TotalGB > 0 ? SystemMemory.TotalGB : 32;
             var gpu = GpuSensorReading.Unavailable;
@@ -59,6 +60,7 @@ namespace Wv2Overlay.Ui
                         "gpuCore" => gpu with { CoreC = v }, "gpuHotSpot" => gpu with { HotSpotC = v }, "gpuMemory" => gpu with { MemoryC = v },
                         "gpuCoreClock" => gpu with { CoreMHz = v }, "gpuMemoryClock" => gpu with { MemoryMHz = v }, "gpuLoad" => gpu with { GpuLoadPct = v },
                         "vramUsed" => gpu with { VramUsedMiB = v * 1024, VramTotalMiB = card * 1024 }, "gpuPower" => gpu with { GpuPowerW = v },
+                        "gpuFan" => gpu with { FanRpms = Enumerable.Repeat(v, fans).ToArray() },
                         "cpuLoad" => gpu with { CpuLoadPct = v }, "cpuClock" => gpu with { CpuMHz = v },
                         "ramUsed" => gpu with { RamUsedMiB = v * 1024, RamTotalMiB = memory * 1024 }, _ => gpu with { RamSpeedMTs = v },
                     });
