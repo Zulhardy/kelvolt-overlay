@@ -120,7 +120,7 @@ namespace Wv2Overlay.Ui
                     "Open the **Appearance** page.",
                     "Drag **Background** for the panel, or **Tiles** for the tiles on it.",
                     "Switch on **Fade text and bars too** to fade everything.",
-                }, "For one tile, click it on the overlay while Settings is open and drag **Tile opacity**; **↺ Auto** makes it follow this page again. A tile over its Warning or Critical number is never faded.",
+                }, "For one tile, click it on the overlay while Settings is open and drag **Tile opacity**; **↺ Auto** makes it follow this page again. A tile past its Warning or Critical number turns solid until it is back to normal. FPS, Frame Time, load and clocks only do that while alert mode watches them.",
                     SettingsPage.Appearance, Words: "opacity transparent"),
                 new HelpTopic("Get a newer version", new[]
                 {

@@ -124,7 +124,7 @@ namespace Wv2Overlay.Ui
             FadeSwitch = new SwitchBox();
             var fadeWords = new StackPanel();
             fadeWords.Children.Add(new TextBlock { Text = "Fade text and bars too" });
-            fadeWords.Children.Add(Small("Tiles over a limit stay solid"));
+            fadeWords.Children.Add(Small("A tile that warns turns solid"));
             FadeSwitch.Content = fadeWords;
             FadeSwitch.SetResourceReference(StyleProperty, "Switch");
             AutomationProperties.SetName(FadeSwitch, "Fade text and bars too");

@@ -109,6 +109,9 @@ namespace Wv2Overlay.Ui
             _saveTimer.Tick += (_, __) => { _saveTimer.Stop(); SaveNow(); };
             _glideTimer.Tick += (_, __) => _vm.Glide();
             SetGraphMotion(initial.GraphMotion);
+            _fadeTimer.Tick += (_, __) => { if (!_vm.StepFade()) _fadeTimer.Stop(); };
+            _vm.EasesFade = System.Windows.SystemParameters.ClientAreaAnimation;
+            _vm.FadeStarted += _fadeTimer.Start;
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
@@ -845,6 +848,9 @@ namespace Wv2Overlay.Ui
         private readonly DispatcherTimer _glideTimer = new DispatcherTimer(DispatcherPriority.Render);
         private GraphMotion _graphMotion;
 
+        /// <summary>Runs only while a tile turns solid or see-through again, about 0.4 seconds.</summary>
+        private readonly DispatcherTimer _fadeTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(30) };
+
         /// <summary>
         /// Sets how often the graph lines move. A timer, because following the display's frames makes WPF work at the screen's full rate (240 times a second on
         /// a 240 Hz screen) however few of them are used. Windows timers tick every 15.6 ms, so these give about 32 and 16 moves a second. Each move makes
@@ -866,6 +872,9 @@ namespace Wv2Overlay.Ui
             CloseNotice();
             _saveTimer.Stop();
             _glideTimer.Stop();
+            _vm.EasesFade = false;
+            _vm.FadeStarted -= _fadeTimer.Start;
+            _fadeTimer.Stop();
             SaveNow();
             _hoverTimer.Stop();
             _countdown.Stop();
