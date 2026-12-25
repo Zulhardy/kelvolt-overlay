@@ -4,14 +4,13 @@ using System.Runtime.InteropServices;
 namespace Wv2Overlay.Hardware
 {
     /// <summary>
-    /// VRAM used and GPU load straight from the NVIDIA driver (nvml.dll). A failed read gives NaN and re-initialises on the
-    /// next poll (driver update, sleep/resume); a missing DLL or entry point marks the source unavailable for good.
+    /// VRAM used and GPU load straight from the NVIDIA driver (nvml.dll). A failed read gives NaN, and
+    /// <see cref="NvmlSession"/> finds the driver again after an update or sleep; a missing DLL or entry point marks the source unavailable for good.
     /// </summary>
     public sealed class NvmlUsageSource : IGpuSensorSource
     {
         private readonly Func<(double UsedMiB, double TotalMiB, double GpuLoadPct)?> _read;
-        private bool _initialised, _unavailable;
-        private IntPtr _device;
+        private bool _unavailable;
 
         public NvmlUsageSource() => _read = ReadFromDriver;
 
@@ -21,8 +20,6 @@ namespace Wv2Overlay.Hardware
         [StructLayout(LayoutKind.Sequential)] private struct NvmlMemory { public ulong Total, Free, Used; }
         [StructLayout(LayoutKind.Sequential)] private struct NvmlUtilization { public uint Gpu, Memory; }
 
-        [DllImport("nvml.dll", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlInit_v2();
-        [DllImport("nvml.dll", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlDeviceGetHandleByIndex_v2(uint index, out IntPtr device);
         [DllImport("nvml.dll", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlDeviceGetMemoryInfo(IntPtr device, out NvmlMemory memory);
         [DllImport("nvml.dll", CallingConvention = CallingConvention.Cdecl), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlDeviceGetUtilizationRates(IntPtr device, out NvmlUtilization utilization);
 
@@ -43,17 +40,12 @@ namespace Wv2Overlay.Hardware
             }
         }
 
-        private (double, double, double)? ReadFromDriver()
+        private static (double, double, double)? ReadFromDriver()
         {
-            if (!_initialised)
-            {
-                if (nvmlInit_v2() != 0 || nvmlDeviceGetHandleByIndex_v2(0, out _device) != 0) return null;
-                _initialised = true;
-            }
-            if (nvmlDeviceGetMemoryInfo(_device, out var memory) == 0 && nvmlDeviceGetUtilizationRates(_device, out var load) == 0)
-                return (memory.Used / 1048576.0, memory.Total / 1048576.0, load.Gpu);
-            _initialised = false;
-            return null;
+            NvmlMemory memory = default;
+            NvmlUtilization load = default;
+            if (!NvmlSession.Shared.Ask(device => nvmlDeviceGetMemoryInfo(device, out memory)) || !NvmlSession.Shared.Ask(device => nvmlDeviceGetUtilizationRates(device, out load))) return null;
+            return (memory.Used / 1048576.0, memory.Total / 1048576.0, load.Gpu);
         }
     }
 }

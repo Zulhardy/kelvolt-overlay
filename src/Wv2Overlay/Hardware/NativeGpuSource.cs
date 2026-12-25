@@ -19,7 +19,7 @@ namespace Wv2Overlay.Hardware
         /// <summary>Polls to wait after a failure, so a card that never answers does not set its driver up every second.</summary>
         public const int RetryAfter = 10;
 
-        private bool _ready, _answered, _off;
+        private bool _ready, _answered, _worked, _off;
         private int _wait;
 
         public bool Untried => !_off && !_answered && _wait <= 1;
@@ -39,11 +39,15 @@ namespace Wv2Overlay.Hardware
                 if (!_ready) _ready = SetUp();
                 if (_ready && Ask() is { } reading)
                 {
-                    _answered = true;      // also when the chip has nothing to tell: the calls themselves work
+                    _answered = _worked = true;      // also when the chip has nothing to tell: the calls themselves work
                     return reading;
                 }
-                _ready = _answered = false;
-                _wait = RetryAfter;
+                AskLater();
+            }
+            catch (SEHException ex) when (_worked)      // it can do this while its driver is being replaced
+            {
+                AskLater();
+                System.Diagnostics.Trace.TraceWarning("Graphics driver failed, asked again later: " + ex.Message);
             }
             catch (Exception ex) when (ex is DllNotFoundException || ex is EntryPointNotFoundException || ex is BadImageFormatException
                                        || ex is MarshalDirectiveException || ex is SEHException)
@@ -52,6 +56,12 @@ namespace Wv2Overlay.Hardware
                 System.Diagnostics.Trace.TraceWarning("Graphics driver readings unavailable: " + ex.Message);
             }
             return GpuSensorReading.Unavailable;
+        }
+
+        private void AskLater()
+        {
+            _ready = _answered = false;
+            _wait = RetryAfter;
         }
     }
 }

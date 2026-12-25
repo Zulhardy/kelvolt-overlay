@@ -17,6 +17,10 @@ namespace Wv2Overlay.Hardware
         // when events last arrived (picker: 2 s), never by the age of the frames themselves.
         private const double ForgetAfter = 10, RecentWindow = 2;
 
+        // A lost listener is started again after two seconds. When it does not last a minute the wait doubles, up to a minute,
+        // so two programs that want the same session do not keep ending each other's.
+        private const double FirstRetry = 2, LongestRetry = 60, Lasting = 60;
+
         // A game in front that goes silent for up to ten seconds is frozen (compiling shaders, loading): it reads 0 FPS, like in other overlays.
         // Longer than that it is taken to have quit, crashed or been put away, and the boxes go blank (a frame time climbing for minutes is no use).
 
@@ -38,6 +42,7 @@ namespace Wv2Overlay.Hardware
         private IPresentSource? _source;
         private bool _enabled;
         private FpsState _state = FpsState.Off;
+        private double _startedAt, _retryAt, _retryWait = FirstRetry;
 
         public FpsMonitor() : this(() => new EtwPresentListener(), FpsTargetPicker.ForegroundProcessId,
             () => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency, Environment.ProcessId, IsDesktopCompositor) { }
@@ -69,6 +74,7 @@ namespace Wv2Overlay.Hardware
                     {
                         if (value == _enabled) return;
                         _enabled = value;
+                        _retryWait = FirstRetry;
                         changed = value ? StartLocked() : StopLocked(out stopped);
                     }
                     // Not under _gate: stopping waits for the listener's thread, which may itself be waiting for _gate to hand over a frame.
@@ -88,10 +94,50 @@ namespace Wv2Overlay.Hardware
             if (result == ListenResult.Started)
             {
                 _source = source;
+                _startedAt = _now();
                 source.Present += OnPresent;
             }
-            else (source as IDisposable)?.Dispose();
+            else
+            {
+                RetryLater();
+                (source as IDisposable)?.Dispose();
+            }
             return _state != previous;
+        }
+
+        private void RetryLater()
+        {
+            _retryAt = _now() + _retryWait;
+            _retryWait = Math.Min(_retryWait * 2, LongestRetry);
+        }
+
+        /// <summary>Starts the listener again when it was ended from outside or could not start. Without the permission that is no use: it takes a new sign-in.</summary>
+        private void Recover()
+        {
+            if (!System.Threading.Monitor.TryEnter(_switching)) return;      // being switched on or off right now
+            bool changed = false;
+            try
+            {
+                IPresentSource? ended = null;
+                lock (_gate)
+                {
+                    if (!_enabled) return;
+                    if (_source is { HasEnded: true })
+                    {
+                        ended = _source;
+                        ended.Present -= OnPresent;
+                        _source = null;
+                        _tracks.Clear();      // the gap is no slow frame
+                        if (_now() - _startedAt >= Lasting) _retryWait = FirstRetry;
+                        RetryLater();
+                    }
+                    else if (_source == null && _state != FpsState.NeedsSetup && _now() >= _retryAt) changed = StartLocked();
+                }
+                ended?.Stop();
+                (ended as IDisposable)?.Dispose();
+            }
+            finally { System.Threading.Monitor.Exit(_switching); }
+            if (changed) StateChanged?.Invoke();
         }
 
         private bool StopLocked(out IPresentSource? source)
@@ -122,6 +168,7 @@ namespace Wv2Overlay.Hardware
 
         public GpuSensorReading Read()
         {
+            Recover();
             lock (_gate)
             {
                 if (!_enabled || _state != FpsState.Ready) return GpuSensorReading.Unavailable;
