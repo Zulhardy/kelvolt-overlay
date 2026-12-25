@@ -140,6 +140,7 @@ namespace Wv2Overlay.Ui
             _vm.FadeStarted += _fadeTimer.Start;
             _alarmTimer.Tick += (_, __) => { if (!_vm.StepAlarms()) _alarmTimer.Stop(); };
             _vm.AlarmStarted += _alarmTimer.Start;
+            _vm.ChimeWanted += PlayChime;
             _window.PlaceChanged += ScheduleSave;
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
             _vm.StylesChanged += ScheduleSave;   // colours and limits are saved shortly after the last change
@@ -246,6 +247,9 @@ namespace Wv2Overlay.Ui
             _vm.Custom.EndEdit();
             System.Windows.Application.Current.Shutdown();
         }
+
+        private readonly Sound.ChimePlayer _chimes = new Sound.ChimePlayer();
+        private void PlayChime(Sound.Chime chime) => _chimes.Play(_vm.Alerts.Sound, chime, _vm.Alerts.SoundVolume);
 
         private void ToggleAlerts() => _vm.Alerts = _vm.Alerts with { On = !_vm.Alerts.On };
 
@@ -1054,6 +1058,8 @@ namespace Wv2Overlay.Ui
             _vm.FadeStarted -= _fadeTimer.Start;
             _fadeTimer.Stop();
             _vm.AlarmStarted -= _alarmTimer.Start;
+            _vm.ChimeWanted -= PlayChime;
+            _chimes.Stop();
             _alarmTimer.Stop();
             SaveNow();
             _hoverTimer.Stop();

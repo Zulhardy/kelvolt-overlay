@@ -213,7 +213,7 @@ Highest and lowest count from when the overlay starts; unlock the overlay and do
 
 ## Alerts
 
-There are two kinds, and only one is in use at a time.
+There are two kinds, and only one is in use at a time. Both can have an [alarm sound](#alarm-sound).
 
 ### Tile alarm
 
@@ -238,6 +238,15 @@ Alert mode keeps the overlay hidden until a watched reading reaches its Warning 
 
 **To peek while it waits,** click the small bell in the corner of the screen. The overlay shows for 5 seconds, counted down in the bell; **Hide again after**, under **Timing**, changes that.
 It does not count while your mouse is on the overlay, and starts 3 seconds after the mouse has left. The show/hide hotkey keeps the overlay up.
+
+### Alarm sound
+
+Pick **Glass chime**, **Wooden tap** or **Soft pulse** beside **Alarm sound** in the **Alerts** menu. It is off until you do. The button beside it plays the Warning sound and then the Critical one.
+
+- It sounds once when a reading goes past Warning, and about every 10 seconds while one is past Critical.
+- It follows the alerts you have: the tiles with their tile alarm on, or in alert mode the readings it watches. With a bar or text only alert mode makes a sound.
+- While you have hidden the overlay it is silent.
+- **Volume** changes only this sound. Try it with a game running.
 
 ## Updates and settings file
 

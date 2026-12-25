@@ -17,7 +17,8 @@ namespace Wv2Overlay.Settings
         bool? AsText = null,   // only in files of 1.10.1 and older; AlertLookUpgrade turns it into looks
         Dictionary<string, AlertLook>? Looks = null,   // by reading; one that is not in it alerts as the layout shows it
         AlarmTimes? Alarm = null,   // of every tile without times of its own; absent means the usual ones
-        Dictionary<string, TileAlarm>? TileAlarms = null)   // by reading, what it has of its own
+        Dictionary<string, TileAlarm>? TileAlarms = null,   // by reading, what it has of its own
+        AlarmSound Sound = AlarmSound.Off, int SoundVolume = AlertSettings.DefaultVolume)   // of tile alarms and alert mode alike
     {
         /// <summary>How long the corner bell shows the overlay before it hides again, in seconds.</summary>
         public const int DefaultPeek = 5, MinPeek = 3, MaxPeek = 60;
@@ -27,6 +28,9 @@ namespace Wv2Overlay.Settings
 
         /// <summary>How long an alert stays on screen after its reading is back to normal, in seconds.</summary>
         public const int DefaultStay = 5, MinStay = 1, MaxStay = 60;
+
+        /// <summary>How loud the alarm sound is, in percent. Not down to 0: an alarm that is on but silent would be trusted.</summary>
+        public const int DefaultVolume = 50, MinVolume = 5, MaxVolume = 100;
 
         /// <summary>The user's own spot, once they have picked one.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -43,7 +47,8 @@ namespace Wv2Overlay.Settings
                 Math.Clamp(PeekSeconds, MinPeek, MaxPeek),
                 Enum.IsDefined(typeof(AlertPlace), Place) ? Place : AlertPlace.TopLeft, spot ? SpotX : null, spot ? SpotY : null,
                 Math.Clamp(DelaySeconds, 0, MaxDelay), Math.Clamp(StaySeconds, MinStay, MaxStay), AsText, CleanLooks(Looks),
-                Alarm?.Clean() is { } times && times != new AlarmTimes() ? times : null, CleanAlarms(TileAlarms));
+                Alarm?.Clean() is { } times && times != new AlarmTimes() ? times : null, CleanAlarms(TileAlarms),
+                Enum.IsDefined(typeof(AlarmSound), Sound) ? Sound : AlarmSound.Off, Math.Clamp(SoundVolume, MinVolume, MaxVolume));
         }
 
         /// <summary>An overloaded pin can damage the connector, so the pins have their alarm on from the start.</summary>

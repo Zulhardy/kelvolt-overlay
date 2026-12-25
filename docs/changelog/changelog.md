@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 — A sound with the alerts
+
+### Added
+- **Alarm sound** in the **Alerts** menu in Settings: **Glass chime**, **Wooden tap** or **Soft pulse**. It is **Off** until you pick one. Picking one plays it, and so does the button beside it: first the Warning sound, then the Critical one.
+- It sounds once when a reading goes past Warning and about every 10 seconds while one is past Critical. Readings that go off together make one sound, and one that hovers around its limit is not heard each time.
+- It goes with the alerts on screen: a tile that pulses, or with **Alert mode** on, the readings it watches, also in a bar or text. While you have hidden the overlay it is silent.
+- **Volume**, from 5 to 100%, for this sound only.
+
 ## 2026-12-26 — A shorter README
 
 ### Changed
