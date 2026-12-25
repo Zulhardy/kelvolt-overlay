@@ -348,9 +348,7 @@ namespace Wv2Overlay.Ui
             set
             {
                 if (_bar == value || (value && IsFree)) return;
-                _bar = value;
-                if (value && _textLine) { _textLine = false; Raise(nameof(TextLine)); }
-                Raise(nameof(Bar)); Touched();
+                ShowAs = value ? ShowAs.Bar : ShowAs.Tiles;
             }
         }
 
@@ -392,9 +390,7 @@ namespace Wv2Overlay.Ui
             set
             {
                 if (_textLine == value || (value && IsFree)) return;
-                _textLine = value;
-                if (value && _bar) { _bar = false; Raise(nameof(Bar)); }
-                Raise(nameof(TextLine)); Touched();
+                ShowAs = value ? ShowAs.Text : ShowAs.Tiles;
             }
         }
 
@@ -407,13 +403,24 @@ namespace Wv2Overlay.Ui
             set
             {
                 if (ShowAs == value) return;
-                bool free = _freeTiles;
-                if (value != ShowAs.Tiles && IsFree) { Shape = LayoutShape.Grid; _freeTiles = true; }
-                if (value == ShowAs.Bar) Bar = true;
-                else { Bar = false; TextLine = value == ShowAs.Text; }
-                if (value == ShowAs.Tiles && free) Shape = LayoutShape.Free;
+                if (value == ShowAs.Tiles)
+                {
+                    BackToTileSpots();
+                    if (_freeTiles) { Shape = LayoutShape.Free; return; }
+                }
+                else if (ShowsTiles) KeepTileSpots();
+                bool wasFree = IsFree, wasBar = _bar, wasText = _textLine;
+                if (wasFree) { _shape = LayoutShape.Grid; _freeTiles = true; }
+                _bar = value == ShowAs.Bar;
+                _textLine = value == ShowAs.Text;
+                if (wasFree) { Raise(nameof(Shape)); Raise(nameof(IsFree)); }
+                if (wasBar != _bar) Raise(nameof(Bar));
+                if (wasText != _textLine) Raise(nameof(TextLine));
+                Touched();      // once, or the windows would go through a Grid first
             }
         }
+
+        public bool ShowsTiles => !_bar && !_textLine;
 
         // ---- Free placement -----------------------------------------------------------------------------
 
@@ -848,6 +855,9 @@ namespace Wv2Overlay.Ui
             if (HasUnsavedChanges) Discard();
         }
 
+        /// <summary>Makes the layout what it was at an earlier moment.</summary>
+        public void Restore(CustomLayoutSettings layout) { Load(layout); Touched(); }
+
         public CustomLayoutSettings ToSettings()
         {
             var area = Stacked();
@@ -886,6 +896,7 @@ namespace Wv2Overlay.Ui
             _barOff.Clear();
             if (s.BarOff != null) _barOff.AddRange(s.BarOff);
             _spots.Clear();
+            _tileSpots.Clear();
             if (s.Pieces is { Length: > 1 }) _spots.AddRange(s.Pieces.Select(p => new Spot(p, null)));
             _activePiece = 0;
             foreach (var item in s.Items) Tiles.Add(FromItem(item, area));

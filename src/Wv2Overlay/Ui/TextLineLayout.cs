@@ -10,13 +10,14 @@ namespace Wv2Overlay.Ui
     /// <summary>One cell of a text line: a name, its value (six of them for the pins) and the unit. Usual is a value of the length to expect, Widest the longest.</summary>
     public sealed record TextItem(string Id, string Label, IReadOnlyList<(string Text, Brush Ink)> Values, string Unit, string Usual, string Widest, string UnitSlot);
 
-    /// <summary>Where everything of a text line goes, in design units: a cell for each reading, the group names of a Grid or Column, and the lines between columns.</summary>
-    public sealed record TextPlan(IReadOnlyList<TextItem> Items, IReadOnlyList<Rect> Cells, IReadOnlyList<(string Name, Rect Place)> Heads, IReadOnlyList<double> Dividers, Size Size);
+    /// <summary>Where everything of a text line goes, in design units: a cell for each reading, the group names of a Grid or Column, and the lines between columns. Across: on one line, a value right beside its name.</summary>
+    public sealed record TextPlan(bool Across, IReadOnlyList<TextItem> Items, IReadOnlyList<Rect> Cells, IReadOnlyList<(string Name, Rect Place)> Heads, IReadOnlyList<double> Dividers, Size Size);
 
     /// <summary>
     /// Sizes and cells for a layout shown as a text line. A Row puts every reading on one line, each as wide as it needs, its value right beside its name. A
     /// Grid and a Column gather them in the bar's groups, each a small list under its name: a Grid in up to three columns, a Column in one. A value's place
-    /// fits its longest reading, so the window never jumps.
+    /// fits its longest reading, so the window never jumps. One of several pieces of a Grid is a stack where it stands up, and one line with the name of each
+    /// group in front where it runs across.
     /// </summary>
     public static class TextLineLayout
     {
@@ -35,6 +36,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The window's design size for a plan.</summary>
         public static Size DesignSize(TextPlan plan) => new Size(SidePadding + plan.Size.Width, HeaderAndPadding + plan.Size.Height);
+
+        /// <summary>The same for one of several pieces, which has as much room above as below.</summary>
+        public static Size PieceSize(TextPlan plan) => new Size(SidePadding + plan.Size.Width, ShapeLayout.HiddenHeaderSaves + 2 * ShapeLayout.HiddenHeaderPad + plan.Size.Height);
 
         /// <summary>The readings to write, the pins as one with six values. A Grid and a Column have them in the bar's order.</summary>
         public static IReadOnlyList<TextItem> Items(OverlayViewModel vm, IEnumerable<CustomItemViewModel> tiles) => Ordered(vm.Custom, tiles).Where(tile => tile.Id == "pins" || tile.Tile != null).Select(tile =>
@@ -76,28 +80,63 @@ namespace Wv2Overlay.Ui
         public static double ValueWidth(TextItem item, string value) => BarLayout.Measure(value, ValueSize) * item.Values.Count + ValueGap * (item.Values.Count - 1);
         public static double UnitWidth(string unit) => unit.Length == 0 ? 0 : UnitGap + BarLayout.Measure(unit, UnitSize);
 
-        private static double Needs(LayoutShape shape, TextItem item) => 2 * Pad + BarLayout.Measure(item.Label, LabelSize) + UnitWidth(item.UnitSlot)
-            + (shape == LayoutShape.Row ? LabelGap + ValueWidth(item, item.Usual) : item.Label.Length == 0 ? ValueWidth(item, item.Usual) : 2 * LabelGap + ValueWidth(item, item.Widest));
+        private static double Needs(bool across, TextItem item) => 2 * Pad + BarLayout.Measure(item.Label, LabelSize) + UnitWidth(item.UnitSlot)
+            + (item.Label.Length == 0 ? ValueWidth(item, item.Usual) : across ? LabelGap + ValueWidth(item, item.Usual) : 2 * LabelGap + ValueWidth(item, item.Widest));
+
+        /// <param name="piece">The piece whose readings to write; null for all of them. A piece has no top row, so it may be as narrow as its readings.</param>
+        public static TextPlan Plan(OverlayViewModel vm, int? piece)
+        {
+            var custom = vm.Custom;
+            if (piece is not { } p) return Plan(custom.Shape, Items(vm, custom.Tiles), custom.Roomy);
+            var items = Items(vm, custom.TilesOf(p));
+            if (items.Count > 0 && custom.StripStands(p)) return Blocks(items, custom.Roomy, 1, 0);
+            return Line(items, LineHeight(custom.Roomy), named: custom.Shape != LayoutShape.Row, 0);
+        }
 
         public static TextPlan Plan(LayoutShape shape, IReadOnlyList<TextItem> items, bool roomy)
         {
             double line = LineHeight(roomy), least = LeastWidth - SidePadding;
-            if (shape != LayoutShape.Row && items.Count > 0) return Blocks(items, roomy, shape == LayoutShape.Grid ? MostColumns : 1);
+            if (shape != LayoutShape.Row && items.Count > 0) return Blocks(items, roomy, shape == LayoutShape.Grid ? MostColumns : 1, least);
+            return Line(items, line, named: false, least);
+        }
+
+        /// <summary>Every reading on one line.</summary>
+        /// <param name="named">With the name of a group in front of its readings, and lines only between the groups.</param>
+        private static TextPlan Line(IReadOnlyList<TextItem> items, double line, bool named, double least)
+        {
+            if (named) items = items.Select(i => i.Label == BarOrder.GroupOf(i.Id) ? i with { Label = "" } : i).ToList();      // not "FPS FPS 144"
             var cells = new List<Rect>();
+            var heads = new List<(string, Rect)>();
+            var dividers = new List<double>();
             double x = 0;
-            foreach (var item in items) { double width = Needs(shape, item); cells.Add(new Rect(x, 0, width, line)); x += width; }
-            return new TextPlan(items, cells, Array.Empty<(string, Rect)>(), cells.Skip(1).Select(r => r.X).ToList(), new Size(Math.Max(least, x), line));
+            string? group = null;
+            foreach (var item in items)
+            {
+                string own = BarOrder.GroupOf(item.Id);
+                if (x > 0 && (!named || own != group)) dividers.Add(x);
+                if (named && own != group)
+                {
+                    double name = Pad + BarLayout.Measure(own, HeadSize);
+                    heads.Add((own, new Rect(x, 0, name, line)));
+                    x += name;
+                    group = own;
+                }
+                double width = Needs(true, item);
+                cells.Add(new Rect(x, 0, width, line));
+                x += width;
+            }
+            return new TextPlan(true, items, cells, heads, dividers, new Size(Math.Max(least, x), line));
         }
 
         /// <summary>The groups one after another down each column, the columns as even in height as they can be.</summary>
-        private static TextPlan Blocks(IReadOnlyList<TextItem> items, bool roomy, int most)
+        private static TextPlan Blocks(IReadOnlyList<TextItem> items, bool roomy, int most, double least)
         {
             double line = roomy ? 24 : 20, head = line + 3, gap = roomy ? 10 : 5;
             var groups = items.GroupBy(i => BarOrder.GroupOf(i.Id)).ToList();
             double Tall(IEnumerable<IGrouping<string, TextItem>> column) => column.Sum(g => head + g.Count() * line + gap) - gap;
             var columns = Split(groups, most).OrderBy(split => split.Max(Tall)).ThenBy(split => split.Sum(c => Tall(c) * Tall(c))).First();
-            var widths = columns.Select(c => c.SelectMany(g => g).Select(i => Needs(LayoutShape.Grid, i)).Max()).ToList();
-            double spare = Math.Max(0, LeastWidth - SidePadding - widths.Sum()) / columns.Count, x = 0;
+            var widths = columns.Select(c => c.SelectMany(g => g).Select(i => Needs(false, i)).Max()).ToList();
+            double spare = Math.Max(0, least - widths.Sum()) / columns.Count, x = 0;
             var placed = new List<TextItem>();
             var cells = new List<Rect>();
             var heads = new List<(string, Rect)>();
@@ -115,7 +154,7 @@ namespace Wv2Overlay.Ui
                 }
                 x += width;
             }
-            return new TextPlan(placed, cells, heads, dividers, new Size(x, columns.Max(Tall)));
+            return new TextPlan(false, placed, cells, heads, dividers, new Size(x, columns.Max(Tall)));
         }
 
         /// <summary>Every way to cut the groups, kept in order, into as many columns as there can be.</summary>

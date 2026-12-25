@@ -9,6 +9,13 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
+    internal static class PieceSides
+    {
+        /// <summary>The same place, with the side of the screen it is at.</summary>
+        public static LayoutPiece At(this LayoutPiece place, Rect shown, Rect area) =>
+            place with { Stands = PlacementMath.IsAtSide(shown, area), Lies = PlacementMath.IsAtTopOrBottom(shown, area) };
+    }
+
     /// <summary>One piece of a layout in a window. The first window also shows a whole layout, as long as that is in one piece.</summary>
     public partial class MainWindow
     {
@@ -57,7 +64,9 @@ namespace Wv2Overlay.Ui
             ShowHug(Custom.IsFree);
             if (_dragEdge != ResizeEdge.None || _tileDrag != null) return;   // where it ends is only settled when it is let go
             var size = Custom.PieceSize(Piece);
-            if (Custom.IsFree)
+            ShowStrip(Piece);
+            if (!Custom.ShowsTiles) size = Custom.StripSize!(Piece);
+            else if (Custom.IsFree)
             {
                 Canvas = size.Width > 0 ? Custom.AreaOfPiece(Piece) : new Rect(FreeLayout.Empty);
                 size = FreeLayout.Framed(Canvas.Size);
@@ -70,9 +79,23 @@ namespace Wv2Overlay.Ui
             bool moved = _shownPlace is not { } last || last.Left != place.Left || last.Top != place.Top;
             _shownPlace = place;
             var areas = WorkAreasDip();
+            if (!Custom.ShowsTiles)      // a bar or text is never cut off: it shrinks to its screen
+            {
+                var area = PlacementMath.PickArea(moved ? new Rect(new Point(place.Left, place.Top), SizeAt(scale)) : ShownBounds, areas);
+                scale = Math.Min(scale, Math.Min(area.Width / SizeAt(1).Width, area.Height / SizeAt(1).Height));
+            }
             var to = moved ? new Rect(new Point(place.Left, place.Top), SizeAt(scale)) : PlacementMath.Resized(ShownBounds, SizeAt(scale), PlacementMath.PickArea(ShownBounds, areas));
+            if (!Custom.ShowsTiles) to = PlacementMath.AgainstSide(to, moved ? to : ShownBounds, place, PlacementMath.PickArea(to, areas));
             PutAt(PlacementMath.Clamp(to, areas, MinWidth, MinHeight), scale);
             if (Custom.IsFree) DrawHug();
+        }
+
+        /// <summary>Which readings the bar and the text show: those of a piece, or all of them.</summary>
+        private void ShowStrip(int? piece)
+        {
+            CustomBar.Piece = CustomText.Piece = piece;
+            CustomBar.SetBinding(HeightProperty, new Binding(nameof(Scale)) { Source = this, Converter = (IValueConverter)FindResource("Px"),
+                ConverterParameter = (piece == null || !Custom.Bar ? BarLayout.Height : CustomBar.NaturalSize.Height).ToString(System.Globalization.CultureInfo.InvariantCulture) });
         }
 
         // ---- The panel of Free, which follows the readings ----------------------------------------------
@@ -151,6 +174,7 @@ namespace Wv2Overlay.Ui
         {
             Pieces.Leave();
             ShowHug(false);
+            ShowStrip(null);
             var place = Custom.PlaceOf(0);
             double scale = place.Scale > 0 ? place.Scale : Scale;
             _inPieces = false;
@@ -195,7 +219,7 @@ namespace Wv2Overlay.Ui
         internal Size SizeAt(double scale, bool stretched = true)
         {
             var place = Custom.PlaceOf(Piece);
-            bool stretch = stretched && !Custom.IsFree;
+            bool stretch = stretched && Custom.ShowsTiles && !Custom.IsFree;
             return new Size(scale * _designWidth * (stretch ? place.StretchX : 1), scale * (_designHeight - ShapeLayout.HiddenHeaderSaves) * (stretch ? place.StretchY : 1));
         }
 
@@ -213,10 +237,11 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Tells the layout where the piece is now; the window is there already.</summary>
-        internal void SetPlace(LayoutPiece place)
+        /// <param name="byUser">False when it only had to fit there.</param>
+        internal void SetPlace(LayoutPiece place, bool byUser = true)
         {
             if (_inPieces) _shownPlace = place;
-            Custom.SetPlace(Piece, place);
+            Custom.SetPlace(Piece, place, byUser);
         }
 
         /// <summary>The window was dragged to another place.</summary>
@@ -224,7 +249,7 @@ namespace Wv2Overlay.Ui
         {
             if (!Custom.ShowsPieces) return;
             var at = ShownBounds;
-            SetPlace(Custom.PlaceOf(Piece) with { Left = at.Left, Top = at.Top, Stands = PlacementMath.IsAtSide(at, PlacementMath.PickArea(at, WorkAreasDip())) });
+            SetPlace((Custom.PlaceOf(Piece) with { Left = at.Left, Top = at.Top }).At(at, PlacementMath.PickArea(at, WorkAreasDip())));
         }
 
         internal Rect Bounds => new Rect(Left, Top, ActualWidth, ActualHeight);

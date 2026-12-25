@@ -142,6 +142,7 @@ namespace Wv2Overlay.Ui
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile) { WithoutWireView = true };
             Custom.BarWidth = () => BarLayout.Width(BarModel.Build(this));
             Custom.FullBarWidth = () => BarLayout.Width(BarModel.BuildFull(this));
+            Custom.StripSize = piece => Custom.Bar ? BarLayout.WindowSize(BarModel.Build(this, piece), Custom.StripStands(piece)) : TextLineLayout.PieceSize(TextLineLayout.Plan(this, piece));
             Custom.TextSize = () => TextSizeOf(Custom.Tiles);
             Custom.FullTextSize = () => TextSizeOf(Custom.AllTiles());
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.Names)) NamePins(); };

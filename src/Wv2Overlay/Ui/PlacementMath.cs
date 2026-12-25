@@ -154,11 +154,33 @@ namespace Wv2Overlay.Ui
             return new Rect(new Point(x, y), size);
         }
 
-        /// <summary>At the left or right side of the screen, away from the corners.</summary>
+        /// <summary>At the left or right side of the screen, away from the corners. One as wide as the screen is at neither.</summary>
         public static bool IsAtSide(Rect piece, Rect area)
         {
+            var (left, right, top, bottom) = Touches(piece, area);
+            return left != right && top == bottom;
+        }
+
+        /// <summary>At the top or bottom of the screen, away from the corners.</summary>
+        public static bool IsAtTopOrBottom(Rect piece, Rect area)
+        {
+            var (left, right, top, bottom) = Touches(piece, area);
+            return top != bottom && left == right;
+        }
+
+        /// <summary>One that was put at a side of the screen is right against it, also when it now has another size than it was put there with.</summary>
+        /// <param name="was">Where it was before it got its size; that says which side.</param>
+        public static Rect AgainstSide(Rect piece, Rect was, Settings.LayoutPiece place, Rect area)
+        {
+            if (place.Stands) piece.X = area.Right - was.Right < was.Left - area.Left ? area.Right - piece.Width : area.Left;
+            else if (place.Lies) piece.Y = area.Bottom - was.Bottom < was.Top - area.Top ? area.Bottom - piece.Height : area.Top;
+            return piece;
+        }
+
+        private static (bool Left, bool Right, bool Top, bool Bottom) Touches(Rect piece, Rect area)
+        {
             const double near = 8;
-            return (piece.Left - area.Left < near || area.Right - piece.Right < near) && piece.Top - area.Top >= near && area.Bottom - piece.Bottom >= near;
+            return (piece.Left - area.Left < near, area.Right - piece.Right < near, piece.Top - area.Top < near, area.Bottom - piece.Bottom < near);
         }
 
         /// <summary>New rectangle after dragging an edge/corner (or the whole window) by <paramref name="delta"/> from <paramref name="start"/>.</summary>

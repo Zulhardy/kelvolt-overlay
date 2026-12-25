@@ -370,7 +370,7 @@ namespace Wv2Overlay.Ui
                 if (!_reveal.Shown)
                 {
                     if (was || !_passing) { _passing = true; _hoverInteractive = false; _window.Pieces.SetClickThrough(true); }   // nothing is caught until the row is back
-                    TakeClicks(pointerShowing && _window.SetUpFpsOnScreen()?.Contains(pt) == true);      // but a button in plain sight must work
+                    TakeClicks(pointerShowing && _window.Pieces.IsOnSetUpFps(pt));      // but a button in plain sight must work
                     return;
                 }
                 if (_passing && !held && now - _shownAt < FadeInGrace) return;   // nothing is clicked while it is still appearing
@@ -839,7 +839,7 @@ namespace Wv2Overlay.Ui
         /// <summary>From the menu. With Settings open it is one more change to save there.</summary>
         public void ShowLayoutAs(ShowAs what) => ChangeLayout(() => _vm.Custom.ShowAs = what);
 
-        public void Combine() => ChangeLayout(_vm.Custom.Combine);
+        public void Combine() => ChangeLayout(() => _window.Pieces.CombineAll(_window.Pointer()));
 
         private void ChangeLayout(Action change)
         {

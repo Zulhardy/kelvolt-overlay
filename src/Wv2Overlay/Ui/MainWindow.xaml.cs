@@ -330,7 +330,7 @@ namespace Wv2Overlay.Ui
         {
             var list = new List<Rect>();
             if (PresentationSource.FromVisual(this)?.CompositionTarget == null) return list;
-            if (SetUpFpsOnScreen() is { } button) list.Add(button);
+            foreach (var w in Pieces.Windows) if (w.SetUpFpsOnScreen() is { } button) list.Add(button);
             if (!_inPieces) list.AddRange(HeaderContent.ButtonsOnScreen()); else if (Pieces.TitleShown) list.AddRange(Pieces.Title!.Row.ButtonsOnScreen());
             return list;
         }
@@ -714,10 +714,14 @@ namespace Wv2Overlay.Ui
             SetCursorPos((int)Math.Round(to.X * scale), (int)Math.Round(to.Y * scale));
         }
 
+        /// <summary>The layout before the last drag of this window.</summary>
+        internal Settings.CustomLayoutSettings? BeforeDrag { get; private set; }
+
         private void BeginDrag(ResizeEdge edge, UIElement source, MouseButtonEventArgs e)
         {
             if (e.ChangedButton != MouseButton.Left || e.ButtonState != MouseButtonState.Pressed) return;
             Pieces.Question?.Close();
+            BeforeDrag = Custom.ToSettings();
             _dragEdge = edge;
             _dragStartRect = new Rect(Left, Top, Width, Height);
             _dragStartMouse = Pointer();

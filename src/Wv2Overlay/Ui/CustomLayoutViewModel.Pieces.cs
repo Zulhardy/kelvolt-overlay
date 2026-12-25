@@ -25,8 +25,8 @@ namespace Wv2Overlay.Ui
 
         private static int PiecesOf(IEnumerable<CustomItemViewModel> tiles) => tiles.Select(t => t.Piece).DefaultIfEmpty().Max() + 1;
 
-        /// <summary>Every piece has its own window, also the only one in Free: its panel follows the readings and has no place for a top row. The bar and the text still show the whole layout in one.</summary>
-        public bool ShowsPieces => (PieceCount > 1 || IsFree) && !_bar && !_textLine;
+        /// <summary>Every piece has its own window, also the only one in Free: its panel follows the readings and has no place for a top row. As a bar or as text every piece is one of its own.</summary>
+        public bool ShowsPieces => PieceCount > 1 || IsFree;
 
         public bool CanSplit => PieceCount < LayoutPieces.Max;
 
@@ -39,10 +39,12 @@ namespace Wv2Overlay.Ui
         internal bool HasPlace(int piece) => piece < _spots.Count;
 
         /// <summary>A layout in one piece has no place of its own, so this does nothing for it; in Free the place is kept for as long as it shows.</summary>
-        public void SetPlace(int piece, LayoutPiece place)
+        /// <param name="byUser">False when a bar or text only had to fit there: its tiles go back to where they were.</param>
+        public void SetPlace(int piece, LayoutPiece place, bool byUser = true)
         {
             int count = PieceCount;
             if ((count < 2 && !IsFree) || piece < 0 || piece >= count || (HasPlace(piece) && PlaceOf(piece) == place)) return;
+            if (byUser && piece < _tileSpots.Count) _tileSpots[piece] = null;
             bool clean = _baseline != null && !HasUnsavedChanges;
             var spot = new Spot(place, IsFree && TilesOf(piece).Count > 0 ? AreaOfPiece(piece).TopLeft : null);
             if (HasPlace(piece)) _spots[piece] = spot; else _spots.Add(spot);
@@ -141,7 +143,7 @@ namespace Wv2Overlay.Ui
             var moved = all.Where(t => t.Piece == piece).ToList();
             var free = moved.Where(t => t.Free != null).ToList();
             var there = FreeBoxes(all.Where(t => t.Piece == into));
-            if (IsFree && free.Count > 0 && there.Count > 0)
+            if (free.Count > 0 && there.Count > 0)      // also while they show as a bar, which goes back to Free
             {
                 var shown = Bounds(TilesOf(piece));
                 var by = corner is { } c && !shown.IsEmpty ? c - shown.TopLeft : new Vector(Bounds(there).X - Bounds(free).X, Bounds(there).Bottom - Bounds(free).Y);
@@ -181,6 +183,34 @@ namespace Wv2Overlay.Ui
             return new Size(ColumnsOf(piece) * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.Rows(ShapeOf(piece), spans) * (_roomy ? ShapeLayout.RoomyRow : ShapeLayout.CompactRow));
         }
 
+        /// <summary>The design size of the window of a piece shown as a bar or as text, which the view model knows how to measure.</summary>
+        public Func<int, Size>? StripSize { get; set; }
+
+        /// <summary>
+        /// Whether a piece shown as a bar or as text stands up. The side of the screen it was put at decides; in a corner or away from the sides, the shape its
+        /// tiles have. Text in a Row is always one line and in a Column always a stack, and a bar in one piece runs across.
+        /// </summary>
+        public bool StripStands(int piece)
+        {
+            if (_textLine && _shape != LayoutShape.Grid) return _shape == LayoutShape.Column;
+            if (PieceCount < 2) return false;
+            var place = PlaceOf(piece);
+            if (place.Stands || place.Lies) return place.Stands;
+            var tiles = _freeTiles ? AreaOfPiece(piece).Size : PieceSize(piece);
+            return tiles.Height > tiles.Width;
+        }
+
+        private readonly List<Spot?> _tileSpots = new();      // where the pieces were as tiles, while they show as something else; null for one moved since
+
+        private void KeepTileSpots() { _tileSpots.Clear(); _tileSpots.AddRange(_spots.Select(s => (Spot?)s)); }
+
+        private void BackToTileSpots()
+        {
+            if (_tileSpots.Count == _spots.Count && PieceCount == _spots.Count)
+                for (int p = 0; p < _spots.Count; p++) _spots[p] = _tileSpots[p] ?? _spots[p];
+            _tileSpots.Clear();
+        }
+
         /// <summary>Grid columns a piece is laid out on. One of several Grid pieces is only as wide as its widest row; its rows break where they would in a full grid.</summary>
         public int ColumnsOf(int piece)
         {
@@ -214,6 +244,7 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < all.Count; i++) all[i].Piece = items[i].Piece;
             _barOff.Clear();
             _barOff.AddRange(off!);
+            if (used.Count > 0 && used[^1] >= used.Count) _tileSpots.Clear();      // the numbers change
             var kept = used.Where(p => p < _spots.Count).Select(p => _spots[p]).ToList();
             _spots.Clear();
             _spots.AddRange(kept);

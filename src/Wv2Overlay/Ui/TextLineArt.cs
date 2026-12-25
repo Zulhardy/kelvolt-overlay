@@ -32,6 +32,11 @@ namespace Wv2Overlay.Ui
         /// <summary>The box of an alert to write, on a dark panel of its own; null writes the whole layout.</summary>
         public CustomItemViewModel? Box { get => (CustomItemViewModel?)GetValue(BoxProperty); set => SetValue(BoxProperty, value); }
 
+        private int? _piece;
+
+        /// <summary>The piece of the layout whose readings to write; null for all of them.</summary>
+        public int? Piece { get => _piece; set { if (_piece == value) return; _piece = value; InvalidateVisual(); } }
+
         private static readonly Brush PanelBrush = Frozen("#0B131B"), LineBrush = Frozen("#46586A"), FaintBrush = Frozen("#2A3947");
 
         /// <summary>Changes whenever a reading does, so the text is drawn again.</summary>
@@ -53,7 +58,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Where everything goes, and the scale: whichever of width and height runs out first.</summary>
         private (TextPlan Plan, double Scale) Placed(OverlayViewModel vm)
         {
-            var plan = TextLineLayout.Plan(vm.Custom.Shape, TextLineLayout.Items(vm, vm.Custom.Tiles), vm.Custom.Roomy);
+            var plan = TextLineLayout.Plan(vm, _piece);
             return (plan, Math.Min(ActualWidth / plan.Size.Width, ActualHeight / plan.Size.Height));
         }
 
@@ -71,28 +76,28 @@ namespace Wv2Overlay.Ui
             var custom = vm.Custom;
             var (plan, s) = Placed(vm);
             dc.PushTransform(new ScaleTransform(s, s));
-            double inset = custom.Shape == LayoutShape.Row ? 6 : 0;
+            double inset = plan.Across ? 6 : 0;
             foreach (double x in plan.Dividers) dc.DrawRectangle(LineBrush, null, new Rect(x, inset, 1, plan.Size.Height - 2 * inset));
-            foreach (var (name, place) in plan.Heads) DrawHead(dc, name, vm.GroupColourOf(name), place);
-            foreach (var (item, cell) in plan.Items.Zip(plan.Cells)) DrawItem(dc, custom.Shape, cell, item);
+            foreach (var (name, place) in plan.Heads) DrawHead(dc, name, vm.GroupColourOf(name), place, underlined: !plan.Across);
+            foreach (var (item, cell) in plan.Items.Zip(plan.Cells)) DrawItem(dc, plan.Across, cell, item);
             dc.Pop();
             if (custom.ChosenReading is { } chosen)
                 foreach (var (_, place) in Cells().Where(c => c.Id == chosen)) dc.DrawRoundedRectangle(null, Mark, Rect.Inflate(place, -1, -1), 4, 4);
         }
 
-        /// <summary>A group's name in its colour on the bar, with a faint line below it.</summary>
-        private void DrawHead(DrawingContext dc, string name, string colour, Rect place)
+        /// <summary>A group's name in its colour on the bar, with a faint line below it on top of a list.</summary>
+        private void DrawHead(DrawingContext dc, string name, string colour, Rect place, bool underlined)
         {
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
             var drawn = new FormattedText(name, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, TextLineLayout.HeadSize, FaultViewModel.Frozen(colour), dpi);
             var at = new Point(place.X + TextLineLayout.Pad, place.Y + (place.Height - drawn.Height) / 2);
             dc.DrawText(Shadow(name, TextLineLayout.HeadSize, dpi), new Point(at.X + 1, at.Y + 1));
             dc.DrawText(drawn, at);
-            dc.DrawRectangle(FaintBrush, null, new Rect(at.X, place.Bottom, place.Width - 2 * TextLineLayout.Pad, 1));
+            if (underlined) dc.DrawRectangle(FaintBrush, null, new Rect(at.X, place.Bottom, place.Width - 2 * TextLineLayout.Pad, 1));
         }
 
-        /// <summary>Name, value and unit on one baseline. A Row keeps the value beside its name; a list puts it at the right. The pins in a list have no name but their group's.</summary>
-        private void DrawItem(DrawingContext dc, LayoutShape shape, Rect cell, TextItem item)
+        /// <summary>Name, value and unit on one baseline. A line keeps the value beside its name; a list puts it at the right. The pins have no name where their group's is shown.</summary>
+        private void DrawItem(DrawingContext dc, bool across, Rect cell, TextItem item)
         {
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
             FormattedText Of(string text, double size, Brush brush) => new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, brush, dpi);
@@ -107,7 +112,7 @@ namespace Wv2Overlay.Ui
             }
             double left = cell.X + TextLineLayout.Pad;
             double length = values.Sum(v => v.Text.Width) + TextLineLayout.ValueGap * (values.Count - 1) + TextLineLayout.UnitWidth(item.Unit);
-            double x = item.Label.Length == 0 ? left : shape == LayoutShape.Row ? left + label.WidthIncludingTrailingWhitespace + TextLineLayout.LabelGap : cell.Right - TextLineLayout.Pad - length;
+            double x = item.Label.Length == 0 ? left : across ? left + label.WidthIncludingTrailingWhitespace + TextLineLayout.LabelGap : cell.Right - TextLineLayout.Pad - length;
             double room = cell.Right - 4 - left, needs = x + length - left;
             bool tight = needs > room;                  // several pins at 10 A or more
             if (tight) dc.PushTransform(new ScaleTransform(room / needs, room / needs, left, baseline));

@@ -5,10 +5,11 @@ using System.Linq;
 namespace Wv2Overlay.Settings
 {
     /// <summary>
-    /// One separate piece of a layout: where it is on the screen, whether a Grid piece stacks its tiles because it was put at the left or right side, and how
-    /// far the user stretched it out of proportion. Scale is the size of its text and tiles; 0 is the size the overlay has.
+    /// One separate piece of a layout: where it is on the screen, whether it was put at the left or right side (a Grid piece stacks its tiles there) or at the
+    /// top or bottom, both away from the corners, and how far the user stretched it out of proportion. Scale is the size of its text and tiles; 0 is the size
+    /// the overlay has.
     /// </summary>
-    public sealed record LayoutPiece(double Left, double Top, bool Stands = false, double StretchX = 1, double StretchY = 1, double Scale = 0);
+    public sealed record LayoutPiece(double Left, double Top, bool Stands = false, double StretchX = 1, double StretchY = 1, double Scale = 0, bool Lies = false);
 
     /// <summary>The rules for the pieces of a saved layout. Every reading has the number of its piece; a layout with one piece saves no places, it opens where the overlay is.
     /// A Freeform layout in one piece has one without a place, which says that its area is no more than its readings cover. Up to version 1.11 there could be room around them.</summary>

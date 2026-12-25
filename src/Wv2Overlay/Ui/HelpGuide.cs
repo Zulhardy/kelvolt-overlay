@@ -102,7 +102,7 @@ namespace Wv2Overlay.Ui
                     "Drag more tiles onto it, or drag them back to join them again.",
                     "Drag **Move** in the title bar to put that overlay where you want it. Drag its corner to resize it.",
                     "Click **Save** at the bottom.",
-                }, "A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. For all at once, right-click one and choose **Combine into one overlay**. **Esc** puts back a tile you are dragging. Locking, hiding and the other buttons work on all of them.", SettingsPage.Layout, Words: "pieces separate split multiple several freeform"),
+                }, "A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. For all at once, right-click one and choose **Combine into one overlay**. **Undo** in the box that follows separates them again. **Esc** puts back a tile you are dragging. With **Bar** or **Text line**, each overlay is a bar or text of its own: it runs across at the top or bottom of the screen and stands up at the left or right side. Locking, hiding and the other buttons work on all of them.", SettingsPage.Layout, Words: "pieces separate split multiple several freeform standing vertical"),
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
                     "Drag the overlay to where you want it. Drag an edge or a corner to resize it.",

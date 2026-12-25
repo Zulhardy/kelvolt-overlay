@@ -146,7 +146,7 @@
                             </UniformGrid>
                             <Border x:Name="BarNote" x:FieldModifier="public" Style="{StaticResource Line}">
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Everything on one line, in groups"/>
+                                    <TextBlock x:Name="BarNoteTitle" Text="Everything on one line, in groups"/>
                                     <TextBlock Text="Drag a group on the overlay, or in the list below, to move it. Size and shape do not apply here, so they are not shown."
                                                TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                 </StackPanel>

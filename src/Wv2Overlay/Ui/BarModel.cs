@@ -51,22 +51,24 @@ namespace Wv2Overlay.Ui
         /// <summary>What the FPS group says, as a button, until the one-time permission is given.</summary>
         private const string SetUpFps = "Set up FPS";
 
-        public static IReadOnlyList<BarGroup> Build(OverlayViewModel vm) => Build(vm, vm.Custom.Tiles, vm.FpsStatus == SetupStatus.NeedsSetup);
+        /// <param name="piece">The piece whose readings to show; null for all of them.</param>
+        public static IReadOnlyList<BarGroup> Build(OverlayViewModel vm, int? piece = null) =>
+            Build(vm, piece is { } p ? vm.Custom.TilesOf(p) : vm.Custom.Tiles, vm.FpsStatus == SetupStatus.NeedsSetup);
 
         /// <summary>The bar with nothing left out: every tile of the layout, and the FPS readings instead of the button.</summary>
         public static IReadOnlyList<BarGroup> BuildFull(OverlayViewModel vm) => Build(vm, vm.Custom.AllTiles(), setUpFps: false);
 
-        private static IReadOnlyList<BarGroup> Build(OverlayViewModel vm, IEnumerable<CustomItemViewModel> tiles, bool setUpFps) =>
+        private static IReadOnlyList<BarGroup> Build(OverlayViewModel vm, IReadOnlyCollection<CustomItemViewModel> tiles, bool setUpFps) =>
             vm.Custom.AllOnBar.Join(tiles, id => id, t => t.Id, (_, t) => t).GroupBy(t => BarOrder.GroupOf(t.Id)).Select(added =>
             {
                 var (name, _, slots) = Groups.First(g => g.Name == added.Key);
                 string colour = vm.GroupColourOf(name);
                 if (name == "FPS" && setUpFps)
                     return new BarGroup(name, colour, new[] { new BarPart(BarKind.Button, added.First().Id, "", SetUpFps, "", SetUpFps, "", BoxLevel.Normal, Brushes.White) });
-                return new BarGroup(name, colour, added.Select(t => Part(vm, t, slots.First(s => s.Id == t.Id))).ToList());
+                return new BarGroup(name, colour, added.Select(t => Part(vm, t, slots.First(s => s.Id == t.Id), tiles)).ToList());
             }).ToList();
 
-        private static BarPart Part(OverlayViewModel vm, CustomItemViewModel item, Slot slot)
+        private static BarPart Part(OverlayViewModel vm, CustomItemViewModel item, Slot slot, IReadOnlyCollection<CustomItemViewModel> beside)
         {
             string widest = BoxArt.Format(slot.Unit, vm.Decimals, slot.Most);
             if (slot.Kind == BarKind.Pins) return new BarPart(slot.Kind, slot.Id, "", "", slot.Unit, widest, slot.Unit, BoxLevel.Normal, vm.InkOf(ReadingView.Bar, slot.Id, BoxLevel.Normal));
@@ -79,7 +81,7 @@ namespace Wv2Overlay.Ui
             if (slot.Unit == "FPS") unit = symbol = "";       // the group is already named FPS
             string tool = TextReadings.Tool(slot.Id, item.Tile);
             string label = slot.Id is "external1" or "external2" ? reading.Label : tool.Length > 0 ? tool
-                : slot.Id == "gpuPower" && vm.Custom.Tiles.Any(t => t.Id == "totalPower") ? "GPU" : slot.Label;      // two watts side by side need telling apart
+                : slot.Id == "gpuPower" && beside.Any(t => t.Id == "totalPower") ? "GPU" : slot.Label;      // two watts side by side need telling apart
             var ink = slot.Kind == BarKind.Graph ? vm.InkOf(ReadingView.Bar, slot.Id, BoxLevel.Normal) : reading.Ink;      // it draws many readings, not one level
             return new BarPart(slot.Kind, slot.Id, label, value, unit, widest, symbol, reading.Level, ink);
         }

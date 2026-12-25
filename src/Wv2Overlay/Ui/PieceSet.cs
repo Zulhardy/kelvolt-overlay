@@ -22,7 +22,7 @@ namespace Wv2Overlay.Ui
         {
             _first = first; _custom = custom;
             first.IsVisibleChanged += (_, __) => FollowFirst();
-            first.Closed += (_, __) => { foreach (var w in _others.ToList()) w.Close(); Title?.Close(); Question?.Close(); _mark?.Close(); };
+            first.Closed += (_, __) => { foreach (var w in _others.ToList()) w.Close(); Title?.Close(); Question?.Close(); Undo?.Close(); _mark?.Close(); };
             first.PlaceChanged += PlaceTitle;
         }
 
@@ -47,6 +47,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The window that shows a reading; null when none does.</summary>
         public MainWindow? WindowOf(string id) => Windows.FirstOrDefault(w => w.AreaOf(id) != null);
+
+        /// <summary>Whether a point in device pixels is on a "Set up FPS" button.</summary>
+        public bool IsOnSetUpFps(Point px) => Windows.Any(w => w.SetUpFpsOnScreen()?.Contains(px) == true);
 
         public void SetClickThrough(bool on)
         {
@@ -162,17 +165,54 @@ namespace Wv2Overlay.Ui
         internal void AskToCombine(MainWindow moved, MainWindow onto, Point pointer)
         {
             Question?.Close();
-            var question = new CombinePromptWindow(() => _custom.Combine(moved.Piece, onto.Piece,
-                _custom.IsFree ? onto.FromScreen(moved.ToScreen(_custom.AreaOfPiece(moved.Piece)).TopLeft) : null,
-                before: moved.Top + moved.ActualHeight / 2 < onto.Top + onto.ActualHeight / 2));
+            var before = moved.BeforeDrag ?? _custom.ToSettings();      // undone, the moved one is not left on the other
+            var question = new CombinePromptWindow(() =>
+            {
+                _custom.Combine(moved.Piece, onto.Piece,
+                    _custom.IsFree ? onto.FromScreen(moved.ToScreen(_custom.AreaOfPiece(moved.Piece)).TopLeft) : null,
+                    before: moved.Top + moved.ActualHeight / 2 < onto.Top + onto.ActualHeight / 2);
+                OfferUndo(before, pointer);
+            });
             void Changed() => question.Close();
             question.Closed += (_, __) => { _custom.Changed -= Changed; if (Question == question) Question = null; };
             Question = question;
-            question.Opacity = 0;      // its height is only known once it is there
-            question.Show();
-            var at = PlacementMath.EditorSpot(new[] { onto.Bounds, moved.Bounds }, new Size(question.ActualWidth, question.ActualHeight), MainWindow.WorkAreasDip(), pointer);
-            question.Left = at.X; question.Top = at.Y; question.Opacity = 1;
+            ShowNear(question, new[] { onto.Bounds, moved.Bounds }, pointer);
             question.Activate();
+            _custom.Changed += Changed;
+        }
+
+        private static void ShowNear(Window window, IReadOnlyList<Rect> clearOf, Point pointer)
+        {
+            window.Opacity = 0;      // its height is only known once it is there
+            window.Show();
+            var at = PlacementMath.EditorSpot(clearOf, new Size(window.ActualWidth, window.ActualHeight), MainWindow.WorkAreasDip(), pointer);
+            window.Left = at.X; window.Top = at.Y; window.Opacity = 1;
+        }
+
+        /// <summary>The offer to undo combining, while it is on screen.</summary>
+        public CombinedWindow? Undo { get; private set; }
+
+        /// <summary>From the menu: everything in one piece.</summary>
+        internal void CombineAll(Point pointer)
+        {
+            if (_custom.PieceCount < 2) return;
+            var before = _custom.ToSettings();
+            _custom.Combine();
+            OfferUndo(before, pointer);
+        }
+
+        /// <summary>With Settings closed the layout is saved at once, so this is the only way back. It goes when the layout is changed further.</summary>
+        private void OfferUndo(CustomLayoutSettings before, Point pointer)
+        {
+            Undo?.Close();
+            if (!_first.IsVisible) return;
+            string Now() => $"{_custom.ActiveIndex} {_custom.Shape} {_custom.ShowAs} {string.Join(" ", _custom.AllTiles().Select(t => t.Id + t.Piece))}";
+            string combined = Now();
+            var offer = new CombinedWindow(() => _custom.Restore(before));
+            void Changed() { if (Now() != combined) offer.Close(); }
+            offer.Closed += (_, __) => { _custom.Changed -= Changed; if (Undo == offer) Undo = null; };
+            Undo = offer;
+            ShowNear(offer, Windows.Where(w => w.IsVisible).Select(w => w.Bounds).ToList(), pointer);
             _custom.Changed += Changed;
         }
 
@@ -218,7 +258,7 @@ namespace Wv2Overlay.Ui
 
         private void FollowFirst()
         {
-            if (!_first.IsVisible) Question?.Close();
+            if (!_first.IsVisible) { Question?.Close(); Undo?.Close(); }
             foreach (var w in _others)
             {
                 bool wanted = _first.IsVisible && _custom.TilesOf(w.Piece).Count > 0;      // all its readings may be left out for now
@@ -236,7 +276,7 @@ namespace Wv2Overlay.Ui
                 var place = _custom.PlaceOf(w.Piece);
                 var at = w.ShownBounds;
                 if (Math.Abs(place.Left - at.Left) > 1 || Math.Abs(place.Top - at.Top) > 1 || place.Scale <= 0 || !_custom.HasPlace(w.Piece))
-                    w.SetPlace(place with { Left = at.Left, Top = at.Top, Scale = place.Scale > 0 ? place.Scale : w.Scale });
+                    w.SetPlace(place with { Left = at.Left, Top = at.Top, Scale = place.Scale > 0 ? place.Scale : w.Scale }, byUser: false);
             }
         }
 
@@ -272,6 +312,14 @@ namespace Wv2Overlay.Ui
                 double scale = Math.Max(MainWindow.MinScale, _startScale * Math.Min(times, most));
                 dragged.PutAt(Opposite(_start, edge, dragged.SizeAt(scale)), scale);
             }
+            else if (!_custom.ShowsTiles)      // a bar or text has no room to give, so a side sizes it too
+            {
+                bool across = (edge & (ResizeEdge.Left | ResizeEdge.Right)) != 0;
+                var area = PlacementMath.PickArea(_start, MainWindow.WorkAreasDip());
+                double most = Math.Min(area.Width / _start.Width, area.Height / _start.Height);
+                double scale = Math.Max(MainWindow.MinScale, _startScale * Math.Min(across ? wanted.Width / _start.Width : wanted.Height / _start.Height, most));
+                dragged.PutAt(Opposite(_start, edge, dragged.SizeAt(scale)), scale);
+            }
             else if (!_custom.IsFree)      // there the panel follows the readings
             {
                 var least = dragged.SizeAt(_startScale, stretched: false);
@@ -289,7 +337,7 @@ namespace Wv2Overlay.Ui
             double scale = dragged.Scale;
             var least = dragged.SizeAt(scale, stretched: false);
             var place = _custom.PlaceOf(dragged.Piece) with { Left = at.Left, Top = at.Top, Scale = scale };
-            if (!_custom.IsFree) place = place with { StretchX = Math.Max(1, at.Width / least.Width), StretchY = Math.Max(1, at.Height / least.Height) };
+            if (_custom.ShowsTiles && !_custom.IsFree) place = place with { StretchX = Math.Max(1, at.Width / least.Width), StretchY = Math.Max(1, at.Height / least.Height) };
             dragged.SetPlace(place);
         }
     }

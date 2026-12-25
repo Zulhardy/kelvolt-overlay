@@ -160,7 +160,7 @@ namespace Wv2Overlay.Ui
                 var panel = Rect.Inflate(Box, Pad, Pad);
                 var areas = MainWindow.WorkAreasDip();
                 var kept = PlacementMath.Clamp(panel, areas, 0, 0);
-                int made = _custom.Split(Id, new LayoutPiece(kept.Left, kept.Top, PlacementMath.IsAtSide(kept, PlacementMath.PickArea(kept, areas)), Scale: _from.Scale));
+                int made = _custom.Split(Id, new LayoutPiece(kept.Left, kept.Top, Scale: _from.Scale).At(kept, PlacementMath.PickArea(kept, areas)));
                 if (made >= 0) _custom.ActivePiece = made;
             }
         }

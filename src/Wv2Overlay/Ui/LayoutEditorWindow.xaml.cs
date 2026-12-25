@@ -779,16 +779,19 @@ namespace Wv2Overlay.Ui
             ArrangeLine.Visibility = When(!_vm.Bar);
             ShapeFree.Visibility = When(!_vm.TextLine);
             FreeTools.Visibility = When(_vm.IsFree);
-            PiecesLine.Visibility = When(!_vm.Bar && !_vm.TextLine);      // the bar and the text show the whole layout in one
             PiecesCount.Text = $"{_vm.PieceCount} of {LayoutPieces.Max}";
-            PiecesNote.Text = _vm.CanSplit ? "Drag a tile far away to make a new overlay" : "That is the most: a tile dragged away joins the nearest one";
+            bool several = _vm.PieceCount > 1;
+            string each = _vm.Bar ? "a bar" : "a text line";
+            BarNoteTitle.Text = several ? "A bar for each overlay, in groups" : "Everything on one line, in groups";
+            PiecesNote.Text = !_vm.ShowsTiles ? several ? $"Each is {each} of its own. Pick Tiles to move a reading to another" : "Pick Tiles to drag a reading into an overlay of its own"
+                : _vm.CanSplit ? "Drag a tile far away to make a new overlay" : "That is the most: a tile dragged away joins the nearest one";
             CompactLine.Visibility = When(!_vm.Bar && !_vm.IsFree);
             ArrangeNote.Text = _vm.Shape switch
             {
                 LayoutShape.Row => "All in one line",
                 LayoutShape.Column => _vm.TextLine ? "In groups, in one stack" : "All in one stack",
                 LayoutShape.Free => "Advanced: any place, any size",
-                _ => _vm.TextLine ? "In groups, like the bar" : "Wraps to new lines",
+                _ => _vm.TextLine ? several ? "One line, or a stack at the left or right side" : "In groups, like the bar" : "Wraps to new lines",
             };
             HintText.Text = _vm.Bar ? "How the overlay is arranged."
                 : _vm.TextLine ? "How the overlay is arranged. Every reading is a line of text."
