@@ -1,6 +1,7 @@
 <UserControl x:Class="Wv2Overlay.Ui.HotkeysCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Wv2Overlay.Ui">
     <UserControl.Resources>
         <ResourceDictionary Source="DarkTheme.xaml"/>
     </UserControl.Resources>
@@ -29,7 +30,7 @@
             </Border>
             <Border Style="{StaticResource Line}">
                 <DockPanel>
-                    <Button x:Name="DefaultsButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Defaults" Click="OnDefaults" ToolTip="Puts both hotkeys back as they came with the app"/>
+                    <ui:ResetButton x:Name="DefaultsButton" x:FieldModifier="public" DockPanel.Dock="Right" Words="Reset to default" Click="OnDefaults" ToolTip="Puts both hotkeys back as they came with the app"/>
                     <TextBlock x:Name="Message" x:FieldModifier="public" FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"
                                AutomationProperties.LiveSetting="Polite"/>
                 </DockPanel>

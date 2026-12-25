@@ -46,6 +46,43 @@ namespace Wv2Overlay.Ui
         public static readonly DependencyProperty GlideRevisionProperty = DependencyProperty.Register(
             nameof(GlideRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt art && art.RedrawsOnGlide) art.DrawGraphs(); }));
 
+        /// <summary>Changes on every step of a tile's alarm; only a box whose colour changed with it is drawn again.</summary>
+        public static readonly DependencyProperty AlarmRevisionProperty = DependencyProperty.Register(
+            nameof(AlarmRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt { Box: { } } art && art._glowPainted != art.GlowNow()) art.InvalidateVisual(); }));
+        public int AlarmRevision { get => (int)GetValue(AlarmRevisionProperty); set => SetValue(AlarmRevisionProperty, value); }
+
+        private double _glowPainted;
+        private double GlowNow() => Overlay == null || Box == null ? 0 : Box.Tile?.Glow ?? Overlay.Tiles.Sum(t => t.Glow);
+
+        /// <summary>The colour that reads on an alarm; null while the tile is still dark behind it.</summary>
+        private static Brush? InkOn(TileViewModel tile) => tile.Glow > 0.5 && tile.AlarmBrush is { } colour && TextOn(colour) != Brushes.White ? TextOn(colour) : null;
+
+        /// <summary>The alarm's colour over a tile's background.</summary>
+        private void Glow(DrawingContext dc, TileViewModel tile, Rect area)
+        {
+            if (tile.Glow <= 0 || tile.AlarmBrush == null) return;
+            dc.PushOpacity(tile.Glow);
+            dc.DrawRoundedRectangle(tile.AlarmBrush, null, area, Corner, Corner);
+            dc.Pop();
+        }
+
+        /// <summary>How much of the tile's design is left while its alarm shows: gone at half of it, so it never mixes with <see cref="AlarmFace"/>.</summary>
+        private static double DesignLeft(TileViewModel alarm) => Math.Clamp(1 - 2 * alarm.Glow, 0, 1);
+
+        /// <summary>
+        /// What a tile shows in its alarm's colour: its name and its number. The designs draw their numbers in the warning colour, which cannot be read on itself.
+        /// </summary>
+        private void AlarmFace(DrawingContext dc, TileViewModel tile, double width)
+        {
+            double shown = Math.Clamp(2 * tile.Glow - 1, 0, 1);
+            if (shown <= 0 || tile.AlarmBrush == null) return;
+            var ink = TextOn(tile.AlarmBrush);
+            dc.PushOpacity(shown);
+            Text(dc, tile.PinLabel, width / 2, 24, BoxText.Title, ink, width - 12);
+            Text(dc, tile.Trend is { } trend ? WithUnit(trend, trend.Value) : tile.ValueText, width / 2, 66, 38, ink, width - 12);
+            dc.Pop();
+        }
+
         /// <summary>Changes when only the FPS readings did, which is more often than the others; the other boxes stand still.</summary>
         public static readonly DependencyProperty FpsRevisionProperty = DependencyProperty.Register(
             nameof(FpsRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt { Box: { } box } art && OverlayViewModel.IsFps(box.Id)) art.Repaint(); }));
@@ -84,7 +121,7 @@ namespace Wv2Overlay.Ui
         {
             using var dc = layer.RenderOpen();
             if (parts.Count == 0 || Box == null || Overlay == null || ActualHeight <= 0) return;
-            double scale = ActualHeight / CanvasHeight, opacity = PinsApart ? 1 : Overlay.FadeOf(Box.Tile).Content;
+            double scale = ActualHeight / CanvasHeight, opacity = PinsApart ? 1 : Overlay.FadeOf(Box.Tile).Content * DesignLeft(Overlay.AlarmTile(Box.Tile));
             dc.PushTransform(new ScaleTransform(scale, scale));      // no rounded corners to cut here: every line keeps inside its graph
             if (opacity < 1) dc.PushOpacity(opacity);
             foreach (var part in parts) part(dc);
@@ -150,6 +187,7 @@ namespace Wv2Overlay.Ui
         {
             _movingParts.Clear();
             _meterParts.Clear();
+            _glowPainted = GlowNow();
             _painted = Stands && Box != null && Overlay != null ? Showing() : "";
             Paint(dc);
             DrawMeters();
@@ -164,6 +202,7 @@ namespace Wv2Overlay.Ui
             if (Box == null || Overlay == null || ActualWidth <= 0 || ActualHeight <= 0) return;
             var fade = Overlay.FadeOf(Box.Tile);
             double width = Begin(dc);
+            var alarm = Overlay.AlarmTile(Box.Tile);
             bool pinTiles = PinsApart, fanTiles = FansApart && Design == BoxDesign.MFill;
             var back = Look == BoxLook.Flat ? BoxBrush : ShadedBox;
             if (pinTiles)
@@ -174,6 +213,7 @@ namespace Wv2Overlay.Ui
                     dc.PushOpacity(pin.BoxOpacity);
                     dc.DrawRoundedRectangle(back, null, area, Corner, Corner);
                     dc.Pop();
+                    Glow(dc, pin, area);
                 }
             }
             else if (fanTiles)
@@ -189,7 +229,12 @@ namespace Wv2Overlay.Ui
                 dc.DrawRectangle(back, null, new Rect(0, 0, width, CanvasHeight));
                 dc.Pop();
             }
-            dc.PushOpacity(pinTiles ? 1 : fade.Content);
+            if (!pinTiles)
+            {
+                Glow(dc, alarm, new Rect(0, 0, width, CanvasHeight));
+                AlarmFace(dc, alarm, width);
+            }
+            dc.PushOpacity(pinTiles ? 1 : fade.Content * DesignLeft(alarm));
             if (Box.Id == "checks") Checks(dc, width);
             else if (pinTiles) PaintPinTiles(width);
             else if (FansApart) PaintEachFan(width);

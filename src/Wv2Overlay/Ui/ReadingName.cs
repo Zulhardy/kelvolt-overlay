@@ -22,7 +22,7 @@ namespace Wv2Overlay.Ui
             AutomationProperties.SetName(Box, "Name");
             Box.LostFocus += (_, __) => Commit();
             Box.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
-            ResetButton = new Button { Content = "Reset name", ToolTip = "Puts the usual name back", FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            ResetButton = new ResetButton("Reset name", "Reset to the usual name") { Margin = new Thickness(0, 0, 8, 0) };
             ResetButton.Click += (_, __) => { Box.Text = ""; Commit(); };
             Note.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
 
@@ -70,7 +70,7 @@ namespace Wv2Overlay.Ui
 
         private void Refresh()
         {
-            ResetButton.Visibility = _layout.IsRenamed(_id) ? Visibility.Visible : Visibility.Collapsed;
+            ResetButton.IsEnabled = _layout.IsRenamed(_id);
             Note.Text = _layout.Bar && _id is not ("external1" or "external2") ? "The bar keeps its short names"
                 : _id == "pins" ? $"Shown as {_layout.NameOf(_id)} 1 to 6" : "";
             Note.Visibility = Note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

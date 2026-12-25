@@ -89,7 +89,7 @@ namespace Wv2Overlay.Ui
                     dc.PushClip(new RectangleGeometry(area, Corner, Corner));
                     Flood(dc, Look, g.Colour, filled);
                     // white on the dark tile; where the fill has risen behind the text, the colour that reads on it
-                    foreach (var (part, ink) in new[] { (new Rect(area.X, 0, area.Width, CanvasHeight - fill), Brushes.White), (filled, TextOn(g.Colour)) })
+                    foreach (var (part, ink) in new[] { (new Rect(area.X, 0, area.Width, CanvasHeight - fill), InkOn(pin) ?? Brushes.White), (filled, TextOn(g.Colour)) })
                     {
                         if (part.Height <= 0) continue;
                         dc.PushClip(new RectangleGeometry(part));

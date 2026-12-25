@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-25 — The page jumped after a reset
+
+- Problem: clicking the round arrow beside **Colour** scrolled the **Readings** page to the end of the card. Other resets could do the same.
+- Root cause: a reset is switched off once there is nothing left to put back. WPF then gives the keyboard focus to the nearest parent that can take it, the whole card, and scrolls that into view.
+- Fix: `ResetButton` hands the focus to the control beside it when its click switches it off.
+- Tests: `ResetFocusTests` (local only) clicks the resets on the Readings, Alerts, Layout and Controls pages and in a tile's own window, each at three heights of the page.
+- Regression risk: low. Only where the keyboard focus goes after a reset has changed.
+
 ## 2026-12-25 — Tiles flickered between see-through and solid
 
 - Problem: with see-through tiles, the FPS tile kept turning solid and back while a game ran at about 60 FPS, with alert mode off and its opacity on Auto.

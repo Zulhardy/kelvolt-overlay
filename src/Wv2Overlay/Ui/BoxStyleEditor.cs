@@ -95,13 +95,18 @@ namespace Wv2Overlay.Ui
             return isDecimal ? text.Replace(',', '.') : text;
         }
 
-        public void ApplyPreset(StylePreset preset) => Change(s =>
+        public void ApplyPreset(StylePreset preset) => Change(s => Styled(preset, s));
+
+        /// <summary>The normal, Warning and Critical colours are the ones this reading came with.</summary>
+        public bool ColoursAreDefault => Styled(StylePreset.Default, Style) == Style;
+
+        private BoxStyle Styled(StylePreset preset, BoxStyle s)
         {
             var styled = BoxStyles.Apply(preset, s, _id);
             if (_overlay.View == ReadingView.Tiles) return styled;
             if (preset == StylePreset.Default) return styled with { Normal = BoxStyles.In(_overlay.View, _id, _overlay.DefaultStyle(_id)).Normal };
             return preset == StylePreset.ColourBlindSafe ? styled with { Normal = "#56B4E9" } : styled;      // the tile's dark blue is hard to read as text
-        });
+        }
 
         /// <summary>Gives every other temperature box this box's Warning and Critical levels; each keeps its own Normal colour. Does nothing on a box that is not a temperature.</summary>
         public void CopyToAllTemperatureBoxes()
@@ -112,12 +117,24 @@ namespace Wv2Overlay.Ui
                 Change(info.Id, to => BoxStyles.CopyLevels(from, to));
         }
 
-        public bool WarningLimitIsDefault => Style.Warning.Limit == _overlay.DefaultStyle(_id).Warning.Limit;
+        public bool LimitIsDefault(BoxLevel level) => LimitOf(Style, level) == LimitOf(_overlay.DefaultStyle(_id), level);
 
-        /// <summary>Puts back only the Warning number; the colours, switches and Critical stay as they are.</summary>
-        public void ResetWarningLimit() => Change(s => s with { Warning = s.Warning with { Limit = _overlay.DefaultStyle(_id).Warning.Limit } });
+        /// <summary>Puts back only this level's number; the colours, switches and the other level stay as they are.</summary>
+        public void ResetLimit(BoxLevel level)
+        {
+            double usual = LimitOf(_overlay.DefaultStyle(_id), level);
+            Change(s => level == BoxLevel.Critical ? s with { Critical = s.Critical with { Limit = usual } } : s with { Warning = s.Warning with { Limit = usual } });
+        }
 
-        public void Reset() => Change(_ => BoxStyles.In(_overlay.View, _id, _overlay.DefaultStyle(_id)));
+        private static double LimitOf(BoxStyle style, BoxLevel level) => (level == BoxLevel.Critical ? style.Critical : style.Warning).Limit;
+
+        /// <summary>The colours, limits, tile alarm and watching as they came with the app.</summary>
+        public void Reset()
+        {
+            Change(_ => BoxStyles.In(_overlay.View, _id, _overlay.DefaultStyle(_id)));
+            _overlay.Alerts = _overlay.Alerts.WithAlarm(_id, new TileAlarm());
+            if (_overlay.IsWatched(_id) != AlertSettings.DefaultWatched.Contains(_id)) _overlay.SetWatched(_id, !_overlay.IsWatched(_id));
+        }
 
         private void Change(System.Func<BoxStyle, BoxStyle> edit) => Change(_id, edit);
 

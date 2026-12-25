@@ -98,7 +98,7 @@
                                     <Button x:Name="NewButton" Content="New" Click="OnNew"/>
                                     <Button x:Name="DuplicateButton" Content="Duplicate" Click="OnDuplicate" Margin="6,0,0,0"/>
                                     <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="6,0,0,0"/>
-                                    <Button x:Name="RestoreButton" Content="Restore preset" Click="OnRestore" Margin="6,0,0,0" ToolTip="Put this preset back as it came with the app"/>
+                                    <ui:ResetButton x:Name="RestoreButton" Words="Restore preset" Click="OnRestore" Margin="6,0,0,0" ToolTip="Put this preset back as it came with the app"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -246,7 +246,7 @@
                                     <Slider x:Name="PanelSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.2" Maximum="1"
                                             TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="OnPanelOpacity" ToolTip="How solid the panel behind the tiles is"/>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Background"/>
+                                        <TextBlock Text="Background opacity"/>
                                         <ui:InfoTip Of="{Binding ElementName=PanelSlider}"/>
                                     </StackPanel>
                                 </DockPanel>
@@ -257,16 +257,16 @@
                                     <Slider x:Name="BoxSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.25" Maximum="1"
                                             TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="OnBoxOpacity" ToolTip="How solid the tile backgrounds are"/>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Tiles"/>
+                                        <TextBlock Text="Tile opacity"/>
                                         <ui:InfoTip Of="{Binding ElementName=BoxSlider}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
                             <Border Style="{StaticResource Line}">
-                                <ui:SwitchBox x:Name="FadeBox" x:FieldModifier="public" AutomationProperties.Name="Fade text and bars too" Style="{StaticResource Switch}" Click="OnFade"
+                                <ui:SwitchBox x:Name="FadeBox" x:FieldModifier="public" AutomationProperties.Name="Fade all tiles' text and bars" Style="{StaticResource Switch}" Click="OnFade"
                                           ToolTip="The text and bars fade together with the tile">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Fade text and bars too"/>
+                                        <TextBlock Text="Fade all tiles' text and bars"/>
                                         <ui:InfoTip Of="{Binding ElementName=FadeBox}"/>
                                     </StackPanel>
                                 </ui:SwitchBox>
@@ -376,6 +376,26 @@
                             </Border>
                         </StackPanel>
                     </Border>
+                    <StackPanel x:Name="TileAlarms" x:FieldModifier="public">
+                        <TextBlock Text="Tile alarms" Style="{StaticResource CardTitle}"/>
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <Border Style="{StaticResource FirstLine}">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button x:Name="AlarmsOn" x:FieldModifier="public" Content="All on" Click="OnAllAlarms" Margin="0,0,6,0" ToolTip="Every reading gets its tile alarm"/>
+                                            <Button x:Name="AlarmsOff" x:FieldModifier="public" Content="All off" Click="OnAllAlarms" ToolTip="No tile pulses"/>
+                                        </StackPanel>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <TextBlock Text="Pulse a tile that is past its limits"/>
+                                            <TextBlock x:Name="AlarmCount" x:FieldModifier="public" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <ui:AlarmTiming x:Name="SharedTiming" x:FieldModifier="public"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                     <StackPanel x:Name="AlertOptions" x:FieldModifier="public" Visibility="Collapsed">
                         <StackPanel x:Name="AlertPreviewPart" x:FieldModifier="public">
                             <TextBlock Text="Preview, if all of these went off" Style="{StaticResource CardTitle}"/>
@@ -419,7 +439,7 @@
                                         <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                             <UniformGrid x:Name="AlertPlaceChoices" Columns="4" Width="340">
                                                 <Button x:Name="PlaceLeft" x:FieldModifier="public" Content="Top left" Tag="0" Click="OnAlertPlace" ToolTip="Several alerts line up from left to right"/>
-                                                <Button x:Name="PlaceCenter" x:FieldModifier="public" Content="Top center" Tag="1" Click="OnAlertPlace" ToolTip="Several alerts stay centered"/>
+                                                <Button x:Name="PlaceCenter" x:FieldModifier="public" Content="Top centre" Tag="1" Click="OnAlertPlace" ToolTip="Several alerts stay centred"/>
                                                 <Button x:Name="PlaceRight" x:FieldModifier="public" Content="Top right" Tag="2" Click="OnAlertPlace"
                                                         ToolTip="Several alerts line up from right to left"/>
                                                 <Button x:Name="PlaceOwn" x:FieldModifier="public" Content="My spot" Tag="3" Click="OnAlertPlace"
@@ -437,6 +457,10 @@
                                 </Border>
                             </StackPanel>
                         </Border>
+                        <Grid>
+                        <!-- on top of the header, not in it: a click there would fold the lines -->
+                        <ui:ResetButton x:Name="TimingReset" x:FieldModifier="public" AutomationProperties.Name="Reset Timing" Click="OnTimingReset" ToolTip="Reset to the usual times"
+                                        Panel.ZIndex="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,14,0"/>
                         <Expander x:Name="AlertTiming" x:FieldModifier="public">
                             <Expander.Header>
                                 <StackPanel Orientation="Horizontal">
@@ -489,6 +513,7 @@
                                 </Border>
                             </StackPanel>
                         </Expander>
+                        </Grid>
                     </StackPanel>
                 </StackPanel>
 
@@ -569,7 +594,7 @@
                     <Border Style="{StaticResource CardBox}">
                         <Border Style="{StaticResource FirstLine}">
                             <DockPanel>
-                                <Button x:Name="ResetPositionButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Reset position and size" Click="OnResetPosition"/>
+                                <ui:ResetButton x:Name="ResetPositionButton" x:FieldModifier="public" DockPanel.Dock="Right" Words="Reset position and size" Click="OnResetPosition"/>
                                 <TextBlock Text="Overlay in the wrong place?" VerticalAlignment="Center"/>
                             </DockPanel>
                         </Border>

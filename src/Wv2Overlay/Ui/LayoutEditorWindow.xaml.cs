@@ -125,6 +125,7 @@ namespace Wv2Overlay.Ui
             {
                 NavAlerts.Visibility = Visibility.Visible;
                 WatchList.Attach(_overlay);
+                SharedTiming.Attach(_overlay);
                 SyncAlerts();
                 _overlay.AlertSettingsChanged += SyncAlerts;
                 _overlay.StylesChanged += WatchList.Refresh;
@@ -418,6 +419,11 @@ namespace Wv2Overlay.Ui
             SyncHelpTimes();
             AlertBox.IsChecked = alerts.On;
             AlertOptions.Visibility = alerts.On ? Visibility.Visible : Visibility.Collapsed;
+            TileAlarms.Visibility = alerts.On ? Visibility.Collapsed : Visibility.Visible;      // alert mode takes over, so only one of them is ever in use
+            var alarms = _overlay.BoxesOnScreen().Where(Settings.AlertSettings.CanAlarm).ToList();
+            AlarmCount.Text = _overlay.View != ReadingView.Tiles ? "This layout has no tiles: it is a bar or text"
+                : $"On for {alarms.Count(alerts.AlarmOn)} of {alarms.Count} tiles. Click a reading to switch only its own";
+            SharedTiming.Refresh();
             foreach (var button in new[] { AlertEverything, AlertTripped, AlertChosen })
                 Choose(button, int.Parse((string)button.Tag) == (int)alerts.Show);
             foreach (var button in new[] { PlaceLeft, PlaceCenter, PlaceRight, PlaceOwn })
@@ -428,6 +434,7 @@ namespace Wv2Overlay.Ui
             PeekSlider.Value = alerts.PeekSeconds;
             DelaySlider.Value = alerts.DelaySeconds;
             StaySlider.Value = alerts.StaySeconds;
+            TimingReset.IsEnabled = (alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds) != (Settings.AlertSettings.DefaultDelay, Settings.AlertSettings.DefaultStay, Settings.AlertSettings.DefaultPeek);
             TimingNow.Text = $"wait {alerts.DelaySeconds} s, keep {alerts.StaySeconds} s, hide again after {alerts.PeekSeconds} s";
             WatchList.Refresh();
             SyncAlsoShow();
@@ -473,6 +480,8 @@ namespace Wv2Overlay.Ui
 
         private void OnAlertMode(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts with { On = AlertBox.IsChecked == true };
 
+        private void OnAllAlarms(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts.WithAllAlarms(sender == AlarmsOn);
+
         private void OnAlertShow(object sender, RoutedEventArgs e) =>
             _overlay!.Alerts = _overlay.Alerts with { Show = (Settings.AlertShow)int.Parse((string)((Button)sender).Tag) };
 
@@ -497,6 +506,12 @@ namespace Wv2Overlay.Ui
             };
             marker.Show();
             marker.Settle();   // the starting place counts until it is moved
+        }
+
+        private void OnTimingReset(object sender, RoutedEventArgs e)
+        {
+            if (_overlay != null)
+                _overlay.Alerts = _overlay.Alerts with { DelaySeconds = Settings.AlertSettings.DefaultDelay, StaySeconds = Settings.AlertSettings.DefaultStay, PeekSeconds = Settings.AlertSettings.DefaultPeek };
         }
 
         private void OnPeek(object sender, RoutedPropertyChangedEventArgs<double> e)
