@@ -19,6 +19,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Outlined, because its options are open beside the overlay.</summary>
         public bool IsChosen { get => _chosen; set => Set(ref _chosen, value); }
 
+        /// <summary>The number of the separate piece it is in; see <see cref="LayoutPieces"/>.</summary>
+        public int Piece { get; set; }
+
         private bool _swapped;
         /// <summary>The two halves of a Medium design are the other way round.</summary>
         public bool Swapped { get => _swapped; set => Set(ref _swapped, value); }
@@ -94,7 +97,7 @@ namespace Wv2Overlay.Ui
     }
 
     /// <summary>The user-arranged layout: the ordered tiles.</summary>
-    public sealed class CustomLayoutViewModel : ObservableBase
+    public sealed partial class CustomLayoutViewModel : ObservableBase
     {
         private readonly Func<string, TileViewModel?> _resolve;
         private string _name1 = ComponentCatalog.DefaultExternal1, _name2 = ComponentCatalog.DefaultExternal2;
@@ -367,7 +370,9 @@ namespace Wv2Overlay.Ui
                     if (_textLine) { _textLine = false; Raise(nameof(TextLine)); }
                     if (_bar) { _bar = false; Raise(nameof(Bar)); }
                 }
-                _shape = value; Raise(nameof(Shape)); Raise(nameof(IsFree)); Touched();
+                _shape = value;
+                if (PieceCount > 1) { PlaceNewBoxes(); Arranged(); }
+                Raise(nameof(Shape)); Raise(nameof(IsFree)); Touched();
             }
         }
 
@@ -412,6 +417,22 @@ namespace Wv2Overlay.Ui
         /// <summary>Gives every box the place it has in the current shape, so switching to Free moves nothing.</summary>
         private void FreeFromCurrent()
         {
+            if (PieceCount > 1)
+            {
+                double top = 0, widest = 0;
+                for (int p = 0; p < PieceCount; p++)
+                {
+                    var tiles = TilesOf(p);
+                    if (tiles.Count == 0) continue;
+                    var own = tiles.Select(t => t.Span).ToList();
+                    var size = PieceSize(p);
+                    var places = FreeLayout.FromSpans(ShapeLayout.Placed(ShapeOf(p), own), ColumnsOf(p), size);
+                    for (int i = 0; i < tiles.Count; i++) tiles[i].Free = Rect.Offset(places[i], 0, top);
+                    top += size.Height; widest = Math.Max(widest, size.Width);
+                }
+                _canvas = new Size(widest, top);
+                return;
+            }
             var spans = Spans();
             _canvas = new Size(ShapeLayout.DesignWidth(_shape, spans), ShapeLayout.DesignHeight(_shape, spans, _roomy) - ShapeLayout.HeaderAndPadding);
             var boxes = FreeLayout.FromSpans(ShapeLayout.Placed(_shape, spans), ShapeLayout.Columns(_shape, spans), _canvas);
@@ -421,6 +442,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Finds a place for any box that has none (just ticked, or a file without positions).</summary>
         private void PlaceNewBoxes()
         {
+            if (!IsFree) return;
             if (!HasCanvas)   // an empty layout keeps its area: the user may be making room before adding tiles
             {
                 var shape = _shape; _shape = LayoutShape.Grid;
@@ -430,6 +452,14 @@ namespace Wv2Overlay.Ui
             }
             foreach (var tile in Tiles.Where(t => t.Free == null))
             {
+                if (PieceCount > 1)
+                {
+                    var own = AllTiles().Where(t => t.Piece == tile.Piece && t.Free != null).ToList();
+                    var spot = new Rect(Bounds(own).X, own.Count > 0 ? Bounds(own).Bottom : _canvas.Height, tile.Span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow);
+                    tile.Free = own.Count > 0 ? PieceLayout.Against(spot, FreeBoxes(own), _snap) : spot;
+                    Arranged();
+                    continue;
+                }
                 var taken = Tiles.Where(t => t.Free != null).Select(t => t.Box).ToList();
                 (var box, _canvas) = FreeLayout.Add(taken, new Size(tile.Span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow), _canvas);
                 tile.Free = box;
@@ -511,6 +541,15 @@ namespace Wv2Overlay.Ui
             double w = span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, h = ShapeLayout.RoomyRow;
             _canvas = new Size(Math.Max(_canvas.Width, w), Math.Max(_canvas.Height, box.Y + h));
             item.Free = new Rect(Math.Min(box.X, _canvas.Width - w), box.Y, w, h);
+            if (PieceCount > 1)
+            {
+                var own = AllTiles().Where(t => t.Piece == item.Piece && t.Free != null).ToList();
+                item.Free = new Rect(box.X, box.Y, w, h);
+                var made = PieceLayout.MakeRoom(FreeBoxes(own), own.IndexOf(item));
+                for (int i = 0; i < own.Count; i++) own[i].Free = made[i];
+                Arranged();
+                return;
+            }
             PartFromOthers(item, ResizeEdge.Move);
         }
 
@@ -548,8 +587,12 @@ namespace Wv2Overlay.Ui
                 foreach (var tile in Tiles) { tile.Placed = FreeLayout.SpanFor(tile.Box.Width); tile.SizedByBox = true; }
                 return;
             }
-            var placed = ShapeLayout.Placed(_shape, Spans());
-            for (int i = 0; i < Tiles.Count; i++) { Tiles[i].Placed = placed[i]; Tiles[i].SizedByBox = false; }
+            for (int p = 0; p < PieceCount; p++)
+            {
+                var tiles = TilesOf(p);
+                var placed = ShapeLayout.Placed(ShapeOf(p), tiles.Select(t => t.Span).ToList());
+                for (int i = 0; i < tiles.Count; i++) { tiles[i].Placed = placed[i]; tiles[i].SizedByBox = false; }
+            }
         }
 
         public string External1Name { get => _name1; set => SetName("external1", value); }
@@ -590,15 +633,25 @@ namespace Wv2Overlay.Ui
             var info = ComponentCatalog.Find(id);
             if (info == null || IsEnabled(id) == on) return;
             string group = BarOrder.GroupOf(id);
-            if (on) { Tiles.Add(NewItem(info, info.DefaultSpan)); Forget(group); }
+            if (on) { Tiles.Add(NewReading(info)); Forget(group); }
             else
             {
                 var last = ToItem(AllTiles().First(t => t.Id == id));
                 TakeOut(id);
                 if (_bar && !IsGroupOn(group)) _barOff.Add(last);      // the same as switching the group off
+                Renumber();
+                Arranged();
             }
             HideOrShowTiles();
             Touched();
+        }
+
+        /// <summary>A reading that is switched on goes to the piece last pointed at.</summary>
+        private CustomItemViewModel NewReading(ComponentInfo info)
+        {
+            var tile = NewItem(info, info.DefaultSpan);
+            tile.Piece = _activePiece;
+            return tile;
         }
 
         private void TakeOut(string id)
@@ -696,7 +749,7 @@ namespace Wv2Overlay.Ui
             if (on)
             {
                 foreach (var id in GroupList(group))
-                    Tiles.Add(_barOff.FirstOrDefault(i => i.Id == id) is { } had ? BackFromBarOff(had) : NewItem(ComponentCatalog.Find(id)!, ComponentCatalog.Find(id)!.DefaultSpan));
+                    Tiles.Add(_barOff.FirstOrDefault(i => i.Id == id) is { } had ? BackFromBarOff(had) : NewReading(ComponentCatalog.Find(id)!));
                 Forget(group);
             }
             else
@@ -704,6 +757,7 @@ namespace Wv2Overlay.Ui
                 var own = AllTiles().Where(t => BarOrder.GroupOf(t.Id) == group).ToList();
                 _barOff.AddRange(own.Select(ToItem));
                 foreach (var tile in own) TakeOut(tile.Id);
+                Renumber();
             }
             HideOrShowTiles();
             Touched();
@@ -713,6 +767,7 @@ namespace Wv2Overlay.Ui
         private CustomItemViewModel BackFromBarOff(LayoutItem had)
         {
             var tile = FromItem(had);
+            tile.Piece = Math.Min(tile.Piece, PieceCount - 1);
             if (tile.Free is Rect box && (box.Width < FreeLayout.MinWidth || box.Height < FreeLayout.MinHeight || AllTiles().Any(t => t.Free is Rect b && FreeLayout.Overlaps(b, box))))
                 tile.Free = null;
             return tile;
@@ -794,15 +849,17 @@ namespace Wv2Overlay.Ui
         {
             var items = AllTiles().Select(ToItem).ToArray();
             return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy, _textLine, _canvas.Width, _canvas.Height, _snap, _bar,
-                BarOrder.ToSave(_barOrder, _bar, items), _barOff.Count > 0 ? _barOff.ToArray() : null, _names);
+                BarOrder.ToSave(_barOrder, _bar, items), _barOff.Count > 0 ? _barOff.ToArray() : null, _names,
+                PieceCount > 1 ? _places.ToArray() : null);
         }
 
-        private LayoutItem ToItem(CustomItemViewModel t) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free), t.Swapped, t.Fade);
+        private LayoutItem ToItem(CustomItemViewModel t) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free), t.Swapped, t.Fade, t.Piece);
 
         private CustomItemViewModel FromItem(LayoutItem item)
         {
             var tile = NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen, item.Swapped);
             tile.Fade = item.Fade;
+            tile.Piece = item.Piece;
             if (item.Box is FreeBox b && HasCanvas) tile.Free = new Rect(b.X * _canvas.Width, b.Y * _canvas.Height, b.W * _canvas.Width, b.H * _canvas.Height);
             return tile;
         }
@@ -818,6 +875,9 @@ namespace Wv2Overlay.Ui
             _barOrder = s.BarOrder ?? BarOrder.Unsaved(s.Bar && s.Shape != LayoutShape.Free, s.Items);
             _barOff.Clear();
             if (s.BarOff != null) _barOff.AddRange(s.BarOff);
+            _places.Clear();
+            if (s.Pieces != null) _places.AddRange(s.Pieces);
+            _activePiece = 0;
             foreach (var item in s.Items) Tiles.Add(FromItem(item));
             // a Free layout from a file without places is laid out afresh, as a grid
             if (s.Shape == LayoutShape.Free && Tiles.Count > 0 && Tiles.All(t => t.Free == null)) _canvas = new Size();
