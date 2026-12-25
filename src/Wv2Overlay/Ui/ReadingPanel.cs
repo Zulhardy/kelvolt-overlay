@@ -152,7 +152,7 @@ namespace Wv2Overlay.Ui
             FrameworkElement? mark = Options == null ? null : _colour;
             if (back != null)
             {
-                BackButton = new Button { Content = "\u2039 Back", ToolTip = "Back to the Readings menu", Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+                BackButton = new Button { Content = "\u2039 Back", ToolTip = "Back to the Readings menu", Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.Arrow };
                 AutomationProperties.SetName(BackButton, "Back to Readings");
                 BackButton.Click += (_, __) => back();
                 var both = new StackPanel { Orientation = Orientation.Horizontal, Children = { BackButton } };
