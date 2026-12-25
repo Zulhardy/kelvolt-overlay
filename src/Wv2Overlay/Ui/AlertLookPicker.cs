@@ -14,8 +14,8 @@ namespace Wv2Overlay.Ui
     {
         private static readonly (AlertShape? Shape, string Text, string Tip)[] Shapes =
         {
-            (null, "As in layout", "The size and design it has in your layout"), (AlertShape.Small, "S", "A small tile"), (AlertShape.Medium, "M", "A medium tile"),
-            (AlertShape.Large, "L", "A large tile"), (AlertShape.Bar, "Bar", "One short strip"), (AlertShape.Text, "Text", "A line of text"),
+            (null, "As in layout", "The size and design it has in your layout"), (AlertShape.Small, "Small", "A small tile"), (AlertShape.Medium, "Medium", "A medium tile"),
+            (AlertShape.Large, "Large", "A large tile"), (AlertShape.Bar, "Bar", "One short strip"), (AlertShape.Text, "Text", "A line of text"),
         };
 
         private readonly OverlayViewModel _overlay;
@@ -70,7 +70,7 @@ namespace Wv2Overlay.Ui
         /// <summary>A look in a few words, for the button on the reading's line.</summary>
         public static string Describe(AlertLook? look) => look?.Shape switch
         {
-            null => "As in layout", AlertShape.Bar => "Bar", AlertShape.Text => "Text", AlertShape.Large => "Tile L", AlertShape.Medium => "Tile M", _ => "Tile S",
+            null => "As in layout", AlertShape.Bar => "Bar", AlertShape.Text => "Text", AlertShape.Large => "Large tile", AlertShape.Medium => "Medium tile", _ => "Small tile",
         };
 
         private void Choose(AlertLook? look)

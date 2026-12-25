@@ -1,14 +1,33 @@
 # Changelog
 
-## 2026-12-25 — Layouts in pieces (being built)
+## 2026-12-25 — Several overlays in one layout (being built)
 
 ### Added
-- A layout can be in up to four separate pieces, each anywhere on the screen. With Settings open, drag a tile well away from the overlay and it becomes a piece of its own; drag it onto another piece and it joins that. A Grid piece at the left or right side of the screen stacks its tiles.
-- A dragged tile follows the pointer over the whole screen. A line shows where it will land; with a panel around it, it will become a piece of its own. **Esc** puts it back.
-- The title bar shows beside the piece you point at, so no reading moves, and its buttons work on all pieces.
-- While you edit, a **Move** handle in the title bar moves the overlay, or the piece it stands beside; the pointer stays on it when the title bar changes sides at the edge of the screen. Dragging a reading still moves only that reading.
-- Settings opens close to the pointer, and clear of the pointer, the pieces and the title bar when the screen has room for that.
-- All pieces hide, lock and fade together. Each has its own size, and one at the edge of the screen stays there. The layout remembers where its pieces are and how large.
+- A layout can be in up to four separate overlays, each anywhere on the screen. With Settings open, drag a tile well away from the overlay and it becomes an overlay of its own; drag it onto another one and it joins that. A Grid overlay at the left or right side of the screen stacks its tiles.
+- A dragged tile follows the pointer over the whole screen. A line shows where it will land; with a panel around it, it will become an overlay of its own. **Esc** puts it back.
+- The title bar shows beside the overlay you point at, so no reading moves, and its buttons work on all of them. It stands above whenever there is room, moves a little to the side for another overlay there, and is only below while neither works.
+- While you edit, a **Move** handle in the title bar moves the overlay, or the one it stands beside; the pointer stays on it when the title bar changes sides at the edge of the screen. Dragging a reading still moves only that reading.
+- Settings opens close to the pointer, and clear of the pointer, the overlays and the title bar when the screen has room for that.
+- All overlays hide, lock and fade together. Each has its own size, and one at the edge of the screen stays there. The layout remembers where they are and how large.
+- **Freeform** has a panel that follows its tiles, whatever shape they make, and clicks go through the gaps. Drag a tile anywhere: a blue frame shows where it will land against the others, and far away it becomes an overlay of its own. Drag its right side, bottom or corner to any size the screen has room for; the tiles beside it make room or come along. With **Snap to grid** a side also lines up with other tiles.
+- Right-click menu: **Show as** switches between **Tiles**, **Bar** and **Text line**; a Freeform layout is Freeform again when it goes back to tiles, also in Settings. **Combine into one overlay** is there while the overlay is split.
+- Every corner of a Freeform overlay resizes it, also the inner corners of an L or a gap.
+- Drop one overlay on another and KelVolt asks **Do you want to combine both overlays?** A blue frame shows which one it would join. **Yes** puts them together, in Freeform with both arrangements kept; **No** leaves them separate.
+- Help has **Split into several overlays**.
+- An empty Freeform layout says **Add a reading**.
+- The **Layout** page says how many overlays the layout has, such as "2 of 4", and how to make one.
+
+### Changed
+- **New**, **Duplicate** and **Delete** on the **Layout** page are always in sight, and so is **Restore preset** for a preset. The **⋯** button is gone.
+- The look of an alert, on the **Alerts** page, says **Small**, **Medium** and **Large** instead of S, M and L. Times in Settings are in seconds, not s, and **Avg Voltage** is now **Average Voltage**; a name you gave it yourself stays.
+- The title bar no longer says **WVP2 connected**. A glowing green dot means pin readings are coming in; point at it, or open the menu, to see from which WireView or graphics card. Without one the dot is red and says why.
+- Everything in Settings that opens has the same blue arrow button in front of it, and its line lights up when you point at it: groups and readings on the **Readings** page, **Limits**, **Timing** and **Attributions**.
+- **Top row of the overlay** on the **Controls** page is now **Title bar**, as it can stand above or below an overlay. Help and Settings say title bar everywhere, and **Position** there is now **Position and size**.
+- The title bar of a Freeform layout stands beside it, so no tile moves when it shows or hides.
+- A Freeform layout from an earlier version opens with its tiles where they were, without the empty panel around them. Tiles with a gap between them stay apart until you change the layout; then they close up.
+
+### Removed
+- Dragging the edge of a Freeform layout no longer adds empty room; the panel follows the tiles. Its corners still change its size.
 
 ## 2026-12-25 — Tile alarms
 

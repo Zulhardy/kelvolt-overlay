@@ -15,7 +15,7 @@ probe temperatures show "—", and the status says "No pin source". You can stil
 show FPS, GPU, CPU and memory readings, and the **Gaming** and **Temperatures** layouts need no WireView. GPU readings come from
 the NVIDIA, AMD or Intel driver, or from Windows (see [GPU readings](#gpu-readings)).
 
-> **⚠️ Important:** Lock the overlay in place so you don't accidentally move it while gaming — click the **lock icon** at the top right, or press **Ctrl+Alt+L**.
+> **⚠️ Important:** Lock the overlay in place so you don't accidentally move it while gaming — click the **padlock** in the title bar, or press **Ctrl+Alt+L**.
 
 Three ready-made layouts, called presets, under **Layout** in the right-click menu. The first time it starts, the overlay shows
 **WireView Pro 2** if it finds a WireView within a few seconds, otherwise **Gaming**.
@@ -25,7 +25,7 @@ Until FPS has its one-time permission, it says **Set up FPS** there: click it.
 
 ![Gaming layout: one line with FPS, GPU, CPU, memory and power readings](docs/images/overlay-gaming.png)
 
-**WireView Pro 2** — the six pin currents, each in a tile that fills up to 10 A, above Total Power, Total Current, Avg Voltage and Imbalance.
+**WireView Pro 2** — the six pin currents, each in a tile that fills up to 10 A, above Total Power, Total Current, Average Voltage and Imbalance.
 
 ![WireView Pro 2 layout: six filled tiles with the per-wire currents above total power, total current, average voltage and imbalance](docs/images/overlay-wireview.png)
 
@@ -113,7 +113,7 @@ The first WireView and WireView Pro show readings only on their own screen; a PC
 ### Without a WireView
 
 When there is no pin source (no WireView, or one that is unplugged, unsupported or has its USB lock blocked, and no card with pin sensors), **Total Power**, **Total
-Current** and **Avg Voltage** come from the graphics card's 16-pin readings, through the tool picked as **GPU
+Current** and **Average Voltage** come from the graphics card's 16-pin readings, through the tool picked as **GPU
 tool** above. Each says **via GPU-Z** (or HWiNFO, AIDA64), and the status reads **No pin source**. Pins, Pin Max,
 Imbalance and the WireView's temperatures show "—". It switches back by itself.
 
@@ -140,7 +140,7 @@ Critical levels are.
 | L (10) | level bar, rev strip, peak-hold meter, lying gauge, ring set, tuner dial, on-screen readout, history columns, graph and time spent, low-now-high |
 
 **Bar** (in Settings, beside Tiles and Text line) puts every reading you have added on one line, grouped under coloured
-names, much like a handheld's performance bar. With Settings open, drag a group to move it left or right. With it showing, the top row hides by default.
+names, much like a handheld's performance bar. With Settings open, drag a group to move it left or right. With it showing, the title bar hides by default.
 
 **Groups on the bar**, on the **Layout** page, lists the groups from left to right. Drag one up or down and the bar follows
 at once; the switch beside it turns the whole group off, and on again with the readings it had. **Change** opens a group,
@@ -148,7 +148,7 @@ where you switch its readings on or off. To put them in another order, click **S
 another. Click the square beside a group to change
 its colour, on the bar and in the text line, for every layout. Every reading keeps its place when it is off. Each layout has its own order, and the tiles keep theirs.
 
-**Hide it until I point at the overlay**, on the **Controls** page in Settings, fades the top row away so the overlay takes less room.
+**Hide it until I point at the overlay**, on the **Controls** page in Settings, fades the title bar away so the overlay takes less room.
 Rest the pointer on the overlay for half a second, holding it still with no button pressed, to bring it back; until then clicks pass through to the game. The show/hide
 and lock hotkeys and the tray icon work as before.
 
@@ -178,7 +178,7 @@ Right-click the overlay and choose **Settings…**. Drag the bottom edge of the 
 has an outline. Editing lasts until you close Settings; reading Help or About does not start it. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
 The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page. Click a reading's name, or the reading itself on the overlay, for its name, its colour, its Warning and Critical limits and its tile alarm. A reading clicked on the overlay opens a small window that also has its size, design, **Tile opacity** and its own **Fade text and bars too** (the round arrow beside them follows the Appearance page again), and the background opacity of the whole overlay. A new name counts in that layout; for the pins it is the word before the number, and the bar keeps its short names except for the two probes. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours: picking one changes the tile's fill, or the reading's text on the bar or text line, whichever is showing. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
-- *Connector readings* (a WireView or the graphics card's pin sensors) — Pins, Total Current, Total Power, Avg Voltage, Pin Max and Imbalance
+- *Connector readings* (a WireView or the graphics card's pin sensors) — Pins, Total Current, Total Power, Average Voltage, Pin Max and Imbalance
 - *WireView readings* (only a WireView) — WireView checks (the device's five fault checks in one), Onboard In Temp, Onboard Out Temp, Probe 1 Temp and Probe 2 Temp
 - *GPU* (the card's own driver, or Windows) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, GPU Power, GPU Fan, and Hot Spot Temp (may need an external tool)
 - *CPU and RAM* (Windows) — CPU Load, CPU Clock, System RAM (in use) and System RAM Clock (the speed the memory is set to, in MT/s as in Task Manager; it does not change while the PC runs)
@@ -187,7 +187,7 @@ The **◐** button at the bottom-left of a tile (it shows the current value) set
 **Arrange**, on the **Layout** page, puts the tiles in a **Grid**, a **Column** or a **Row**, or lets you place them anywhere with **Freeform**. The text line has the same choices except Freeform.
 
 You can keep as many layouts as you like. The **Layout** drop-down on the **Layout** page switches between them,
-and the **⋯** button beside it has **New**, **Duplicate** and **Delete**. **Rename** changes the name of the current one.
+and the buttons below it are **New**, **Duplicate** and **Delete**. **Rename** changes the name of the current one.
 The three presets cannot be renamed or deleted; **Duplicate** makes a copy that can. Each saved layout remembers its own readings, order, widths and names.
 To switch without opening Settings, right-click the overlay or the tray icon and pick one under **Layout**.
 Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1", and Basic, Power or All becomes a layout of your own with that name if you were using it. **Undo** drops the
@@ -202,7 +202,7 @@ anything changed, and so does switching layouts, **New** or **Duplicate**. If th
 
 ### Name and decimals
 
-The top row shows your PC's name. Under **Text** on the **Appearance** page you can type another **Overlay name** or hide it, and choose 1, 2 or 3 **Decimals** for the readings.
+The title bar shows your PC's name. Under **Text** on the **Appearance** page you can type another **Overlay name** or hide it, and choose 1, 2 or 3 **Decimals** for the readings.
 
 ### Graph motion
 
@@ -289,7 +289,7 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
   Switching layout keeps the text size and changes only the window height.
 - **Updates:** a few seconds after the start, the app asks GitHub once whether there is a newer version, and shows **Download update?** at the bottom right of the screen if there is. **Yes** opens the download page. Turn this off with **Don't tell me again**, or with **Tell me about updates when the app starts** on the About page.
 - **Colours:** blue normally, **yellow above 9.5 A**, **red above 10 A** (per wire).
-- **Header icons:** the blue **X** closes the app in two clicks: the first turns it red, the second closes (asking first about unsaved layout changes). It stays red for 2 seconds; **Second click on X within** on the **Controls** page in Settings changes that to anything from 1 to 10. The **bell** switches alert mode on or off (yellow when on); choose which readings it watches, and their warning numbers, under **Alerts** in Settings. While alert mode waits, clicking the small bell in the corner of the screen shows the overlay for 5 seconds (change it with **Hide again after**, under **Timing** on the same page), counted down in the header's bell. It does not count while your mouse is on the overlay, and starts 3 seconds after the mouse has left. The top row stays until it ends. The show/hide hotkey keeps the overlay up. An alert's tiles appear at the top left of the screen in the order they went off; **Where** moves them to the top center, the top right or a spot of your own. Each watched reading has its own look, chosen with the button on its line: **As in layout** (the start), a tile of size **S**, **M** or **L** in any design, a short **Bar** strip, or **Text**. **Use for all readings** copies it to the others, and the preview at the top shows them together. The round arrow beside a reading puts back its usual warning number. The looks are the same in every layout and leave your layout as it is; with **Show** set to **Everything** they are not used. Under **Timing**, **Wait before showing** (0 to 60 seconds, 0 to start with) is how long a reading must stay past its warning number before its alert appears, and **Keep showing for** (1 to 60 seconds, 5 to start with) is how long the alert stays once the reading is back to normal. The **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.
+- **Title bar icons:** the blue **X** closes the app in two clicks: the first turns it red, the second closes (asking first about unsaved layout changes). It stays red for 2 seconds; **Second click on X within** on the **Controls** page in Settings changes that to anything from 1 to 10. The **bell** switches alert mode on or off (yellow when on); choose which readings it watches, and their warning numbers, under **Alerts** in Settings. While alert mode waits, clicking the small bell in the corner of the screen shows the overlay for 5 seconds (change it with **Hide again after**, under **Timing** on the same page), counted down in the header's bell. It does not count while your mouse is on the overlay, and starts 3 seconds after the mouse has left. The top row stays until it ends. The show/hide hotkey keeps the overlay up. An alert's tiles appear at the top left of the screen in the order they went off; **Where** moves them to the top center, the top right or a spot of your own. Each watched reading has its own look, chosen with the button on its line: **As in layout** (the start), a tile of size **S**, **M** or **L** in any design, a short **Bar** strip, or **Text**. **Use for all readings** copies it to the others, and the preview at the top shows them together. The round arrow beside a reading puts back its usual warning number. The looks are the same in every layout and leave your layout as it is; with **Show** set to **Everything** they are not used. Under **Timing**, **Wait before showing** (0 to 60 seconds, 0 to start with) is how long a reading must stay past its warning number before its alert appears, and **Keep showing for** (1 to 60 seconds, 5 to start with) is how long the alert stays once the reading is back to normal. The **eye** hides the overlay, leaving a small eye at the top-left of the screen; click that eye to bring the overlay back. The **padlock** locks/unlocks it: amber and closed when locked, grey and open when not. They are clickable even while the overlay is locked (click-through) — the overlay only catches the mouse while the pointer is over an icon.
 - **Locked** means mouse clicks pass through the overlay. Unlock it with the padlock, the lock hotkey (below) or the **tray icon** menu.
 - **Hotkeys** (work anywhere in Windows, even with a game focused): **Ctrl+Alt+O** shows/hides the overlay and **Ctrl+Alt+L** locks/unlocks it. Change them on the **Controls** page in Settings: click the keys and press the new ones together, with Ctrl, Alt or Win. **✕** turns one off and **Reset to default** puts both back. If another program already uses them, the page says so and keeps your old ones.
 - Left-click the tray icon to hide/show.
@@ -317,7 +317,7 @@ dotnet build
 
 From the final review (all minor, none affect normal use):
 
-- If the tray icon is unavailable (hidden, Explorer restarted) while the overlay is **locked**, click the padlock at the top of the overlay or use the lock hotkey (Ctrl+Alt+L by default).
+- If the tray icon is unavailable (hidden, Explorer restarted) while the overlay is **locked**, click the padlock in the title bar or use the lock hotkey (Ctrl+Alt+L by default).
 - A hand-edited `settings.json` with missing fields falls back to tiny/transparent values instead of defaults.
 - At very small window sizes the text can overlap neighbouring tiles.
 - On mixed-DPI multi-monitor setups the overlay is bitmap-scaled on non-primary monitors.

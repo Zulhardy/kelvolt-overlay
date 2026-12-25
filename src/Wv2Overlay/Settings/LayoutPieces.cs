@@ -10,7 +10,8 @@ namespace Wv2Overlay.Settings
     /// </summary>
     public sealed record LayoutPiece(double Left, double Top, bool Stands = false, double StretchX = 1, double StretchY = 1, double Scale = 0);
 
-    /// <summary>The rules for the pieces of a saved layout. Every reading has the number of its piece; a layout with one piece saves no places, it opens where the overlay is.</summary>
+    /// <summary>The rules for the pieces of a saved layout. Every reading has the number of its piece; a layout with one piece saves no places, it opens where the overlay is.
+    /// A Freeform layout in one piece has one without a place, which says that its area is no more than its readings cover. Up to version 1.11 there could be room around them.</summary>
     public static class LayoutPieces
     {
         public const int Max = 4;

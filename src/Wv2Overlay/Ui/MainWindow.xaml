@@ -29,6 +29,12 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
+            <!-- Freeform: the panel follows the readings, and clicks go through where there is none -->
+            <Path x:Name="Hug" Grid.RowSpan="2" Visibility="Collapsed" Stroke="#14FFFFFF" StrokeThickness="1"/>
+            <TextBlock x:Name="EmptyText" x:FieldModifier="public" Grid.Row="1" Visibility="Collapsed" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                       Foreground="#E8EEF4" FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=15}"
+                       Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0,6,6'}"><Run Text="Add a reading"/><LineBreak/><Run Text="in Settings, under Readings" Foreground="#9FB0C3" FontSize="11"/></TextBlock>
+
             <Border x:Name="Header" Grid.Row="0" CornerRadius="8">
             <ui:TitleRow x:Name="HeaderContent" x:FieldModifier="public" Scale="{Binding Scale, ElementName=Root}"/>
             </Border>
@@ -143,5 +149,7 @@
         <Rectangle Tag="BL" Fill="#01000000" Width="12" Height="12" HorizontalAlignment="Left"  VerticalAlignment="Bottom" Cursor="SizeNESW" MouseLeftButtonDown="OnHandleDown"/>
         <Rectangle Tag="BR" Fill="#01000000" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" MouseLeftButtonDown="OnHandleDown"/>
     </Grid>
+    <!-- In Freeform: one on every corner of the panel, whatever its shape -->
+    <Grid x:Name="HugHandles" Visibility="Collapsed"/>
     </Grid>
 </Window>

@@ -50,9 +50,29 @@
                 <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
                            FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=11}"/>
             </ui:IconButton>
-            <Ellipse x:Name="Dot" VerticalAlignment="Center" ToolTip="{Binding StatusText}"
+            <!-- where the pins come from: glowing green while something is connected, red with words when not -->
+            <Grid x:Name="Dot" VerticalAlignment="Center" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}"
                      Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=9}"
                      Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=9}">
+                <Ellipse x:Name="DotGlow" Margin="-6">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#B02ECC71" Offset="0.3"/>
+                            <GradientStop Color="#002ECC71" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding StatusOk}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <Ellipse>
                 <Ellipse.Style>
                     <Style TargetType="Ellipse">
                         <Setter Property="Fill" Value="#E5483B"/>
@@ -63,13 +83,27 @@
                         </Style.Triggers>
                     </Style>
                 </Ellipse.Style>
-            </Ellipse>
-            <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap" VerticalAlignment="Center"
-                       FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=12}"/>
+                </Ellipse>
+            </Grid>
+            <TextBlock x:Name="StatusLabel" Foreground="#9FB0C3" TextWrapping="NoWrap" VerticalAlignment="Center"
+                       FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=12}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Text" Value="{Binding StatusText}"/>
+                        <Setter Property="Margin" Value="6,0,0,0"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StatusOk}" Value="True">
+                                <Setter Property="Text" Value=""/>
+                                <Setter Property="Margin" Value="0"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
             <ui:IconButton x:Name="EditIcon" AutomationProperties.Name="Settings" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#7F93A8"
                     Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
                     Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
-                    MouseLeftButtonDown="OnEditIconDown" ToolTip="Edit layout">
+                    MouseLeftButtonDown="OnEditIconDown" ToolTip="Settings">
                 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
                            FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=13}"/>
             </ui:IconButton>

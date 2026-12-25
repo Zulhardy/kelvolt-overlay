@@ -145,7 +145,36 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <!-- A line that opens what is below it. -->
+    <!-- In front of everything that opens: filled while it is open or its line is pointed at. -->
+    <Style TargetType="ui:OpenMark">
+        <Setter Property="Width" Value="20"/>
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="Margin" Value="0,0,8,0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:OpenMark">
+                    <Border x:Name="Box" Background="#16324F" BorderBrush="{StaticResource Accent}" BorderThickness="1" CornerRadius="5">
+                        <Path x:Name="Arrow" Data="M 0,0 L 4,4 L 0,8" Stroke="#7CC0FF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsOpen" Value="True">
+                            <Setter TargetName="Arrow" Property="Data" Value="M 0,0 L 4,4 L 8,0"/>
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent}"/>
+                            <Setter TargetName="Arrow" Property="Stroke" Value="White"/>
+                        </Trigger>
+                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ButtonBase}}" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent}"/>
+                            <Setter TargetName="Arrow" Property="Stroke" Value="White"/>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="OpenLine" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
@@ -274,6 +303,7 @@
         </Setter>
     </Style>
 
+    <ui:Seconds x:Key="Seconds"/>
     <Style x:Key="SliderValue" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
         <Setter Property="Width" Value="42"/>
@@ -436,17 +466,17 @@
                     <Border Background="{StaticResource Card}" CornerRadius="6" Padding="10,6">
                         <StackPanel>
                             <ToggleButton IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                          Content="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}" FocusVisualStyle="{x:Null}">
+                                          Content="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}" FocusVisualStyle="{x:Null}" Cursor="Hand">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
                                         <Border x:Name="Frame" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="0,2">
                                             <DockPanel>
-                                                <TextBlock x:Name="Arrow" Text="&#x25B8;" Width="14" Foreground="#8FA3B8"/>
-                                                <ContentPresenter/>
+                                                <ui:OpenMark IsOpen="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                                <ContentPresenter VerticalAlignment="Center"/>
                                             </DockPanel>
                                         </Border>
                                         <ControlTemplate.Triggers>
-                                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Arrow" Property="Text" Value="&#x25BE;"/></Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="{StaticResource Hover}"/></Trigger>
                                             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#17A9E1"/></Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>

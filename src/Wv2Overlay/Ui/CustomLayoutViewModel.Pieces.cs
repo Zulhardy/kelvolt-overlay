@@ -7,12 +7,15 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>
-    /// The separate pieces of a layout. They are numbered without gaps and every one has a reading, also if that is left out for now. The free places of all
-    /// pieces share one area, each piece below the one before, so an older version of the app shows them as one layout.
+    /// The separate pieces of a layout. They are numbered without gaps and every one has a reading, also if that is left out for now. In the file the free places
+    /// of all pieces share one area, each piece below the one before, so an older version of the app shows them as one layout.
     /// </summary>
     public sealed partial class CustomLayoutViewModel
     {
-        private readonly List<LayoutPiece> _places = new();      // may be shorter than the number of pieces while there is one
+        /// <summary>Where a piece is, and which place in the piece that is the corner of: null until that is known.</summary>
+        private readonly record struct Spot(LayoutPiece Place, Point? Corner);
+
+        private readonly List<Spot> _spots = new();      // may be shorter than the number of pieces while there is one
         private int _activePiece;
 
         /// <summary>Where the overlay is on the screen: the place of the first piece when a second one is made.</summary>
@@ -22,8 +25,8 @@ namespace Wv2Overlay.Ui
 
         private static int PiecesOf(IEnumerable<CustomItemViewModel> tiles) => tiles.Select(t => t.Piece).DefaultIfEmpty().Max() + 1;
 
-        /// <summary>Every piece has its own window. The bar and the text still show the whole layout in one.</summary>
-        public bool ShowsPieces => PieceCount > 1 && !_bar && !_textLine;
+        /// <summary>Every piece has its own window, also the only one in Free: its panel follows the readings and has no place for a top row. The bar and the text still show the whole layout in one.</summary>
+        public bool ShowsPieces => (PieceCount > 1 || IsFree) && !_bar && !_textLine;
 
         public bool CanSplit => PieceCount < LayoutPieces.Max;
 
@@ -31,15 +34,18 @@ namespace Wv2Overlay.Ui
         public IReadOnlyList<CustomItemViewModel> TilesOf(int piece) => Tiles.Where(t => t.Piece == piece).ToList();
 
         /// <summary>Where a piece is. With one piece that is its place at the time there were more; the overlay's own place counts then.</summary>
-        public LayoutPiece PlaceOf(int piece) => piece >= 0 && piece < _places.Count ? _places[piece] : OverlayPlace?.Invoke() ?? new LayoutPiece(0, 0);
+        public LayoutPiece PlaceOf(int piece) => piece >= 0 && piece < _spots.Count ? _spots[piece].Place : OverlayPlace?.Invoke() ?? new LayoutPiece(0, 0);
 
-        /// <summary>A layout in one piece has no place of its own, so this does nothing for it.</summary>
+        internal bool HasPlace(int piece) => piece < _spots.Count;
+
+        /// <summary>A layout in one piece has no place of its own, so this does nothing for it; in Free the place is kept for as long as it shows.</summary>
         public void SetPlace(int piece, LayoutPiece place)
         {
             int count = PieceCount;
-            if (count < 2 || piece < 0 || piece >= count || PlaceOf(piece) == place) return;
+            if ((count < 2 && !IsFree) || piece < 0 || piece >= count || (HasPlace(piece) && PlaceOf(piece) == place)) return;
             bool clean = _baseline != null && !HasUnsavedChanges;
-            _places[piece] = place;
+            var spot = new Spot(place, IsFree && TilesOf(piece).Count > 0 ? AreaOfPiece(piece).TopLeft : null);
+            if (HasPlace(piece)) _spots[piece] = spot; else _spots.Add(spot);
             if (clean) Rebase();      // moving the overlay is not an edit
             Touched();
         }
@@ -56,37 +62,111 @@ namespace Wv2Overlay.Ui
             int count = PiecesOf(all);
             if (all.Count(t => t.Piece == tile.Piece) == 1) { SetPlace(tile.Piece, place); return tile.Piece; }
             if (count >= LayoutPieces.Max) return -1;
-            if (count == 1) { _places.Clear(); _places.Add(OverlayPlace?.Invoke() ?? new LayoutPiece(0, 0)); }
+            if (count == 1 && !(IsFree && HasPlace(0)))
+            {
+                _spots.Clear();
+                _spots.Add(new Spot(OverlayPlace?.Invoke() ?? new LayoutPiece(0, 0), IsFree ? AreaOfPiece(0).TopLeft : null));
+            }
             tile.Piece = count;
-            _places.Add(place);
+            _spots.Add(new Spot(place, null));
             Arranged();
             Touched();
             return count;
         }
 
         /// <param name="at">Its position among the readings showing in the piece.</param>
-        /// <param name="box">Where it was let go in Free, counted from the piece's top left corner; null for any place against the others.</param>
+        /// <param name="box">Its place in Free, among the boxes of the piece, as <see cref="Landing"/> gives it; null for any place against the others.</param>
         public void Join(string id, int piece, int at, Rect? box = null)
         {
             var tile = Tiles.FirstOrDefault(t => t.Id == id);
             if (tile == null || piece < 0 || piece >= PieceCount) return;
             var others = TilesOf(piece).Where(t => t != tile).ToList();
-            var corner = Bounds(others).TopLeft;
+            bool stays = IsFree && box != null && tile.Piece == piece;      // the order does not show there
             tile.Piece = piece;
             if (others.Count > 0)
             {
-                Tiles.Remove(tile);
-                Tiles.Insert(at < others.Count ? Tiles.IndexOf(others[Math.Max(0, at)]) : Tiles.IndexOf(others[^1]) + 1, tile);
+                if (!stays)
+                {
+                    Tiles.Remove(tile);
+                    Tiles.Insert(at < others.Count ? Tiles.IndexOf(others[Math.Max(0, at)]) : Tiles.IndexOf(others[^1]) + 1, tile);
+                }
                 if (IsFree && tile.Free is Rect own)
                 {
-                    var wanted = box is Rect b ? Rect.Offset(b, (Vector)corner) : new Rect(new Point(corner.X, Bounds(others).Bottom), own.Size);
-                    tile.Free = PieceLayout.Against(wanted, FreeBoxes(AllTiles().Where(t => t.Piece == piece && t != tile)), _snap);
+                    var around = Bounds(others);
+                    tile.Free = Landing(id, piece, box ?? new Rect(new Point(around.X, around.Bottom), own.Size));
                 }
             }
+            Renumber();
+            Arranged(tile);
+            Touched();
+        }
+
+        /// <summary>Puts all readings in one piece, where the first one is. In Free each piece keeps its arrangement and goes below or beside the others.</summary>
+        public void Combine()
+        {
+            if (PieceCount < 2) return;
+            var all = AllTiles();
+            var whole = Rect.Empty;
+            foreach (var piece in all.Where(t => t.Free != null).GroupBy(t => t.Piece).OrderBy(g => g.Key))
+            {
+                var own = Bounds(piece);
+                if (!whole.IsEmpty)
+                {
+                    var below = new Vector(whole.X - own.X, whole.Bottom - own.Y);
+                    var beside = new Vector(whole.Right - own.X, whole.Y - own.Y);
+                    double Size(Vector by) { var r = Rect.Union(whole, Rect.Offset(own, by)); return Math.Max(r.Width / 16, r.Height / 9); }      // as a screen is wide and high
+                    var by = Size(below) <= Size(beside) ? below : beside;
+                    foreach (var tile in piece) tile.Free = Rect.Offset(tile.Box, by);
+                    own.Offset(by);
+                }
+                whole.Union(own);
+            }
+            var order = Tiles.OrderBy(t => t.Piece).ToList();
+            for (int i = 0; i < order.Count; i++) Tiles.Move(Tiles.IndexOf(order[i]), i);
+            foreach (var tile in all) tile.Piece = 0;
+            for (int i = 0; i < _barOff.Count; i++) _barOff[i] = _barOff[i] with { Piece = 0 };
             Renumber();
             Arranged();
             Touched();
         }
+
+        /// <summary>Puts the readings of one piece into another, which keeps its place and size.</summary>
+        /// <param name="corner">In Free: where its corner is among the boxes of the other. Its readings keep their arrangement and go to the nearest place that covers nothing.</param>
+        /// <param name="before">In the other shapes: its readings come first.</param>
+        public void Combine(int piece, int into, Point? corner = null, bool before = false)
+        {
+            int count = PieceCount;
+            if (piece == into || piece < 0 || into < 0 || piece >= count || into >= count) return;
+            var all = AllTiles();
+            var moved = all.Where(t => t.Piece == piece).ToList();
+            var free = moved.Where(t => t.Free != null).ToList();
+            var there = FreeBoxes(all.Where(t => t.Piece == into));
+            if (IsFree && free.Count > 0 && there.Count > 0)
+            {
+                var shown = Bounds(TilesOf(piece));
+                var by = corner is { } c && !shown.IsEmpty ? c - shown.TopLeft : new Vector(Bounds(there).X - Bounds(free).X, Bounds(there).Bottom - Bounds(free).Y);
+                by += PieceLayout.GroupAgainst(free.Select(t => Rect.Offset(t.Box, by)).ToList(), there, _snap);
+                foreach (var tile in free) tile.Free = Rect.Offset(tile.Box, by);
+            }
+            var own = Tiles.Where(t => t.Piece == piece).ToList();
+            var others = Tiles.Where(t => t.Piece == into).ToList();
+            if (others.Count > 0)
+            {
+                foreach (var tile in own) Tiles.Remove(tile);
+                int at = before ? Tiles.IndexOf(others[0]) : Tiles.IndexOf(others[^1]) + 1;
+                foreach (var tile in own) Tiles.Insert(at++, tile);
+            }
+            foreach (var tile in moved) tile.Piece = into;
+            for (int i = 0; i < _barOff.Count; i++) if (_barOff[i].Piece == piece) _barOff[i] = _barOff[i] with { Piece = into };
+            _activePiece = into;
+            Renumber();
+            Arranged();
+            Touched();
+        }
+
+        /// <summary>Where a reading let go at a place in Free would end up: against another reading of that piece, covering none.</summary>
+        public Rect Landing(string id, int piece, Rect wanted) =>
+            PieceLayout.Against(wanted, FreeBoxes(AllTiles().Where(t => t.Piece == piece && t.Id != id)), _snap);
 
         /// <summary>The part of the free area a piece covers.</summary>
         public Rect AreaOfPiece(int piece) => Bounds(TilesOf(piece));
@@ -122,55 +202,83 @@ namespace Wv2Overlay.Ui
 
         private static List<Rect> FreeBoxes(IEnumerable<CustomItemViewModel> tiles) => tiles.Where(t => t.Free != null).Select(t => t.Box).ToList();
 
-        private static Rect Bounds(IEnumerable<CustomItemViewModel> tiles)
-        {
-            var boxes = FreeBoxes(tiles);
-            return boxes.Count == 0 ? new Rect() : boxes.Aggregate(Rect.Union);
-        }
+        private static Rect Bounds(IEnumerable<CustomItemViewModel> tiles) => Bounds(FreeBoxes(tiles));
+        private static Rect Bounds(IReadOnlyList<Rect> boxes) => boxes.Count == 0 ? new Rect() : boxes.Aggregate(Rect.Union);
 
         /// <summary>After readings came or went: closes gaps in the numbers, and takes away the places of pieces that are gone.</summary>
         private void Renumber()
         {
             var all = AllTiles();
             var used = all.Select(t => t.Piece).Distinct().OrderBy(p => p).ToList();
-            var (items, off, _) = LayoutPieces.Repair(all.Select(ToItem).ToList(), _barOff, _places);
+            var (items, off, _) = LayoutPieces.Repair(all.Select(t => new LayoutItem(t.Id, 1, Piece: t.Piece)).ToList(), _barOff, null);
             for (int i = 0; i < all.Count; i++) all[i].Piece = items[i].Piece;
             _barOff.Clear();
             _barOff.AddRange(off!);
-            var kept = used.Where(p => p < _places.Count).Select(p => _places[p]).ToList();
-            _places.Clear();
-            _places.AddRange(kept);
+            var kept = used.Where(p => p < _spots.Count).Select(p => _spots[p]).ToList();
+            _spots.Clear();
+            _spots.AddRange(kept);
             _activePiece = Math.Max(0, used.IndexOf(_activePiece));
         }
 
-        /// <summary>In Free with more than one piece: makes every piece one shape and puts them below each other.</summary>
-        private void Arranged()
+        /// <summary>In Free: makes every piece one shape. What comes loose goes to the biggest part, or to the reading that was just put somewhere.</summary>
+        private void Arranged(CustomItemViewModel? stays = null)
         {
-            if (!IsFree || !HasCanvas) return;
-            var all = AllTiles();
-            int count = PiecesOf(all);
-            if (count < 2) { HugOne(all); return; }
-            double top = 0, widest = 0;
-            for (int p = 0; p < count; p++)
+            if (!IsFree) return;
+            foreach (var piece in AllTiles().Where(t => t.Free != null).GroupBy(t => t.Piece))
             {
-                var tiles = all.Where(t => t.Piece == p && t.Free != null).ToList();
-                if (tiles.Count == 0) continue;
+                var tiles = piece.ToList();
+                int first = stays != null && tiles.Contains(stays) ? tiles.IndexOf(stays) : PieceLayout.InBiggest(tiles.Select(t => t.Box).ToList());
+                (tiles[0], tiles[first]) = (tiles[first], tiles[0]);
                 var boxes = PieceLayout.CloseUp(tiles.Select(t => t.Box).ToList());
-                var bounds = boxes.Aggregate(Rect.Union);
-                for (int i = 0; i < tiles.Count; i++) tiles[i].Free = Rect.Offset(boxes[i], -bounds.X, top - bounds.Y);
+                for (int i = 0; i < tiles.Count; i++) tiles[i].Free = boxes[i];
+            }
+        }
+
+        /// <summary>The pieces below each other in one area, as the file has them: the size of that, and how far each piece is moved for it.</summary>
+        private (Size Size, Vector[] Offsets) Stacked()
+        {
+            var all = AllTiles();
+            var offsets = new Vector[PiecesOf(all)];
+            double top = 0, widest = 0;
+            for (int p = 0; p < offsets.Length; p++)
+            {
+                var bounds = Bounds(all.Where(t => t.Piece == p));
+                offsets[p] = new Vector(-bounds.X, top - bounds.Y);
                 top += bounds.Height;
                 widest = Math.Max(widest, bounds.Width);
             }
-            if (top > 0) _canvas = new Size(widest, top);
+            // rounded, as going to the file and back can change the last digit
+            return (top > 0 ? new Size(Math.Round(widest, 3), Math.Round(top, 3)) : IsFree ? FreeLayout.Empty : new Size(), offsets);
         }
 
-        /// <summary>One piece keeps its area as it is, which only has to hold every tile.</summary>
-        private void HugOne(List<CustomItemViewModel> all)
+        /// <summary>From the corner of all readings of a piece, in design units, to the corner of those showing.</summary>
+        internal Vector LeftOut(int piece)
         {
-            var bounds = Bounds(all);
-            var shift = new Vector(Math.Max(0, -bounds.X), Math.Max(0, -bounds.Y));
-            if (shift.Length > 0) foreach (var tile in all) if (tile.Free is Rect b) tile.Free = Rect.Offset(b, shift);
-            _canvas = new Size(Math.Max(_canvas.Width, bounds.Right + shift.X), Math.Max(_canvas.Height, bounds.Bottom + shift.Y));
+            if (!IsFree || TilesOf(piece).Count == 0) return new Vector();
+            return AreaOfPiece(piece).TopLeft - Bounds(AllTiles().Where(t => t.Piece == piece)).TopLeft;
         }
+
+        /// <summary>The file has the places the pieces have with nothing left out.</summary>
+        private LayoutPiece[] SavedPlaces() => _spots.Select((s, p) => Moved(s.Place, -LeftOut(p))).ToArray();
+
+        private LayoutPiece Moved(LayoutPiece place, Vector by)
+        {
+            if (by.Length < 0.001) return place;
+            double scale = place.Scale > 0 ? place.Scale : OverlayPlace?.Invoke().Scale is > 0 and var own ? own : 1;
+            return place with { Left = place.Left + by.X * FreeLayout.DrawnX * scale, Top = place.Top + by.Y * scale };
+        }
+
+        /// <summary>A piece that got or lost a reading at its left or top moves its corner, so the other readings stay where they are on the screen.</summary>
+        private void FollowCorners()
+        {
+            for (int p = 0; p < _spots.Count; p++)
+            {
+                if (TilesOf(p).Count == 0) { _spots[p] = _spots[p] with { Corner = null }; continue; }
+                var corner = AreaOfPiece(p).TopLeft;
+                _spots[p] = new Spot(_spots[p].Corner is { } was ? Moved(_spots[p].Place, corner - was) : _spots[p].Place, corner);
+            }
+        }
+
+        private void ForgetCorners() { for (int p = 0; p < _spots.Count; p++) _spots[p] = _spots[p] with { Corner = null }; }
     }
 }

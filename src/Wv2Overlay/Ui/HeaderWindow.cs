@@ -17,6 +17,7 @@ namespace Wv2Overlay.Ui
         private readonly SolidColorBrush _brush = new(Colors.Black);
         private readonly Border _panel;
         private MainWindow? _beside;
+        private double _aside;      // how far to the right of its piece it begins
 
         internal HeaderWindow(MainWindow first)
         {
@@ -26,7 +27,7 @@ namespace Wv2Overlay.Ui
             MinWidth = MinHeight = 0;
             DataContext = first.DataContext;
             Row = new TitleRow();
-            Row.Grip.ToolTip = "Drag here to move this piece";
+            Row.Grip.ToolTip = "Drag here to move this overlay";
             first.Connect(Row);
             Content = _panel = new Border
             {
@@ -40,18 +41,19 @@ namespace Wv2Overlay.Ui
         public TitleRow Row { get; }
 
         /// <summary>It is below its piece, not above.</summary>
-        internal bool IsBelow { get; private set; }
+        public bool IsBelow { get; private set; }
 
         internal void StandBeside(MainWindow piece, double opacity)
         {
-            bool? side = _beside == piece && IsVisible ? IsBelow : null;
+            bool? held = piece.IsMovedByTitle ? IsBelow : null;
             _beside = piece;
             _brush.Opacity = Math.Max(0.05, opacity);      // Windows lets clicks fall through what is not drawn at all
             double scale = Math.Max(LeastScale, piece.Scale);
             var size = new Size(Math.Max(piece.Bounds.Width, LeastWidth * scale), RowHeight * scale + 2);
             var others = piece.Pieces.Windows.Where(w => w != piece && w.IsVisible).Select(w => w.Bounds).ToList();
-            var spot = PlacementMath.TitleSpot(piece.Bounds, size, PlacementMath.PickArea(piece.Bounds, MainWindow.WorkAreasDip()), others, side);
-            if (piece.IsMovedByTitle) spot.X = piece.Bounds.Left;      // in the hand it goes with the piece, also past the side of the screen
+            var spot = PlacementMath.TitleSpot(piece.Bounds, size, PlacementMath.PickArea(piece.Bounds, MainWindow.WorkAreasDip()), others, held);
+            if (piece.IsMovedByTitle) spot.X = piece.Bounds.Left + _aside;      // in the hand it goes with the piece, also past the side of the screen
+            else _aside = spot.X - piece.Bounds.Left;
             IsBelow = spot.Y > piece.Bounds.Top;
             if (Left != spot.X) Left = spot.X;
             if (Top != spot.Y) Top = spot.Y;

@@ -52,7 +52,7 @@ namespace Wv2Overlay.Ui
             {
                 new TileViewModel("Total Current", FaultViewModel.Frozen("#00A8E8")),
                 new TileViewModel("Total Power", FaultViewModel.Frozen("#7E4AC8")),
-                new TileViewModel("Avg Voltage", FaultViewModel.Frozen("#2ECC71")),
+                new TileViewModel("Average Voltage", FaultViewModel.Frozen("#2ECC71")),
             };
             Temps = new[]
             {
@@ -1222,8 +1222,8 @@ namespace Wv2Overlay.Ui
             StatusOk = PinsFrom != PinsFrom.None;
             StatusText = PinsFrom switch
             {
-                PinsFrom.Card => PinCard!.Short.Replace("ROG ", "") + " connected",
-                PinsFrom.WireView => (WireViewModel?.StartsWith("WireView II") == true ? "WireView II" : "WVP2") + " connected",
+                PinsFrom.Card => PinCard!.Name + " connected",
+                PinsFrom.WireView => (WireViewModel ?? "WireView") + " connected",
                 _ => _state is LinkState.Unsupported or LinkState.LockDenied ? WireViewProblem : NoSource,
             };
             if (PinFrame is { } frame)

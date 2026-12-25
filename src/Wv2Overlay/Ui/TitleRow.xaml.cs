@@ -47,11 +47,11 @@ namespace Wv2Overlay.Ui
             StatusLabel.Visibility = narrow || tight ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        /// <summary>The buttons in device pixels, slightly padded.</summary>
+        /// <summary>The buttons, and the dot for its tip, in device pixels, slightly padded.</summary>
         public IEnumerable<Rect> ButtonsOnScreen()
         {
             if (PresentationSource.FromVisual(this)?.CompositionTarget == null) yield break;
-            foreach (var icon in new FrameworkElement[] { CloseIcon, EditIcon, AlertIcon, HideIcon, LockIcon }.Where(i => i.IsVisible))
+            foreach (var icon in new FrameworkElement[] { CloseIcon, Dot, EditIcon, AlertIcon, HideIcon, LockIcon }.Where(i => i.IsVisible))
             {
                 var topLeft = icon.PointToScreen(new Point(0, 0));
                 var size = icon.PointToScreen(new Point(icon.ActualWidth, icon.ActualHeight)) - topLeft;   // as drawn: a narrow row shrinks them

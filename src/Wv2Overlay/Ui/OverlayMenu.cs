@@ -3,16 +3,17 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
     public sealed record MenuState(bool Visible, bool Locked, IReadOnlyList<string> CustomNames, int PresetCount, int ActiveCustom,
-        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false);
+        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs ShowAs = ShowAs.Tiles, bool CanCombine = false);
 
     /// <summary>What the right-click menu does.</summary>
     public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible, Action ToggleLock, Action ToggleAlerts,
-        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null);
+        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null, Action<ShowAs>? ShowAs = null, Action? Combine = null);
 
     /// <summary>A menu item that also shows its current value on the right.</summary>
     public sealed class ValueMenuItem : ToolStripMenuItem
@@ -95,6 +96,19 @@ namespace Wv2Overlay.Ui
             Prepare(layouts.DropDown);
             _updates.Add(s => UpdateLayouts(layouts, s));
             Strip.Items.Add(layouts);
+
+            var showAs = new ValueMenuItem("Show as") { Name = "showAs" };
+            Prepare(showAs.DropDown);
+            foreach (var (what, text) in new[] { (ShowAs.Tiles, "Tiles"), (ShowAs.Bar, "Bar"), (ShowAs.Text, "Text line") })
+            {
+                var item = Command("showAs." + what, text, () => _actions.ShowAs?.Invoke(what));
+                _updates.Add(s => { item.Checked = s.ShowAs == what; if (item.Checked) showAs.Value = text; });
+                showAs.DropDownItems.Add(item);
+            }
+            Strip.Items.Add(showAs);
+            var combine = Command("combine", "Combine into one overlay", () => _actions.Combine?.Invoke());
+            _updates.Add(s => combine.Available = s.CanCombine);
+            Strip.Items.Add(combine);
             Strip.Items.Add(new ToolStripSeparator());
 
             var showHide = Command("showHide", "Hide overlay", _actions.ToggleVisible);

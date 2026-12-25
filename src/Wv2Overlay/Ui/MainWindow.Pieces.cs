@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
@@ -38,11 +39,11 @@ namespace Wv2Overlay.Ui
         private void ShowWhole()
         {
             Columns = Custom.Columns;
-            Canvas = new Rect(Custom.CanvasSize);
         }
 
         internal void ShowPiece(double scale)
         {
+            var place = Custom.PlaceOf(Piece);      // before the top row goes, which it counts
             if (!_inPieces)
             {
                 _inPieces = true;
@@ -53,27 +54,103 @@ namespace Wv2Overlay.Ui
                 CustomItems.ItemsSource = _own;
             }
             TakeOwnTiles();
-            if (_draggingBox || IsDragging) return;   // where it ends is only settled when it is let go
+            ShowHug(Custom.IsFree);
+            if (_dragEdge != ResizeEdge.None || _tileDrag != null) return;   // where it ends is only settled when it is let go
             var size = Custom.PieceSize(Piece);
-            if (size.Width <= 0) size = new Size(ShapeLayout.DesignWidthUnits / 4, ShapeLayout.RoomyRow);
-            _designWidth = size.Width;
-            _designHeight = size.Height + ShapeLayout.HeaderAndPadding;
+            if (Custom.IsFree)
+            {
+                Canvas = size.Width > 0 ? Custom.AreaOfPiece(Piece) : new Rect(FreeLayout.Empty);
+                size = FreeLayout.Framed(Canvas.Size);
+            }
+            else size = size.Width > 0 ? new Size(size.Width, size.Height + ShapeLayout.HeaderAndPadding) : new Size(ShapeLayout.DesignWidthUnits / 4, ShapeLayout.RoomyRow + ShapeLayout.HeaderAndPadding);
+            (_designWidth, _designHeight) = (size.Width, size.Height);
             _fullDesign = new Size(_designWidth, _designHeight);
             Columns = Custom.ColumnsOf(Piece);
-            if (Custom.IsFree) Canvas = Custom.AreaOfPiece(Piece);
 
-            var place = Custom.PlaceOf(Piece);
             bool moved = _shownPlace is not { } last || last.Left != place.Left || last.Top != place.Top;
             _shownPlace = place;
             var areas = WorkAreasDip();
             var to = moved ? new Rect(new Point(place.Left, place.Top), SizeAt(scale)) : PlacementMath.Resized(ShownBounds, SizeAt(scale), PlacementMath.PickArea(ShownBounds, areas));
             PutAt(PlacementMath.Clamp(to, areas, MinWidth, MinHeight), scale);
+            if (Custom.IsFree) DrawHug();
         }
+
+        // ---- The panel of Free, which follows the readings ----------------------------------------------
+
+        private void ShowHug(bool on)
+        {
+            EmptyText.Visibility = on && Custom.Tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (on == (Hug.Visibility == Visibility.Visible)) return;
+            Hug.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            Hug.Fill = PanelBrush;
+            Panel.Background = on ? null : PanelBrush;
+            Panel.BorderThickness = new Thickness(on ? 0 : 1);
+            CustomItems.SetBinding(MarginProperty, new Binding(nameof(Scale)) { Source = this, Converter = (IValueConverter)FindResource("Pad"), ConverterParameter = on ? "6,0,6,6" : "6,0" });
+            Handles.Visibility = on ? Visibility.Collapsed : Visibility.Visible;      // a side has no room to give in Free
+            HugHandles.Visibility = Hug.Visibility;
+        }
+
+        private string _hugged = "";
+
+        private void DrawHug()
+        {
+            var boxes = Custom.TilesOf(Piece).Select(t => t.Box).DefaultIfEmpty(Canvas).Select(b => Rect.Offset(ToScreen(b), -Left, -Top)).ToList();
+            string now = string.Join(";", boxes.Select(b => $"{b.X:0.#},{b.Y:0.#},{b.Right:0.#},{b.Bottom:0.#}")) + Scale;
+            if (now == _hugged) return;
+            _hugged = now;
+            double pad = FreeLayout.Pad * Scale;
+            Hug.Data = PieceOutline.Build(boxes, pad - 0.5, 10);      // the line runs inside the window
+            PlaceCorners(PieceOutline.Corners(boxes, pad, 14));
+        }
+
+        private readonly System.Collections.Generic.List<PieceOutline.Corner> _corners = new();
+
+        /// <summary>The same handles are used again, so the one in the hand stays while the piece grows.</summary>
+        private void PlaceCorners(System.Collections.Generic.IReadOnlyList<PieceOutline.Corner> corners)
+        {
+            _corners.Clear();
+            _corners.AddRange(corners);
+            while (HugHandles.Children.Count > corners.Count) HugHandles.Children.RemoveAt(HugHandles.Children.Count - 1);
+            while (HugHandles.Children.Count < corners.Count)
+            {
+                var made = new System.Windows.Shapes.Path { Fill = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)) };      // see Handles
+                made.MouseLeftButtonDown += OnHandleDown;
+                HugHandles.Children.Add(made);
+            }
+            for (int i = 0; i < corners.Count; i++)
+            {
+                var handle = (System.Windows.Shapes.Path)HugHandles.Children[i];
+                var way = corners[i].Out;
+                handle.Data = corners[i].Strip;
+                handle.Tag = (way.Y < 0 ? "T" : "B") + (way.X < 0 ? "L" : "R");
+                handle.Cursor = way.X * way.Y > 0 ? System.Windows.Input.Cursors.SizeNWSE : System.Windows.Input.Cursors.SizeNESW;
+            }
+        }
+
+        /// <summary>From the corner of the piece that stays to the handle that was pressed; the whole piece for a handle of the window itself.</summary>
+        private Size ArmOf(object handle, ResizeEdge edge)
+        {
+            int at = handle is UIElement element ? HugHandles.Children.IndexOf(element) : -1;
+            if (at < 0) return new Size(Width, Height);
+            var corner = _corners[at].At;
+            return new Size(Math.Max(1, (edge & ResizeEdge.Left) != 0 ? Width - corner.X : corner.X), Math.Max(1, (edge & ResizeEdge.Top) != 0 ? Height - corner.Y : corner.Y));
+        }
+
+        /// <summary>Where a place among the boxes of this piece is on the screen.</summary>
+        internal Rect ToScreen(Rect box) => new Rect(
+            Left + (FreeLayout.Pad + (box.X - Canvas.X) * FreeLayout.DrawnX) * Scale, Top + (FreeLayout.Pad + box.Y - Canvas.Y) * Scale, box.Width * FreeLayout.DrawnX * Scale, box.Height * Scale);
+
+        internal Point FromScreen(Point at) => new Point(
+            Canvas.X + ((at.X - Left) / Scale - FreeLayout.Pad) / FreeLayout.DrawnX, Canvas.Y + (at.Y - Top) / Scale - FreeLayout.Pad);
+
+        /// <summary>The area its tiles have now, in the units of Free; null when it shows something else.</summary>
+        internal Size? ShownArea => ActualWidth > 0 && ((OverlayViewModel)DataContext).ShowCustomTiles && !Custom.IsFree ? FreeLayout.FromWhole(new Size(Width, Height), Scale, _headerHidden ? ShapeLayout.HiddenHeaderPad : 34) : null;
 
         /// <summary>The whole layout goes into this window again, at the size and the place of the piece that is left.</summary>
         private void ShowWholeAgain()
         {
             Pieces.Leave();
+            ShowHug(false);
             var place = Custom.PlaceOf(0);
             double scale = place.Scale > 0 ? place.Scale : Scale;
             _inPieces = false;
@@ -145,7 +222,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The window was dragged to another place.</summary>
         public void EndMove()
         {
-            if (Custom.PieceCount < 2) return;
+            if (!Custom.ShowsPieces) return;
             var at = ShownBounds;
             SetPlace(Custom.PlaceOf(Piece) with { Left = at.Left, Top = at.Top, Stands = PlacementMath.IsAtSide(at, PlacementMath.PickArea(at, WorkAreasDip())) });
         }

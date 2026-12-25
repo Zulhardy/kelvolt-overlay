@@ -13,7 +13,23 @@ namespace Wv2Overlay.Ui
     {
         public const double StepX = ShapeLayout.DesignWidthUnits / 24, StepY = 13;   // the "Snap to grid" grid; it matches the Grid shape's places
         public const double MinWidth = 60, MinHeight = 39;
-        private static readonly Size Empty = new Size(ShapeLayout.DesignWidthUnits, 102);
+        /// <summary>The panel around the readings, and how much narrower than their design width they are drawn: as they are in a Grid as wide as the overlay starts.</summary>
+        public const double Pad = 6, DrawnX = (ShapeLayout.DesignWidthUnits - 2 * Pad) / ShapeLayout.DesignWidthUnits;
+
+        /// <summary>The area of a layout without readings, which has the size of its text.</summary>
+        public static readonly Size Empty = new Size(260, ShapeLayout.RoomyRow);
+
+        /// <summary>The design size of a window with this area in it and the top row above.</summary>
+        public static Size Framed(Size area) => new Size(area.Width * DrawnX + 2 * Pad, area.Height + 2 * Pad + ShapeLayout.HiddenHeaderSaves);
+
+        /// <summary>The area that looks the same as an area did in version 1.11 in a window of this size, at a scale: it was squeezed between the borders, below the top row.</summary>
+        public static Size FromWhole(Size window, double scale, double header = 34) =>
+            new Size((window.Width - 2 - 2 * Pad * scale) / (scale * DrawnX), (window.Height - 2 - header * scale) / scale);
+
+        /// <summary>The size to stretch an area to; a side that is within a hundredth of it stays the round number it is.</summary>
+        public static Size Fit(Size area, Size wanted) => new Size(
+            wanted.Width <= 0 || Math.Abs(wanted.Width / area.Width - 1) < 0.01 ? area.Width : wanted.Width,
+            wanted.Height <= 0 || Math.Abs(wanted.Height / area.Height - 1) < 0.01 ? area.Height : wanted.Height);
 
         /// <summary>The boxes of a Grid, Row or Column at the places they are drawn now; the rows share the canvas height.</summary>
         public static IReadOnlyList<Rect> FromSpans(IReadOnlyList<int> spans, int columns, Size canvas)
@@ -24,40 +40,24 @@ namespace Wv2Overlay.Ui
             return placed.Select(p => new Rect(p.Column * w, p.Row * h, p.Span * w, h)).ToList();
         }
 
-        public static Rect Move(Rect box, Vector delta, Size canvas, bool snap)
-        {
-            double x = box.X + delta.X, y = box.Y + delta.Y;
-            if (snap) { x = Snap(x, StepX); y = Snap(y, StepY); }
-            return new Rect(Math.Max(0, Math.Min(x, canvas.Width - box.Width)), Math.Max(0, Math.Min(y, canvas.Height - box.Height)), box.Width, box.Height);
-        }
-
-        /// <summary>Drags the right and/or bottom side; the top-left corner stays.</summary>
-        public static Rect Resize(Rect box, ResizeEdge edge, Vector delta, Size canvas, bool snap)
+        /// <summary>Drags the right and/or bottom side; the top-left corner stays. With snap the side goes to where another box begins or ends if that is near, and else to the grid.</summary>
+        public static Rect Resize(Rect box, ResizeEdge edge, Vector delta, IReadOnlyList<Rect> others, bool snap)
         {
             double w = box.Width, h = box.Height;
-            if ((edge & ResizeEdge.Right) != 0)
-                w = Math.Max(MinWidth, Math.Min(snap ? Snap(w + delta.X, StepX) : w + delta.X, canvas.Width - box.X));
-            if ((edge & ResizeEdge.Bottom) != 0)
-                h = Math.Max(MinHeight, Math.Min(snap ? Snap(h + delta.Y, StepY) : h + delta.Y, canvas.Height - box.Y));
+            if ((edge & ResizeEdge.Right) != 0) w = Side(w + delta.X, StepX, MinWidth, others.SelectMany(o => new[] { o.Left - box.X, o.Right - box.X }));
+            if ((edge & ResizeEdge.Bottom) != 0) h = Side(h + delta.Y, StepY, MinHeight, others.SelectMany(o => new[] { o.Top - box.Y, o.Bottom - box.Y }));
             return new Rect(box.X, box.Y, w, h);
+
+            double Side(double wanted, double step, double least, IEnumerable<double> lines)
+            {
+                if (!snap) return Math.Max(least, wanted);
+                double line = lines.Where(v => v >= least).DefaultIfEmpty(double.MaxValue).MinBy(v => Math.Abs(v - wanted));
+                return Math.Abs(line - wanted) <= StepY / 2 ? line : Math.Max(least, Math.Round(wanted / step) * step);
+            }
         }
 
         /// <summary>Which size's designs a box of this width offers: Small, Medium or Large.</summary>
         public static int SpanFor(double width) => width < 217 ? 4 : width < 390 ? 6 : SpanLayout.Columns;
-
-        /// <summary>A place for one more box: the first gap that holds it, else a new strip below (the canvas grows).</summary>
-        public static (Rect Box, Size Canvas) Add(IReadOnlyList<Rect> boxes, Size size, Size canvas)
-        {
-            double width = Math.Max(canvas.Width, size.Width);
-            for (double y = 0; y + size.Height <= canvas.Height + 0.01; y += StepY)
-                for (double x = 0; x + size.Width <= width + 0.01; x += StepX)
-                {
-                    var spot = new Rect(new Point(x, y), size);
-                    if (!boxes.Any(b => Overlaps(b, spot))) return (spot, new Size(width, canvas.Height));
-                }
-            double below = boxes.Count == 0 ? 0 : boxes.Max(b => b.Bottom);
-            return (new Rect(new Point(0, below), size), new Size(width, Math.Max(canvas.Height, below + size.Height)));
-        }
 
         /// <summary>
         /// Arranges boxes of the given sizes in a starting shape; the canvas is exactly what they cover and the result is in the order given.
@@ -82,48 +82,6 @@ namespace Wv2Overlay.Ui
             }
             return (boxes, new Size(boxes.Max(b => b.Right), boxes.Max(b => b.Bottom)));
         }
-
-        /// <summary>
-        /// Where a box that was let go on top of others ends up: the closest spot to where it is that lines up with a side of a box or of the
-        /// area and covers nothing. With no such spot it goes underneath everything and the area grows.
-        /// </summary>
-        public static (Rect Box, Size Canvas) Settle(Rect box, IReadOnlyList<Rect> others, Size canvas)
-        {
-            if (!others.Any(o => Overlaps(o, box))) return (box, canvas);
-            double maxX = canvas.Width - box.Width, maxY = canvas.Height - box.Height;
-            var xs = others.SelectMany(o => new[] { o.Left - box.Width, o.Right }).Concat(new[] { box.X, 0, maxX }).Where(x => x >= -0.01 && x <= maxX + 0.01).Distinct().ToList();
-            var ys = others.SelectMany(o => new[] { o.Top - box.Height, o.Bottom }).Concat(new[] { box.Y, 0, maxY }).Where(y => y >= -0.01 && y <= maxY + 0.01).Distinct().ToList();
-
-            Rect? best = null;
-            double nearest = double.MaxValue;
-            foreach (var x in xs)
-                foreach (var y in ys)
-                {
-                    var spot = new Rect(Math.Max(0, x), Math.Max(0, y), box.Width, box.Height);
-                    double distance = (spot.Location - box.Location).LengthSquared;
-                    if (distance < nearest && !others.Any(o => Overlaps(o, spot))) { best = spot; nearest = distance; }
-                }
-            if (best is Rect found) return (found, canvas);
-
-            double below = others.Max(o => o.Bottom), width = Math.Max(canvas.Width, box.Width);
-            return (new Rect(Math.Min(box.X, width - box.Width), below, box.Width, box.Height), new Size(width, Math.Max(canvas.Height, below + box.Height)));
-        }
-
-        /// <summary>A box whose right or bottom side was dragged into another stops at that box's side; of the two ways, the one keeping more of it.</summary>
-        public static Rect StopAt(Rect box, IReadOnlyList<Rect> others, ResizeEdge edge)
-        {
-            foreach (var other in others)
-            {
-                if (!Overlaps(other, box)) continue;
-                Rect? narrower = (edge & ResizeEdge.Right) != 0 && other.Left - box.X >= MinWidth ? new Rect(box.X, box.Y, other.Left - box.X, box.Height) : null;
-                Rect? shorter = (edge & ResizeEdge.Bottom) != 0 && other.Top - box.Y >= MinHeight ? new Rect(box.X, box.Y, box.Width, other.Top - box.Y) : null;
-                if (narrower is Rect n && (shorter is not Rect s || n.Width * n.Height >= s.Width * s.Height)) box = n;
-                else if (shorter is Rect s2) box = s2;
-            }
-            return box;
-        }
-
-        private static double Snap(double v, double step) => Math.Round(v / step) * step;
 
         /// <summary>True when the boxes cover each other by more than a rounding error.</summary>
         public static bool Overlaps(Rect a, Rect b) =>

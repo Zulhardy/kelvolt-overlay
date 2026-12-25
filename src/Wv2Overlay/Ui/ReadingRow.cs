@@ -12,7 +12,7 @@ namespace Wv2Overlay.Ui
         private readonly OverlayViewModel _overlay;
         private readonly string _id;
         private readonly TextBlock _name = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _arrow = new TextBlock { Width = 14, Foreground = FaultViewModel.Frozen("#8FA3B8"), VerticalAlignment = VerticalAlignment.Center };
+        private readonly OpenMark _arrow = new OpenMark();
         private readonly Border _square = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center };
 
         public ReadingRow(OverlayViewModel overlay, ComponentInfo info, CheckBox show, UIElement? note)
@@ -33,7 +33,7 @@ namespace Wv2Overlay.Ui
             line.Children.Add(show);
             line.Children.Add(Bell);
             var name = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            if (_id == "checks") _name.Margin = new Thickness(36, 0, 0, 0);   // words in fixed colours and no limits: nothing to open
+            if (_id == "checks") _name.Margin = new Thickness(22 + OpenMark.Room, 0, 0, 0);   // words in fixed colours and no limits: nothing to open
             else { name.Children.Add(_arrow); name.Children.Add(_square); }
             name.Children.Add(_name);
             if (note != null) name.Children.Add(note);
@@ -86,7 +86,7 @@ namespace Wv2Overlay.Ui
         public void Refresh()
         {
             _name.Text = _overlay.Custom.TitleOf(_id);
-            _arrow.Text = Options == null ? "\u25B8" : "\u25BE";
+            _arrow.IsOpen = Options != null;
             Colour = _overlay.ShownStyleOf(_id).Normal;
             _square.Background = FaultViewModel.Frozen(Colour);
             bool watched = _overlay.IsWatched(_id);

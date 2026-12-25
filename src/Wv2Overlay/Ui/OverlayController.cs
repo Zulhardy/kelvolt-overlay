@@ -90,7 +90,9 @@ namespace Wv2Overlay.Ui
                 ResetPlacement: ResetPosition,
                 Help: () => OpenSettings(SettingsPage.Help),
                 Quit: Quit,
-                ReadingSettings: OpenReadingSettings));
+                ReadingSettings: OpenReadingSettings,
+                ShowAs: ShowLayoutAs,
+                Combine: Combine));
 
             _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
@@ -761,7 +763,7 @@ namespace Wv2Overlay.Ui
         }
 
         private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
-            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On);
+            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShowAs, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1);
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
         private bool WaitsForAnswer()
@@ -832,6 +834,19 @@ namespace Wv2Overlay.Ui
         {
             Notice?.Close();
             Notice = null;
+        }
+
+        /// <summary>From the menu. With Settings open it is one more change to save there.</summary>
+        public void ShowLayoutAs(ShowAs what) => ChangeLayout(() => _vm.Custom.ShowAs = what);
+
+        public void Combine() => ChangeLayout(_vm.Custom.Combine);
+
+        private void ChangeLayout(Action change)
+        {
+            _endFirstStart?.Invoke();
+            if (WaitsForAnswer()) return;
+            change();
+            SaveNow();
         }
 
         private void SetCustomLayout(int index)

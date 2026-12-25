@@ -435,7 +435,7 @@ namespace Wv2Overlay.Ui
             DelaySlider.Value = alerts.DelaySeconds;
             StaySlider.Value = alerts.StaySeconds;
             TimingReset.IsEnabled = (alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds) != (Settings.AlertSettings.DefaultDelay, Settings.AlertSettings.DefaultStay, Settings.AlertSettings.DefaultPeek);
-            TimingNow.Text = $"wait {alerts.DelaySeconds} s, keep {alerts.StaySeconds} s, hide again after {alerts.PeekSeconds} s";
+            TimingNow.Text = $"wait {Seconds.Text(alerts.DelaySeconds)}, keep {Seconds.Text(alerts.StaySeconds)}, hide again after {Seconds.Text(alerts.PeekSeconds)}";
             WatchList.Refresh();
             SyncAlsoShow();
             SyncAlertPicture();
@@ -779,18 +779,21 @@ namespace Wv2Overlay.Ui
             ArrangeLine.Visibility = When(!_vm.Bar);
             ShapeFree.Visibility = When(!_vm.TextLine);
             FreeTools.Visibility = When(_vm.IsFree);
+            PiecesLine.Visibility = When(!_vm.Bar && !_vm.TextLine);      // the bar and the text show the whole layout in one
+            PiecesCount.Text = $"{_vm.PieceCount} of {LayoutPieces.Max}";
+            PiecesNote.Text = _vm.CanSplit ? "Drag a tile far away to make a new overlay" : "That is the most: a tile dragged away joins the nearest one";
             CompactLine.Visibility = When(!_vm.Bar && !_vm.IsFree);
             ArrangeNote.Text = _vm.Shape switch
             {
                 LayoutShape.Row => "All in one line",
                 LayoutShape.Column => _vm.TextLine ? "In groups, in one stack" : "All in one stack",
-                LayoutShape.Free => "Put each tile anywhere, at any size",
+                LayoutShape.Free => "Advanced: any place, any size",
                 _ => _vm.TextLine ? "In groups, like the bar" : "Wraps to new lines",
             };
             HintText.Text = _vm.Bar ? "How the overlay is arranged."
                 : _vm.TextLine ? "How the overlay is arranged. Every reading is a line of text."
-                : _vm.IsFree ? "Drag a tile to move it, or its corner to resize it. Drag the overlay's edge for more room."
-                : "Drag tiles on the overlay to reorder them. Their size button steps Small, Medium, Large.";
+                : _vm.IsFree ? "Drag a tile anywhere: next to another, or far away for an overlay of its own. Drag its side or corner to resize it."
+                : "Drag tiles on the overlay to reorder them. Their size button goes through Small, Medium and Large.";
             bool unsaved = _vm.HasUnsavedChanges;
             UnsavedText.Text = $"\u201C{_vm.ActiveName}\u201D has unsaved changes";
             UnsavedTools.Visibility = unsaved ? Visibility.Visible : Visibility.Collapsed;
@@ -882,9 +885,6 @@ namespace Wv2Overlay.Ui
 
         private void OnRestore(object sender, RoutedEventArgs e) => _vm.RestorePreset();
 
-        private void OnMore(object sender, RoutedEventArgs e) =>
-            MoreTools.Visibility = MoreTools.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-
         /// <summary>The list becomes a box to type the new name in.</summary>
         private void OnRename(object sender, RoutedEventArgs e)
         {
@@ -918,10 +918,7 @@ namespace Wv2Overlay.Ui
 
         private void OnShowAs(object sender, RoutedEventArgs e)
         {
-            string tag = (string)((Button)sender).Tag;
-            if (tag != "Tiles" && _vm.IsFree) _vm.Shape = LayoutShape.Grid;   // a bar or lines of text cannot be placed freely
-            if (tag == "Bar") _vm.Bar = true;
-            else { _vm.Bar = false; _vm.TextLine = tag == "Text"; }
+            _vm.ShowAs = Enum.Parse<ShowAs>((string)((Button)sender).Tag);
         }
 
         private void OnCompact(object sender, RoutedEventArgs e) => _vm.Roomy = CompactBox.IsChecked != true;

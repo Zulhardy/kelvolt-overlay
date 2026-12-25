@@ -1,6 +1,7 @@
 <UserControl x:Class="Wv2Overlay.Ui.FpsSetupCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Wv2Overlay.Ui">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -49,7 +50,12 @@
                 <Border BorderBrush="#5E5830" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,6,0,0">
                     <StackPanel>
                         <Button x:Name="WhyButton" x:FieldModifier="public" HorizontalAlignment="Left" Padding="4,2" Margin="-5,0,0,0" BorderBrush="Transparent"
-                                Foreground="{StaticResource Yellow}" Click="OnWhy" AutomationProperties.Name="Why is this required?"/>
+                                Foreground="{StaticResource Yellow}" Click="OnWhy" AutomationProperties.Name="Why is this required?">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:OpenMark x:Name="WhyMark"/>
+                                <TextBlock Text="Why is this required?" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <StackPanel x:Name="WhyText" x:FieldModifier="public" Visibility="Collapsed">
                             <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="To count frames, KelVolt asks Windows when your game draws each one. Windows only shares that with administrators and with accounts in a group called Performance Log Users."/>
                             <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="This adds your account to that group, so KelVolt never has to run as administrator. Windows applies it the next time you sign in."/>

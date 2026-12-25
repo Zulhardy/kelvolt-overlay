@@ -26,13 +26,14 @@ namespace Wv2Overlay.Ui
 
     public sealed class ScaleToThicknessConverter : IValueConverter
     {
-        /// <summary>Parameter "h,v" gives horizontal and vertical design margins.</summary>
+        /// <summary>Parameter "h,v" gives horizontal and vertical design margins; "left,top,right,bottom" one for each side.</summary>
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             var parts = ((string)parameter).Split(',');
             double s = (double)value;
             double h = double.Parse(parts[0], CultureInfo.InvariantCulture) * s;
             double v = double.Parse(parts[1], CultureInfo.InvariantCulture) * s;
+            if (parts.Length == 4) return new Thickness(h, v, double.Parse(parts[2], CultureInfo.InvariantCulture) * s, double.Parse(parts[3], CultureInfo.InvariantCulture) * s);
             return new Thickness(h, v, h, v);
         }
 

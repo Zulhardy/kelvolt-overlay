@@ -53,6 +53,35 @@ namespace Wv2Overlay.Ui
             static bool Straight((int X, int Y) a, (int X, int Y) b, (int X, int Y) c) => (a.X == b.X && b.X == c.X) || (a.Y == b.Y && b.Y == c.Y);
         }
 
+        /// <summary>A corner of the edge to take hold of: where it is, which way it pulls (each part 1 or -1), and the strip of panel along both its sides, as far as the readings.</summary>
+        public readonly record struct Corner(Point At, Vector Out, Geometry Strip);
+
+        /// <param name="arm">How far along each side the strip goes; a short side gives its two corners half each.</param>
+        public static IReadOnlyList<Corner> Corners(IReadOnlyList<Rect> boxes, double pad, double arm)
+        {
+            var corners = new List<Corner>();
+            double wide = Math.Max(7, pad);
+            foreach (var loop in Loops(boxes, pad))
+                for (int i = 0; i < loop.Count; i++)
+                {
+                    Point at = loop[i];
+                    Vector back = loop[(i + loop.Count - 1) % loop.Count] - at, on = loop[(i + 1) % loop.Count] - at;
+                    double alongBack = Math.Min(arm, back.Length / 2), alongOn = Math.Min(arm, on.Length / 2);
+                    back.Normalize(); on.Normalize();
+                    bool inner = Vector.CrossProduct(-back, on) < 0;      // the panel is on the right-hand side, so a left turn goes around a gap
+                    var strip = new GeometryGroup { FillRule = FillRule.Nonzero };
+                    void Add(Vector a, Vector b) => strip.Children.Add(new RectangleGeometry(new Rect(at + a, at + b)));
+                    if (inner)
+                    {
+                        Add(-on * wide, back * alongBack); Add(-back * wide, on * alongOn); Add(-(on + back) * wide, (on + back) * 4);      // the rounding fills a bit of the gap
+                    }
+                    else { Add(new Vector(), back * alongBack + on * wide); Add(new Vector(), on * alongOn + back * wide); }
+                    strip.Freeze();
+                    corners.Add(new Corner(at, inner ? back + on : -(back + on), strip));
+                }
+            return corners;
+        }
+
         /// <summary>Sorted, with values that differ by a rounding error taken as one.</summary>
         private static List<double> Lines(IEnumerable<double> values)
         {

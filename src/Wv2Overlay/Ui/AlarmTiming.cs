@@ -20,7 +20,7 @@ namespace Wv2Overlay.Ui
         private OverlayViewModel? _overlay;
         private bool _showing;
         private readonly StackPanel _body = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(18, 0, 0, 8) };
-        private readonly TextBlock _arrow = new TextBlock { Text = "\u25B8", Width = 18, Foreground = FaultViewModel.Frozen("#8FA3B8"), VerticalAlignment = VerticalAlignment.Center };
+        private readonly OpenMark _arrow = new OpenMark();
         private readonly List<(Slider Slider, TextBlock Value)> _lines = new List<(Slider, TextBlock)>();
 
         /// <summary>For every reading, on the Alerts page.</summary>
@@ -78,7 +78,7 @@ namespace Wv2Overlay.Ui
         public void Open(bool open)
         {
             _body.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            _arrow.Text = open ? "\u25BE" : "\u25B8";
+            _arrow.IsOpen = open;
         }
 
         /// <summary>The times as they are set now.</summary>
@@ -89,9 +89,9 @@ namespace Wv2Overlay.Ui
             _showing = true;
             (WaitSlider.Value, PulseSlider.Value, RestSlider.Value) = (times.Wait, times.Pulse, times.Rest);
             _showing = false;
-            (_lines[0].Value.Text, _lines[1].Value.Text, _lines[2].Value.Text) = (WaitText(times), $"{times.Pulse} s", RestText(times));
-            string rest = times.Rest == 0 ? "no rest" : times.Rest == AlarmTimes.Once ? "once" : $"rest {times.Rest} s";
-            Summary.Text = $"{(times.Wait == 0 ? "right away" : $"wait {times.Wait} s")}, alarm {times.Pulse} s, {rest}";
+            (_lines[0].Value.Text, _lines[1].Value.Text, _lines[2].Value.Text) = (WaitText(times), Seconds.Text(times.Pulse), RestText(times));
+            string rest = times.Rest == 0 ? "no rest" : times.Rest == AlarmTimes.Once ? "once" : "rest " + Seconds.Text(times.Rest);
+            Summary.Text = $"{(times.Wait == 0 ? "right away" : "wait " + Seconds.Text(times.Wait))}, alarm {Seconds.Text(times.Pulse)}, {rest}";
             var own = _id == null ? new TileAlarm() : overlay.Alerts.AlarmOf(_id);
             bool auto = own with { On = null } == new TileAlarm();
             AutoButton.IsEnabled = _id == null ? times != new AlarmTimes() : !auto;
@@ -100,8 +100,8 @@ namespace Wv2Overlay.Ui
             Picture.Times = times;
         }
 
-        private static string WaitText(AlarmTimes times) => times.Wait == 0 ? "Right away" : $"{times.Wait} s";
-        private static string RestText(AlarmTimes times) => times.Rest == 0 ? "No rest" : times.Rest == AlarmTimes.Once ? "Don't repeat" : $"{times.Rest} s";
+        private static string WaitText(AlarmTimes times) => times.Wait == 0 ? "Right away" : Seconds.Text(times.Wait);
+        private static string RestText(AlarmTimes times) => times.Rest == 0 ? "No rest" : times.Rest == AlarmTimes.Once ? "Don't repeat" : Seconds.Text(times.Rest);
 
         private void Change(Func<TileAlarm, TileAlarm> own, Func<AlarmTimes, AlarmTimes> shared)
         {
@@ -175,9 +175,9 @@ namespace Wv2Overlay.Ui
         public static IReadOnlyList<(AlarmPart Part, int Seconds, string Text)> PartsOf(AlarmTimes times)
         {
             var parts = new List<(AlarmPart, int, string)>();
-            if (times.Wait > 0) parts.Add((AlarmPart.Wait, times.Wait, $"Wait {times.Wait} s"));
-            parts.Add((AlarmPart.Pulse, times.Pulse, $"Alarm {times.Pulse} s"));
-            if (times.Rest > 0) parts.Add(times.Rest == AlarmTimes.Once ? (AlarmPart.Rest, LongRest, "Rest") : (AlarmPart.Rest, times.Rest, $"Rest {times.Rest} s"));
+            if (times.Wait > 0) parts.Add((AlarmPart.Wait, times.Wait, "Wait " + Ui.Seconds.Text(times.Wait)));
+            parts.Add((AlarmPart.Pulse, times.Pulse, "Alarm " + Ui.Seconds.Text(times.Pulse)));
+            if (times.Rest > 0) parts.Add(times.Rest == AlarmTimes.Once ? (AlarmPart.Rest, LongRest, "Rest") : (AlarmPart.Rest, times.Rest, "Rest " + Ui.Seconds.Text(times.Rest)));
             return parts;
         }
 
@@ -192,7 +192,9 @@ namespace Wv2Overlay.Ui
             {
                 double width = ActualWidth * seconds / all;
                 dc.DrawRectangle(part == AlarmPart.Wait ? WaitBrush : part == AlarmPart.Pulse ? PulseBrush : RestBrush, null, new Rect(x, 0, width, ActualHeight));
-                var text = new FormattedText(words, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 11.5, part == AlarmPart.Pulse ? DarkText : Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                FormattedText Write(string s) => new FormattedText(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 11.5, part == AlarmPart.Pulse ? DarkText : Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                var text = Write(words);
+                if (text.Width + 6 > width) text = Write(words.Split(' ')[0]);      // no room for the time as well
                 if (text.Width + 6 <= width) dc.DrawText(text, new Point(x + (width - text.Width) / 2, (ActualHeight - text.Height) / 2));      // a sliver has no room for its name
                 x += width;
             }

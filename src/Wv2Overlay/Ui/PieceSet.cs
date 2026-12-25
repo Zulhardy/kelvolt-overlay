@@ -22,7 +22,7 @@ namespace Wv2Overlay.Ui
         {
             _first = first; _custom = custom;
             first.IsVisibleChanged += (_, __) => FollowFirst();
-            first.Closed += (_, __) => { foreach (var w in _others.ToList()) w.Close(); Title?.Close(); };
+            first.Closed += (_, __) => { foreach (var w in _others.ToList()) w.Close(); Title?.Close(); Question?.Close(); _mark?.Close(); };
             first.PlaceChanged += PlaceTitle;
         }
 
@@ -92,7 +92,7 @@ namespace Wv2Overlay.Ui
         internal void PlaceTitle()
         {
             if (_busy) return;
-            bool on = _titleWanted && _first.IsVisible && _custom.ShowsPieces && _others.Count > 0 && Pointed.IsVisible;
+            bool on = _titleWanted && _first.IsVisible && _custom.ShowsPieces && Pointed.IsVisible;
             bool was = TitleShown;
             if (on)
             {
@@ -107,6 +107,73 @@ namespace Wv2Overlay.Ui
             }
             else if (was) Title!.Hide();
             if (was != on) _first.ShowLostDot();
+        }
+
+        // ---- One piece dropped on another ---------------------------------------------------------------
+
+        private Window? _mark;      // around the piece the one in the hand would be combined with
+
+        /// <summary>The question whether to combine two pieces, while it is on screen.</summary>
+        public CombinePromptWindow? Question { get; private set; }
+
+        /// <summary>The frame around the other piece, on the screen; empty while there is none.</summary>
+        public Rect MeetingMark => _mark?.IsVisible == true ? new Rect(_mark.Left, _mark.Top, _mark.Width, _mark.Height) : Rect.Empty;
+
+        /// <summary>The piece a moved one is dropped on: the pointer is on it, or a third of the smaller one is covered. Pieces may stand close without a question.</summary>
+        private MainWindow? Meeting(MainWindow moved, Point pointer)
+        {
+            if (!_custom.ShowsPieces) return null;
+            var own = Shape(moved);
+            var others = Windows.Where(w => w != moved && w.IsVisible).ToList();
+            if (others.FirstOrDefault(w => Shape(w).Any(r => Rect.Inflate(r, FreeLayout.Pad * w.Scale, FreeLayout.Pad * w.Scale).Contains(pointer))) is { } under) return under;
+            return others.Select(w => (Window: w, Covered: Covered(own, Shape(w)))).Where(o => o.Covered >= 1.0 / 3).OrderByDescending(o => o.Covered).FirstOrDefault().Window;
+
+            // the panel of Free has gaps: only its tiles count
+            IReadOnlyList<Rect> Shape(MainWindow w) => _custom.IsFree ? _custom.TilesOf(w.Piece).Select(t => w.ToScreen(t.Box)).ToList() : new[] { w.Bounds };
+            static double Area(Rect r) => r.IsEmpty ? 0 : r.Width * r.Height;
+            static double Covered(IReadOnlyList<Rect> a, IReadOnlyList<Rect> b)
+            {
+                double least = Math.Min(a.Sum(Area), b.Sum(Area));
+                return least > 0 ? a.Sum(x => b.Sum(y => Area(Rect.Intersect(x, y)))) / least : 0;
+            }
+        }
+
+        /// <summary>While a piece is moved: a frame around the one it would be combined with.</summary>
+        internal void ShowMeeting(MainWindow moved, Point pointer)
+        {
+            if (Meeting(moved, pointer) is not { } onto) { _mark?.Hide(); return; }
+            _mark ??= new TileDrag.LandingMark();
+            var at = Rect.Inflate(onto.Bounds, 2, 2);
+            _mark.Left = at.X; _mark.Top = at.Y; _mark.Width = at.Width; _mark.Height = at.Height;
+            if (_mark.IsVisible) return;
+            _mark.Show();
+            ClickThrough.Set(_mark, true);
+        }
+
+        /// <summary>The piece was let go: the one it is on, if any.</summary>
+        internal MainWindow? EndMeeting(MainWindow moved, Point pointer)
+        {
+            _mark?.Close();
+            _mark = null;
+            return Meeting(moved, pointer);
+        }
+
+        /// <summary>Asks near the pointer. The question goes away by itself when the pieces change meanwhile.</summary>
+        internal void AskToCombine(MainWindow moved, MainWindow onto, Point pointer)
+        {
+            Question?.Close();
+            var question = new CombinePromptWindow(() => _custom.Combine(moved.Piece, onto.Piece,
+                _custom.IsFree ? onto.FromScreen(moved.ToScreen(_custom.AreaOfPiece(moved.Piece)).TopLeft) : null,
+                before: moved.Top + moved.ActualHeight / 2 < onto.Top + onto.ActualHeight / 2));
+            void Changed() => question.Close();
+            question.Closed += (_, __) => { _custom.Changed -= Changed; if (Question == question) Question = null; };
+            Question = question;
+            question.Opacity = 0;      // its height is only known once it is there
+            question.Show();
+            var at = PlacementMath.EditorSpot(new[] { onto.Bounds, moved.Bounds }, new Size(question.ActualWidth, question.ActualHeight), MainWindow.WorkAreasDip(), pointer);
+            question.Left = at.X; question.Top = at.Y; question.Opacity = 1;
+            question.Activate();
+            _custom.Changed += Changed;
         }
 
         // ---- Showing the layout -------------------------------------------------------------------------
@@ -151,6 +218,7 @@ namespace Wv2Overlay.Ui
 
         private void FollowFirst()
         {
+            if (!_first.IsVisible) Question?.Close();
             foreach (var w in _others)
             {
                 bool wanted = _first.IsVisible && _custom.TilesOf(w.Piece).Count > 0;      // all its readings may be left out for now
@@ -167,7 +235,7 @@ namespace Wv2Overlay.Ui
             {
                 var place = _custom.PlaceOf(w.Piece);
                 var at = w.ShownBounds;
-                if (Math.Abs(place.Left - at.Left) > 1 || Math.Abs(place.Top - at.Top) > 1 || place.Scale <= 0)
+                if (Math.Abs(place.Left - at.Left) > 1 || Math.Abs(place.Top - at.Top) > 1 || place.Scale <= 0 || !_custom.HasPlace(w.Piece))
                     w.SetPlace(place with { Left = at.Left, Top = at.Top, Scale = place.Scale > 0 ? place.Scale : w.Scale });
             }
         }
@@ -186,8 +254,10 @@ namespace Wv2Overlay.Ui
 
         private Rect _start;
         private double _startScale;
+        private Size _arm;
 
-        public void StartSizing(MainWindow dragged) { _start = dragged.ShownBounds; _startScale = dragged.Scale; }
+        /// <param name="arm">From the corner that stays to the one in the hand, which can be anywhere on the panel of Free; left out, the one across.</param>
+        public void StartSizing(MainWindow dragged, Size? arm = null) { _start = dragged.ShownBounds; _startScale = dragged.Scale; _arm = arm ?? _start.Size; }
 
         /// <summary>A corner sizes the piece, a side makes room in it. The other pieces stay as they are.</summary>
         public void SizeTo(MainWindow dragged, ResizeEdge edge, Rect wanted)
@@ -196,7 +266,7 @@ namespace Wv2Overlay.Ui
             if (corner)
             {
                 // the pointer's place along the diagonal
-                double times = (wanted.Width * _start.Width + wanted.Height * _start.Height) / (_start.Width * _start.Width + _start.Height * _start.Height);
+                double times = 1 + ((wanted.Width - _start.Width) * _arm.Width + (wanted.Height - _start.Height) * _arm.Height) / (_arm.Width * _arm.Width + _arm.Height * _arm.Height);
                 var area = PlacementMath.PickArea(_start, MainWindow.WorkAreasDip());
                 double most = Math.Min(area.Width / _start.Width, area.Height / _start.Height);
                 double scale = Math.Max(MainWindow.MinScale, _startScale * Math.Min(times, most));

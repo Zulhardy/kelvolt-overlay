@@ -11,17 +11,28 @@ namespace Wv2Overlay.Ui
     /// <summary>Pure geometry for moving, resizing and keeping the overlay on a monitor (all values in DIPs).</summary>
     public static class PlacementMath
     {
-        /// <summary>Where the title bar of a piece stands: above it, or below when there is no room or another piece is there.</summary>
-        /// <param name="below">The side it is on now: it stays there as long as it fits, so that it does not slip away from the pointer. Null for a new place.</param>
-        public static Point TitleSpot(Rect piece, Size bar, Rect area, IReadOnlyList<Rect> others, bool? below = null)
+        /// <summary>Where the title bar of a piece stands: above it whenever it can, if need be a little to the side of another piece there. Below only when there is no room above.</summary>
+        /// <param name="held">While the piece is moved by its bar: whether the bar is below now. Then it changes sides as little as it can, since the pointer has to go along. Null at rest.</param>
+        public static Point TitleSpot(Rect piece, Size bar, Rect area, IReadOnlyList<Rect> others, bool? held = null)
         {
-            const double gap = 4;
+            const double gap = 4, away = 8;
             double x = Math.Max(area.Left, Math.Min(piece.Left, area.Right - bar.Width));
-            var spots = new[] { new Rect(new Point(x, piece.Top - gap - bar.Height), bar), new Rect(new Point(x, piece.Bottom + gap), bar) }
-                .Where(r => r.Top >= area.Top && r.Bottom <= area.Bottom).ToList();
-            if (spots.Count == 0) return new Point(x, area.Top);      // the piece is as tall as the screen
-            if (below is { } side && spots.Where(r => r.Top > piece.Top == side).Take(1).ToList() is { Count: 1 } same) return same[0].TopLeft;
-            return spots.Where(r => !others.Any(r.IntersectsWith)).Append(spots[0]).First().TopLeft;
+            var above = new Rect(new Point(x, piece.Top - gap - bar.Height), bar);
+            var below = new Rect(new Point(x, piece.Bottom + gap), bar);
+            bool fitsAbove = above.Top >= area.Top, fitsBelow = below.Bottom <= area.Bottom;
+            if (!fitsAbove && !fitsBelow) return new Point(x, area.Top);      // the piece is as tall as the screen
+            if (!fitsAbove) return below.TopLeft;
+            if (!fitsBelow) return (Clear(above) ?? above).TopLeft;
+            if (held == false) return above.TopLeft;
+            if (held == true) return above.Top >= area.Top + away && !others.Any(above.IntersectsWith) ? above.TopLeft : below.TopLeft;
+            return (Clear(above) ?? Clear(below) ?? above).TopLeft;
+
+            // the nearest place at this height that covers no other piece, with at least half of the bar still beside its own
+            Rect? Clear(Rect at) => others.SelectMany(o => new[] { o.Left - gap - bar.Width, o.Right + gap }).Append(x)
+                .Where(left => Math.Abs(left - x) <= bar.Width / 2 && left >= area.Left && left + bar.Width <= area.Right)
+                .OrderBy(left => Math.Abs(left - x))
+                .Select(left => (Rect?)new Rect(new Point(left, at.Y), bar))
+                .FirstOrDefault(r => !others.Any(r!.Value.IntersectsWith));
         }
 
         /// <summary>

@@ -133,7 +133,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The limits and the alert in one line.</summary>
         public TextBlock LimitsSummary { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
-        private readonly TextBlock _limitsArrow = new TextBlock { Text = "\u25B8", Width = 18, Foreground = FaultViewModel.Frozen("#8FA3B8"), VerticalAlignment = VerticalAlignment.Center };
+        private readonly OpenMark _limitsArrow = new OpenMark();
 
         public ColourChoice Colour { get; }
         public Button ColourReset { get; }
@@ -208,7 +208,7 @@ namespace Wv2Overlay.Ui
             {
                 bool open = _limits.Visibility != Visibility.Visible;
                 _limits.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-                _limitsArrow.Text = open ? "\u25BE" : "\u25B8";
+                _limitsArrow.IsOpen = open;
             };
             return button;
         }

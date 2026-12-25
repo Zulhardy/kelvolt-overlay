@@ -56,7 +56,8 @@ namespace Wv2Overlay.Ui
                 SetUpFpsRequested += () => first.SetUpFpsRequested?.Invoke();
                 return;
             }
-            viewModel.Custom.OverlayPlace = () => new LayoutPiece(Left, Top + (_headerHidden ? 0 : ShapeLayout.HiddenHeaderSaves * Scale), Scale: Scale);      // a piece starts below the top row, so its tiles stay
+            viewModel.Custom.OverlayPlace = () => new LayoutPiece(double.IsNaN(Left) ? 0 : Left, (double.IsNaN(Top) ? 0 : Top) + (_headerHidden ? 0 : ShapeLayout.HiddenHeaderSaves * Scale), Scale: Scale);      // a piece starts below the top row, so its tiles stay
+            viewModel.Custom.ShownArea = piece => Pieces.Windows is var all && piece < all.Count ? all[piece].ShownArea : null;
             ShowLayout(resize: false);
             viewModel.Custom.Changed += () => ShowLayout(resize: true);
             viewModel.Custom.Started += GoToShapeSpot;
@@ -87,9 +88,8 @@ namespace Wv2Overlay.Ui
             bool widthChanged = Math.Abs(moreWidth) > 0.5;
             _designWidth = designWidth;
             double designHeight = vm.Custom.DesignHeight;
-            // moving a free box or changing its opacity must not undo a window the user resized out of proportion
+            // changing the opacity of a box must not undo a window the user resized out of proportion
             if (!widthChanged && Math.Abs(designHeight - _designHeight) < 0.5) resize = false;
-            if (_givingRoom) resize = false;   // the drag sets the window's size itself
             _designHeight = designHeight;
             var full = vm.Custom.FullDesignSize;
             bool sameLayout = Math.Abs(full.Width - _fullDesign.Width) < 0.5 && Math.Abs(full.Height - _fullDesign.Height) < 0.5;
@@ -134,10 +134,9 @@ namespace Wv2Overlay.Ui
         {
             if (!IsFreeLayout) return;
             var area = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip());
-            double scale = Math.Min(Scale, Math.Min(area.Width / _designWidth, area.Height / _designHeight));
-            var size = new Size(Math.Max(MinWidth, scale * _designWidth), Math.Max(MinHeight, scale * _designHeight));
-            var spot = PlacementMath.ShapeSpot(start, size, area);
-            MoveTo(new Rect(spot, size));
+            double scale = Math.Min(Scale, Math.Min(area.Width / SizeAt(1).Width, area.Height / SizeAt(1).Height));
+            var spot = PlacementMath.ShapeSpot(start, SizeAt(scale), area);
+            Custom.SetPlace(0, new LayoutPiece(spot.X, spot.Y, Scale: scale));
         }
 
         private void MoveTo(Rect to)
@@ -159,8 +158,15 @@ namespace Wv2Overlay.Ui
         /// <summary>Opens the window where it was saved, without the room for what is left out at the moment.</summary>
         public void StartAt(Rect saved)
         {
+            double? old = Custom.FitOldWindow(saved.Size);
             var full = Custom.FullDesignSize;
-            double scale = Math.Max(MinScale, Math.Min(saved.Width / full.Width, saved.Height / full.Height));
+            double scale = Math.Max(MinScale, old ?? Math.Min(saved.Width / full.Width, saved.Height / full.Height));
+            if (Custom.IsFree && Custom.PieceCount == 1 && _inPieces)
+            {
+                var corner = old == null ? Custom.LeftOut(0) : (Vector)Custom.AreaOfPiece(0).TopLeft;      // an old one had room around its tiles
+                Custom.SetPlace(0, new LayoutPiece(saved.Left + corner.X * FreeLayout.DrawnX * scale, saved.Top + (ShapeLayout.HiddenHeaderSaves + corner.Y) * scale, Scale: scale));
+                return;
+            }
             if (_inPieces) { Pieces.Show(scale); return; }
             var start = WithRoom(saved, (_designWidth - _fullDesign.Width) * scale, (_designHeight - _fullDesign.Height) * scale);
             Left = start.Left; Top = start.Top; Width = start.Width; Height = start.Height;
@@ -168,7 +174,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>What gets saved: the window with the top row showing and with room for everything the layout has.
         /// With several pieces it is what the layout would be in one, so an older version of the app opens it at a sensible size.</summary>
-        public Rect SavedBounds => _inPieces ? new Rect(ShownBounds.TopLeft, new Size(Custom.FullDesignSize.Width * Scale, Custom.FullDesignSize.Height * Scale)) : WithRoom(ShownBounds, (_fullDesign.Width - _designWidth) * Scale, (_fullDesign.Height - _designHeight) * Scale);
+        public Rect SavedBounds => _inPieces && Custom.PieceCount == 1
+            ? new Rect(new Point(Left - Custom.LeftOut(0).X * FreeLayout.DrawnX * Scale, Top - (Custom.LeftOut(0).Y + ShapeLayout.HiddenHeaderSaves) * Scale), new Size(Custom.FullDesignSize.Width * Scale, Custom.FullDesignSize.Height * Scale))
+            : _inPieces ? new Rect(ShownBounds.TopLeft, new Size(Custom.FullDesignSize.Width * Scale, Custom.FullDesignSize.Height * Scale)) : WithRoom(ShownBounds, (_fullDesign.Width - _designWidth) * Scale, (_fullDesign.Height - _designHeight) * Scale);
 
         /// <summary>Text and tile sizes scale with the smaller of width/height versus the layout's own size.</summary>
         public double Scale
@@ -220,7 +228,7 @@ namespace Wv2Overlay.Ui
         private double ShownDesignHeight => _designHeight - (_headerHidden ? ShapeLayout.HiddenHeaderSaves : 0);
 
         /// <summary>A drag or resize is under way, so the top row must not go.</summary>
-        public bool IsDragging => _dragEdge != ResizeEdge.None || _tileDrag != null;
+        public bool IsDragging => _dragEdge != ResizeEdge.None || _tileDrag != null || _draggingBox;
 
         public double HeaderPixels => Header.ActualHeight;
 
@@ -341,6 +349,7 @@ namespace Wv2Overlay.Ui
             Scale = Math.Max(MinScale, Math.Min(ActualWidth / _designWidth, ActualHeight / ShownDesignHeight));
             if (_headerHidden) Header.Height = ShapeLayout.HiddenHeaderPad * Scale;
             bool tight = ActualWidth < _designWidth * Scale - 1;                       // the text has stopped shrinking (MinScale)
+            if (_inPieces && Custom.IsFree) DrawHug();
             HeaderContent.Fit(ActualWidth - 2, _designWidth < NarrowHeader, tight);   // less the panel's border
         }
 
@@ -529,48 +538,38 @@ namespace Wv2Overlay.Ui
         private void OnItemMouseDown(object sender, MouseButtonEventArgs e)
         {
             _pressPoint = e.GetPosition(this);
-            _mayTake = true;
-            var vm = (OverlayViewModel)DataContext;
-            if (vm.IsEditing && vm.Custom.IsFree && !IsInsideButton(e.OriginalSource as DependencyObject)) BeginBoxDrag((FrameworkElement)sender, e);
+            var edge = ((OverlayViewModel)DataContext).IsEditing && Custom.IsFree ? (e.OriginalSource as FrameworkElement)?.Tag switch
+            {
+                "BoxR" => ResizeEdge.Right, "BoxB" => ResizeEdge.Bottom, "BoxBR" => ResizeEdge.Right | ResizeEdge.Bottom, _ => ResizeEdge.None,
+            } : ResizeEdge.None;
+            _mayTake = edge == ResizeEdge.None;
+            if (!_mayTake) BeginBoxResize((FrameworkElement)sender, edge, e);
         }
 
-        /// <summary>Free layout: pressing a box moves it; pressing its right or bottom grip resizes it.</summary>
-        private void BeginBoxDrag(FrameworkElement source, MouseButtonEventArgs e)
+        /// <summary>Free: a grip on the right, the bottom or the corner of a tile was pressed.</summary>
+        private void BeginBoxResize(FrameworkElement source, ResizeEdge edge, MouseButtonEventArgs e)
         {
-            if (source.DataContext is not CustomItemViewModel item || CustomItems.ActualWidth <= 0 || CustomItems.ActualHeight <= 0) return;
-            var custom = ((OverlayViewModel)DataContext).Custom;
-            var edge = (e.OriginalSource as FrameworkElement)?.Tag switch
-            {
-                "BoxR" => ResizeEdge.Right, "BoxB" => ResizeEdge.Bottom, "BoxBR" => ResizeEdge.Right | ResizeEdge.Bottom, _ => ResizeEdge.Move,
-            };
+            if (source.DataContext is not CustomItemViewModel item) return;
             var start = item.Box;
-            var from = OnScreen(e);      // the overlay stays where it is while a box is dragged
-            double sx = Canvas.Width / CustomItems.ActualWidth, sy = Canvas.Height / CustomItems.ActualHeight;
-            _draggingBox = _inPieces;
+            var from = OnScreen(e);
+            var area = PlacementMath.PickArea(Bounds, WorkAreasDip());
+            var most = new Size((area.Width / Scale - 2 * FreeLayout.Pad) / FreeLayout.DrawnX, area.Height / Scale - 2 * FreeLayout.Pad);
+            _draggingBox = true;
 
-            bool dragged = false;
             void Drag(object s, MouseEventArgs args)
             {
-                var now = OnScreen(args);
-                var delta = new Vector((now.X - from.X) * sx, (now.Y - from.Y) * sy);
-                if (delta.Length == 0) return;
-                if (!dragged && edge == ResizeEdge.Move && !IsDragGesture(from, now)) return;      // a click with an unsteady hand
-                dragged = true;
-                if (edge == ResizeEdge.Move) custom.MoveBox(item.Id, start, delta);
-                else custom.ResizeBox(item.Id, start, edge, delta);
+                var by = OnScreen(args) - from;
+                if (by.Length > 0) Custom.ResizeBox(item.Id, start, edge, new Vector(by.X / Scale / FreeLayout.DrawnX, by.Y / Scale), most);
             }
-            void Up(object s, MouseButtonEventArgs args) => source.ReleaseMouseCapture();
-            void Lost(object s, MouseEventArgs args)
+            void Up(object s, MouseButtonEventArgs args) { source.ReleaseMouseCapture(); Done(); }      // Windows may not have given the capture
+            void Lost(object s, MouseEventArgs args) => Done();
+            void Done()
             {
                 source.MouseMove -= Drag; source.MouseLeftButtonUp -= Up; source.LostMouseCapture -= Lost;
-                System.Windows.Controls.Panel.SetZIndex(source, 0);
-                if (dragged) custom.Settle(item.Id, edge);   // only now: while dragging it may pass over other boxes
-                if (!_draggingBox) return;
+                Custom.EndResize();
                 _draggingBox = false;
-                Pieces.Show();
             }
 
-            System.Windows.Controls.Panel.SetZIndex(source, 1);   // the box in hand is drawn over the others
             source.CaptureMouse();
             source.MouseMove += Drag;
             source.MouseLeftButtonUp += Up;
@@ -595,7 +594,7 @@ namespace Wv2Overlay.Ui
         private void OnItemMouseMove(object sender, MouseEventArgs e)
         {
             var vm = (OverlayViewModel)DataContext;
-            if (_tileDrag != null || !_mayTake || !vm.IsEditing || vm.Custom.IsFree || e.LeftButton != MouseButtonState.Pressed || IsInsideButton(e.OriginalSource as DependencyObject)
+            if (_tileDrag != null || !_mayTake || !vm.IsEditing || e.LeftButton != MouseButtonState.Pressed || IsInsideButton(e.OriginalSource as DependencyObject)
                 || !IsDragGesture(_pressPoint, e.GetPosition(this)) || FindItem((DependencyObject)sender) is not { } item) return;
             var source = (FrameworkElement)sender;
             _mayTake = false;
@@ -718,11 +717,11 @@ namespace Wv2Overlay.Ui
         private void BeginDrag(ResizeEdge edge, UIElement source, MouseButtonEventArgs e)
         {
             if (e.ChangedButton != MouseButton.Left || e.ButtonState != MouseButtonState.Pressed) return;
+            Pieces.Question?.Close();
             _dragEdge = edge;
             _dragStartRect = new Rect(Left, Top, Width, Height);
             _dragStartMouse = Pointer();
-            _dragScale = Scale;
-            if (_inPieces) Pieces.StartSizing(this);
+            if (_inPieces) Pieces.StartSizing(this, ArmOf(source, edge));
             source.CaptureMouse();
             source.MouseMove += OnDragMove;
             source.LostMouseCapture += OnDragEnd;
@@ -754,34 +753,10 @@ namespace Wv2Overlay.Ui
                 Pieces.SizeTo(this, _dragEdge, rect);
                 return;
             }
-            var vm = (OverlayViewModel)DataContext;
-            if (_dragEdge != ResizeEdge.Move && vm.IsEditing && IsFreeLayout) rect = GiveRoom(vm.Custom, rect);
             bool below = _title?.IsBelow == true;
             Apply(rect);
             if (_title != null && _title.IsBelow != below) HoldTitle();
-        }
-
-        private double _dragScale;
-        private bool _givingRoom;
-
-        /// <summary>Editing a Free layout, the window's edge adds or removes room around the boxes; they keep their size.</summary>
-        private Rect GiveRoom(CustomLayoutViewModel custom, Rect rect)
-        {
-            _givingRoom = true;
-            try
-            {
-                // first make the arrangement match the window as it is, in case it had been resized out of proportion
-                custom.FitCanvas(Room(Width, Height));
-                custom.SetCanvas(Room(rect.Width, rect.Height));
-            }
-            finally { _givingRoom = false; }
-            double width = custom.DesignWidth * _dragScale, height = custom.DesignHeight * _dragScale;
-            double left = (_dragEdge & ResizeEdge.Left) != 0 ? _dragStartRect.Right - width : rect.Left;
-            double top = (_dragEdge & ResizeEdge.Top) != 0 ? _dragStartRect.Bottom - height : rect.Top;
-            return new Rect(left, top, width, height);
-
-            // a big overlay dragged very short is lower than its own header: then there is no room, not less than none
-            Size Room(double w, double h) => new Size(w / _dragScale, Math.Max(0, h / _dragScale - ShapeLayout.HeaderAndPadding));
+            if (_dragEdge == ResizeEdge.Move) Pieces.ShowMeeting(this, Pointer());
         }
 
         private void EndTitleMove()
@@ -810,8 +785,11 @@ namespace Wv2Overlay.Ui
             source.MouseLeftButtonUp -= OnDragUp;
             bool moved = _dragEdge == ResizeEdge.Move;
             _dragEdge = ResizeEdge.None;
-            if (_title != null) { EndTitleMove(); return; }
-            if (moved) EndMove(); else if (_inPieces) Pieces.EndSizing(this);
+            var onto = moved ? Pieces.EndMeeting(this, Pointer()) : null;
+            if (_title != null) EndTitleMove();
+            else if (moved) EndMove();
+            else if (_inPieces) Pieces.EndSizing(this);
+            if (onto != null) Pieces.AskToCombine(this, onto, Pointer());
         }
     }
 }
