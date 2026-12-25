@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-25 — A new Help page with moving pictures
+
+### Added
+- **Help** starts with picture cards for the most common things, and a search box that finds topics by any word in them.
+- Eight topics, and **I can't click or move the overlay**, have a moving picture that shows each step. Click a step to see it, or **Pause** to stop it. The app draws the pictures itself with sample numbers, so your own overlay is not touched. They stop when Help is out of sight, and stand still when animations are switched off in Windows.
+- A button under a topic opens the page of Settings it is about.
+
+### Changed
+- The steps in **Help** are shorter. Details moved to a note below them.
+
 ## 2026-12-25 — Pins from more cards and WireViews
 
 ### Added
