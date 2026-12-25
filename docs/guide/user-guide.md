@@ -1,0 +1,246 @@
+# User guide
+
+How to set up and change the overlay. New here? Start with the [README](../../README.md).
+
+- [Moving, locking and hiding](#moving-locking-and-hiding)
+- [Hotkeys](#hotkeys)
+- [Layouts](#layouts)
+- [The Readings menu](#the-readings-menu)
+- [Changing a tile](#changing-a-tile)
+- [Bar and text line](#bar-and-text-line)
+- [Separate overlays](#separate-overlays)
+- [Appearance](#appearance)
+- [Tile designs](#tile-designs)
+- [Alerts](#alerts)
+- [Updates and settings file](#updates-and-settings-file)
+
+The pictures show example readings.
+
+## Moving, locking and hiding
+
+- **Move:** drag anywhere on the overlay.
+- **Resize:** drag any edge or corner; text and tiles scale. The overlay always stays inside the screen.
+- **Lock:** click the padlock, or press **Ctrl+Alt+L**. Clicks then pass through to the game. Unlock it the same way, or from the tray icon.
+- **Hide or show:** left-click the tray icon, or press **Ctrl+Alt+O**.
+- **Menu:** right-click the overlay or the tray icon. It has the connection status, **Layout**, hide/show, **Lock overlay**, **Alert mode**, **Readings…**, **Settings…**, **Help**, **Reset position and size** and **Quit**. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
+
+### The title bar
+
+The title bar fades away by itself, so it takes less room and does not catch clicks in a game. Rest the pointer on the overlay
+for half a second, without moving it or pressing a button, to bring it back. To keep it in sight, switch off
+**Hide it until I point at the overlay** in the **Controls** menu in Settings. This is one setting for every overlay.
+
+Its icons work even while the overlay is locked:
+
+| Icon | What it does |
+|---|---|
+| **Bell** | Switches [alert mode](#alert-mode) on or off. Yellow is on |
+| **Eye** | Hides the overlay. A small eye stays at the top left of the screen; click it to bring the overlay back |
+| **Padlock** | Locks or unlocks. Amber and closed is locked, grey and open is not |
+| **X** | Closes the app in two clicks: the first turns it red, the second closes. It asks first if a layout has unsaved changes |
+
+The X stays red for 2 seconds. **Second click on X within**, in the **Controls** menu, changes that to anything from 1 to 10.
+
+## Hotkeys
+
+| Keys | What they do |
+|---|---|
+| **Ctrl+Alt+O** | Show or hide the overlay |
+| **Ctrl+Alt+L** | Lock or unlock it |
+
+They work anywhere in Windows, also inside a game. To change one, open the **Controls** menu in Settings, click the keys and press
+the new ones together, with Ctrl, Alt or Win. **✕** turns one off, and **Reset to default** puts both back. If another program
+already uses the keys, the page says so and keeps your old ones.
+
+## Layouts
+
+A layout is a set of readings with their order, sizes and names. Three come with the app. The first time it starts, the overlay
+shows **WireView Pro 2** if it finds a WireView within a few seconds, otherwise **Gaming**.
+
+- **Gaming:** FPS with 1% low and a frame-time graph, graphics card load, temperature and power, processor load, and memory, on one line.
+- **WireView Pro 2:** the six pin currents, above total power, total current, average voltage and imbalance.
+- **Temperatures:** GPU Core, Hot Spot and GPU RAM, and the WireView's four. Those four are left out while there is no WireView.
+
+![Temperatures layout: three graphics card temperatures above four WireView temperatures](../images/overlay-temperatures.png)
+
+**Switch** by right-clicking the overlay or the tray icon and picking one under **Layout**. The text size stays the same.
+
+### Making your own
+
+Right-click the overlay and choose **Settings…**. In the **Layout** menu:
+
+- **New**, **Duplicate**, **Delete** and **Rename** manage your layouts. The three presets cannot be renamed or deleted, but you can change them, and **Restore preset** puts one back.
+- **Start from a ready-made layout** has **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
+- **Show as** switches between **Tiles**, **Bar** and **Text line**.
+- **Arrange** puts the tiles in a **Grid**, a **Column** or a **Row**. With **Freeform (advanced)** you place them anywhere, at any size. The text line has the same choices, except Freeform.
+
+![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](../images/overlay-custom.png)
+
+While the **Layout** page or the Readings menu is open you can edit the overlay itself: every tile has an outline and the overlay is unlocked.
+Editing lasts until you close Settings.
+
+![The Settings window with its Layout menu open, beside an overlay in edit mode with the size, opacity, design and remove buttons showing on the FPS tile](../images/layout-editor.png)
+
+### Saving
+
+- Changes to a layout are a preview until you press **Save**, at the bottom. **Undo** drops the changes made since you last saved.
+- **Done**, closing the window, switching layouts, **New**, **Duplicate** and quitting the app all ask first if anything is unsaved. **Cancel** goes back.
+- If the overlay is unlocked, **Done** also asks whether to lock it. Tick **Do not ask again** to keep your answer; **When I click Done** in the **Controls** menu changes it later.
+- **Delete** takes effect at once, after asking.
+- Everything else, such as **Appearance** and **Controls**, is saved as you change it.
+
+## The Readings menu
+
+This is where you choose what the overlay shows. Point at the overlay and click the list below the wrench, or right-click the
+overlay or the tray icon and choose **Readings…**.
+
+![The Readings menu beside the overlay: the readings that are on at the top, the others in categories below](../images/readings-menu.png)
+
+- **On the overlay**, at the top, has the readings that are on. The switch takes one off, the bell watches it in [alert mode](#alert-mode), and the name opens its own menu.
+- **More readings** has the rest in five categories. Click one to open it and switch a reading on.
+- **Where readings come from**, at the bottom, has the pin source, the GPU tool and **Undo FPS setup**.
+
+Changes show at once. **Done** keeps them, and **Undo** puts back everything changed since the menu opened. While Settings is open,
+they wait for **Save** there. With every reading off, the overlay says **Add a reading**; click that to open the menu.
+
+What each reading is and where it comes from is in [Readings and supported cards](readings-and-cards.md).
+
+## Changing a tile
+
+Click a reading while editing, right-click it at any time, or click its name in the Readings menu. Its menu has three tabs:
+
+- **Look:** name, size, design and colour.
+- **See-through:** the opacity of the tile, and of the overlay it is in.
+- **Alarm:** the [tile alarm](#tile-alarm), and the Warning and Critical limits.
+
+While editing, move the mouse over a tile for quick buttons:
+
+- **S / M / L** steps through a quarter, half and full row.
+- **◀ ▶** step through the designs.
+- **◐** sets this tile's own opacity. The six pins count as one tile.
+- **⇄** swaps the two halves of a two-part M design.
+- Drag a tile onto another to reorder them.
+
+What counts where:
+
+- **Names** belong to one layout. For the pins it is the word before the number. The bar keeps its short names, except for the two probes.
+- **Limits** are the same in every layout.
+- **Colours** are separate for tiles, the bar and the text line. Picking one changes whichever is showing.
+
+## Bar and text line
+
+**Bar** puts every reading on one line, grouped under coloured names, much like a handheld's performance bar. **Text line** shows them as plain text.
+
+![A Custom layout shown as text: six readings under the names of their groups](../images/overlay-text.png)
+
+**Groups on the bar**, in the **Layout** menu, lists the groups from left to right:
+
+- Drag a group up or down to move it. With Settings open you can also drag it on the bar itself.
+- The switch turns the whole group off, and on again with the readings it had.
+- **Change** opens a group, to switch single readings on or off. For another order, click **Set order** and then the readings one after another.
+- The coloured square changes the group's colour, on the bar and in the text line, in every layout.
+
+Each layout has its own order, and the tiles keep theirs.
+
+To arrange a bar or text by hand, drag a group by its name beside, above or below another one. A reading moves the same way inside
+its own group. **Reset arrangement** undoes it.
+
+## Separate overlays
+
+A layout can be split into up to four overlays, each in its own place and size, on any monitor.
+
+![A game with three overlays: FPS, 1% low and frame time at the top, graphics card readings at the left and processor readings at the right](../images/overlay-separate.png)
+
+- **Split:** with **Tiles** chosen and the **Layout** menu open, drag a tile far away from the others. It becomes an overlay of its own.
+- **Combine:** drop one overlay on another by its **Move** handle and click **Yes**, or right-click and choose **Combine into one overlay**.
+- **Move a reading:** use the numbers in its menu or in the Readings menu. You can also tick it under **Readings** in the menu of an overlay. A reading you switch on joins the overlay whose list you clicked.
+- **Hide:** right-click an overlay and choose **Hide overlay 2**. It keeps its place. **Show overlay 2**, in the same menu or that of the tray icon, brings it back; so does its switch under **Separate overlays**.
+- **Remove:** right-click and choose **Remove overlay 2**. Its readings leave the layout with it. KelVolt asks first, and **Undo** puts it back.
+- **Monitors:** when a monitor is switched off, its overlays come to one that is left, and go back when it returns.
+
+**Its own look:** click the wrench beside an overlay, or right-click it and choose **Overlay 2 settings**. There you change its
+background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles. What you don't change follows
+the global setting. The round arrows go back to it, and **Use for all** gives every overlay the same.
+
+## Appearance
+
+All of these are in the **Appearance** menu in Settings.
+
+- **Background opacity** and **Tile opacity** fade the panel and the tiles separately. They are global; a single tile or overlay can have its own, and the round arrow beside it goes back to the global setting.
+- **Fade all tiles' text and bars** fades those too. Without it they stay solid.
+- **Style** shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft light around meters and lines).
+- **Graph motion** sets how smoothly graph lines and drawn fans move: **Balanced** (the default, about 15 times a second), **Smooth** (about 30) or **Off** (graphs move only when a new reading arrives, and fans stand still).
+- **Flowing graphs** (on by default) shows the last minute with the newest readings stretched out, so they move quickly as they arrive and slow down as they age.
+- **Grid lines** adds lines behind the graphs.
+- **Overlay name** replaces your PC's name in the title bar, or hides it.
+- **Decimals** can be 1, 2 or 3.
+
+Depth, Glow, Smooth and Flowing graphs use somewhat more of your processor. The bottom left of Settings shows what the overlay uses,
+updated every 2 seconds and counted the way Task Manager does.
+
+The same layout over a bright background, at three opacity settings:
+
+![One Custom layout over a bright landscape at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](../images/overlay-opacity.png)
+
+A tile past its Warning or Critical limit keeps its opacity unless its [tile alarm](#tile-alarm) is on. In alert mode it turns solid until
+the reading has been normal for five seconds.
+
+## Tile designs
+
+A wider tile has more designs. Almost every reading has the same ones, and each saved layout remembers your choice. Meters turn yellow and red
+at the reading's Warning and Critical limits.
+
+| Size | Designs |
+|---|---|
+| S (9) | fill, shift lights, VU meter, thermometer or gauge, ring, monitor readout, trace, needle dial, plain number |
+| M (16) | a full fill tile; six of the small designs beside the highest and lowest; five of them beside a graph; a graph; a large number; full-width shift lights; full-width VU meter |
+| L (10) | level bar, rev strip, peak-hold meter, lying gauge, ring set, tuner dial, on-screen readout, history columns, graph and time spent, low-now-high |
+
+![Small tiles: pin shift lights, shift lights, a VU meter and a thermometer](../images/overlay-compact.png)
+
+![Medium tiles: a fill tile beside a graph, a power graph, gauges and rings beside the highest and lowest, a large number and the six pins](../images/overlay-designs.png)
+
+![Large tiles: the six pins with lowest and highest, a graph with time spent, a peak-hold meter, a rev strip and a ring set](../images/overlay-graphs.png)
+
+**Pins** has the same designs, drawn for all six wires at once. At M and L it starts with one of its own: a tile for each pin that fills with its current.
+
+**GPU Fan** starts with a drawn fan: one at S, every fan of the card at M, and the whole card at L. They replace the gauges and, at L, the ring set. They turn faster as the real fans do, but
+slower than in real life. On a card with more than one fan, the M fill, the full-width M VU meter, the L level bar and the L peak-hold meter show each fan too.
+
+**Graphs** show the last minute, with the highest and lowest readings as dashed lines and a tag on the scale for the current value (the graph of several pins has no tag).
+With Flowing graphs off, they show the last 5 to 60 seconds, depending on how often the reading updates.
+Highest and lowest count from when the overlay starts; unlock the overlay and double-click a tile to reset them.
+
+## Alerts
+
+There are two kinds, and only one is in use at a time.
+
+### Tile alarm
+
+While the overlay is on screen, a tile past its Warning number pulses in yellow. Past Critical it pulses in red, twice as fast.
+
+- Switch it on in the menu of a reading, or for all of them in the **Alerts** menu. Only the pins have it on from the start.
+- It waits 3 seconds, pulses for 5 and rests for 10, until the reading is back to normal. The tile keeps its colour while it rests. Critical does not rest.
+- **Timing** changes that for every tile, or for one in its own menu.
+- It does not work on the bar and the text line.
+
+### Alert mode
+
+Alert mode keeps the overlay hidden until a watched reading reaches its Warning number. Switch it on with the bell in the title bar, in the right-click menu or in the **Alerts** menu in Settings.
+
+![The Alerts menu in Settings, with the watched readings and what appears](../images/settings-alerts.png)
+
+- **What to watch:** choose the readings and their numbers in the **Alerts** menu. The bell beside a reading in the Readings menu does the same. The round arrow puts back the usual number.
+- **How it looks:** each reading can alert **As in layout** (the start), as a tile of size **S**, **M** or **L** in any design, as a short **Bar** strip, or as **Text**. **Use for all readings** copies one look to the others, and the preview shows them together. The looks are the same in every layout. With **Show** set to **Everything** they are not used.
+- **Where:** alerts appear at the top left of the screen, in the order they went off. **Where** moves them to the top center, the top right or a spot of your own.
+- **Wait before showing** (0 to 60 seconds, 0 at the start) is how long a reading must stay past its number first.
+- **Keep showing for** (1 to 60 seconds, 5 at the start) is how long the alert stays once the reading is back to normal.
+
+**To peek while it waits,** click the small bell in the corner of the screen. The overlay shows for 5 seconds, counted down in the bell; **Hide again after**, under **Timing**, changes that.
+It does not count while your mouse is on the overlay, and starts 3 seconds after the mouse has left. The show/hide hotkey keeps the overlay up.
+
+## Updates and settings file
+
+- **Updates:** a few seconds after it starts, the app asks GitHub once whether there is a newer version. If there is, it shows **Download update?** at the bottom right of the screen, and **Yes** opens the download page. Turn this off with **Don't tell me again**, or with **Tell me about updates when the app starts** on the **About** page. *Check for updates* there also shows what is new.
+- **Settings file:** everything is saved in `%APPDATA%\wv2-overlay\settings.json`. Delete that file to reset everything.
+- **Coming from an older version?** A single Custom layout becomes "Custom 1". Basic, Power or All becomes a layout of your own with that name, if you were using it.
