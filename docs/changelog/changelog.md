@@ -4,7 +4,7 @@
 
 ### Added
 - Every reading can be renamed, not only the two probes: on the **Readings** page, or in the window that opens when you click a reading on the overlay. Each layout has its own names, and **Reset name** puts the usual one back. For the pins the word before the number changes. The bar keeps its short names, except for the probes.
-- The window of a clicked reading has **Tile opacity**. Moving it gives that tile its own value, and **↺ Auto** makes it follow the **Appearance** page again. Under **Whole overlay** it also has **Background opacity** and **Fade text and bars too**, the same settings as on that page.
+- The window of a clicked reading has **Tile opacity** and **Fade text and bars too** for that tile alone. Changing one gives the tile its own value, and **↺ Auto** makes it follow the **Appearance** page again. Under **Whole overlay** it also has **Background opacity** and the **Fade text and bars too** of every tile, the same settings as on that page.
 - FPS comes back by itself, usually within a few seconds, when another program ends the Windows trace it is read from.
 - Readings whose source is lost come back by themselves. One that has worked is asked for again as long as the app runs. One that this PC does not have is left alone.
 

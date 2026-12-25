@@ -24,7 +24,7 @@ namespace Wv2Overlay.Ui
         private readonly TextBlock _title = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly List<Button> _sizes = new List<Button>();
         private readonly Border _designLine, _fadeLine;
-        private readonly TextBlock _tileOpacityNote = Small(), _heading = Heading("");
+        private readonly TextBlock _tileOpacityNote = Small(), _tileFadeNote = Small(), _heading = Heading("");
         private readonly StackPanel _tileLines = new StackPanel();
         private bool _closing, _placed, _showing;
 
@@ -84,10 +84,18 @@ namespace Wv2Overlay.Ui
             _tileLines.Children.Add(_designLine = Line("Design", designs));
 
             TileOpacity = Slide("Tile opacity", OverlaySettings.MinBoxOpacity, value => _layout.SetOpacity(id, value));
-            AutoButton = new Button { ToolTip = "Follow Tiles on the Appearance page again", FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(AutoButton, "Auto");
-            AutoButton.Click += (_, __) => _layout.SetOpacity(id, null);
+            AutoButton = Auto("Tile opacity", "Follow Tiles on the Appearance page again", () => _layout.SetOpacity(id, null));
             _tileLines.Children.Add(Line("Tile opacity", SliderRow(TileOpacity, AutoButton), _tileOpacityNote));
+
+            TileFade = new SwitchBox { VerticalAlignment = VerticalAlignment.Center };
+            TileFade.SetResourceReference(StyleProperty, "Switch");
+            AutomationProperties.SetName(TileFade, "Fade this tile's text and bars too");
+            TileFade.Click += (_, __) => _layout.SetFade(id, TileFade.IsChecked == true);
+            FadeAutoButton = Auto("Fade text and bars too", "Follow Fade text and bars too on the Appearance page again", () => _layout.SetFade(id, null));
+            var fadeRow = new StackPanel { Orientation = Orientation.Horizontal };
+            fadeRow.Children.Add(FadeAutoButton);
+            fadeRow.Children.Add(TileFade);
+            _tileLines.Children.Add(Line("Fade text and bars too", fadeRow, _tileFadeNote));
 
             NameLine = new ReadingName(_layout, id);
             var nameFrame = new Border { Child = NameLine };
@@ -166,6 +174,10 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Puts the tile's opacity back on Auto; greyed out while it is.</summary>
         public Button AutoButton { get; }
+
+        /// <summary>Whether this tile's text and bars fade along with it; <see cref="FadeAutoButton"/> lets it follow the whole overlay again.</summary>
+        public SwitchBox TileFade { get; }
+        public Button FadeAutoButton { get; }
         public Slider BackgroundOpacity { get; }
         public SwitchBox FadeSwitch { get; }
 
@@ -275,6 +287,21 @@ namespace Wv2Overlay.Ui
             return slider;
         }
 
+        private static Button Auto(string setting, string tip, Action follow)
+        {
+            var button = new Button { ToolTip = tip, FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(button, setting + ": Auto");
+            button.Click += (_, __) => follow();
+            return button;
+        }
+
+        private void ShowAuto(Button button, TextBlock note, bool auto)
+        {
+            button.IsEnabled = !auto;
+            button.Content = auto ? "Auto" : "\u21BA Auto";
+            note.Text = auto ? "Follows Appearance" : Id == "pins" ? "Only the pins" : "Only this tile";
+        }
+
         private static StackPanel SliderRow(Slider slider, Button? before = null)
         {
             var value = new TextBlock();
@@ -306,10 +333,9 @@ namespace Wv2Overlay.Ui
             TileOpacity.Value = tile?.Opacity ?? _options?.BoxOpacity ?? _overlay.TileOpacity;
             _showing = false;
             if (!tiles) return;
-            bool auto = tile!.Opacity == null;
-            AutoButton.IsEnabled = !auto;
-            AutoButton.Content = auto ? "Auto" : "\u21BA Auto";
-            _tileOpacityNote.Text = auto ? "Follows Appearance" : Id == "pins" ? "Only the pins" : "Only this tile";
+            TileFade.IsChecked = tile!.Fade ?? _options?.FadeBoxContent ?? _overlay.FadeBoxContent;
+            ShowAuto(AutoButton, _tileOpacityNote, tile.Opacity == null);
+            ShowAuto(FadeAutoButton, _tileFadeNote, tile.Fade == null);
             for (int i = 0; i < Sizes.Length; i++) _sizes[i].SetResourceReference(StyleProperty, tile!.SizeText == Sizes[i].Letter ? "SegmentOn" : "Segment");
             _designLine.Visibility = tile!.HasChoice ? Visibility.Visible : Visibility.Collapsed;
             int count = BoxDesigns.Count(Id, tile.Shown);

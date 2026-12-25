@@ -587,16 +587,18 @@ namespace Wv2Overlay.Ui
             Repaint();
         }
 
-        /// <summary>Global value for every tile, or the layout's own value for it; solid while it warns, so a warning can always be seen.</summary>
+        /// <summary>Global values for every tile, or the layout's own values for it; solid while it warns, so a warning can always be seen.</summary>
         private void FadeTiles()
         {
             foreach (var info in ComponentCatalog.All)
             {
-                double faded = Custom.Tiles.FirstOrDefault(t => t.Id == info.Id)?.Opacity ?? _tileOpacity;
+                var own = Custom.Tiles.FirstOrDefault(t => t.Id == info.Id);
+                double faded = own?.Opacity ?? _tileOpacity;
+                bool content = own?.Fade ?? _fadeContent;
                 foreach (var tile in info.Id == "pins" ? Tiles : ResolveTile(info.Id) is { } one ? new[] { one } : Array.Empty<TileViewModel>())
                 {
                     tile.BoxOpacity = ShowsWarning(info.Id, tile) ? 1.0 : faded;
-                    tile.ContentOpacity = _fadeContent ? tile.BoxOpacity : 1.0;
+                    tile.ContentOpacity = content ? tile.BoxOpacity : 1.0;
                 }
             }
         }

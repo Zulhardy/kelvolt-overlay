@@ -70,6 +70,11 @@ namespace Wv2Overlay.Ui
         /// <summary>Box-background override (0..1); null means Auto, i.e. follow the Box opacity menu setting.</summary>
         public double? Opacity { get => _opacity; set { if (Set(ref _opacity, value)) { Raise(nameof(OpacityTip)); Raise(nameof(OpacityText)); } } }
 
+        private bool? _fade;
+
+        /// <summary>Whether the text and bars fade along with the tile; null means Auto, i.e. follow the setting of the whole overlay.</summary>
+        public bool? Fade { get => _fade; set => Set(ref _fade, value); }
+
         /// <summary>Shown on the box's opacity button while editing: "Auto" or the percentage.</summary>
         public string OpacityText => _opacity is double o ? $"{o:P0}" : "Auto";
 
@@ -751,6 +756,15 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
+        /// <param name="fade">Null puts it back on Auto.</param>
+        public void SetFade(string id, bool? fade)
+        {
+            var item = Tiles.FirstOrDefault(t => t.Id == id);
+            if (item == null) return;
+            item.Fade = fade;
+            Touched();
+        }
+
         /// <summary>Moves the box to its next design (<paramref name="step"/> 1) or its previous one (-1), wrapping round at either end.</summary>
         public void ToggleStyle(string id, int step = 1)
         {
@@ -783,11 +797,12 @@ namespace Wv2Overlay.Ui
                 BarOrder.ToSave(_barOrder, _bar, items), _barOff.Count > 0 ? _barOff.ToArray() : null, _names);
         }
 
-        private LayoutItem ToItem(CustomItemViewModel t) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free), t.Swapped);
+        private LayoutItem ToItem(CustomItemViewModel t) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free), t.Swapped, t.Fade);
 
         private CustomItemViewModel FromItem(LayoutItem item)
         {
             var tile = NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen, item.Swapped);
+            tile.Fade = item.Fade;
             if (item.Box is FreeBox b && HasCanvas) tile.Free = new Rect(b.X * _canvas.Width, b.Y * _canvas.Height, b.W * _canvas.Width, b.H * _canvas.Height);
             return tile;
         }

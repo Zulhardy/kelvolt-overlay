@@ -100,8 +100,8 @@ namespace Wv2Overlay.Ui
                     "Open the **Appearance** page.",
                     "Drag **Background** for the panel, or **Tiles** for the tiles on it.",
                     "Switch on **Fade text and bars too** to fade everything.",
-                    "For one tile, click it on the overlay while **Settings** is open and drag **Tile opacity**. **↺ Auto** makes it follow **Tiles** again.",
-                }, "The page is saved straight away; one tile's own opacity needs **Save**. A tile over its Warning or Critical number is never faded.", SettingsPage.Appearance),
+                    "For one tile, click it on the overlay while **Settings** is open and drag **Tile opacity**. Below it, **Fade text and bars too** counts for that tile only. **↺ Auto** makes either follow this page again.",
+                }, "The page is saved straight away; one tile's own settings need **Save**. A tile over its Warning or Critical number is never faded.", SettingsPage.Appearance),
                 new HelpTopic("Get a newer version", new[]
                 {
                     "Open the **About** page and click **Check for updates**.",
