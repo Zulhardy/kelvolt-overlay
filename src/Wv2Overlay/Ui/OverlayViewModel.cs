@@ -10,12 +10,15 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
+    /// <summary>What gives the pins and their totals right now. With None, the totals come from the GPU tool.</summary>
+    public enum PinsFrom { None, WireView, Card }
+
     public sealed class OverlayViewModel : ObservableBase
     {
-        private const string Dash = "—";
+        private const string Dash = "—", NoSource = "No pin source";
         private string? _gpuName, _cpuName, _pcName;
         private bool _showPcName = true;
-        private string _statusText = "WVP2 not detected";
+        private string _statusText = NoSource;
         private bool _statusOk;
         private int _decimals = 1;
         private LinkState _state = LinkState.Disconnected;
@@ -569,8 +572,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Names the pin behind the highest and, for the imbalance, the lowest reading.</summary>
         private void CaptionPins()
         {
-            if (_state != LinkState.Connected || _frame == null) return;
-            var stats = PinStats.Of(_frame.PinCurrentA);
+            if (PinFrame is not { } frame) return;
+            var stats = PinStats.Of(frame.PinCurrentA);
             PinMax.SubText = stats.MaxIndex < 0 ? "" : Tiles[stats.MaxIndex].PinLabel;
             PinImbalance.SubText = stats.MaxIndex < 0 ? "" : $"{Tiles[stats.MaxIndex].PinLabel} vs {Tiles[stats.MinIndex].PinLabel}";
         }
@@ -831,19 +834,90 @@ namespace Wv2Overlay.Ui
             _ => "GPU-Z",
         };
 
-        /// <summary>True while the readings come from the WireView; otherwise the three totals come from the GPU tool.</summary>
         public bool WireViewConnected => _state == LinkState.Connected;
 
+        /// <summary>The connected WireView's name; null without one.</summary>
+        public string? WireViewModel => WireViewConnected ? _frame?.Model : null;
+
+        /// <summary>Why there is no WireView.</summary>
+        public string WireViewProblem => _state switch
+        {
+            LinkState.Unsupported => "Unsupported device",
+            LinkState.LockDenied => "USB lock blocked (WireView2 runs as another user?)",
+            _ => "not found",
+        };
+
+        /// <summary>The graphics card of this PC; null when Windows does not say.</summary>
+        public GpuCard? Card
+        {
+            get => _card;
+            set { _card = value; PinCard = PinSensorCards.Find(value); }
+        }
+        private GpuCard? _card;
+
+        /// <summary>The same card, when it is one with pin sensors this app can read.</summary>
+        public PinSensorCard? PinCard { get; private set; }
+
+        public bool CardPinsWork => PinCard != null && _gpu.CardPins != null;
+
+        private PinSource _pinSource;
+
+        /// <summary>The user's choice for a PC with a WireView and a card with pin sensors.</summary>
+        public PinSource PinSource
+        {
+            get => _pinSource;
+            set
+            {
+                if (!Set(ref _pinSource, value)) return;
+                Render();
+                Restyle();
+                UpdateAlerts();
+                Repaint();
+                TellPinsFrom();
+            }
+        }
+
+        public PinsFrom PinsFrom
+        {
+            get
+            {
+                var choice = PinCard == null ? PinSource.Automatic : _pinSource;      // a choice from before the card was changed
+                if (choice != PinSource.Card && WireViewConnected) return PinsFrom.WireView;
+                return choice != PinSource.WireView && CardPinsWork ? PinsFrom.Card : PinsFrom.None;
+            }
+        }
+
+        private SensorFrame? PinFrame => PinsFrom switch { PinsFrom.WireView => _frame, PinsFrom.Card => _gpu.CardPins, _ => null };
+
+        private (PinsFrom, bool, string?) _toldPinsFrom;
+
+        /// <summary>Tells the Readings page, but only when something is different: this is asked with every reading.</summary>
+        private void TellPinsFrom()
+        {
+            var now = (PinsFrom, CardPinsWork, WireViewModel);
+            if (now == _toldPinsFrom) return;
+            _toldPinsFrom = now;
+            Raise(nameof(PinsFrom));
+        }
+
         private string? _totalsSource;   // what supplied the last value the three totals recorded
+        private PinsFrom _pinsRecorded;   // and the last pins
 
         /// <summary>One source's highest and lowest are not another's; a drop that brings no other source keeps them.</summary>
         private void NoteTotalsSource(SensorFrame? f)
         {
-            string? source = f != null ? "WireView"
-                : !WireViewConnected && !(double.IsNaN(_gpu.ConnectorA) && double.IsNaN(_gpu.ConnectorW) && double.IsNaN(_gpu.ConnectorV)) ? ToolName : null;
+            string? source = f != null ? PinsFrom.ToString()
+                : PinsFrom == PinsFrom.None && !(double.IsNaN(_gpu.ConnectorA) && double.IsNaN(_gpu.ConnectorW) && double.IsNaN(_gpu.ConnectorV)) ? ToolName : null;
             if (source == null) return;
             if (_totalsSource != null && _totalsSource != source) ResetConnectorExtremes();
             _totalsSource = source;
+            if (f == null || _pinsRecorded == PinsFrom) return;
+            if (_pinsRecorded != PinsFrom.None)
+            {
+                foreach (var t in new[] { PinMax, PinImbalance }) { Record(t, double.NaN); ResetExtremes(t.Trend!); }
+                foreach (var pin in PinTrends) { pin.History.Add(Now(), double.NaN); ResetExtremes(pin); }
+            }
+            _pinsRecorded = PinsFrom;
         }
 
         private void ResetConnectorExtremes()
@@ -887,6 +961,7 @@ namespace Wv2Overlay.Ui
             NoteMissingWireView();
             if (reading.GpuDriver.Length > 0) GpuSource = reading.GpuDriver;
             RenderGpu();
+            if (PinsFrom != PinsFrom.WireView) RenderPins();
             Record(GpuTemps[0], reading.CoreC);
             Record(GpuTemps[1], reading.HotSpotC);
             Record(GpuTemps[2], reading.MemoryC);
@@ -908,7 +983,9 @@ namespace Wv2Overlay.Ui
             Record(RamClock, reading.RamSpeedMTs);
             HotSpotGap.Add(Now(), reading.HotSpotC - reading.CoreC);
             // A lost WireView link is reported only once; keep recording gaps so its graphs keep moving.
-            if (_frame == null) RecordWireView(null);
+            if (_frame == null) RecordBoard(null);
+            if (_frame == null || PinsFrom != PinsFrom.WireView) RecordPins(PinFrame);
+            TellPinsFrom();
             Restyle();
             UpdateAlerts();
             Repaint();
@@ -932,7 +1009,6 @@ namespace Wv2Overlay.Ui
             ShowClock(CpuClock, _gpu.CpuMHz);
             ShowUsed(RamUsed, _gpu.RamUsedMiB, _gpu.RamTotalMiB, format);
             ShowClock(RamClock, _gpu.RamSpeedMTs);
-            if (!WireViewConnected) RenderFallback(format);
         }
 
         private GpuSensorReading _fpsReading = GpuSensorReading.Unavailable;
@@ -986,11 +1062,13 @@ namespace Wv2Overlay.Ui
             _state = state;
             _frame = state == LinkState.Connected ? frame : null;
             Render();
-            RecordWireView(_frame);
+            RecordBoard(_frame);
+            if (_frame == null || PinsFrom == PinsFrom.WireView) RecordPins(PinFrame);
             Restyle();
             UpdateAlerts();
             Repaint();
             if (was != WireViewConnected) Raise(nameof(WireViewConnected));
+            TellPinsFrom();
             if (was && !WireViewConnected) _wireViewLost = Now();
             NoteMissingWireView();
         }
@@ -1001,9 +1079,10 @@ namespace Wv2Overlay.Ui
         /// <summary>A short break in the link does not take tiles away: that needs it gone for a while, or not found yet.</summary>
         private void NoteMissingWireView() => Custom.WithoutWireView = !WireViewConnected && Now() - _wireViewLost >= MissingAfter;
 
-        private void RecordWireView(SensorFrame? f)
+        /// <summary>The pins and what is made of them; without a pin source the GPU tool's totals.</summary>
+        private void RecordPins(SensorFrame? f)
         {
-            bool tool = !WireViewConnected;
+            bool tool = PinsFrom == PinsFrom.None;
             NoteTotalsSource(f);
             Record(Metrics[0], f?.TotalCurrentA ?? (tool ? _gpu.ConnectorA : double.NaN));
             Record(Metrics[1], f?.TotalPowerW ?? (tool ? _gpu.ConnectorW : double.NaN));
@@ -1011,12 +1090,17 @@ namespace Wv2Overlay.Ui
             var pins = f == null ? new PinStats(-1, double.NaN, -1, double.NaN) : PinStats.Of(f.PinCurrentA);
             Record(PinMax, pins.MaxA);
             Record(PinImbalance, pins.ImbalanceA);
-            Record(Checks, f == null ? double.NaN : Faults.Count(c => c.StateText == "FAULT"));
             for (int i = 0; i < PinTrends.Count; i++)
             {
                 PinTrends[i].History.Add(Now(), f != null && i < f.PinCurrentA.Length ? f.PinCurrentA[i] : double.NaN);
                 PinTrends[i].UpdateScale(Now().TotalSeconds, FlowingGraphs);
             }
+        }
+
+        /// <summary>What only a WireView has.</summary>
+        private void RecordBoard(SensorFrame? f)
+        {
+            Record(Checks, f == null ? double.NaN : Faults.Count(c => c.StateText == "FAULT"));
             for (int i = 0; i < Temps.Count; i++)
                 Record(Temps[i], f?.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN);
         }
@@ -1036,10 +1120,15 @@ namespace Wv2Overlay.Ui
             Show(Metrics[0], f.TotalCurrentA, MaxCurrentA, format, "A");
             Show(Metrics[1], f.TotalPowerW, MaxPowerW, format, "W");
             Show(Metrics[2], f.AvgVoltageV, MaxVoltageV, "0.000", "V"); // voltage always at full precision
+        }
+
+        /// <summary>What only a WireView has: its temperatures and its own checks.</summary>
+        private void RenderBoard(string format)
+        {
             for (int i = 0; i < Temps.Count; i++)
-                Show(Temps[i], f.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN, MaxTempC, format, "°C");
+                Show(Temps[i], _frame?.TemperaturesC is { } temps && i < temps.Length ? temps[i] : double.NaN, MaxTempC, format, "°C");
             for (int i = 0; i < Faults.Count; i++)
-                Faults[i].Show((f.FaultStatus & (1 << i)) != 0, (f.FaultLog & (1 << i)) != 0);
+                Faults[i].Show(_frame == null ? null : (_frame.FaultStatus & (1 << i)) != 0, _frame != null && (_frame.FaultLog & (1 << i)) != 0);
             SumUpChecks();
         }
 
@@ -1047,44 +1136,43 @@ namespace Wv2Overlay.Ui
         {
             RenderGpu();
             RenderFps();
-            switch (_state)
+            RenderBoard("0." + new string('0', _decimals));
+            RenderPins();
+        }
+
+        private void RenderPins()
+        {
+            string format = "0." + new string('0', _decimals);
+            StatusOk = PinsFrom != PinsFrom.None;
+            StatusText = PinsFrom switch
             {
-                case LinkState.Connected when _frame != null:
-                    StatusText = "WVP2 connected";
-                    StatusOk = true;
-                    string format = "0." + new string('0', _decimals);
-                    for (int i = 0; i < Tiles.Count; i++)
-                    {
-                        double a = _frame.PinCurrentA[i];
-                        Tiles[i].ValueText = a.ToString(format, CultureInfo.InvariantCulture) + " A";
-                        Tiles[i].Fill = TileClassifier.Fraction(a);
-                        Tiles[i].Value = a;
-                        double v = i < _frame.PinVoltageV.Length ? _frame.PinVoltageV[i] : double.NaN;
-                        Tiles[i].SubText = Num(v, "0.00", "V");
-                    }
-                    var stats = PinStats.Of(_frame.PinCurrentA);
-                    PinMax.ValueText = Num(stats.MaxA, format, "A");
-                    PinMax.Fill = TileClassifier.Fraction(stats.MaxA);
-                    PinImbalance.ValueText = Num(stats.ImbalanceA, format, "A");
-                    CaptionPins();
-                    PinImbalance.Fill = double.IsNaN(stats.ImbalanceA) ? 0 : System.Math.Min(1, stats.ImbalanceA / 3);
-                    RenderTotals(_frame, format);
-                    break;
-                default:
-                    StatusText = _state switch
-                    {
-                        LinkState.Unsupported => "Unsupported device",
-                        LinkState.LockDenied => "USB lock blocked (WireView2 runs as another user?)",
-                        _ => "WVP2 not detected",
-                    };
-                    StatusOk = false;
-                    foreach (var t in Tiles) { t.ValueText = Dash; t.Level = BoxLevel.Normal; t.Fill = 0; t.Value = double.NaN; t.SubText = Dash; }
-                    foreach (var t in Temps) { t.ValueText = Dash; t.Fill = 0; }
-                    foreach (var t in new[] { PinMax, PinImbalance }) { t.ValueText = Dash; t.SubText = ""; t.Fill = 0; }
-                    foreach (var f in Faults) f.Show(null, false);
-                    SumUpChecks();
-                    break;
+                PinsFrom.Card => PinCard!.Short.Replace("ROG ", "") + " connected",
+                PinsFrom.WireView => (WireViewModel?.StartsWith("WireView II") == true ? "WireView II" : "WVP2") + " connected",
+                _ => _state is LinkState.Unsupported or LinkState.LockDenied ? WireViewProblem : NoSource,
+            };
+            if (PinFrame is { } frame)
+            {
+                for (int i = 0; i < Tiles.Count; i++)
+                {
+                    double a = frame.PinCurrentA[i];
+                    Tiles[i].ValueText = a.ToString(format, CultureInfo.InvariantCulture) + " A";
+                    Tiles[i].Fill = TileClassifier.Fraction(a);
+                    Tiles[i].Value = a;
+                    double v = i < frame.PinVoltageV.Length ? frame.PinVoltageV[i] : double.NaN;
+                    Tiles[i].SubText = Num(v, "0.00", "V");
+                }
+                var stats = PinStats.Of(frame.PinCurrentA);
+                PinMax.ValueText = Num(stats.MaxA, format, "A");
+                PinMax.Fill = TileClassifier.Fraction(stats.MaxA);
+                PinImbalance.ValueText = Num(stats.ImbalanceA, format, "A");
+                CaptionPins();
+                PinImbalance.Fill = double.IsNaN(stats.ImbalanceA) ? 0 : System.Math.Min(1, stats.ImbalanceA / 3);
+                RenderTotals(frame, format);
+                return;
             }
+            foreach (var t in Tiles) { t.ValueText = Dash; t.Level = BoxLevel.Normal; t.Fill = 0; t.Value = double.NaN; t.SubText = Dash; }
+            foreach (var t in new[] { PinMax, PinImbalance }) { t.ValueText = Dash; t.SubText = ""; t.Fill = 0; }
+            if (PinsFrom == PinsFrom.None) RenderFallback(format);
         }
     }
 }

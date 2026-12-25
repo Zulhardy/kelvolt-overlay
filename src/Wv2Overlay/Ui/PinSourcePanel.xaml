@@ -1,0 +1,39 @@
+<UserControl x:Class="Wv2Overlay.Ui.PinSourcePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="DarkTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Border Style="{StaticResource FirstLine}">
+        <StackPanel>
+            <DockPanel>
+                <ComboBox x:Name="SourceBox" x:FieldModifier="public" DockPanel.Dock="Right" Width="150" VerticalAlignment="Center" SelectionChanged="OnSource" AutomationProperties.Name="Pin source"/>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="Pin source"/>
+                    <TextBlock x:Name="FoundText" x:FieldModifier="public" FontSize="11" TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+            <TextBlock FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap">
+                <Hyperlink x:Name="WhichLink" x:FieldModifier="public" Foreground="#5DADE2" Click="OnWhich"><Run x:Name="WhichText" Text="Which cards work?"/></Hyperlink>
+                <Run Text="  ·  " Foreground="{StaticResource Secondary}"/>
+                <Hyperlink x:Name="CopyLink" x:FieldModifier="public" Foreground="#5DADE2" Click="OnCopy" ToolTip="Your card, its driver and what the pin sensor answered. Nothing personal."><Run x:Name="CopyWord" Text="Copy details"/></Hyperlink>
+                <Run Text="  ·  " Foreground="{StaticResource Secondary}"/>
+                <Hyperlink x:Name="ReportLink" x:FieldModifier="public" Foreground="#5DADE2" Click="OnReport" ToolTip="Opens a new issue in your browser with the same details filled in. You read it and send it yourself.">Report on GitHub</Hyperlink>
+            </TextBlock>
+            <StackPanel x:Name="CardList" x:FieldModifier="public" Visibility="Collapsed" Margin="0,6,0,0">
+                <TextBlock Text="WireViews connected over USB" FontSize="11" FontWeight="SemiBold"/>
+                <TextBlock x:Name="WireViewNames" FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                <TextBlock Text="Graphics cards with their own pin sensors" FontSize="11" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                <TextBlock x:Name="CardNames" x:FieldModifier="public" FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                <TextBlock FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Text="Only the WireView Pro II has been tried so far. The others should work. If you have one, please report how it goes."/>
+                <TextBlock FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Text="The first WireView and WireView Pro only show readings on their own screen. A PC cannot read them."/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

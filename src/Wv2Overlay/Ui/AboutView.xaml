@@ -12,7 +12,7 @@
     </UserControl.Resources>
     <StackPanel>
         <TextBlock Text="About" Style="{StaticResource PageTitle}"/>
-        <TextBlock Text="An always-on-top pin overlay for the Thermal Grizzly WireView Pro II." Style="{StaticResource PageNote}"/>
+        <TextBlock Text="{x:Static ui:AboutInfo.About}" Style="{StaticResource PageNote}"/>
         <Border Style="{StaticResource CardBox}">
             <StackPanel>
                 <Border Style="{StaticResource FirstLine}" Padding="0,12">
@@ -64,6 +64,14 @@
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="MIT" VerticalAlignment="Center"/>
                         <TextBlock Text="Licence" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource Line}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
+                            <Hyperlink x:Name="RtxLensLink" x:FieldModifier="public" Foreground="#5DADE2" ToolTip="Opens github.com/Codeh4ck/RTXLens in your browser" Click="OnRtxLensClick">RTXLens by Codeh4ck</Hyperlink>
+                        </TextBlock>
+                        <TextBlock Text="Pin sensors on graphics cards, thanks to" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
                     </DockPanel>
                 </Border>
                 <Border Style="{StaticResource Line}">

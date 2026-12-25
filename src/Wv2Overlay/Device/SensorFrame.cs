@@ -1,6 +1,6 @@
 namespace Wv2Overlay.Device
 {
-    /// <summary>One decoded sensor reading from a WireView Pro II.</summary>
+    /// <summary>One decoded sensor reading from a WireView, or from the pin sensor of a graphics card, which has no temperatures and checks.</summary>
     /// <param name="TemperaturesC">Onboard in, onboard out, external 1, external 2 (°C); NaN when a sensor reports nothing plausible.</param>
     public sealed record SensorFrame(
         double[] PinCurrentA,
@@ -10,5 +10,6 @@ namespace Wv2Overlay.Device
         double TotalPowerW = double.NaN,
         double[]? TemperaturesC = null,
         ushort FaultStatus = 0,
-        ushort FaultLog = 0);
+        ushort FaultLog = 0,
+        string Model = DevicePoller.DeviceName);
 }

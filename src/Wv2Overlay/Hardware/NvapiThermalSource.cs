@@ -56,6 +56,13 @@ namespace Wv2Overlay.Hardware
         /// <param name="find">The driver's function for an id, as one of the delegates above; null when it has none.</param>
         public NvapiThermalSource(Func<uint, Delegate?> find) => _find = find;
 
+        /// <summary>The function in the installed driver, as one of another source's delegates.</summary>
+        internal static Delegate? InDriver<T>(uint id) where T : Delegate
+        {
+            IntPtr p = QueryInterface(id);
+            return p == IntPtr.Zero ? null : Marshal.GetDelegateForFunctionPointer<T>(p);
+        }
+
         /// <summary>The function in the installed driver.</summary>
         public static Delegate? InDriver(uint id)
         {

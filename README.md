@@ -1,17 +1,17 @@
 # KelVolt Overlay
 
-**Heat, volts and frames, in game.** A standalone overlay for the Thermal Grizzly WireView Pro II.
+**Heat, volts and frames, in game.** A standalone overlay for Thermal Grizzly WireViews and graphics cards with pin sensors.
 
 **See it in action:** [What's new in 1.11, on YouTube](https://youtu.be/2Ntc1DZL0cg)
 
 A small always-on-top window that shows the six per-wire currents (Pin 1 – Pin 6) of a
-Thermal Grizzly **WireView Pro II**, the connection status and the total current,
-power and average voltage. It reads the device directly over USB serial, so **WireView2 (WV2)
+Thermal Grizzly **WireView Pro II**, or of a graphics card with pin sensors of its own, the connection status and the total current,
+power and average voltage (see [Which cards work](#which-cards-work)). It reads the device directly over USB serial, so **WireView2 (WV2)
 does not need to be running** — but the two can run side by side.
 
-**No WireView Pro II?** The overlay still works. Total power, total current and voltage can come from your graphics card
+**Neither of them?** The overlay still works. Total power, total current and voltage can come from your graphics card
 through GPU-Z, HWiNFO64 or AIDA64 (see [Without a WireView](#without-a-wireview)). The wire currents and the connector and
-probe temperatures show "—", and the status says "WVP2 not detected". You can still
+probe temperatures show "—", and the status says "No pin source". You can still
 show FPS, GPU, CPU and memory readings, and the **Gaming** and **Temperatures** layouts need no WireView. GPU readings come from
 the NVIDIA, AMD or Intel driver, or from Windows (see [GPU readings](#gpu-readings)).
 
@@ -93,11 +93,27 @@ network. The GPU-Z and HWiNFO layouts are unofficial and may change between vers
 because it offers no documented way to read its values, and LibreHardwareMonitor is not supported because it reports
 no hot spot on RTX 50 cards.
 
+### Which cards work
+
+KelVolt finds the pin source by itself. **Pin source**, at the top of the **Readings** page, says what it found:
+
+- **WireViews connected over USB:** WireView Pro II, WireView Pro II Noctua Edition, WireView II and WireView II Phanteks Edition. The WireView II models have no probes.
+- **Graphics cards with their own pin sensors:** ROG Astral RTX 5080 (also OC, White OC and Hatsune Miku OC), ROG Astral RTX 5090 (OC, White OC, LC, 5090D OC and BTF OC), ROG Matrix Platinum RTX 5090, and the Cooler Master RTX 5090 OEM.
+
+**Only the WireView Pro II has been tried.** The others should work, but nobody has confirmed them yet. If you have one, **Report on GitHub** beside
+Pin source opens a new issue with your card, its driver and what the sensor answered filled in; you read it and send it yourself. **Copy details** copies the same.
+
+With both a WireView and such a card, a list lets you choose. **Automatic** takes the pins from the WireView, and from the card while it is unplugged. The choice
+changes only the pins and their totals: a card has no board temperatures, probes or checks, so those always come from the WireView.
+
+KelVolt recognises a card by its ID and never tries the pin sensor of a card that is not on the list. It only reads, through the NVIDIA driver.
+The first WireView and WireView Pro show readings only on their own screen; a PC cannot read them.
+
 ### Without a WireView
 
-When no WireView is detected (none fitted, unplugged, unsupported or its USB lock blocked), **Total Power**, **Total
+When there is no pin source (no WireView, or one that is unplugged, unsupported or has its USB lock blocked, and no card with pin sensors), **Total Power**, **Total
 Current** and **Avg Voltage** come from the graphics card's 16-pin readings, through the tool picked as **GPU
-tool** above. Each says **via GPU-Z** (or HWiNFO, AIDA64), and the status reads **WVP2 not detected**. Pins, Pin Max,
+tool** above. Each says **via GPU-Z** (or HWiNFO, AIDA64), and the status reads **No pin source**. Pins, Pin Max,
 Imbalance and the WireView's temperatures show "—". It switches back by itself.
 
 These figures are the card's own and can differ from the WireView's (57.9 W against 66.3 W at idle in one reading), so
@@ -161,7 +177,8 @@ Right-click the overlay and choose **Settings…**. Drag the bottom edge of the 
 has an outline. Editing lasts until you close Settings; reading Help or About does not start it. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
 The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page. Click a reading's name, or the reading itself on the overlay, for its name, its colour, its Warning and Critical limits and its alert. A reading clicked on the overlay opens a small window that also has its size, design, **Tile opacity** and its own **Fade text and bars too** (**↺ Auto** follows the Appearance page again), and the background opacity of the whole overlay. A new name counts in that layout; for the pins it is the word before the number, and the bar keeps its short names except for the two probes. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours: picking one changes the tile's fill, or the reading's text on the bar or text line, whichever is showing. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
-- *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin Max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp and WireView checks (the device's five fault checks in one)
+- *Connector readings* (a WireView or the graphics card's pin sensors) — Pins, Total Current, Total Power, Avg Voltage, Pin Max and Imbalance
+- *WireView readings* (only a WireView) — WireView checks (the device's five fault checks in one), Onboard In Temp, Onboard Out Temp, Probe 1 Temp and Probe 2 Temp
 - *GPU* (the card's own driver, or Windows) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, GPU Power, GPU Fan, and Hot Spot Temp (may need an external tool)
 - *CPU and RAM* (Windows) — CPU Load, CPU Clock, System RAM (in use) and System RAM Clock (the speed the memory is set to, in MT/s as in Task Manager; it does not change while the PC runs)
 - *Game performance* (Windows) — FPS, Frame Time, 1% Low and 0.1% Low
@@ -278,7 +295,8 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
   It never sends configuration, calibration, flash or firmware commands.
 - Sharing: each read takes WV2's shared lock (`Global\Access_USB_Sensors`), opens the port, reads, closes.
   If WV2 holds the lock the cycle is skipped; after 3 missed cycles the tiles show "—" and the status turns red.
-- Only the WireView **Pro II** (vendor `0xEF`, product `5`) is supported; other devices show "Unsupported device".
+- Supported WireViews: vendor `0xEF`, products `5` to `8`; other devices show "Unsupported device".
+- Pin sensors of graphics cards: one 24-byte read a second through the NVIDIA driver (`nvapi64.dll`), only on cards whose PCI subsystem ID is on the list. It never writes to the card.
 
 ## Develop
 
@@ -297,10 +315,15 @@ From the final review (all minor, none affect normal use):
 - At very small window sizes the text can overlap neighbouring tiles.
 - On mixed-DPI multi-monitor setups the overlay is bitmap-scaled on non-primary monitors.
 - A non-WireView device that reuses the WireView's COM port number would receive one read-only command byte.
-- A non-Pro-II device on the same USB ID is re-checked every 500 ms (read-only, harmless).
+- An unsupported device on the same USB ID is re-checked every 500 ms (read-only, harmless).
 
 - Pin order is assumed to match the device's sensor order (Pin 1 = first sensor). Confirm against the physical connector.
 - Hidden or minimised-to-tray WV2 is irrelevant; the overlay does not read WV2's window.
+
+## Credits
+
+- [**RTXLens**](https://github.com/Codeh4ck/RTXLens) by **Codeh4ck** showed which graphics cards have pin sensors and how to read them. KelVolt's code for it is its own.
+- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) and [wireview-linux](https://github.com/emaspa/wireview-linux) document what the WireView models send.
 
 ## License
 

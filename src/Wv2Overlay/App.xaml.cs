@@ -49,6 +49,7 @@ namespace Wv2Overlay
             var vm = new OverlayViewModel(settings.Library(), settings.ActiveCustom, settings.BoxStyles, settings.GpuRamGB, settings.GroupColours)
             {
                 GpuName = GpuCards.Current?.Name ?? GpuNameProvider.Detect(),
+                Card = GpuCards.Current,
                 GpuSource = GpuSources.FirstLabel(GpuCards.Current),
                 CpuName = CpuNameProvider.Detect(),
                 RamKind = SystemMemory.Modules.Kind,
