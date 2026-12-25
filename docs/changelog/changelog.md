@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25 — The title bar hides from the start
+
+### Changed
+- **Hide it until I point at the overlay** is now on by default for every overlay, whether it shows tiles, a bar or text. Before, only a bar started that way. While the title bar is hidden, clicks go to the game. It is one setting for all overlays, and anyone who has set it keeps their choice; for everyone else the title bar now fades away.
+- The first time KelVolt starts, the title bar stays up for about 10 seconds, so its buttons are seen.
+
 ## 2026-12-25 — Several overlays in one layout
 
 ### Added

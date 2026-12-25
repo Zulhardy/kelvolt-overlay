@@ -147,7 +147,7 @@ Critical levels are.
 | L (10) | level bar, rev strip, peak-hold meter, lying gauge, ring set, tuner dial, on-screen readout, history columns, graph and time spent, low-now-high |
 
 **Bar** (in Settings, beside Tiles and Text line) puts every reading you have added on one line, grouped under coloured
-names, much like a handheld's performance bar. With Settings open, drag a group to move it left or right. With it showing, the title bar hides by default.
+names, much like a handheld's performance bar. With Settings open, drag a group to move it left or right.
 
 **Groups on the bar**, in the **Layout** menu, lists the groups from left to right. Drag one up or down and the bar follows
 at once; the switch beside it turns the whole group off, and on again with the readings it had. **Change** opens a group,
@@ -155,7 +155,7 @@ where you switch its readings on or off. To put them in another order, click **S
 another. Click the square beside a group to change
 its colour, on the bar and in the text line, for every layout. Every reading keeps its place when it is off. Each layout has its own order, and the tiles keep theirs.
 
-**Hide it until I point at the overlay**, in the **Controls** menu in Settings, fades the title bar away so the overlay takes less room.
+The title bar fades away by itself, so the overlay takes less room and clicks in a game do not reach it. To keep it in sight, switch off **Hide it until I point at the overlay** in the **Controls** menu in Settings. It is one setting for every overlay.
 Rest the pointer on the overlay for half a second, holding it still with no button pressed, to bring it back; until then clicks pass through to the game. The show/hide
 and lock hotkeys and the tray icon work as before.
 

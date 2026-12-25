@@ -148,7 +148,7 @@ namespace Wv2Overlay.Ui
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.Names)) NamePins(); };
             NamePins();
             Custom.Changed += ApplyBoxOpacity;
-            Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Raise(nameof(OnlyBars)); Repaint(); };
+            Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedGroup) or nameof(CustomLayoutViewModel.ChosenReading)) Repaint(); };
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
@@ -822,9 +822,6 @@ namespace Wv2Overlay.Ui
         public bool ShowCustomTiles => Custom.AnyShows(ShowAs.Tiles);
         public bool ShowCustomText => Custom.AnyShows(ShowAs.Text);
         public bool ShowCustomBar => Custom.AnyShows(ShowAs.Bar);
-
-        /// <summary>There is nothing but bars, which go without a title bar unless the user wants it.</summary>
-        public bool OnlyBars => ShowCustomBar && !ShowCustomTiles && !ShowCustomText;
 
         /// <summary>True while the layout editor is open: tiles can be dragged and resized.</summary>
         /// <summary>True while the overlay is click-through; shown in the header so it is clear why clicks do nothing.</summary>

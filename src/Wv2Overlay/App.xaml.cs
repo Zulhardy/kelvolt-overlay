@@ -66,6 +66,7 @@ namespace Wv2Overlay
             {
                 _controller.ResetPosition();      // the size of the preset
                 _controller.WatchFirstStart(TimeSpan.FromSeconds(8));
+                _controller.KeepTitleBar(TimeSpan.FromSeconds(8));      // and two more, as after pointing at it
             }
 
             _controller.WatchForUpdate(TimeSpan.FromSeconds(5), Updates.UpdateChecker.CheckAsync, AboutView.Open);

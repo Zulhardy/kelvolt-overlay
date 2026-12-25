@@ -35,7 +35,7 @@ namespace Wv2Overlay.Ui
         private bool _locked;
         private bool? _hideHeader;       // null until the user chooses
         private double _wakeSeconds;
-        private bool HidesHeader => _hideHeader ?? _vm.OnlyBars;
+        private bool HidesHeader => _hideHeader ?? true;
         private bool _passing;           // clicks go through because the top row is hidden
         private LockWhenDone _lockWhenDone;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
@@ -135,13 +135,6 @@ namespace Wv2Overlay.Ui
             _vm.AlarmStarted += _alarmTimer.Start;
             _window.PlaceChanged += ScheduleSave;
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
-            bool wasBar = _vm.OnlyBars;      // a bar hides the top row by default, so Settings has to show that switch afresh
-            _vm.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName != nameof(OverlayViewModel.OnlyBars) || _vm.OnlyBars == wasBar) return;
-                wasBar = _vm.OnlyBars;
-                OptionsChanged?.Invoke();
-            };
             _vm.StylesChanged += ScheduleSave;   // colours and limits are saved shortly after the last change
             if (_fps != null)
             {
@@ -395,7 +388,7 @@ namespace Wv2Overlay.Ui
             {
                 _reveal.Wake = TimeSpan.FromSeconds(_wakeSeconds);
                 bool held = _vm.IsEditing || _window.Pieces.IsDragging || _menu.Strip.Visible;
-                bool keep = held || _countdown.Active;   // the countdown is in the top row
+                bool keep = held || _countdown.Active || KeepsTitle(now);   // the countdown is in the top row
                 bool was = _reveal.Shown;
                 bool resting = _window.Pieces.IsUnder(pt);
                 if (!was && !keep)
@@ -847,6 +840,17 @@ namespace Wv2Overlay.Ui
             if (_editor is not { Asking: true }) return false;
             _editor.Activate();
             return true;
+        }
+
+        private TimeSpan? _keepTitleFor, _keepTitleUntil;
+
+        /// <summary>Holds the title bar up for a while, so that someone new sees there is one; after that it hides as usual.</summary>
+        public void KeepTitleBar(TimeSpan time) => _keepTitleFor = time;
+
+        private bool KeepsTitle(TimeSpan now)
+        {
+            if (_keepTitleFor is { } time) (_keepTitleUntil, _keepTitleFor) = (now + time, null);
+            return now < _keepTitleUntil;
         }
 
         private Action? _endFirstStart;
