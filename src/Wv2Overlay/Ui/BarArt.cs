@@ -59,7 +59,21 @@ namespace Wv2Overlay.Ui
         /// <summary>The group or reading being dragged.</summary>
         public StripHand Hand { get; }
 
-        public BarArt() => Hand = new StripHand(this, Groups, ReadingAt, () => CanArrange ? Overlay!.Custom : null, () => _piece ?? 0);
+        public BarArt()
+        {
+            Hand = new StripHand(this, Groups, ReadingAt, () => CanArrange ? Overlay!.Custom : null, () => _piece ?? 0);
+            AddVisualChild(Alarms);
+        }
+
+        /// <summary>Changes on every step of an alarm; only the blocks behind the numbers are drawn again.</summary>
+        public static readonly DependencyProperty AlarmRevisionProperty = DependencyProperty.Register(
+            nameof(AlarmRevision), typeof(int), typeof(BarArt), new PropertyMetadata(0, (d, _) => ((BarArt)d).DrawAlarms()));
+        public int AlarmRevision { get => (int)GetValue(AlarmRevisionProperty); set => SetValue(AlarmRevisionProperty, value); }
+
+        /// <summary>The readings that pulse, on top of the bar.</summary>
+        public StripAlarm Alarms { get; } = new StripAlarm();
+        protected override int VisualChildrenCount => 1;
+        protected override Visual GetVisualChild(int index) => Alarms;
 
         private static readonly Pen Mark = FrozenPen(Blue, 1.5), Editing = FrozenPen(FaultViewModel.Frozen("#AA17A9E1"), 1, DashStyles.Dash);
         private static readonly Brush ButtonFill = FaultViewModel.Frozen("#0F5E80");
@@ -191,6 +205,7 @@ namespace Wv2Overlay.Ui
         protected override void OnRender(DrawingContext dc)
         {
             var vm = Overlay;
+            DrawAlarms();
             if (vm == null || ActualWidth <= 0 || !IsBar) return;
             var (placed, s) = Where();
             bool editing = vm.IsEditing && Only == null;
@@ -225,39 +240,84 @@ namespace Wv2Overlay.Ui
             }
             else if (block.Large is { } large)
             {
-                // the value ends where its unit begins, so a shorter number does not leave a gap before the unit
-                double unit = BarLayout.Measure(large.UnitSlot, BarLayout.UnitSize), end = block.X + block.Width - unit - 1;
-                if (stands) end = block.X + BarLayout.LabelWidth(large) + BarLayout.Measure(large.Value, BarLayout.LargeSize);      // there everything begins at the left
                 if (large.Label.Length > 0) Write(dc, large.Label, block.X, mid, BarLayout.SmallSize, Soft);   // the tool a total comes from
-                Write(dc, large.Value, end - BarLayout.Measure(large.Value, BarLayout.LargeSize), mid, BarLayout.LargeSize, large.Ink);
-                Write(dc, large.Unit, end + 1, mid - 4, BarLayout.UnitSize, Soft);
+                foreach (var figure in Figures(block, stands)) Write(dc, figure, large.Ink, Soft);
             }
             else if (block.Pins != null) DrawPins(dc, vm, block.X, look, block.Row);
             else if (block.Graph is { } graph) Graph(dc, vm, new Rect(block.X, block.Row + 5, block.Width, BarLayout.Height - 10), look, graph.Ink);
             else
-                for (int i = 0; i < block.Small.Count; i++)
+                foreach (var figure in Figures(block, stands))
                 {
-                    var p = block.Small[i];
-                    double y = block.Small.Count == 1 ? mid : block.Row + 9 + i * 12, x = block.X;
-                    if (p.Label.Length > 0) Write(dc, p.Label, x, y, BarLayout.SmallSize, Soft);
-                    x += BarLayout.LabelWidth(p);
-                    Write(dc, p.Value, x, y, BarLayout.SmallSize, p.Ink);
-                    Write(dc, p.Unit, x + BarLayout.Measure(p.Value, BarLayout.SmallSize) + 2, y, BarLayout.SmallSize, Soft);
+                    if (figure.Part.Label.Length > 0) Write(dc, figure.Part.Label, block.X, figure.Mid, BarLayout.SmallSize, Soft);
+                    Write(dc, figure, figure.Part.Ink, Soft);
                 }
         }
 
+        /// <summary>Where a value and its unit are written, each centred on a height, and the block behind them in an alarm.</summary>
+        private readonly record struct Figure(BarPart Part, double X, double Mid, double Size, double UnitX, double UnitMid, double UnitSize, Rect Area);
+
+        private static IEnumerable<Figure> Figures(BarLayout.Block block, bool stands)
+        {
+            double mid = block.Row + BarLayout.Height / 2;
+            Figure Of(BarPart p, double x, double y, double size, double gap, double lift, double unitSize, double pad, double tall)
+            {
+                double end = x + BarLayout.Measure(p.Value, size), right = p.Unit.Length == 0 ? end : end + gap + BarLayout.Measure(p.Unit, unitSize);
+                return new Figure(p, x, y, size, end + gap, y - lift, unitSize, new Rect(x - pad, y - tall / 2, right - x + 2 * pad, tall));
+            }
+            if (block.Large is { } large)
+            {
+                // the value ends where its unit begins, so a shorter number does not leave a gap before the unit
+                double x = stands ? block.X + BarLayout.LabelWidth(large)      // there everything begins at the left
+                    : block.X + block.Width - BarLayout.Measure(large.UnitSlot, BarLayout.UnitSize) - 1 - BarLayout.Measure(large.Value, BarLayout.LargeSize);
+                yield return Of(large, x, mid, BarLayout.LargeSize, 1, 4, BarLayout.UnitSize, 3, 23);
+            }
+            for (int i = 0; i < block.Small.Count; i++)
+            {
+                var p = block.Small[i];
+                bool one = block.Small.Count == 1;
+                yield return Of(p, block.X + BarLayout.LabelWidth(p), one ? mid : block.Row + 9 + i * 12, BarLayout.SmallSize, 2, 0, BarLayout.SmallSize, 2, one ? 15 : 11.6);
+            }
+        }
+
+        private void Write(DrawingContext dc, Figure f, Brush ink, Brush unit, bool shadow = true)
+        {
+            Write(dc, f.Part.Value, f.X, f.Mid, f.Size, ink, shadow: shadow);
+            Write(dc, f.Part.Unit, f.UnitX, f.UnitMid, f.UnitSize, unit, shadow: shadow);
+        }
+
+        /// <summary>A block in the alarm's colour behind each value that is past its limit; the pins have one together.</summary>
+        private void DrawAlarms()
+        {
+            using var dc = Alarms.Begin();
+            if (Overlay is not { AlarmGlows: true } vm || Only != null || ActualWidth <= 0 || !IsBar) return;
+            var (placed, s) = Where();
+            dc.PushTransform(new ScaleTransform(s, s));
+            foreach (var group in placed)
+                foreach (var block in group.Blocks.Where(b => b.Button == null))
+                {
+                    if (block.Pins is { } pins)
+                        Alarms.Add(dc, pins.Id, 0, vm.AlarmTile(null), new Rect(block.X - 3, block.Row + 2, block.Width + 6, BarLayout.Height - 4), s, _ => DrawPins(dc, vm, block.X, BoxLook.Flat, block.Row, alarm: true));
+                    foreach (var figure in Figures(block, group.IsAlone(block)))
+                        if (vm.TileOf(figure.Part.Id) is { } tile) Alarms.Add(dc, figure.Part.Id, 0, tile, figure.Area, s, on => Write(dc, figure, on(figure.Part.Ink), on(Soft), shadow: false));
+                }
+            dc.Pop();
+        }
+
         /// <summary>The six pins as small bars from x on, in the bar's own units.</summary>
-        internal static void DrawPins(DrawingContext dc, OverlayViewModel vm, double x, BoxLook look, double top = 0)
+        /// <param name="alarm">On a block in the alarm's colour: a pin past its limit turns white with a dark edge, or it would be lost in it.</param>
+        internal static void DrawPins(DrawingContext dc, OverlayViewModel vm, double x, BoxLook look, double top = 0, bool alarm = false)
         {
             for (int i = 0; i < vm.Tiles.Count && i < 6; i++)
             {
                 var pin = vm.Tiles[i];
                 var well = new Rect(x + i * (BarLayout.PinWidth + BarLayout.PinGap), top + 5, BarLayout.PinWidth, BarLayout.Height - 10);
-                dc.DrawRectangle(Well, null, well);
+                bool lit = alarm && pin.Glow > 0;
+                dc.DrawRectangle(Well, null, lit ? Rect.Inflate(well, 1, 1) : well);
                 double tall = well.Height * Math.Clamp(pin.Fill, 0, 1);
                 if (tall <= 0) continue;
                 var fill = new Rect(well.X, well.Bottom - tall, well.Width, tall);
                 var brush = vm.InkOf(ReadingView.Bar, "pins", pin.Level);
+                if (lit) brush = StripAlarm.ToWhite(brush, pin.Glow);
                 if (look == BoxLook.Glow) dc.DrawRoundedRectangle(Halo(brush), null, Rect.Inflate(fill, 1, 2), 2, 2);
                 dc.DrawRectangle(brush, null, fill);
             }
@@ -285,14 +345,14 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Text starting at x, centred on y, with a soft dark copy behind it for bright scenes.</summary>
-        private void Write(DrawingContext dc, string text, double x, double y, double size, Brush brush, bool glow = false)
+        private void Write(DrawingContext dc, string text, double x, double y, double size, Brush brush, bool glow = false, bool shadow = true)
         {
             if (string.IsNullOrEmpty(text)) return;
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
             FormattedText Of(Brush b) => new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, BarLayout.Face, size, b, dpi);
             var drawn = Of(brush);
             var at = new Point(x, y - drawn.Height / 2);
-            dc.DrawText(Of(Shadow), new Point(at.X + 1, at.Y + 1));
+            if (shadow) dc.DrawText(Of(Shadow), new Point(at.X + 1, at.Y + 1));
             if (glow) dc.DrawGeometry(null, new Pen(Halo(brush), 3), drawn.BuildGeometry(at));
             dc.DrawText(drawn, at);
         }

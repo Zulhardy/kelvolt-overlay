@@ -7,7 +7,7 @@ using Wv2Overlay.Sound;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The sound that goes with an alert on screen: a tile that pulses, or in alert mode a watched reading.</summary>
+    /// <summary>The sound that goes with an alert on screen: a reading that pulses, or in alert mode a watched reading.</summary>
     public sealed partial class OverlayViewModel
     {
         private readonly ChimeTiming _chimeTiming = new ChimeTiming();
@@ -27,18 +27,18 @@ namespace Wv2Overlay.Ui
         /// <summary>The timing goes on without a sound chosen, so one picked in the middle of an alert does not start as if the alert were new.</summary>
         private void UpdateSound()
         {
-            var (warning, critical) = AlertsOn ? AudibleAlerts() : AudibleTiles();
+            var (warning, critical) = AlertsOn ? AudibleAlerts() : AudibleAlarms();
             if (_chimeTiming.Next(warning, critical, Now()) is { } chime && _alerts.Sound != AlarmSound.Off) ChimeWanted?.Invoke(chime);
         }
 
-        private (HashSet<string> Warning, HashSet<string> Critical) AudibleTiles()
+        private (HashSet<string> Warning, HashSet<string> Critical) AudibleAlarms()
         {
             var (warning, critical) = (new HashSet<string>(), new HashSet<string>());
             _watchedCritical.Reset();
             if (!_visible) return (warning, critical);
             foreach (var (id, _, _, key, _) in AlarmTiles())
             {
-                if (ViewOf(id) != ReadingView.Tiles || _alarms.Started(key) == null) continue;
+                if (_alarms.Started(key) == null) continue;
                 warning.Add(id);
                 if (_alarms.Started(CriticalKey(key)) != null) critical.Add(id);
             }

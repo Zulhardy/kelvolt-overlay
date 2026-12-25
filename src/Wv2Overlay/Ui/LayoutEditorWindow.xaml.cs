@@ -428,17 +428,15 @@ namespace Wv2Overlay.Ui
             AlertBox.IsChecked = alerts.On;
             AlertOptions.Visibility = alerts.On ? Visibility.Visible : Visibility.Collapsed;
             TileAlarms.Visibility = alerts.On ? Visibility.Collapsed : Visibility.Visible;      // alert mode takes over, so only one of them is ever in use
-            var alarms = _overlay.BoxesOnScreen().Where(id => Settings.AlertSettings.CanAlarm(id) && _overlay.ViewOf(id) == ReadingView.Tiles).ToList();
-            AlarmCount.Text = !_overlay.ShowCustomTiles ? "This layout has no tiles: it is a bar or text"
-                : $"On for {alarms.Count(alerts.AlarmOn)} of {alarms.Count} tiles. Click a reading to switch only its own";
+            var alarms = _overlay.BoxesOnScreen().Where(id => Settings.AlertSettings.CanAlarm(id)).ToList();
+            AlarmCount.Text = $"On for {alarms.Count(alerts.AlarmOn)} of {alarms.Count} readings. Click a reading to switch only its own";
             SharedTiming.Refresh();
             SoundBox.SelectedIndex = (int)alerts.Sound;
             bool sounds = alerts.Sound != Settings.AlarmSound.Off;
             SoundPlay.IsEnabled = sounds;
             VolumeLine.Visibility = sounds ? Visibility.Visible : Visibility.Collapsed;
             VolumeSlider.Value = alerts.SoundVolume;
-            SoundNote.Text = alerts.On || _overlay.ShowCustomTiles ? "Once at Warning, every 10 seconds while Critical"
-                : "Tile alarms need tiles. For a bar or text, switch on Alert mode to hear it";
+            SoundNote.Text = "Once at Warning, every 10 seconds while Critical";
             foreach (var button in new[] { AlertEverything, AlertTripped, AlertChosen })
                 Choose(button, int.Parse((string)button.Tag) == (int)alerts.Show);
             foreach (var button in new[] { PlaceLeft, PlaceCenter, PlaceRight, PlaceOwn })

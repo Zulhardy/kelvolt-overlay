@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-26 — Bars and text pulse too
+
+### Added
+- The alarm now works on a bar and a text line: past its limit, a reading's number pulses on a block of colour, yellow for Warning and red for Critical. On a bar the pins pulse together; in text only the pin that is past its limit does.
+- It has the same switch, **Timing** and rhythm as on tiles, and uses the colours chosen for the bar or the text.
+
+### Changed
+- **Tile alarm** is now called **Alarm**. A reading that has it on pulses in every format, so the pins, which have it on from the start, now also pulse on a bar and in text.
+- The **alarm sound** plays for a bar and text as well, without **Alert mode**.
+
 ## 2026-12-26 — A sound with the alerts
 
 ### Added

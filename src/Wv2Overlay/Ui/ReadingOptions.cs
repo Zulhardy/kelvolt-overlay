@@ -22,7 +22,7 @@ namespace Wv2Overlay.Ui
         private readonly StackPanel _more = new StackPanel { Visibility = Visibility.Collapsed };
         private StackPanel _into;
         private readonly List<SwitchBox> _extras = new List<SwitchBox>();
-        private Border? _extrasLine, _firstLevel;
+        private Border? _extrasLine;
         private readonly List<Button> _buttons = new List<Button>();
 
         public ReadingOptions(OverlayViewModel overlay, string id)
@@ -72,10 +72,10 @@ namespace Wv2Overlay.Ui
             {
                 AlarmTick.SetResourceReference(StyleProperty, "Switch");
                 var alarmWords = new StackPanel();
-                alarmWords.Children.Add(Text("Tile alarm"));
+                alarmWords.Children.Add(Text("Alarm"));
                 alarmWords.Children.Add(AlarmNote);
                 AlarmTick.Content = alarmWords;
-                AutomationProperties.SetName(AlarmTick, "Tile alarm");
+                AutomationProperties.SetName(AlarmTick, "Alarm");
                 AlarmTick.Click += (_, __) => _overlay.Alerts = _overlay.Alerts.WithAlarm(id, _overlay.Alerts.AlarmOf(id) with { On = AlarmTick.IsChecked == true });
                 AddLine(AlarmTick);
                 AlarmTiming.Attach(overlay);
@@ -147,7 +147,7 @@ namespace Wv2Overlay.Ui
             _moreArrow.IsOpen = open;
         }
 
-        /// <summary>Colours, limits, tile alarm and the alert mode choice as they came with the app.</summary>
+        /// <summary>Colours, limits, alarm and the alert mode choice as they came with the app.</summary>
         public void ResetAll()
         {
             Commit();
@@ -161,11 +161,11 @@ namespace Wv2Overlay.Ui
         public SwitchBox AlertTick { get; }
         public TextBlock OrderNote { get; }
 
-        /// <summary>The tile pulses past its limits while alert mode is off.</summary>
+        /// <summary>The reading pulses past its limits while alert mode is off.</summary>
         public SwitchBox AlarmTick { get; }
         public AlarmTiming AlarmTiming { get; }
 
-        /// <summary>What the tile alarm does, or why it does nothing now.</summary>
+        /// <summary>What the alarm does, or why it does nothing now.</summary>
         public TextBlock AlarmNote { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
 
         public IReadOnlyList<SwitchBox> Extras => _extras;
@@ -300,8 +300,7 @@ namespace Wv2Overlay.Ui
             var stack = new StackPanel();
             stack.Children.Add(line);
             stack.Children.Add(choice);
-            var added = AddLine(stack);
-            _firstLevel ??= added;
+            AddLine(stack);
         }
 
         private ReadingView _view;
@@ -312,17 +311,15 @@ namespace Wv2Overlay.Ui
             if (_view != _overlay.ViewOf(_editor.Id)) Refresh(); else { ShowExtras(); ShowAlarm(); }
         }
 
-        /// <summary>The switch, and its times only while they do something. The bar and the text line have no tiles to pulse.</summary>
+        /// <summary>The switch, and its times only while they do something.</summary>
         private void ShowAlarm()
         {
             var alerts = _overlay.Alerts;
-            bool tiles = _overlay.ViewOf(_editor.Id) == ReadingView.Tiles, on = alerts.AlarmOn(_editor.Id), limit = _overlay.HasLimit(_editor.Id);
+            bool on = alerts.AlarmOn(_editor.Id), limit = _overlay.HasLimit(_editor.Id);
             AlarmTick.IsChecked = on;
             AlarmNote.Text = alerts.On ? "Not used while alert mode is on" : on && !limit ? "Switch on Warning or Critical to use it" : "Pulses while it is past its limits";
             if (!alerts.On && on && !limit) AlarmNote.Foreground = FaultViewModel.Frozen("#F2C200"); else AlarmNote.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
-            _firstLevel!.SetResourceReference(StyleProperty, tiles ? "Line" : "FirstLine");      // it is at the top then
-            ((Border)AlarmTick.Parent).Visibility = tiles ? Visibility.Visible : Visibility.Collapsed;
-            AlarmTiming.Visibility = tiles && on && limit && !alerts.On ? Visibility.Visible : Visibility.Collapsed;
+            AlarmTiming.Visibility = on && limit && !alerts.On ? Visibility.Visible : Visibility.Collapsed;
             AlarmTiming.Refresh();
         }
 

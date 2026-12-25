@@ -6,7 +6,7 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The alarm of a single tile: it pulses in its warning colour while the overlay is on screen. Alert mode takes over when it is on.</summary>
+    /// <summary>The alarm of a single reading: its tile, or its number on a bar or in text, pulses in the warning colour while the overlay is on screen. Alert mode takes over when it is on.</summary>
     public sealed partial class OverlayViewModel
     {
         /// <summary>A moment longer than the reading needs, so one that hovers around its limit does not start a new alarm each time.</summary>
@@ -39,7 +39,7 @@ namespace Wv2Overlay.Ui
             if (EveryTile().Any(t => t.Seen && StillMoves(t.Tile))) AlarmStarted?.Invoke();
         }
 
-        /// <summary>The tiles of the layout whose alarm is on and that have a limit to be past.</summary>
+        /// <summary>The readings of the layout whose alarm is on and that have a limit to be past.</summary>
         private IEnumerable<(string Id, int At, TileViewModel Tile, string Key, double Limit)> AlarmTiles()
         {
             foreach (var id in Custom.Tiles.Select(t => t.Id).Where(_alerts.AlarmOn))
@@ -52,7 +52,7 @@ namespace Wv2Overlay.Ui
 
         private IEnumerable<(TileViewModel Tile, bool Seen)> EveryTile()
         {
-            var shown = _visible && ShowCustomTiles ? Custom.Tiles.Select(t => t.Id).ToHashSet() : new HashSet<string>();
+            var shown = _visible ? Custom.Tiles.Select(t => t.Id).ToHashSet() : new HashSet<string>();
             return ComponentCatalog.All.SelectMany(i => TilesOf(i.Id).Select(t => (t, shown.Contains(i.Id))));
         }
 
@@ -79,9 +79,12 @@ namespace Wv2Overlay.Ui
                 }
                 tile.AlarmCritical = _alarms.Started(CriticalKey(key)) != null;
                 tile.Alarm = tile.AlarmCritical ? AlarmPart.Pulse : _alerts.AlarmTimesOf(id).At((Now() - started).TotalSeconds).Part;
-                tile.AlarmBrush = Solid(BoxStyles.ColorFor(StyleOf(id), tile.AlarmCritical ? BoxLevel.Critical : BoxLevel.Warning));
+                tile.AlarmBrush = Solid(BoxStyles.ColorFor(ShownStyleOf(id), tile.AlarmCritical ? BoxLevel.Critical : BoxLevel.Warning));
             }
         }
+
+        /// <summary>Something shows its alarm now.</summary>
+        public bool AlarmGlows => EveryTile().Any(t => t.Seen && t.Tile.Glow > 0);
 
         /// <summary>All tiles pulse together, by the same clock. Where nothing moves, because Windows has its animations off, the colour just stays.</summary>
         private double GlowGoal(TileViewModel tile) => tile.Alarm switch

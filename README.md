@@ -11,7 +11,7 @@
 - **Watches the power connector.** See the current in each of the six wires. A tile turns yellow above 9.5 A and red above 10 A. This needs a Thermal Grizzly WireView II or Pro II, or a graphics card with pin sensors of its own ([which ones work](docs/guide/readings-and-cards.md#which-wireviews-and-cards-work)). Only the WireView Pro II has been tried so far.
 - **Works without a WireView too.** FPS, graphics card, processor and memory readings work on NVIDIA, AMD and Intel cards ([what comes from where](docs/guide/readings-and-cards.md)).
 - **Looks the way you want.** Show tiles, a slim bar or plain text, in one overlay or up to four, on any monitor.
-- **Warns you.** A tile can pulse when a reading gets too high, or the overlay can stay hidden until one does.
+- **Warns you.** A reading can pulse when it gets too high, or the overlay can stay hidden until one does.
 
 ![WireView Pro 2 layout: six filled tiles with the per-wire currents above total power, total current, average voltage and imbalance](docs/images/overlay-wireview.png)
 

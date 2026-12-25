@@ -327,7 +327,7 @@
                                             <TextBlock Text="Fade all tiles' text and bars"/>
                                             <ui:InfoTip Of="{Binding ElementName=FadeBox}"/>
                                         </StackPanel>
-                                        <TextBlock Text="Global. A tile alarm always shows in full" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                        <TextBlock Text="Global. An alarm always shows in full" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                     </StackPanel>
                                 </ui:SwitchBox>
                             </Border>
@@ -469,17 +469,17 @@
                         </StackPanel>
                     </Border>
                     <StackPanel x:Name="TileAlarms" x:FieldModifier="public">
-                        <TextBlock Text="Tile alarms" Style="{StaticResource CardTitle}"/>
+                        <TextBlock Text="Alarms" Style="{StaticResource CardTitle}"/>
                         <Border Style="{StaticResource CardBox}">
                             <StackPanel>
                                 <Border Style="{StaticResource FirstLine}">
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button x:Name="AlarmsOn" x:FieldModifier="public" Content="All on" Click="OnAllAlarms" Margin="0,0,6,0" ToolTip="Every reading gets its tile alarm"/>
-                                            <Button x:Name="AlarmsOff" x:FieldModifier="public" Content="All off" Click="OnAllAlarms" ToolTip="No tile pulses"/>
+                                            <Button x:Name="AlarmsOn" x:FieldModifier="public" Content="All on" Click="OnAllAlarms" Margin="0,0,6,0" ToolTip="Every reading gets its alarm"/>
+                                            <Button x:Name="AlarmsOff" x:FieldModifier="public" Content="All off" Click="OnAllAlarms" ToolTip="No reading pulses"/>
                                         </StackPanel>
                                         <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                            <TextBlock Text="Pulse a tile that is past its limits"/>
+                                            <TextBlock Text="Pulse a reading that is past its limits"/>
                                             <TextBlock x:Name="AlarmCount" x:FieldModifier="public" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                         </StackPanel>
                                     </DockPanel>

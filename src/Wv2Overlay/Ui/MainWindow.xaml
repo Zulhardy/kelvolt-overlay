@@ -62,11 +62,11 @@
             <!-- a layout set to "Text line" shows the readings as plain text instead of boxes -->
             <ui:TextLineArt x:Name="CustomText" Grid.Row="1"
                             Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}"
-                            Overlay="{Binding}" Revision="{Binding Revision}"/>
+                            Overlay="{Binding}" Revision="{Binding Revision}" AlarmRevision="{Binding AlarmRevision}"/>
             <ui:BarArt x:Name="CustomBar" Grid.Row="1" VerticalAlignment="Top"
                        Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=30}"
                        Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}"
-                       Overlay="{Binding}" Revision="{Binding Revision}"/>
+                       Overlay="{Binding}" Revision="{Binding Revision}" AlarmRevision="{Binding AlarmRevision}"/>
             <ItemsControl x:Name="CustomItems" Grid.Row="1" ItemsSource="{Binding Custom.Tiles}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
                 <ItemsControl.Style>
