@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-26 — The Readings menu is on its own
+
+### Added
+- A **Readings** menu that opens beside the overlay, without Settings. What is on the overlay is at the top, and everything else is below it in five categories that open with a click. **Done** keeps the changes and **Undo** puts back everything changed since the menu opened.
+- Ways to open it: the list icon below the wrench, which comes and goes with the title bar; **Readings…** in the right-click menu and that of the tray icon; and **Readings…** in the sidebar of Settings, which leaves the open page as it is.
+- With every reading off, the overlay says **Add a reading**. Clicking that opens the menu, also while the overlay is locked.
+- Click the name of a reading in the list for its own menu, the same one its tile has. **‹ Back** goes back to the list.
+
+### Changed
+- A new reading joins the overlay whose list icon was clicked.
+- **Set up FPS** on the overlay opens the Readings menu instead of Settings. The pin source, the GPU tool and **Undo FPS setup** are at its bottom, under **Where readings come from**.
+
+### Removed
+- The Readings page in Settings, with **New readings go to** and the source and device names on its groups. The driver the GPU readings come from is under **Where readings come from**.
+
 ## 2026-12-25 — The title bar hides from the start
 
 ### Changed

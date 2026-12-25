@@ -33,7 +33,8 @@ namespace Wv2Overlay.Ui
 
         /// <param name="options">The global settings; without them the background of the overlay is left out.</param>
         /// <param name="remove">Takes it off the layout; left out, that is all it does.</param>
-        public ReadingPanel(OverlayViewModel overlay, string id, IOverlayOptions? options = null, Action<string>? remove = null)
+        /// <param name="back">Goes back to the Readings menu, when it was opened from there.</param>
+        public ReadingPanel(OverlayViewModel overlay, string id, IOverlayOptions? options = null, Action<string>? remove = null, Action? back = null)
         {
             _overlay = overlay;
             _layout = overlay.Custom;
@@ -107,7 +108,7 @@ namespace Wv2Overlay.Ui
             var alarm = new StackPanel();
             if (id != "checks")      // words in fixed colours, and no limits
             {
-                Options = new ReadingOptions(overlay, id, inWindow: true) { Background = null, Padding = new Thickness(0), Margin = new Thickness(0) };
+                Options = new ReadingOptions(overlay, id);
                 look.Children.Add(Options.Look);
                 alarm.Children.Add(Options);
                 alarm.Children.Add(new Border { Child = LimitsNote, Padding = new Thickness(0, 8, 0, 8) });
@@ -148,7 +149,17 @@ namespace Wv2Overlay.Ui
                 _layout.SetFade(id, null);
                 Options?.ResetAll();
             };
-            Build(Options == null ? null : _colour, all, RemoveButton, ResetButton);
+            FrameworkElement? mark = Options == null ? null : _colour;
+            if (back != null)
+            {
+                BackButton = new Button { Content = "\u2039 Back", ToolTip = "Back to the Readings menu", Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+                AutomationProperties.SetName(BackButton, "Back to Readings");
+                BackButton.Click += (_, __) => back();
+                var both = new StackPanel { Orientation = Orientation.Horizontal, Children = { BackButton } };
+                if (mark != null) both.Children.Add(mark);
+                mark = both;
+            }
+            Build(mark, all, RemoveButton, ResetButton);
 
             _layout.Changed += Refresh;
             _overlay.StylesChanged += Refresh;
@@ -211,6 +222,9 @@ namespace Wv2Overlay.Ui
         public Button PreviousDesign { get; }
         public Button NextDesign { get; }
         public Button RemoveButton { get; }
+
+        /// <summary>Null when it was not opened from the Readings menu.</summary>
+        public Button? BackButton { get; }
 
         /// <summary>The numbers of the overlays, with the one the reading is in; there while there are several.</summary>
         public Border OverlayLine { get; }

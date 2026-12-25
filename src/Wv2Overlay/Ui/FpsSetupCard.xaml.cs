@@ -6,11 +6,13 @@ using Wv2Overlay.Hardware;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The one-time FPS permission, in two steps, at the top of the Readings page. Gone once FPS works.</summary>
+    /// <summary>The one-time FPS permission, in two steps, at the top of the Readings menu. Gone once FPS works.</summary>
     public partial class FpsSetupCard : UserControl
     {
         /// <summary>Also covers an account that is already in the group: Windows refuses to add it again, and signing in again is all that is missing.</summary>
         public const string FailedNote = "That didn't go through. Try again and choose Yes. Still stuck? Sign out of Windows and back in first.";
+
+        public static readonly Brush FailedColour = FaultViewModel.Frozen("#FFB4A8");
 
         public event Action? SetUpClicked;
 
@@ -28,7 +30,7 @@ namespace Wv2Overlay.Ui
             TitleText.Text = status == SetupStatus.Unavailable ? "FPS is not available on this PC" : allowed ? "Set up FPS: one step left" : "Set up FPS in two steps";
             OneText.Text = allowed ? "Allowed in Windows" : "Allow it in Windows";
             OneNote.Text = failed ? FailedNote : "Windows asks once. Nothing is installed.";
-            OneNote.Foreground = failed ? LayoutEditorWindow.FailedColour : (Brush)FindResource("Muted");
+            OneNote.Foreground = failed ? FailedColour : (Brush)FindResource("Muted");
             OneNote.Visibility = SetUpButton.Visibility = When(!allowed);
             SetUpButton.Content = failed ? "Try again" : "Set up FPS";
             OneNumber.Text = allowed ? "\u2713" : "1";

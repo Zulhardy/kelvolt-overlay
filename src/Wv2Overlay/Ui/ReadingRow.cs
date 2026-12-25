@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
@@ -6,124 +8,90 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>One reading on the Readings page: its name, which opens its options below, its bell and its switch.</summary>
-    public sealed class ReadingRow : StackPanel
+    /// <summary>One reading in the Readings menu. On the overlay it has its colour, its name, which opens its own menu, its bell and its switch; one that is off has only its name and its switch.</summary>
+    public sealed class ReadingRow : DockPanel
     {
         private readonly OverlayViewModel _overlay;
+        private readonly CustomLayoutViewModel _layout;
         private readonly string _id;
-        private readonly TextBlock _name = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
-        private readonly OpenMark _arrow = new OpenMark();
+        private readonly TextBlock _name = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly TextBlock _plain = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly Border _square = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center };
+        private readonly Border _track = new Border { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 4, 0) };
+        private readonly List<Button> _overlays = new();
 
-        public ReadingRow(OverlayViewModel overlay, ComponentInfo info, CheckBox show, UIElement? note)
+        /// <param name="open">Opens the menu of the reading.</param>
+        public ReadingRow(OverlayViewModel overlay, ComponentInfo info, Action<string> open)
         {
             _overlay = overlay;
+            _layout = overlay.Custom;
             _id = info.Id;
-            Switch = show;
-            show.VerticalAlignment = VerticalAlignment.Center;
-            _name.ToolTip = info.Tip;
+            MinHeight = 34;
 
-            Bell = new SwitchBox { VerticalAlignment = VerticalAlignment.Center, };
+            Switch = new SwitchBox { VerticalAlignment = VerticalAlignment.Center };
+            Switch.SetResourceReference(StyleProperty, "Switch");
+            Switch.Click += (_, __) => _layout.SetEnabled(_id, Switch.IsChecked == true);
+            Bell = new SwitchBox { VerticalAlignment = VerticalAlignment.Center, ToolTip = "Watch this reading in alert mode, which is in the Alerts menu" };
             Bell.SetResourceReference(StyleProperty, "Bell");
             Bell.Click += (_, __) => _overlay.SetWatched(_id, Bell.IsChecked == true);
-
-            var line = new DockPanel { MinHeight = 32 };
-            DockPanel.SetDock(show, Dock.Right);
-            DockPanel.SetDock(Bell, Dock.Right);
             _track.SetResourceReference(StyleProperty, "Segments");
-            DockPanel.SetDock(_track, Dock.Right);
-            line.Children.Add(show);
-            line.Children.Add(Bell);
-            line.Children.Add(_track);
-            var name = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            if (_id == "checks") _name.Margin = new Thickness(22 + OpenMark.Room, 0, 0, 0);   // words in fixed colours and no limits: nothing to open
-            else { name.Children.Add(_arrow); name.Children.Add(_square); }
-            name.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _name, _where } });
-            if (note != null) name.Children.Add(note);
-            if (_id == "checks") line.Children.Add(name);
-            else
+            foreach (var right in new FrameworkElement[] { Switch, Bell, _track }) { SetDock(right, Dock.Right); Children.Add(right); }
+
+            _plain.ToolTip = info.Tip;
+            Children.Add(_plain);
+            if (_id != "checks")      // words in fixed colours, and no limits: nothing to open
             {
-                OpenButton = new Button { Content = name };
+                var name = new DockPanel { Children = { _square, _name } };
+                OpenButton = new Button { Content = name, HorizontalContentAlignment = HorizontalAlignment.Stretch, ToolTip = (info.Tip is { Length: > 0 } tip ? tip + "\n" : "") + "Click for its size, colour, limits and alarm" };
                 OpenButton.SetResourceReference(StyleProperty, "OpenLine");
-                line.Children.Add(OpenButton);
+                OpenButton.Click += (_, __) => open(_id);
+                Children.Add(OpenButton);
             }
-            Children.Add(line);
             Refresh();
         }
 
-        private readonly Border _track = new Border { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 4, 0) };
-        private readonly TextBlock _where = SideMenu.Small();
-        private readonly System.Collections.Generic.List<Button> _overlays = new();
-
-        /// <summary>The numbers of the overlays: the one the reading is in, and a click on another moves it there. Shown for a reading that is on, when there are several.</summary>
-        public System.Collections.Generic.IReadOnlyList<Button> OverlayButtons => _overlays;
-
-        private void ShowOverlays()
-        {
-            int count = _overlay.Custom.PieceCount, piece = _overlay.Custom.PieceOf(_id);
-            bool on = count > 1 && piece >= 0;
-            _track.Visibility = _where.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            int wanted = on ? count : 0;
-            if (_overlays.Count != wanted)
-            {
-                _overlays.Clear();
-                _track.Child = SideMenu.NumberRow(wanted, p => _overlay.Custom.MoveTo(_id, p), _overlays);
-            }
-            _where.Text = on ? $"In overlay {piece + 1}" : "";
-            for (int i = 0; i < _overlays.Count; i++) SideMenu.Mark(_overlays[i], i == piece);
-        }
-
-        private const string NeedsToBeOn = "Switch this reading on too: only readings on the overlay can alert.";
-
-        public CheckBox Switch { get; }
+        public SwitchBox Switch { get; }
         public SwitchBox Bell { get; }
 
-        /// <summary>Null for the WireView checks, which have no options.</summary>
+        /// <summary>Opens the reading's own menu; null for the WireView checks, which have none.</summary>
         public Button? OpenButton { get; }
 
-        /// <summary>The options below the line; null while they are closed.</summary>
-        public ReadingOptions? Options { get; private set; }
+        /// <summary>The numbers of the overlays: the one the reading is in, and a click on another moves it there. Only for a reading that is on, when there are several.</summary>
+        public IReadOnlyList<Button> OverlayButtons => _overlays;
 
-        public string Title => _name.Text;
-
-        /// <summary>Watched, but not on the overlay, so it cannot alert.</summary>
-        public bool WatchedButOff { get; private set; }
+        public string Title => _plain.Text;
 
         /// <summary>The square's colour, <c>#RRGGBB</c>.</summary>
         public string Colour { get; private set; } = "";
 
-        /// <summary>Opens or closes the options. What is still being typed there counts.</summary>
-        public void Show(bool open)
-        {
-            if (open == (Options != null)) return;
-            if (open) Children.Add(Options = new ReadingOptions(_overlay, _id) { AlertNote = { Text = NeedsToBeOn } });
-            else
-            {
-                var closing = Options!;
-                closing.Commit();
-                closing.Detach();
-                Options = null;
-                Children.Remove(closing);
-            }
-            Refresh();
-        }
-
         public void Refresh()
         {
-            _name.Text = _overlay.Custom.TitleOf(_id);
-            _arrow.IsOpen = Options != null;
-            ShowOverlays();
+            bool on = _layout.IsEnabled(_id);
+            static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+            _name.Text = _plain.Text = _layout.TitleOf(_id);
+            Switch.IsChecked = on;
+            Bell.IsChecked = _overlay.IsWatched(_id);
+            Bell.Visibility = When(on);
+            if (OpenButton != null) OpenButton.Visibility = When(on);
+            _plain.Visibility = When(!on || OpenButton == null);
             Colour = _overlay.ShownStyleOf(_id).Normal;
             _square.Background = FaultViewModel.Frozen(Colour);
-            bool watched = _overlay.IsWatched(_id);
-            WatchedButOff = watched && !_overlay.BoxesOnScreen().Contains(_id);
-            Bell.IsChecked = watched;
-            Bell.Tag = WatchedButOff ? "Off" : null;   // an outline instead of a full bell
-            Bell.ToolTip = WatchedButOff ? NeedsToBeOn : "Watch this reading in alert mode, which is in the Alerts menu";
-            Options?.ShowAlertNote(WatchedButOff);
-            AutomationProperties.SetName(Switch, "Show " + _name.Text);
-            AutomationProperties.SetName(Bell, $"Watch {_name.Text} in alert mode");
-            if (OpenButton != null) AutomationProperties.SetName(OpenButton, "Options for " + _name.Text);
+            ShowOverlays(on);
+            AutomationProperties.SetName(Switch, "Show " + Title);
+            AutomationProperties.SetName(Bell, $"Watch {Title} in alert mode");
+            if (OpenButton != null) AutomationProperties.SetName(OpenButton, Title + " settings");
+        }
+
+        private void ShowOverlays(bool on)
+        {
+            int count = on && _layout.PieceCount > 1 ? _layout.PieceCount : 0, piece = _layout.PieceOf(_id);
+            _track.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (_overlays.Count != count)
+            {
+                _overlays.Clear();
+                _track.Child = SideMenu.NumberRow(count, p => _layout.MoveTo(_id, p), _overlays);
+            }
+            for (int i = 0; i < count; i++) SideMenu.Mark(_overlays[i], i == piece);
         }
     }
 }

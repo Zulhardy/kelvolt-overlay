@@ -106,7 +106,7 @@ namespace Wv2Overlay.Ui
             Refresh();
         }
 
-        /// <summary>The line that folds open to every reading there is, in the groups of the Readings page.</summary>
+        /// <summary>The line that folds open to every reading there is, in the categories of the Readings menu.</summary>
         private StackPanel MakeReadings()
         {
             var words = new StackPanel { Children = { new TextBlock { Text = "Readings" }, _readingsNote } };

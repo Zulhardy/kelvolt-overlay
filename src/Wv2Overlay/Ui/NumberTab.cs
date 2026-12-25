@@ -9,11 +9,11 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>
     /// A small tab at the side of an overlay, so it covers no reading: its number when there are several, and below that a wrench that opens the menu of that
-    /// overlay. The number is blue while that menu is open.
+    /// overlay and a list that opens the Readings menu. The number is blue while the menu of the overlay is open.
     /// </summary>
     public sealed class NumberTab : Window
     {
-        public const double Side = 24, WideSide = 68, Gap = 3, Tall = 2 * Side + Gap;
+        public const double Side = 24, WideSide = 68, Gap = 3, Low = 2 * Side + Gap, Tall = 3 * Side + 2 * Gap;
         private static readonly Brush Blue = FaultViewModel.Frozen("#17A9E1"), Dark = FaultViewModel.Frozen("#1B2833"), Edge = FaultViewModel.Frozen("#5B7083"), Ink = FaultViewModel.Frozen("#0B131B");
         private readonly TextBlock _number = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         private readonly Border _tab;
@@ -21,7 +21,8 @@ namespace Wv2Overlay.Ui
 
         /// <param name="pick">New readings go to this overlay.</param>
         /// <param name="menu">Opens the menu of this overlay.</param>
-        public NumberTab(int number, Action pick, Action menu)
+        /// <param name="readings">Opens the Readings menu.</param>
+        public NumberTab(int number, Action pick, Action menu, Action readings)
         {
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
             Topmost = true; ShowInTaskbar = false; ShowActivated = false; Focusable = false;
@@ -30,19 +31,29 @@ namespace Wv2Overlay.Ui
             AutomationProperties.SetName(this, $"Overlay {number}");
             Cursor = Cursors.Hand;
             _number.Text = number.ToString();
-            var icon = new System.Windows.Shapes.Path { Data = IconArt.Wrench, Stroke = Brushes.White, StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
-            Wrench = new Border
+            Wrench = IconButton(IconArt.Wrench, menu);
+            List = IconButton(IconArt.List, readings);
+            List.Margin = new Thickness(0, Gap, 0, 0);
+            List.ToolTip = "Readings";
+            AutomationProperties.SetName(List, "Readings");
+            _tab = new Border { Height = Side, Margin = new Thickness(0, 0, 0, Gap), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Child = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { _number, _hidden } } };
+            _tab.MouseLeftButtonDown += (_, e) => { pick(); e.Handled = true; };
+            Content = new StackPanel { Children = { _tab, Wrench, List } };
+            HasNumber = true;
+        }
+
+        private Border IconButton(Geometry art, Action open)
+        {
+            var icon = new System.Windows.Shapes.Path { Data = art, Stroke = Brushes.White, StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+            var button = new Border
             {
                 Width = Side, Height = Side, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Background = Dark, BorderBrush = Edge, HorizontalAlignment = HorizontalAlignment.Left,
                 Child = new Viewbox { Width = 15, Height = 15, Child = new Canvas { Width = 24, Height = 24, Children = { icon } } },
             };
-            Wrench.MouseEnter += (_, __) => { Wrench.Background = Wrench.BorderBrush = Blue; icon.Stroke = Ink; };
-            Wrench.MouseLeave += (_, __) => { (Wrench.Background, Wrench.BorderBrush) = (Dark, Edge); icon.Stroke = Brushes.White; };
-            Wrench.MouseLeftButtonDown += (_, e) => { e.Handled = true; Dispatcher.BeginInvoke(menu); };      // once the press has been let go of
-            _tab = new Border { Height = Side, Margin = new Thickness(0, 0, 0, Gap), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Child = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { _number, _hidden } } };
-            _tab.MouseLeftButtonDown += (_, e) => { pick(); e.Handled = true; };
-            Content = new StackPanel { Children = { _tab, Wrench } };
-            HasNumber = true;
+            button.MouseEnter += (_, __) => { button.Background = button.BorderBrush = Blue; icon.Stroke = Ink; };
+            button.MouseLeave += (_, __) => { (button.Background, button.BorderBrush) = (Dark, Edge); icon.Stroke = Brushes.White; };
+            button.MouseLeftButtonDown += (_, e) => { e.Handled = true; Dispatcher.BeginInvoke(open); };      // once the press has been let go of
+            return button;
         }
 
         public string Number => _number.Text;
@@ -50,14 +61,20 @@ namespace Wv2Overlay.Ui
         /// <summary>Opens the menu of the overlay.</summary>
         public Border Wrench { get; }
 
-        /// <summary>The only overlay has just the wrench.</summary>
+        /// <summary>Opens the Readings menu, for this overlay.</summary>
+        public Border List { get; }
+
+        /// <summary>The side of the tab the icons stand at, when the word beside the number makes it wider.</summary>
+        public HorizontalAlignment IconSide { set => Wrench.HorizontalAlignment = List.HorizontalAlignment = value; }
+
+        /// <summary>The only overlay has just the wrench and the list.</summary>
         public bool HasNumber
         {
             get => _tab.Visibility == Visibility.Visible;
             set
             {
                 _tab.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
-                Height = value ? Tall : Side;
+                Height = value ? Tall : Low;
                 Wrench.ToolTip = value ? $"Overlay {Number} settings" : "Overlay settings";
                 AutomationProperties.SetName(Wrench, (string)Wrench.ToolTip);
             }

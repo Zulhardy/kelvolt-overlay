@@ -44,6 +44,7 @@ namespace Wv2Overlay.Ui
             CustomItems.Visibility = When(format.ShowAs == ShowAs.Tiles);
             CustomBar.Visibility = When(format.ShowAs == ShowAs.Bar);
             CustomText.Visibility = When(format.ShowAs == ShowAs.Text);
+            AddReading.Visibility = When(Custom.Tiles.Count == 0);
         }
 
         /// <summary>The user hid this piece and nothing brings it up now. The first window stays there with nothing in it, as the others follow it.</summary>
@@ -168,7 +169,6 @@ namespace Wv2Overlay.Ui
 
         private void ShowHug(bool on)
         {
-            EmptyText.Visibility = on && Custom.Tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             if (on == (Hug.Visibility == Visibility.Visible)) return;
             Hug.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             Hug.Fill = PanelBrush;

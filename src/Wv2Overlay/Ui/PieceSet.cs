@@ -56,8 +56,8 @@ namespace Wv2Overlay.Ui
         /// <summary>The window that shows a reading; null when none does.</summary>
         public MainWindow? WindowOf(string id) => Windows.FirstOrDefault(w => w.AreaOf(id) != null);
 
-        /// <summary>Whether a point in device pixels is on a "Set up FPS" button.</summary>
-        public bool IsOnSetUpFps(Point px) => Windows.Any(w => w.SetUpFpsOnScreen()?.Contains(px) == true);
+        /// <summary>Whether a point in device pixels is on a button of an overlay itself: "Set up FPS" or "Add a reading".</summary>
+        public bool IsOnButton(Point px) => Windows.Any(w => w.ButtonsInSight().Any(b => b.Contains(px)));
 
         public void SetClickThrough(bool on)
         {
@@ -133,6 +133,9 @@ namespace Wv2Overlay.Ui
         /// <summary>The wrench of an overlay was clicked.</summary>
         public event Action<int>? MenuWanted;
 
+        /// <summary>The list beside an overlay was clicked.</summary>
+        public event Action<int>? ReadingsWanted;
+
         /// <summary>The user is pointing at the overlay, and its title bar shows.</summary>
         public bool PointedAt
         {
@@ -157,7 +160,7 @@ namespace Wv2Overlay.Ui
             while (_numbers.Count < windows.Count)
             {
                 int piece = _numbers.Count;
-                var made = new NumberTab(piece + 1, () => _custom.ActivePiece = _custom.NewPiece = piece, () => MenuWanted?.Invoke(piece));
+                var made = new NumberTab(piece + 1, () => _custom.ActivePiece = _custom.NewPiece = piece, () => MenuWanted?.Invoke(piece), () => ReadingsWanted?.Invoke(piece));
                 made.SetBinding(UIElement.OpacityProperty, new Binding(nameof(Window.Opacity)) { Source = _first });
                 _numbers.Add(made);
             }
@@ -176,7 +179,7 @@ namespace Wv2Overlay.Ui
                 var spot = NumberTab.Spot(row.MinBy(b => b.X), row.MaxBy(b => b.Right), PlacementMath.PickArea(w.Bounds, MainWindow.WorkAreasDip()),
                     at => windows.Any(o => o.IsShown && o != w && o.Bounds.IntersectsWith(at)), new Size(tab.Width, tab.Height), TitleShown && w == pointed ? new Rect(Title!.Left, Title.Top, Title.Width, Title.Height) : Rect.Empty);
                 tab.Left = spot.X; tab.Top = spot.Y;
-                tab.Wrench.HorizontalAlignment = spot.X < w.Bounds.Left ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+                tab.IconSide = spot.X < w.Bounds.Left ? HorizontalAlignment.Right : HorizontalAlignment.Left;
                 tab.Pick(w.Piece == _custom.MarkedPiece);
                 if (!tab.IsVisible) tab.Show();
             }

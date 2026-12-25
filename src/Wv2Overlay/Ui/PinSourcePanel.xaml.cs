@@ -11,7 +11,7 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>Where the pins come from, on the Readings page: what was found, a choice when there are two, and the way to report a card.</summary>
+    /// <summary>Where the pins come from, in the Readings menu: what was found, a choice when there are two, and the way to report a card.</summary>
     public partial class PinSourcePanel : UserControl
     {
         private static readonly Brush Good = FaultViewModel.Frozen("#7BE08F");

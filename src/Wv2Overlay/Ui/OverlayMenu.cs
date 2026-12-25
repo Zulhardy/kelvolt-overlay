@@ -16,7 +16,7 @@ namespace Wv2Overlay.Ui
 
     /// <summary>What the right-click menu does.</summary>
     public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible, Action ToggleLock, Action ToggleAlerts,
-        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null, Action<int>? OverlaySettings = null, Action<ShowAs>? ShowAs = null, Action? Combine = null, Action<int, bool>? HideOverlay = null, Action<int>? RemoveOverlay = null);
+        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null, Action<int>? OverlaySettings = null, Action<ShowAs>? ShowAs = null, Action? Combine = null, Action<int, bool>? HideOverlay = null, Action<int>? RemoveOverlay = null, Action? Readings = null);
 
     /// <summary>A menu item that also shows its current value on the right.</summary>
     public sealed class ValueMenuItem : ToolStripMenuItem
@@ -166,6 +166,7 @@ namespace Wv2Overlay.Ui
             Strip.Items.Add(alerts);
             Strip.Items.Add(new ToolStripSeparator());
 
+            Strip.Items.Add(Window("readings", "Readings…", () => _actions.Readings?.Invoke()));
             Strip.Items.Add(Window("settings", "Settings…", _actions.Settings));
             Strip.Items.Add(Window("help", "Help", _actions.Help));
             Strip.Items.Add(new ToolStripSeparator());      // it works at once, so not right beside Settings

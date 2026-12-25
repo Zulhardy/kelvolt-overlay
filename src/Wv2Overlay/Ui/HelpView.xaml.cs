@@ -39,6 +39,9 @@ namespace Wv2Overlay.Ui
         /// <summary>The button of a topic for a page of Settings was clicked.</summary>
         public event Action<SettingsPage>? PageWanted;
 
+        /// <summary>The button of a topic about the Readings menu.</summary>
+        public event Action? ReadingsWanted;
+
         /// <summary>The topics to pick from now, as buttons whose Tag is the topic.</summary>
         public IReadOnlyList<ButtonBase> Shown => _shown;
 
@@ -156,8 +159,8 @@ namespace Wv2Overlay.Ui
             Picture = topic.Scene == HelpScene.None ? null : new HelpPicture(topic.Scene);
             PictureHost.Child = Picture;
             PlayRow.Visibility = Picture == null ? Visibility.Collapsed : Visibility.Visible;
-            PageButton.Visibility = topic.Page == null ? Visibility.Collapsed : Visibility.Visible;
-            if (topic.Page is { } page) PageButton.Content = $"Open the {PageName(page)} menu";
+            PageButton.Visibility = topic.Page == null && !topic.Readings ? Visibility.Collapsed : Visibility.Visible;
+            PageButton.Content = $"Open the {(topic.Readings ? "Readings" : topic.Page.ToString())} menu";
             (StartPage.Visibility, TopicPage.Visibility) = (Visibility.Collapsed, Visibility.Visible);
             WriteSteps();
             Picture?.Show(topic.FrameOf(0), false);
@@ -203,7 +206,11 @@ namespace Wv2Overlay.Ui
             SetTimer();
         }
 
-        private void OnPage(object sender, RoutedEventArgs e) { if (Topic?.Page is { } page) PageWanted?.Invoke(page); }
+        private void OnPage(object sender, RoutedEventArgs e) 
+        {
+            if (Topic is { Readings: true }) ReadingsWanted?.Invoke();
+            else if (Topic?.Page is { } page) PageWanted?.Invoke(page);
+        }
 
         private void OnIssuesClick(object sender, RoutedEventArgs e) => AboutView.Open(AboutInfo.IssuesPage);
 
@@ -260,8 +267,6 @@ namespace Wv2Overlay.Ui
                 ((Border)StepHost.Children[i]).Background = now ? (Brush)FindResource("Card") : null;
             }
         }
-
-        private static string PageName(SettingsPage page) => page == SettingsPage.Boxes ? "Readings" : page.ToString();
 
         /// <summary>Text with its **marked** parts in bold. Word joiners keep a hotkey on one line.</summary>
         private TextBlock Rich(string text)

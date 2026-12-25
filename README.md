@@ -88,7 +88,7 @@ others turn, the tile says so, for example "Fan 2 stopped". 0 RPM is normal on a
 NVIDIA drivers from before late 2024 give only the percentage. The AMD and Intel fan readings have not been tried on a real card yet.
 
 NVIDIA does not expose the hot spot temperature of RTX 50 cards through its public driver API, so the overlay
-reads it from another monitoring tool. Pick one beside **GPU tool**, at the top of the **Readings** menu in Settings:
+reads it from another monitoring tool. Pick one beside **GPU tool**, in the [Readings menu](#the-readings-menu) under **Where readings come from**:
 
 | Source | Turn on |
 |---|---|
@@ -103,7 +103,7 @@ no hot spot on RTX 50 cards.
 
 ### Which cards work
 
-KelVolt finds the pin source by itself. **Pin source**, at the top of the **Readings** menu, says what it found:
+KelVolt finds the pin source by itself. **Pin source**, in the [Readings menu](#the-readings-menu) under **Where readings come from**, says what it found:
 
 - **WireViews connected over USB:** WireView Pro II, WireView Pro II Noctua Edition, WireView II and WireView II Phanteks Edition. The WireView II models have no probes.
 - **Graphics cards with their own pin sensors:** ROG Astral RTX 5080 (also OC, White OC and Hatsune Miku OC), ROG Astral RTX 5090 (OC, White OC, LC, 5090D OC and BTF OC), ROG Matrix Platinum RTX 5090, and the Cooler Master RTX 5090 OEM.
@@ -181,9 +181,20 @@ when the overlay starts; double-click the tile to reset them (unlock the overlay
 
 ### Your own layouts
 
-Right-click the overlay and choose **Settings…**. Drag the bottom edge of the window to make it taller. The sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Controls**, **Help** and **About**. While **Layout** or **Readings** is open the overlay can be edited: it is unlocked and every tile
+Right-click the overlay and choose **Settings…**. Drag the bottom edge of the window to make it taller. The sidebar has **Layout**, **Appearance**, **Alerts**, **Controls**, **Help** and **About**, and **Readings…**, which opens the [Readings menu](#the-readings-menu) beside it. While **Layout** or the Readings menu is open the overlay can be edited: it is unlocked and every tile
 has an outline. Editing lasts until you close Settings; reading Help or About does not start it. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
-The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Global, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off in the **Readings** menu. Click a reading's name, or the reading itself on the overlay, for its name, its colour, its Warning and Critical limits and its tile alarm. A reading clicked on the overlay, or right-clicked at any time, opens a small menu with three tabs: **Look** (name, size, design and colour), **See-through** (the opacity of the tile and of the overlay it is in) and **Alarm** (tile alarm and limits). Under each opacity it says whether it uses the global setting or an individual one; the link goes to the global setting. A new name counts in that layout; for the pins it is the word before the number, and the bar keeps its short names except for the two probes. Limits are global: the same in every layout. Tiles, the bar and the text line each have their own colours: picking one changes the tile's fill, or the reading's text on the bar or text line, whichever is showing. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings in the other menus have a small **i** to click instead:
+The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Global, 25%, 50%, 75%, 100%; the six pins count as one tile). Click a reading on the overlay, right-click it at any time, or click its name in the Readings menu, for a small menu with three tabs: **Look** (name, size, design and colour), **See-through** (the opacity of the tile and of the overlay it is in) and **Alarm** (tile alarm and limits). Under each opacity it says whether it uses the global setting or an individual one; the link goes to the global setting. A new name counts in that layout; for the pins it is the word before the number, and the bar keeps its short names except for the two probes. Limits are global: the same in every layout. Tiles, the bar and the text line each have their own colours: picking one changes the tile's fill, or the reading's text on the bar or text line, whichever is showing. Many settings have a small **i** to click for more about them.
+
+### The Readings menu
+
+Point at the overlay and click the list below the wrench, or right-click it, or the tray icon, and choose **Readings…**. Settings can stay closed.
+What is **On the overlay** is at the top: its switch takes a reading off, its bell watches it in alert mode, and its name opens its own menu. **More readings** has everything else in five categories; click one to open it and switch a reading on. Changes show at once; **Done** keeps them, and **Undo** puts back everything changed since the menu opened. While Settings is open they wait for **Save** there, like the rest of a layout.
+With several overlays the readings are listed under each, and the numbers move one to another overlay. A new one joins the overlay whose list you clicked. With every reading off, the overlay says **Add a reading**; click that to open the menu.
+**Where readings come from**, at the bottom, has the pin source, the GPU tool and **Undo FPS setup**.
+
+![The Readings menu beside the overlay: the readings that are on at the top, the others in categories below](docs/images/readings-menu.png)
+
+The categories:
 
 - *Connector readings* (a WireView or the graphics card's pin sensors) — Pins, Total Current, Total Power, Average Voltage, Pin Max and Imbalance
 - *WireView readings* (only a WireView) — WireView checks (the device's five fault checks in one), Onboard In Temp, Onboard Out Temp, Probe 1 Temp and Probe 2 Temp
@@ -205,14 +216,14 @@ anything changed, and so does switching layouts, **New** or **Duplicate**. **Can
 **When I click Done** in the **Controls** menu. Quitting the app asks too. **Delete** takes effect at once, after its own confirmation. Everything else in Settings, such as
 **Appearance**, **Controls** and the **GPU tool**, is saved as you change it.
 
-![The Settings window with its Readings menu open, beside an overlay in edit mode with the size, opacity, design and remove buttons showing on the FPS tile](docs/images/layout-editor.png)
+![The Settings window with its Layout menu open, beside an overlay in edit mode with the size, opacity, design and remove buttons showing on the FPS tile](docs/images/layout-editor.png)
 
 ### Separate overlays
 
 - **Split:** with **Tiles** chosen and the **Layout** menu open, drag a tile far away from the others. It becomes an overlay of its own, up to four.
 - **Combine:** drop one overlay on another by its **Move** handle and click **Yes**, or right-click and choose **Combine into one overlay**.
 - **Its own look:** point at an overlay and click the wrench beside it, or right-click it and choose **Overlay 2 settings** (or whichever it is). There you change its background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles. What you don't change follows the global setting; the round arrows bring it back, and **Use for all** gives every overlay the same. This works with Settings closed, and **Undo** puts back what you changed since the menu opened.
-- **Readings:** open **Readings** in that menu and tick what you want in the overlay. Ticking one that is in another overlay moves it. The numbers in the menu of a reading, and in the **Readings** menu in Settings, do the same.
+- **Readings:** open **Readings** in that menu and tick what you want in the overlay. Ticking one that is in another overlay moves it. The numbers in the menu of a reading, and in the [Readings menu](#the-readings-menu), do the same. The list below the wrench opens that menu for this overlay.
 - **Hide:** right-click an overlay and choose **Hide overlay 2**. It keeps its place. **Show overlay 2** in the right-click menu, or in that of the tray icon, brings it back; so does its switch under **Separate overlays**.
 - **Remove:** right-click an overlay and choose **Remove overlay 2**. Its readings leave the layout with it. KelVolt asks first, and **Undo** puts it back.
 - **Bar and text:** drag a group by its name beside, above or below another one. A reading moves the same way inside its own group. **Reset arrangement** undoes it.
@@ -302,7 +313,7 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
 - **Right-click** the overlay or the tray icon for the menu: connection status, **Layout** (the presets, then your own), hide/show, **Lock overlay** (clicks pass through), **Alert mode**,
-  **Settings…**, **Help**, **Reset position and size** and **Quit**. Right-click a reading and the first line opens its own options, such as **GPU Core Temp settings…**. Everything you set once is in Settings; **About** there has the version, the author and *Check for updates* against the GitHub releases, which also shows what is new in a newer version.
+  **Readings…**, **Settings…**, **Help**, **Reset position and size** and **Quit**. Right-click a reading and the first line opens its own options, such as **GPU Core Temp settings…**. Everything you set once is in Settings; **About** there has the version, the author and *Check for updates* against the GitHub releases, which also shows what is new in a newer version.
   The menu stays open while you try layouts; click elsewhere or press Esc to close it.
   Switching layout keeps the text size and changes only the window height.
 - **Updates:** a few seconds after the start, the app asks GitHub once whether there is a newer version, and shows **Download update?** at the bottom right of the screen if there is. **Yes** opens the download page. Turn this off with **Don't tell me again**, or with **Tell me about updates when the app starts** on the About page.
