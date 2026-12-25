@@ -47,7 +47,7 @@ A layout can also be shown as plain text instead of tiles (**Show as** on the **
 The pictures on this page show example readings.
 
 **Opacity** — the panel and the tiles can be faded separately (**Background** and **Tiles** on the **Appearance** page in Settings), and single tiles can be
-given their own opacity in edit mode. Text and bars stay solid unless **Fade text and bars too** is on. The same
+given their own opacity in edit mode. Text and bars stay solid unless **Fade text and bars too** is on. A tile over its Warning or Critical limit is never faded. The same
 layout over a bright background:
 
 ![One Custom layout over a bright landscape at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](docs/images/overlay-opacity.png)
@@ -150,7 +150,7 @@ when the overlay starts; double-click the tile to reset them (unlock the overlay
 
 Right-click the overlay and choose **Settings…**. The sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Controls**, **Help** and **About**. While **Layout** or **Readings** is open the overlay can be edited: it is unlocked and every tile
 has an outline. Editing lasts until you close Settings; reading Help or About does not start it. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
-The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page. Click a reading's name, or the reading itself on the overlay, for its colour, its Warning and Critical limits and its alert; **Probe 1 Temp** and **Probe 2 Temp** (the external probes) can be renamed there. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours: picking one changes the tile's fill, or the reading's text on the bar or text line, whichever is showing. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
+The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page. Click a reading's name, or the reading itself on the overlay, for its name, its colour, its Warning and Critical limits and its alert. A reading clicked on the overlay opens a small window that also has its size, design and **Tile opacity** (**↺ Auto** follows the Appearance page again), and the background opacity of the whole overlay. A new name counts in that layout; for the pins it is the word before the number, and the bar keeps its short names except for the two probes. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours: picking one changes the tile's fill, or the reading's text on the bar or text line, whichever is showing. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
 - *Connector readings* (WireView Pro II) — Pins, Total Current, Total Power, Avg Voltage, Pin Max, Imbalance, Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp and WireView checks (the device's five fault checks in one)
 - *GPU* (the card's own driver, or Windows) — GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, GPU Power, and Hot Spot Temp (may need an external tool)
@@ -161,7 +161,7 @@ The **◐** button at the bottom-left of a tile (it shows the current value) set
 
 You can keep as many layouts as you like. The **Layout** drop-down on the **Layout** page switches between them,
 and the **⋯** button beside it has **New**, **Duplicate** and **Delete**. **Rename** changes the name of the current one.
-The three presets cannot be renamed or deleted; **Duplicate** makes a copy that can. Each saved layout remembers its own readings, order, widths and probe names.
+The three presets cannot be renamed or deleted; **Duplicate** makes a copy that can. Each saved layout remembers its own readings, order, widths and names.
 To switch without opening Settings, right-click the overlay or the tray icon and pick one under **Layout**.
 Everything is saved in `settings.json`; an older single Custom layout becomes "Custom 1", and Basic, Power or All becomes a layout of your own with that name if you were using it. **Undo** drops the
 changes made since you last saved.
