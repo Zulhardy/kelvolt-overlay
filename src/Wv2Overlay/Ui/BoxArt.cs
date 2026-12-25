@@ -519,8 +519,8 @@ namespace Wv2Overlay.Ui
         {
             var trends = Overlay!.PinTrends;
             var drift = PinDrift.Of(trends.Select(t => t.Value).ToArray());
-            var chosen = trends.Select((t, i) => (Name: $"Pin {i + 1}", Trend: t)).ToList();
-            string? note = drift is { } d ? $"Pin {d.Index + 1} drifting: {d.Amps.ToString("0.0", CultureInfo.InvariantCulture)} A" : null;
+            var chosen = trends.Select((t, i) => (Name: Overlay.Tiles[i].PinLabel, Trend: t)).ToList();
+            string? note = drift is { } d ? $"{Overlay.Tiles[d.Index].PinLabel} drifting: {d.Amps.ToString("0.0", CultureInfo.InvariantCulture)} A" : null;
             dc.PushTransform(new TranslateTransform(left, 0));
             Lines(dc, graphWidth, top, chosen, i => drift?.Index == i ? 3.6 : 1.8, note, drift is { } n ? trends[n.Index].Line : null, left);
             dc.Pop();
@@ -679,7 +679,7 @@ namespace Wv2Overlay.Ui
             }
             if (worst < 0) { Text(dc, "Max \u2014", width / 2, 95, 15, Brushes.White); return; }
             var color = pins[worst].Level == BoxLevel.Normal ? Brushes.White : PinBrush(pins[worst]);
-            Text(dc, $"Max {pins[worst].ValueText} \u00B7 Pin {worst + 1}", width / 2, 95, 15, color, width - 8);
+            Text(dc, $"Max {pins[worst].ValueText} \u00B7 {pins[worst].PinLabel}", width / 2, 95, 15, color, width - 8);
         }
 
         /// <summary>Text centred on (x, y), or starting at x when <paramref name="leftAligned"/>; shrunk to fit <paramref name="maxWidth"/>.</summary>

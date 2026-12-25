@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text.Json;
@@ -92,6 +93,7 @@ namespace Wv2Overlay.Ui
     {
         private readonly Func<string, TileViewModel?> _resolve;
         private string _name1 = ComponentCatalog.DefaultExternal1, _name2 = ComponentCatalog.DefaultExternal2;
+        private System.Collections.Generic.IReadOnlyDictionary<string, string>? _names;
 
         private readonly System.Collections.Generic.List<NamedCustomLayout> _saved;
         private int _active;
@@ -120,9 +122,9 @@ namespace Wv2Overlay.Ui
         /// <summary>How many of the layouts are presets; they come first.</summary>
         public int PresetCount => _saved.Count(l => l.Preset != null);
 
-        /// <summary>The active layout as the app makes it, with this layout's probe names; null when it is not a preset.</summary>
+        /// <summary>The active layout as the app makes it, with this layout's names; null when it is not a preset.</summary>
         private NamedCustomLayout? Original => Presets.Find(Preset) is { } p
-            ? p with { Layout = ComponentCatalog.Sanitize(p.Layout) with { External1Name = _name1, External2Name = _name2 } } : null;
+            ? p with { Layout = ComponentCatalog.Sanitize(p.Layout) with { External1Name = _name1, External2Name = _name2, Names = _names } } : null;
 
         public bool PresetChanged => Original is { } original && !Same(new[] { _saved[_active] with { Layout = ToSettings() } }, new[] { original });
 
@@ -545,8 +547,36 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < Tiles.Count; i++) { Tiles[i].Placed = placed[i]; Tiles[i].SizedByBox = false; }
         }
 
-        public string External1Name { get => _name1; set => SetName(ref _name1, "external1", value, ComponentCatalog.DefaultExternal1); }
-        public string External2Name { get => _name2; set => SetName(ref _name2, "external2", value, ComponentCatalog.DefaultExternal2); }
+        public string External1Name { get => _name1; set => SetName("external1", value); }
+        public string External2Name { get => _name2; set => SetName("external2", value); }
+
+        /// <summary>The renamed readings other than the probes; null for none.</summary>
+        public System.Collections.Generic.IReadOnlyDictionary<string, string>? Names => _names;
+
+        /// <summary>What a reading's name box holds: for the pins the word before their number, for any other reading its name.</summary>
+        public string NameOf(string id) => id == "external1" ? _name1 : id == "external2" ? _name2 : _names?.GetValueOrDefault(id) ?? ComponentCatalog.UsualName(id);
+
+        public bool IsRenamed(string id) => NameOf(id) != ComponentCatalog.UsualName(id);
+
+        /// <summary>Renames a reading in this layout; an empty name is the usual one.</summary>
+        public void SetName(string id, string name)
+        {
+            string clean = ComponentCatalog.CleanName(name, ComponentCatalog.UsualName(id));
+            if (NameOf(id) == clean) return;
+            if (id == "external1") _name1 = clean;
+            else if (id == "external2") _name2 = clean;
+            else _names = ComponentCatalog.CleanNames(new System.Collections.Generic.Dictionary<string, string>(_names ?? new System.Collections.Generic.Dictionary<string, string>()) { [id] = clean });
+            RaiseNames();
+            Touched();
+        }
+
+        /// <summary>Puts the names on the tiles; the pins, which are no tile of this layout, follow the change of <see cref="Names"/>.</summary>
+        private void RaiseNames()
+        {
+            foreach (var info in ComponentCatalog.All)
+                if (info.Id != "pins" && _resolve(info.Id) is { } tile) tile.PinLabel = NameOf(info.Id);
+            Raise(nameof(External1Name)); Raise(nameof(External2Name)); Raise(nameof(Names));
+        }
 
         public bool IsEnabled(string id) => AllTiles().Any(t => t.Id == id);
 
@@ -640,8 +670,8 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        /// <summary>A reading's name; the probes have the user's own.</summary>
-        public string TitleOf(string id) => id == "external1" ? _name1 : id == "external2" ? _name2 : ComponentCatalog.Find(id)!.Title;
+        /// <summary>What a reading is called. The pins together stay "Pins": renaming them changes the word before each number.</summary>
+        public string TitleOf(string id) => id == "pins" ? ComponentCatalog.Find(id)!.Title : NameOf(id);
 
         public bool IsGroupOn(string group) => AllTiles().Any(t => BarOrder.GroupOf(t.Id) == group);
 
@@ -750,7 +780,7 @@ namespace Wv2Overlay.Ui
         {
             var items = AllTiles().Select(ToItem).ToArray();
             return new CustomLayoutSettings(items, _name1, _name2, _shape, _roomy, _textLine, _canvas.Width, _canvas.Height, _snap, _bar,
-                BarOrder.ToSave(_barOrder, _bar, items), _barOff.Count > 0 ? _barOff.ToArray() : null);
+                BarOrder.ToSave(_barOrder, _bar, items), _barOff.Count > 0 ? _barOff.ToArray() : null, _names);
         }
 
         private LayoutItem ToItem(CustomItemViewModel t) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t.Free), t.Swapped);
@@ -781,24 +811,11 @@ namespace Wv2Overlay.Ui
             if (HideOrShowTiles()) Place();
             Raise(nameof(IsFree)); Raise(nameof(SnapToGrid)); Raise(nameof(CanvasSize));
             Raise(nameof(Shape)); Raise(nameof(Roomy)); Raise(nameof(TextLine)); Raise(nameof(Bar)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight));
-            _name1 = s.External1Name; _name2 = s.External2Name;
-            ApplyName("external1", _name1); ApplyName("external2", _name2);
-            Raise(nameof(External1Name)); Raise(nameof(External2Name));
+            _name1 = s.External1Name; _name2 = s.External2Name; _names = s.Names;
+            RaiseNames();
         }
 
         private CustomItemViewModel NewItem(ComponentInfo info, int span, double? opacity = null, int variant = 0, bool swapped = false) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id), opacity, variant, swapped) { IsChosen = info.Id == _chosenReading };
-
-        private void SetName(ref string field, string tileId, string value, string fallback)
-        {
-            string clean = ComponentCatalog.CleanName(value, fallback);
-            if (field == clean) return;
-            field = clean;
-            ApplyName(tileId, clean);
-            Raise(tileId == "external1" ? nameof(External1Name) : nameof(External2Name));
-            Touched();
-        }
-
-        private void ApplyName(string tileId, string name) { var t = _resolve(tileId); if (t != null) t.PinLabel = name; }
 
         private void Touched() { Place(); Raise(nameof(CanvasSize)); Raise(nameof(Columns)); Raise(nameof(RowCount)); Raise(nameof(DesignWidth)); Raise(nameof(DesignHeight)); Changed?.Invoke(); }
     }

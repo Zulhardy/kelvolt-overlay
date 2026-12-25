@@ -138,6 +138,8 @@ namespace Wv2Overlay.Ui
             Custom.FullBarWidth = () => BarLayout.Width(BarModel.BuildFull(this));
             Custom.TextSize = () => TextSizeOf(Custom.Tiles);
             Custom.FullTextSize = () => TextSizeOf(Custom.AllTiles());
+            Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.Names)) NamePins(); };
+            NamePins();
             Custom.Changed += ApplyBoxOpacity;
             Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedGroup) or nameof(CustomLayoutViewModel.ChosenReading)) Repaint(); };
@@ -548,6 +550,21 @@ namespace Wv2Overlay.Ui
                 }
                 if (ResolveTile(info.Id) is { } tile) Paint(info.Id, tile, style, tile.Trend?.Value ?? double.NaN);
             }
+        }
+
+        private void NamePins()
+        {
+            for (int i = 0; i < Tiles.Count; i++) Tiles[i].PinLabel = $"{Custom.NameOf("pins")} {i + 1}";
+            CaptionPins();
+        }
+
+        /// <summary>Names the pin behind the highest and, for the imbalance, the lowest reading.</summary>
+        private void CaptionPins()
+        {
+            if (_state != LinkState.Connected || _frame == null) return;
+            var stats = PinStats.Of(_frame.PinCurrentA);
+            PinMax.SubText = stats.MaxIndex < 0 ? "" : Tiles[stats.MaxIndex].PinLabel;
+            PinImbalance.SubText = stats.MaxIndex < 0 ? "" : $"{Tiles[stats.MaxIndex].PinLabel} vs {Tiles[stats.MinIndex].PinLabel}";
         }
 
         private double _tileOpacity = 1.0;
@@ -994,10 +1011,9 @@ namespace Wv2Overlay.Ui
                     }
                     var stats = PinStats.Of(_frame.PinCurrentA);
                     PinMax.ValueText = Num(stats.MaxA, format, "A");
-                    PinMax.SubText = stats.MaxIndex < 0 ? "" : $"Pin {stats.MaxIndex + 1}";
                     PinMax.Fill = TileClassifier.Fraction(stats.MaxA);
                     PinImbalance.ValueText = Num(stats.ImbalanceA, format, "A");
-                    PinImbalance.SubText = stats.MaxIndex < 0 ? "" : $"Pin {stats.MaxIndex + 1} vs Pin {stats.MinIndex + 1}";
+                    CaptionPins();
                     PinImbalance.Fill = double.IsNaN(stats.ImbalanceA) ? 0 : System.Math.Min(1, stats.ImbalanceA / 3);
                     RenderTotals(_frame, format);
                     break;

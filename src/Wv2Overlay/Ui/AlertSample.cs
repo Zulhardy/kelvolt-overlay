@@ -14,12 +14,12 @@ namespace Wv2Overlay.Ui
         private const int Steps = 12;
 
         /// <summary>Everything a sample is made from; while it stays the same, so does the picture.</summary>
-        public static string Key(OverlayViewModel overlay, string id) => string.Join("|", id, overlay.StyleOf(id), overlay.TileOf(id)?.PinLabel, overlay.Decimals, overlay.Look,
+        public static string Key(OverlayViewModel overlay, string id) => string.Join("|", id, overlay.StyleOf(id), overlay.Custom.NameOf(id), overlay.Decimals, overlay.Look,
             overlay.GraphGrid, overlay.FlowingGraphs, overlay.GpuRamGB, overlay.GpuName, overlay.CpuName, overlay.RamKind, overlay.HotSpotProvider);
 
         public static OverlayViewModel Of(OverlayViewModel overlay, string id)
         {
-            var layout = ComponentCatalog.Blank with { External1Name = overlay.Custom.External1Name, External2Name = overlay.Custom.External2Name };
+            var layout = ComponentCatalog.Blank with { External1Name = overlay.Custom.External1Name, External2Name = overlay.Custom.External2Name, Names = overlay.Custom.Names };
             var vm = new OverlayViewModel(new[] { new NamedCustomLayout("Sample", layout) }, 0, overlay.StyleOverrides, overlay.GpuRamGB)
             {
                 Decimals = overlay.Decimals, Look = overlay.Look, GraphGrid = overlay.GraphGrid, FlowingGraphs = overlay.FlowingGraphs, HotSpotProvider = overlay.HotSpotProvider,

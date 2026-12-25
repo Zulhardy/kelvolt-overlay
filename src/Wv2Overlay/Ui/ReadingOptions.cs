@@ -4,7 +4,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Input;
 using Wv2Overlay.Display;
 using Wv2Overlay.Settings;
@@ -12,8 +11,8 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>
-    /// A reading's name (the probes), colours, limits and alert, open below its line on the Readings page. Each change goes straight to the overlay, which
-    /// is the preview. The limits are the same in every layout, tiles, the bar and the text line each have their own colours, and a probe's name belongs to the layout.
+    /// A reading's name, colours, limits and alert, open below its line on the Readings page. Each change goes straight to the overlay, which
+    /// is the preview. The limits are the same in every layout, tiles, the bar and the text line each have their own colours, and the name belongs to the layout.
     /// </summary>
     public sealed class ReadingOptions : Border
     {
@@ -35,15 +34,7 @@ namespace Wv2Overlay.Ui
             Margin = new Thickness(0, 2, 0, 8);
             Child = _lines;
 
-            if (id is "external1" or "external2")
-            {
-                NameBox = new TextBox { Width = 170, MaxLength = ComponentCatalog.MaxNameLength, ToolTip = "In this layout" };
-                NameBox.SetBinding(TextBox.TextProperty, new Binding(id == "external1" ? nameof(CustomLayoutViewModel.External1Name) : nameof(CustomLayoutViewModel.External2Name))
-                { Source = overlay.Custom, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus });
-                NameBox.KeyDown += (_, e) => { if (e.Key == Key.Enter) { CommitName(); e.Handled = true; } };
-                AutomationProperties.SetName(NameBox, "Name");
-                AddLine(Text("Name"), NameBox);
-            }
+            AddLine(NameLine = new ReadingName(overlay.Custom, id));
             Colour = new ColourChoice("Colour", () => _editor.Style.Normal, _editor.SetNormalColour);
             AddLine(Text("Colour"), Colour);
             AddLevel(BoxLevel.Warning, "Warning");
@@ -100,7 +91,7 @@ namespace Wv2Overlay.Ui
             Refresh();
         }
 
-        public TextBox? NameBox { get; }
+        public ReadingName? NameLine { get; }
         public ColourChoice Colour { get; }
         public SwitchBox AlertTick { get; }
         public TextBlock OrderNote { get; }
@@ -120,6 +111,7 @@ namespace Wv2Overlay.Ui
             _overlay.StylesChanged -= Refresh;
             _overlay.AlertSettingsChanged -= Refresh;
             _overlay.Custom.Changed -= OnLayout;
+            NameLine?.Detach();
         }
 
         /// <summary>Takes a number that was typed; one that cannot be used is put back as it was.</summary>
@@ -132,7 +124,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Takes everything still being typed. All of it is read first: taking one shows the others as they were.</summary>
         public void Commit()
         {
-            CommitName();
+            NameLine?.Commit();
             var numbers = _levels.Select(l => (l.Key, l.Value.Number.Text)).ToArray();
             var colours = _levels.Select(l => (l.Key, l.Value.Choice.Pending)).Append((BoxLevel.Normal, Colour.Pending)).ToArray();
             foreach (var (level, text) in numbers) _editor.SetLimit(level, text);
@@ -141,8 +133,6 @@ namespace Wv2Overlay.Ui
         }
 
         public void ShowAlertNote(bool show) => AlertNote.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-
-        private void CommitName() => NameBox?.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
 
         private void ShowNumbers()
         {
