@@ -98,6 +98,17 @@ namespace Wv2Overlay.Ui
                 HideOverlay: HideOverlay,
                 RemoveOverlay: RemoveOverlay));
 
+            _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, KeepPlace = _window.KeepPlace,
+                RemoveReading = id => { _window.Pieces.RemoveReading(id, _window.Pointer()); SaveNow(); } };
+            _menus.Ended += () => { if (_editor == null) LetGo(); };
+            _window.Pieces.MenuWanted += OpenOverlaySettings;
+            _vm.SettingWanted += setting =>
+            {
+                if (_editor != null) return;      // which goes there by itself
+                OpenSettings(LayoutEditorWindow.PageOf(setting));
+                _editor?.ShowSetting(setting);
+            };
+
             _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
 
@@ -144,7 +155,7 @@ namespace Wv2Overlay.Ui
             _window.AlertToggleRequested += ToggleAlerts;
             _window.EditRequested += OpenEditor;
             _window.ReadingClicked += OpenReading;
-            _window.PlaceChanged += () => _editor?.KeepPanelClear(WindowPlace);
+            _window.PlaceChanged += () => { if (_menus.Current != null) _menus.KeepClear(WindowPlace); };
             _window.SetUpFpsRequested += () => OpenSettings(SettingsPage.Boxes);
             _window.Closed += (_, __) => _ended = true;
             _window.CloseRequested += Quit;
@@ -216,6 +227,7 @@ namespace Wv2Overlay.Ui
         private readonly WindowFade _fade;
         private readonly AlertStripWindow _strip;
         private readonly WindowFade _stripFade;
+        private readonly SideMenus _menus;
         private bool _alertsWereOn, _announceWaiting, _ended;
 
         /// <summary>Ends the app; open settings close first and ask about unsaved changes.</summary>
@@ -230,6 +242,7 @@ namespace Wv2Overlay.Ui
             if (WaitsForAnswer()) { _editor!.WhenAnswered(Quit); return; }
             _editor?.Close();   // asks about unsaved changes first; the windows it shows again must still be there
             if (_editor != null) return;      // Cancel
+            _menus.Close();
             _vm.Custom.EndEdit();
             System.Windows.Application.Current.Shutdown();
         }
@@ -252,6 +265,7 @@ namespace Wv2Overlay.Ui
 
         private void Choose(VisibleChoice choice)
         {
+            if (_editor == null) _menus.Close();      // it holds the overlay on screen
             _countdown.Stop();
             _choice = choice;
             ApplyVisibility();
@@ -357,6 +371,18 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Follows the pointer: wakes or hides the top row, and lets a locked overlay take clicks over its buttons only.</summary>
         public void HoverTick(TimeSpan now, System.Windows.Point pt, bool buttonDown = false, bool pointerShowing = true)
+        {
+            FollowPointer(now, pt, buttonDown, pointerShowing);
+            // the wrench comes with the title bar, and waits a moment for a pointer on its way there
+            bool titled = _window.IsVisible && (!HidesHeader || _reveal.Shown);
+            if (pointerShowing && _window.Pieces.IsUnder(pt)) _lastUnder = now;
+            _window.Pieces.PointedAt = titled && _lastUnder is { } last && now >= last && now - last < TabLinger;
+        }
+
+        private static readonly TimeSpan TabLinger = TimeSpan.FromMilliseconds(700);
+        private TimeSpan? _lastUnder;
+
+        private void FollowPointer(TimeSpan now, System.Windows.Point pt, bool buttonDown, bool pointerShowing)
         {
             if (!_window.IsVisible)
             {
@@ -464,59 +490,67 @@ namespace Wv2Overlay.Ui
             if (LayoutEditorWindow.Edits(page)) BeginEditing();
             if (_vm.FpsChange == FpsChange.Failed) _vm.FpsChange = FpsChange.None;   // old news by now
             _savedChoices = Choices(Snapshot());
-            var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this, page);
+            var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this, page, _menus);
             editor.OverlayWanted += KeepShown;
-            editor.ResetOverlay = ResetOverlay;
-            editor.RemoveOverlay = RemoveOverlay;
+            editor.OverlayMenuWanted += OpenOverlaySettings;
             editor.EditingBegan += BeginEditing;
             PlaceEditor();
             _editor.Closed += (_, __) =>
             {
                 _editor = null;
-                if (!_vm.KeepShown) return;   // only Help or About was read
-                if (_vm.Alerts.On) _choice = VisibleChoice.Shown;   // first, so the overlay does not start to fade in between
-                _vm.IsEditing = false;
-                _vm.KeepShown = false;
-                if (_vm.AlertActive) _countdown.StartLater(_vm.Alerts.PeekSeconds);   // back to waiting after a last look
-                else _choice = AlertVisibility.AfterEditor(_choice, _vm.Alerts.On);
-                ApplyClickThrough();
-                ApplyVisibility();
-                SaveNow();
+                LetGo();
             };
             _editor.Show();
         }
 
-        private System.Windows.Rect WindowPlace => PlaceOf(_vm.Custom.ChosenReading is { } id ? _window.Pieces.WindowOf(id) ?? _window.Pieces.Lead : _window.Pieces.Lead);
+        /// <summary>Settings or the menu of a tile or an overlay closed, and nothing else holds the overlay on screen.</summary>
+        private void LetGo()
+        {
+            if (!_vm.KeepShown) return;   // only Help or About was read
+            if (_vm.Alerts.On) _choice = VisibleChoice.Shown;   // first, so the overlay does not start to fade in between
+            _vm.IsEditing = false;
+            _vm.KeepShown = false;
+            if (_vm.AlertActive) _countdown.StartLater(_vm.Alerts.PeekSeconds);   // back to waiting after a last look
+            else _choice = AlertVisibility.AfterEditor(_choice, _vm.Alerts.On);
+            ApplyClickThrough();
+            ApplyVisibility();
+            SaveNow();
+        }
+
+        private System.Windows.Rect WindowPlace => PlaceOf(_vm.Custom.ChosenReading is { } id ? _window.Pieces.WindowOf(id) ?? _window.Pieces.Lead
+            : _vm.Custom.MarkedPiece is { } piece && piece < _window.Pieces.Windows.Count ? _window.Pieces.Windows[piece] : _window.Pieces.Lead);
+
+        /// <summary>The menu open beside the overlay, for tests.</summary>
+        public SideMenus Menus => _menus;
 
         private static System.Windows.Rect PlaceOf(MainWindow w) => new System.Windows.Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);
 
         /// <summary>A reading was clicked on the overlay: while Settings is open, and not waiting for an answer, its options open beside the overlay.</summary>
-        private void OpenReading(string id)
+        private void OpenReading(string id) { if (_editor is { Asking: false }) OpenReadingSettings(id); }
+
+        /// <summary>The menu of a reading, beside the overlay. It needs no Settings, and works beside it when that is open.</summary>
+        private void OpenReadingSettings(string id) => OpenMenu(() =>
         {
-            if (_editor is not { Asking: false } editor) return;
-            editor.StartEditing();
-            _window.UpdateLayout();      // editing can bring back tiles that were left out
             if (_window.Pieces.WindowOf(id) is not { } on || on.AreaOf(id) is not { } area) return;
             area.Offset(on.Left, on.Top);
-            editor.ShowReading(id, area, PlaceOf(on));
-        }
+            _menus.ShowReading(id, area, PlaceOf(on));
+        });
 
-        /// <summary>The first line of the menu: Settings, which has the Save for it, and the reading's options.</summary>
-        private void OpenReadingSettings(string id)
+        /// <summary>The menu of one overlay: how it looks, what is in it and where it is.</summary>
+        private void OpenOverlaySettings(int piece) => OpenMenu(() =>
         {
-            OpenEditor();
-            OpenReading(id);
-        }
-
-        /// <summary>The second line of the menu: how one overlay looks and where it is.</summary>
-        private void OpenOverlaySettings(int piece)
-        {
-            OpenEditor();
-            if (_editor is not { Asking: false } editor) return;
-            editor.StartEditing();
-            _window.UpdateLayout();
             piece = Math.Min(piece, _window.Pieces.Windows.Count - 1);
-            editor.ShowOverlay(piece, PlaceOf(_window.Pieces.Windows[piece]));
+            _menus.ShowOverlay(piece, PlaceOf(_window.Pieces.Windows[piece]));
+        });
+
+        private void OpenMenu(Action show)
+        {
+            _endFirstStart?.Invoke();
+            if (WaitsForAnswer()) return;
+            if (_editor != null) _editor.StartEditing(); else KeepShown();
+            _window.UpdateLayout();      // editing can bring back tiles that were left out
+            show();
+            if (_editor == null && _menus.Current == null) LetGo();
         }
 
         private void ResetOverlay(int piece)
@@ -548,7 +582,7 @@ namespace Wv2Overlay.Ui
         {
             if (_editor == null) return;
             _window.UpdateLayout();      // editing can bring back tiles that were left out
-            var overlay = _window.Pieces.Bounds;
+            var overlay = _menus.Current is { } menu ? _window.Pieces.Bounds.Append(new System.Windows.Rect(menu.Left, menu.Top, menu.ActualWidth, menu.ActualHeight)).ToList() : _window.Pieces.Bounds;
             var size = new System.Windows.Size(_editor.Width, _editor.Height);
             if (onlyIfCovering && !overlay.Any(new System.Windows.Rect(new System.Windows.Point(_editor.Left, _editor.Top), size).IntersectsWith)) return;
             var spot = PlacementMath.EditorSpot(overlay, size, MainWindow.WorkAreasDip(), onlyIfCovering ? null : _window.Pointer());
@@ -802,9 +836,9 @@ namespace Wv2Overlay.Ui
         }
 
         private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
-            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShowAs, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1, _vm.Custom.OwnFormats,
+            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.FormatOf(_vm.Custom.ActivePiece).ShowAs, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1, _vm.Custom.OwnShowAsOf(_vm.Custom.ActivePiece) != null,
             _vm.Custom.PieceCount < 2 ? null : Enumerable.Range(0, _vm.Custom.PieceCount).Select(p => new OverlayState(_vm.Custom.IsHidden(p), _vm.Custom.CanHide(p))).ToList(),
-            HeldBySettings: _vm.IsEditing || _vm.KeepShown);
+            HeldBySettings: _editor != null && (_vm.IsEditing || _vm.KeepShown));
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
         private bool WaitsForAnswer()
@@ -878,8 +912,12 @@ namespace Wv2Overlay.Ui
             Notice = null;
         }
 
-        /// <summary>From the menu. With Settings open it is one more change to save there.</summary>
-        public void ShowLayoutAs(ShowAs what) => ChangeLayout(() => _vm.Custom.ShowAs = what);
+        /// <summary>From the menu: the overlay it was opened on when that has its own, or else all that follow the global setting. With Settings open it is one more change to save there.</summary>
+        public void ShowLayoutAs(ShowAs what) => ChangeLayout(() =>
+        {
+            int piece = _vm.Custom.ActivePiece;
+            if (_vm.Custom.OwnShowAsOf(piece) != null) _vm.Custom.SetShowAs(piece, what); else _vm.Custom.ShowAs = what;
+        });
 
         public void Combine() => ChangeLayout(() => _window.Pieces.CombineAll(_window.Pointer()));
 
@@ -904,18 +942,21 @@ namespace Wv2Overlay.Ui
             question.Loaded += (_, __) =>
             {
                 var about = _window.Pieces.Windows[piece].Bounds;
-                var spot = PlacementMath.EditorSpot(_window.Pieces.Bounds.Where(b => b != about).Prepend(about).ToList(), new System.Windows.Size(question.ActualWidth, question.ActualHeight), MainWindow.WorkAreasDip(), _window.Pointer());
+                var clear = _window.Pieces.Bounds.Where(b => b != about).Prepend(about).ToList();
+                if (_menus.Current is { } beside) clear.Add(new System.Windows.Rect(beside.Left, beside.Top, beside.ActualWidth, beside.ActualHeight));
+                var spot = PlacementMath.EditorSpot(clear, new System.Windows.Size(question.ActualWidth, question.ActualHeight), MainWindow.WorkAreasDip(), _window.Pointer());
                 question.Left = spot.X; question.Top = spot.Y;
             };
             bool yes;
             if (_editor != null)
             {
-                bool fromMenu = _editor.OverlayPanel != null;      // which closes while something is asked
+                bool fromMenu = _menus.Overlay != null;      // which closes while something is asked
                 yes = _editor.AskAbout(question);
                 if (!yes && fromMenu) OpenOverlaySettings(piece);
             }
             else
             {
+                if (_menus.Current is { } menu) question.Owner = menu;      // which waits, and closes when its overlay goes
                 _question = question;
                 try { question.ShowDialog(); }
                 finally { _question = null; }
@@ -983,6 +1024,7 @@ namespace Wv2Overlay.Ui
 
         public void Dispose()
         {
+            _menus.Close();
             _endFirstStart?.Invoke();
             _endUpdateWait?.Invoke();
             CloseNotice();

@@ -25,14 +25,15 @@ namespace Wv2Overlay.Ui
         private readonly IOverlayOptions? _options;
         private readonly BoxStyleEditor _style;
         private readonly List<Button> _sizes = new List<Button>();
-        private readonly Border _sizeLine, _designLine, _fadeLine;
+        private readonly Border _sizeLine, _designLine, _fadeLine, _allLine;
         private readonly SettingNote _fadeNote;
         private readonly Rectangle _colour = new Rectangle { Width = 14, Height = 14, RadiusX = 4, RadiusY = 4, Margin = new Thickness(0, 2, 9, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly Dictionary<TileTab, (Button Button, StackPanel Page)> _tabs = new();
         private readonly Ellipse _alarmDot = new Ellipse { Width = 6, Height = 6, Margin = new Thickness(5, 2, 0, 0), Fill = FaultViewModel.Frozen("#F2C200"), VerticalAlignment = VerticalAlignment.Center };
 
         /// <param name="options">The global settings; without them the background of the overlay is left out.</param>
-        public ReadingPanel(OverlayViewModel overlay, string id, IOverlayOptions? options = null)
+        /// <param name="remove">Takes it off the layout; left out, that is all it does.</param>
+        public ReadingPanel(OverlayViewModel overlay, string id, IOverlayOptions? options = null, Action<string>? remove = null)
         {
             _overlay = overlay;
             _layout = overlay.Custom;
@@ -63,6 +64,9 @@ namespace Wv2Overlay.Ui
             designs.Children.Add(NextDesign);
             look.Children.Add(_designLine = Line("Design", designs));
 
+            OverlayTrack.SetResourceReference(StyleProperty, "Segments");
+            look.Children.Add(OverlayLine = Line("Overlay", OverlayTrack, Small("Moves the reading to another overlay")));
+
             // See-through
             var through = new StackPanel();
             TileLine = new OpacityLine("This tile", OverlaySettings.MinBoxOpacity, "this tile", value => _layout.SetOpacity(id, value), () => overlay.OpenSetting(GlobalSetting.TileOpacity));
@@ -70,6 +74,16 @@ namespace Wv2Overlay.Ui
             AutomationProperties.SetName(TileLine.Slider, "Tile opacity");
             AutomationProperties.SetName(TileLine.Reset, "Reset Tile opacity");
             through.Children.Add(TileLine);
+
+            UseForAllButton = new Button { Content = "Use for all", ToolTip = "Every tile gets this opacity, also those with their own" };
+            AutomationProperties.SetName(UseForAllButton, "Use for all tiles");
+            UseForAllButton.Click += (_, __) =>
+            {
+                if (_layout.Tiles.FirstOrDefault(t => t.Id == id)?.Opacity is { } own) _options!.BoxOpacity = own;
+                _layout.ClearTileOpacities();
+            };
+            _allLine = Line("Use for all tiles", UseForAllButton, Small("Makes this the opacity of every tile"));
+            if (_options != null) through.Children.Add(_allLine);
 
             TileFade = new SwitchBox { VerticalAlignment = VerticalAlignment.Center };
             TileFade.SetResourceReference(StyleProperty, "Switch");
@@ -125,7 +139,7 @@ namespace Wv2Overlay.Ui
             all.Children.Add(Card(pages));
 
             RemoveButton = new Button { Content = "Remove", ToolTip = "Take it off this layout", Foreground = FaultViewModel.Frozen("#FF8A80") };
-            RemoveButton.Click += (_, __) => _layout.SetEnabled(id, false);      // which closes this
+            RemoveButton.Click += (_, __) => { if (remove != null) remove(id); else _layout.SetEnabled(id, false); };      // which closes this
             ResetButton = new ResetButton { Words = "Reset to default", ToolTip = id == "checks" ? "Its usual name, and the global opacity" : "Its usual name, colours, limits and alarm, and the global opacity. Its size and design stay." };
             ResetButton.Click += (_, __) =>
             {
@@ -197,6 +211,15 @@ namespace Wv2Overlay.Ui
         public Button PreviousDesign { get; }
         public Button NextDesign { get; }
         public Button RemoveButton { get; }
+
+        /// <summary>The numbers of the overlays, with the one the reading is in; there while there are several.</summary>
+        public Border OverlayLine { get; }
+        public Border OverlayTrack { get; } = new Border();
+        public IReadOnlyList<Button> OverlayButtons => _overlays;
+        private readonly List<Button> _overlays = new List<Button>();
+
+        /// <summary>Gives every tile the opacity of this one.</summary>
+        public Button UseForAllButton { get; }
         public Button ResetButton { get; }
 
         public override void Commit()
@@ -207,13 +230,16 @@ namespace Wv2Overlay.Ui
 
         private void Refresh()
         {
-            if (IsClosing) return;
+            if (IsClosing || IsUndoing) return;
             if (!_layout.IsEnabled(Id)) { Close(); return; }
+            SyncUndo();
             var tile = _layout.Tiles.FirstOrDefault(t => t.Id == Id);
             bool tiles = tile != null && _layout.FormatOf(Id).ShowAs == ShowAs.Tiles;
             Heading = $"{_layout.TitleOf(Id)} {(tiles ? "Tile" : "Reading")}";
             static Visibility Seen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
-            _sizeLine.Visibility = TileLine.Visibility = _fadeLine.Visibility = Seen(tiles);
+            _sizeLine.Visibility = TileLine.Visibility = _fadeLine.Visibility = _allLine.Visibility = Seen(tiles);
+            ShowOverlays();
+            UseForAllButton.IsEnabled = _layout.AllTiles().Any(t => t.Opacity != null);
             BackgroundLine.SetResourceReference(StyleProperty, tiles ? "Line" : "FirstLine");
             _designLine.Visibility = Seen(tiles && tile!.HasChoice);
             if (Options != null)
@@ -237,6 +263,20 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < Sizes.Length; i++) Mark(_sizes[i], tile.SizeText == Sizes[i].Letter);
             int count = BoxDesigns.Count(Id, tile.Shown);
             DesignText.Text = $"{Math.Min(tile.Variant, count - 1) + 1} of {count}";
+        }
+
+        protected override void Undone() => Refresh();
+
+        private void ShowOverlays()
+        {
+            int count = _layout.PieceCount, piece = _layout.PieceOf(Id);
+            OverlayLine.Visibility = count > 1 ? Visibility.Visible : Visibility.Collapsed;
+            if (_overlays.Count != count)
+            {
+                _overlays.Clear();
+                OverlayTrack.Child = NumberRow(count, p => _layout.MoveTo(Id, p), _overlays);
+            }
+            for (int i = 0; i < count; i++) Mark(_overlays[i], i == piece);
         }
     }
 }

@@ -28,7 +28,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Its tiles are placed freely.</summary>
         public bool IsFree { get => (bool)GetValue(IsFreeProperty); private set => SetValue(IsFreeProperty, value); }
 
-        /// <summary>Every piece has its own format, and this is the one Settings changes; outlined while Settings is open.</summary>
+        /// <summary>Its menu is open; outlined.</summary>
         public bool IsEdited { get => (bool)GetValue(IsEditedProperty); private set => SetValue(IsEditedProperty, value); }
 
         internal PieceFormat Format => Custom.FormatOf(Piece);
@@ -39,7 +39,7 @@ namespace Wv2Overlay.Ui
         {
             var format = Format;
             IsFree = format.IsFree;
-            IsEdited = Custom.OwnFormats && Custom.EditedPiece == Piece;
+            IsEdited = Custom.MarkedPiece == Piece;
             static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
             CustomItems.Visibility = When(format.ShowAs == ShowAs.Tiles);
             CustomBar.Visibility = When(format.ShowAs == ShowAs.Bar);
@@ -120,7 +120,7 @@ namespace Wv2Overlay.Ui
             _fullDesign = new Size(_designWidth, _designHeight);
             Columns = Custom.ColumnsOf(Piece);
 
-            bool moved = _shownPlace is not { } last || last.Left != place.Left || last.Top != place.Top;
+            bool moved = _shownPlace is not { } last || (last.Left, last.Top, last.Scale, last.StretchX, last.StretchY) != (place.Left, place.Top, place.Scale, place.StretchX, place.StretchY);      // also when a change of size is undone
             _shownPlace = place;
             var areas = WorkAreasDip();
             if (!ShowsTiles)      // a bar or text is never cut off: it shrinks to its screen
@@ -132,6 +132,27 @@ namespace Wv2Overlay.Ui
             if (!ShowsTiles) to = PlacementMath.AgainstSide(to, moved ? to : ShownBounds, place, PlacementMath.PickArea(to, areas));
             PutAt(PlacementMath.Clamp(to, areas, MinWidth, MinHeight), scale);
             if (IsFree) DrawHug();
+        }
+
+        /// <summary>Where the only overlay is now; how to see whether that changed, and put it back. Null with several, whose places the layout has.</summary>
+        internal (Func<bool> Moved, Action Back)? KeepPlace()
+        {
+            if (Custom.PieceCount > 1) return null;
+            var at = new Rect(Left, Top, Width, Height);
+            var place = Custom.PlaceOf(0);
+            bool inPieces = _inPieces;
+            bool Moved()
+            {
+                if (Custom.PieceCount > 1 || inPieces != _inPieces) return true;
+                var now = new Rect(Left, Top, Width, Height);
+                return Math.Abs(now.X - at.X) + Math.Abs(now.Y - at.Y) + Math.Abs(now.Width - at.Width) + Math.Abs(now.Height - at.Height) > 1;
+            }
+            return (Moved, () =>
+            {
+                StayHere();
+                if (inPieces) Custom.SetPlace(0, place);
+                else if (!_inPieces) { MoveTo(at); EnforceOnScreen(); }      // a monitor may have gone meanwhile
+            });
         }
 
         /// <summary>Which readings the bar and the text show: those of a piece, or all of them.</summary>

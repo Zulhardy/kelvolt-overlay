@@ -30,12 +30,15 @@ namespace Wv2Overlay.Ui
             var line = new DockPanel { MinHeight = 32 };
             DockPanel.SetDock(show, Dock.Right);
             DockPanel.SetDock(Bell, Dock.Right);
+            _track.SetResourceReference(StyleProperty, "Segments");
+            DockPanel.SetDock(_track, Dock.Right);
             line.Children.Add(show);
             line.Children.Add(Bell);
+            line.Children.Add(_track);
             var name = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             if (_id == "checks") _name.Margin = new Thickness(22 + OpenMark.Room, 0, 0, 0);   // words in fixed colours and no limits: nothing to open
             else { name.Children.Add(_arrow); name.Children.Add(_square); }
-            name.Children.Add(_name);
+            name.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _name, _where } });
             if (note != null) name.Children.Add(note);
             if (_id == "checks") line.Children.Add(name);
             else
@@ -46,6 +49,28 @@ namespace Wv2Overlay.Ui
             }
             Children.Add(line);
             Refresh();
+        }
+
+        private readonly Border _track = new Border { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 4, 0) };
+        private readonly TextBlock _where = SideMenu.Small();
+        private readonly System.Collections.Generic.List<Button> _overlays = new();
+
+        /// <summary>The numbers of the overlays: the one the reading is in, and a click on another moves it there. Shown for a reading that is on, when there are several.</summary>
+        public System.Collections.Generic.IReadOnlyList<Button> OverlayButtons => _overlays;
+
+        private void ShowOverlays()
+        {
+            int count = _overlay.Custom.PieceCount, piece = _overlay.Custom.PieceOf(_id);
+            bool on = count > 1 && piece >= 0;
+            _track.Visibility = _where.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            int wanted = on ? count : 0;
+            if (_overlays.Count != wanted)
+            {
+                _overlays.Clear();
+                _track.Child = SideMenu.NumberRow(wanted, p => _overlay.Custom.MoveTo(_id, p), _overlays);
+            }
+            _where.Text = on ? $"In overlay {piece + 1}" : "";
+            for (int i = 0; i < _overlays.Count; i++) SideMenu.Mark(_overlays[i], i == piece);
         }
 
         private const string NeedsToBeOn = "Switch this reading on too: only readings on the overlay can alert.";
@@ -87,6 +112,7 @@ namespace Wv2Overlay.Ui
         {
             _name.Text = _overlay.Custom.TitleOf(_id);
             _arrow.IsOpen = Options != null;
+            ShowOverlays();
             Colour = _overlay.ShownStyleOf(_id).Normal;
             _square.Background = FaultViewModel.Frozen(Colour);
             bool watched = _overlay.IsWatched(_id);

@@ -208,7 +208,7 @@ namespace Wv2Overlay.Ui
                     group.Above ? group.Top + BarLayout.StandPad + BarLayout.StandName / 2 : group.Top + BarLayout.Height / 2, group.Above ? BarLayout.StandNameSize : BarLayout.NameSize, colour, glow: look == BoxLook.Glow);
                 foreach (var block in group.Blocks) Draw(dc, vm, block, look, group.IsAlone(block));
             }
-            if (editing && vm.Custom.ChosenReading is { } chosen)
+            if (Only == null && vm.Custom.ChosenReading is { } chosen)
                 foreach (var (_, place) in Readings(placed).Where(r => r.Id == chosen))
                     dc.DrawRoundedRectangle(null, Mark, Rect.Inflate(place, 0, -1), 4, 4);
             dc.Pop();

@@ -38,7 +38,7 @@ namespace Wv2Overlay.Settings
         bool FreeTiles = false,   // a bar or text whose tiles were in Free, which they go back to
         LayoutPiece? Place = null)   // where a layout in one piece belongs, when it began as a ready-made one; null for one that opens where the overlay is
     {
-        /// <summary>What the layout looks like; with a format for each piece, what the first one does.</summary>
+        /// <summary>What the layout looks like; what the pieces without a format of their own follow.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public PieceFormat Format => new PieceFormat(Shape, Bar ? ShowAs.Bar : TextLine ? ShowAs.Text : ShowAs.Tiles, Roomy, FreeTiles).Clean();
     }

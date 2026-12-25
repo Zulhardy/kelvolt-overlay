@@ -124,7 +124,7 @@ namespace Wv2Overlay.Ui
         {
             int seen = Enumerable.Range(0, PieceCount).FirstOrDefault(p => !IsHidden(p));
             if (IsHidden(_activePiece)) _activePiece = seen;
-            if (_ownFormats && IsHidden(EditedPiece)) EditedPiece = seen;
+            if (_newPiece is { } picked && IsHidden(picked)) NewPiece = seen;
         }
 
         /// <summary>Takes a piece out of the layout, with all its readings. The others stay where they are, and their numbers close up.</summary>
@@ -163,7 +163,7 @@ namespace Wv2Overlay.Ui
                 _spots.Clear();
                 _spots.Add(new Spot(OverlayPlace?.Invoke() ?? new LayoutPiece(0, 0), Usual.IsFree ? AreaOfPiece(0).TopLeft : null));
             }
-            if (_ownFormats) _formats.Add(FormatOf(tile.Piece));      // it starts like the one it comes from
+            if (_own.Count > 0) { while (_own.Count < count) _own.Add(new OwnFormat()); _own.Add(OwnOf(tile.Piece)); }      // it starts like the one it comes from
             var opacity = OwnOpacityOf(tile.Piece);
             while (_opacities.Count < count) _opacities.Add(null);
             _opacities.Add(opacity);
@@ -188,7 +188,7 @@ namespace Wv2Overlay.Ui
             bool free = FormatOf(piece).IsFree;
             bool stays = free && box != null && tile.Piece == piece;      // the order does not show there
             if (free && !FormatOf(tile.Piece).IsFree) tile.Free = new Rect(SizeInFree(id, piece));
-            else if (_ownFormats && tile.Piece != piece) tile.Free = null;      // its place was among other tiles
+            else if (AnyOwnFormat && !free && tile.Piece != piece) tile.Free = null;      // its place was among other tiles
             if (tile.Piece != piece) (tile.Row, tile.Line) = (null, 0);      // it goes to the end there
             tile.Piece = piece;
             if (others.Count > 0)
@@ -206,6 +206,19 @@ namespace Wv2Overlay.Ui
             }
             Renumber();
             Arranged(tile);
+            Touched();
+        }
+
+        /// <summary>Moves a reading to the end of another piece, as it is. A piece that loses its last reading goes away.</summary>
+        public void MoveTo(string id, int piece)
+        {
+            int from = PieceOf(id);
+            if (from < 0 || piece == from || piece < 0 || piece >= PieceCount) return;
+            if (Tiles.Any(t => t.Id == id)) { Join(id, piece, TilesOf(piece).Count); return; }
+            var tile = AllTiles().First(t => t.Id == id);      // left out for now
+            (tile.Piece, tile.Free, tile.Row, tile.Line) = (piece, null, null, 0);
+            Renumber();
+            Arranged();
             Touched();
         }
 
@@ -275,7 +288,8 @@ namespace Wv2Overlay.Ui
             foreach (var tile in moved) (tile.Piece, tile.Row, tile.Line) = (into, null, 0);
             for (int i = 0; i < _barOff.Count; i++) if (_barOff[i].Piece == piece) _barOff[i] = _barOff[i] with { Piece = into };
             if (!IsHidden(piece) && IsHidden(into)) _put[into] = false;
-            _activePiece = _edited = into;
+            _activePiece = into;
+            if (_newPiece != null) _newPiece = into;
             Renumber();
             Arranged();
             Touched();
@@ -378,22 +392,19 @@ namespace Wv2Overlay.Ui
             if (put.Count > 0 && put.All(p => p)) put[0] = false;      // the one that was on the screen is gone
             _put.Clear();
             _put.AddRange(put);
-            if (_ownFormats)
+            if (_own.Count > 0)
             {
-                _edited = Math.Max(0, used.IndexOf(EditedPieceOf(used)));
-                var formats = used.Where(p => p < _formats.Count).Select(p => _formats[p]).ToList();
-                if (formats.Count == 0) formats.Add(Usual);
-                _formats.Clear();
-                _formats.AddRange(formats);
-                _ownFormats = formats.Count > 1;
+                if (used.Count < 2) _global = _global.With(OwnOf(used.DefaultIfEmpty().First()));      // the one that is left keeps its look
+                var own = used.Count < 2 ? new List<OwnFormat>() : used.Select(OwnOf).ToList();
+                _own.Clear();
+                _own.AddRange(own);
             }
+            if (_newPiece is { } picked) _newPiece = Math.Max(0, used.IndexOf(picked));
             var kept = used.Where(p => p < _spots.Count).Select(p => _spots[p]).ToList();
             _spots.Clear();
             _spots.AddRange(kept);
             _activePiece = Math.Max(0, used.IndexOf(_activePiece));
         }
-
-        private int EditedPieceOf(IReadOnlyList<int> used) => used.Contains(_edited) ? _edited : used.DefaultIfEmpty().First();
 
         /// <summary>In Free: makes every piece one shape. What comes loose goes to the biggest part, or to the reading that was just put somewhere.</summary>
         private void Arranged(CustomItemViewModel? stays = null)
@@ -433,7 +444,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>The file has the places the pieces have with nothing left out.</summary>
-        private LayoutPiece[] SavedPlaces() => _spots.Select((s, p) => Moved(s.Place, -LeftOut(p)) with { Format = _ownFormats ? FormatOf(p) : null, Opacity = OwnOpacityOf(p), Hidden = IsHidden(p) }).ToArray();
+        private LayoutPiece[] SavedPlaces() => _spots.Select((s, p) => Moved(s.Place, -LeftOut(p)) with { Format = OwnOf(p).OrNull, Opacity = OwnOpacityOf(p), Hidden = IsHidden(p) }).ToArray();
 
         private LayoutPiece Moved(LayoutPiece place, Vector by)
         {

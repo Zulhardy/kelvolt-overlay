@@ -51,7 +51,7 @@ namespace Wv2Overlay.Ui
         public bool IsDragging => Windows.Any(w => w.IsDragging);
 
         /// <summary>Whether a point in device pixels is on one of the pieces.</summary>
-        public bool IsUnder(Point px) => OnTitle(px) || Windows.Any(w => w.IsShown && w.OnScreenPixels().Contains(px));
+        public bool IsUnder(Point px) => OnTitle(px) || TabAt(px) != null || Windows.Any(w => w.IsShown && w.OnScreenPixels().Contains(px));
 
         /// <summary>The window that shows a reading; null when none does.</summary>
         public MainWindow? WindowOf(string id) => Windows.FirstOrDefault(w => w.AreaOf(id) != null);
@@ -91,7 +91,7 @@ namespace Wv2Overlay.Ui
         public void PointAt(Point px)
         {
             if (!_custom.ShowsPieces || IsDragging) return;
-            if (!OnTitle(px) && Windows.FirstOrDefault(w => w.IsShown && w.OnScreenPixels().Contains(px)) is { } under) _custom.ActivePiece = under.Piece;
+            if (!OnTitle(px) && TabAt(px) == null && Windows.FirstOrDefault(w => w.IsShown && w.OnScreenPixels().Contains(px)) is { } under) _custom.ActivePiece = under.Piece;
             PlaceTitle();
         }
 
@@ -103,7 +103,6 @@ namespace Wv2Overlay.Ui
         public void PlaceTitle()
         {
             if (_busy) return;
-            PlaceNumbers();
             bool on = _titleWanted && _first.IsVisible && _custom.ShowsPieces && Pointed.IsShown;
             bool was = TitleShown;
             if (on)
@@ -118,16 +117,31 @@ namespace Wv2Overlay.Ui
                 if (!was) { Title.Show(); Title.FadeIn(TimeSpan.FromMilliseconds(150)); }
             }
             else if (was) Title!.Hide();
+            PlaceNumbers();      // past the title bar, where they cannot stand beside the overlay
             if (was != on) foreach (var w in Windows) w.ShowLostDot();
         }
 
-        // ---- The numbers --------------------------------------------------------------------------------
+        // ---- The numbers and wrenches --------------------------------------------------------------------
 
         private readonly List<NumberTab> _numbers = new();
-        private bool _menuOpen;
+        private bool _menuOpen, _pointedAt;
 
-        /// <summary>The number of each overlay, beside it, while there are several and Settings or the menu is open: both name overlays by it.</summary>
+        /// <summary>The tabs on screen: the number of each overlay when there are several, and its wrench. All of them while Settings or a menu is open, which name
+        /// overlays by their number; otherwise only that of the overlay being pointed at.</summary>
         public IReadOnlyList<NumberTab> Numbers => _numbers.Where(n => n.IsVisible).ToList();
+
+        /// <summary>The wrench of an overlay was clicked.</summary>
+        public event Action<int>? MenuWanted;
+
+        /// <summary>The user is pointing at the overlay, and its title bar shows.</summary>
+        public bool PointedAt
+        {
+            get => _pointedAt;
+            set { if (_pointedAt == value) return; _pointedAt = value; PlaceNumbers(); }
+        }
+
+        private NumberTab? TabAt(Point px) => _numbers.FirstOrDefault(n => n.IsVisible && PresentationSource.FromVisual(n) != null
+            && new Rect(n.PointToScreen(new Point()), n.PointToScreen(new Point(n.ActualWidth, n.ActualHeight))).Contains(px));
 
         /// <summary>The menu has lines for single overlays, so the numbers show which one that is.</summary>
         public void SetMenuOpen(bool on) { _menuOpen = on; PlaceNumbers(); }
@@ -135,18 +149,24 @@ namespace Wv2Overlay.Ui
         internal void PlaceNumbers()
         {
             var windows = Windows;
-            bool on = _custom.PieceCount > 1 && _custom.ShowsPieces && (_menuOpen || ((OverlayViewModel)_first.DataContext).IsEditing);
+            var overlay = (OverlayViewModel)_first.DataContext;
+            bool several = _custom.PieceCount > 1 && _custom.ShowsPieces;
+            bool all = overlay.IsEditing || overlay.KeepShown || (_menuOpen && several), on = all || _pointedAt;
             while (_numbers.Count > (on ? windows.Count : 0)) { var last = _numbers[^1]; _numbers.RemoveAt(_numbers.Count - 1); last.Close(); }
             if (!on) return;
             while (_numbers.Count < windows.Count)
             {
                 int piece = _numbers.Count;
-                _numbers.Add(new NumberTab(piece + 1, () => _custom.ActivePiece = _custom.EditedPiece = piece));
+                var made = new NumberTab(piece + 1, () => _custom.ActivePiece = _custom.NewPiece = piece, () => MenuWanted?.Invoke(piece));
+                made.SetBinding(UIElement.OpacityProperty, new Binding(nameof(Window.Opacity)) { Source = _first });
+                _numbers.Add(made);
             }
+            var pointed = Pointed;
             foreach (var w in windows)
             {
                 var tab = _numbers[w.Piece];
-                if (!w.IsShown) { tab.Hide(); continue; }
+                if (!w.IsShown || !(all || w == pointed)) { tab.Hide(); continue; }
+                tab.HasNumber = several;
                 tab.SaysHidden = w.IsFaint;
                 // the panel of Free has gaps: beside the first and the last tile of its top
                 var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => w.ToScreen(Rect.Inflate(t.Box, FreeLayout.Pad, FreeLayout.Pad))).ToList() : new List<Rect>();
@@ -154,9 +174,10 @@ namespace Wv2Overlay.Ui
                 double top = boxes.Min(b => b.Y) + 1;
                 var row = boxes.Where(b => b.Y <= top).ToList();
                 var spot = NumberTab.Spot(row.MinBy(b => b.X), row.MaxBy(b => b.Right), PlacementMath.PickArea(w.Bounds, MainWindow.WorkAreasDip()),
-                    at => windows.Any(o => o.IsShown && o != w && o.Bounds.IntersectsWith(at)), tab.Width);
+                    at => windows.Any(o => o.IsShown && o != w && o.Bounds.IntersectsWith(at)), new Size(tab.Width, tab.Height), TitleShown && w == pointed ? new Rect(Title!.Left, Title.Top, Title.Width, Title.Height) : Rect.Empty);
                 tab.Left = spot.X; tab.Top = spot.Y;
-                tab.Pick(_custom.OwnFormats && w.Piece == _custom.EditedPiece);
+                tab.Wrench.HorizontalAlignment = spot.X < w.Bounds.Left ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+                tab.Pick(w.Piece == _custom.MarkedPiece);
                 if (!tab.IsVisible) tab.Show();
             }
         }
@@ -270,24 +291,34 @@ namespace Wv2Overlay.Ui
             OfferUndo(before, pointer);
         }
 
+        /// <summary>From the menu of a reading, without Settings.</summary>
+        internal void RemoveReading(string id, Point pointer)
+        {
+            if (!_custom.IsEnabled(id)) return;
+            var before = _custom.ToSettings();
+            string name = _custom.TitleOf(id);
+            _custom.SetEnabled(id, false);
+            OfferUndo(before, pointer, back => new CombinedWindow(back, "Reading removed", $"{name} is removed", "Undo puts it back where it was.", "OK"));
+        }
+
         /// <summary>One piece goes, with its readings. The user has said yes to that.</summary>
         internal void Remove(int piece, Point pointer)
         {
             if (!_custom.CanRemove(piece)) return;
             var before = _custom.ToSettings();
             _custom.RemovePiece(piece);
-            OfferUndo(before, pointer, removed: piece + 1);
+            OfferUndo(before, pointer, back => new CombinedWindow(back, "Overlay removed", $"Overlay {piece + 1} is removed", "Undo puts it back where it was, with its readings.", "OK"));
         }
 
         /// <summary>With Settings closed the layout is saved at once, so this is the only way back. It goes when the layout is changed further.</summary>
-        private void OfferUndo(CustomLayoutSettings before, Point pointer, int? removed = null)
+        private void OfferUndo(CustomLayoutSettings before, Point pointer, Func<Action, CombinedWindow>? make = null)
         {
             Undo?.Close();
             if (!_first.IsVisible) return;
             string Now() => $"{_custom.ActiveIndex} {_custom.Shape} {_custom.ShowAs} {string.Join(" ", Windows.Select(w => $"{w.Format} {_custom.IsHidden(w.Piece)}"))} {string.Join(" ", _custom.AllTiles().Select(t => t.Id + t.Piece))}";
             string changed = Now();
             void Back() => _custom.Restore(before);
-            var offer = removed is { } number ? new CombinedWindow(Back, "Overlay removed", $"Overlay {number} is removed", "Undo puts it back where it was, with its readings.", "OK") : new CombinedWindow(Back);
+            var offer = make?.Invoke(Back) ?? new CombinedWindow(Back);
             void Changed() { if (Now() != changed) offer.Close(); }
             offer.Closed += (_, __) => { _custom.Changed -= Changed; if (Undo == offer) Undo = null; };
             Undo = offer;
@@ -343,7 +374,8 @@ namespace Wv2Overlay.Ui
             foreach (var w in Windows)
             {
                 bool hidden = _custom.IsHidden(w.Piece);
-                w.Stand(away: hidden && !overlay.IsEditing && !overlay.AlertIn(w.Piece), faint: hidden && overlay.IsEditing);
+                bool changing = overlay.IsEditing || _custom.MarkedPiece == w.Piece || (_custom.ChosenReading is { } id && _custom.PieceOf(id) == w.Piece);      // its menu is open
+                w.Stand(away: hidden && !changing && !overlay.AlertIn(w.Piece), faint: hidden && changing);
             }
             if (!_first.IsVisible) { Question?.Close(); Undo?.Close(); }
             foreach (var w in _others)
@@ -407,17 +439,15 @@ namespace Wv2Overlay.Ui
             {
                 // the pointer's place along the diagonal
                 double times = 1 + ((wanted.Width - _start.Width) * _arm.Width + (wanted.Height - _start.Height) * _arm.Height) / (_arm.Width * _arm.Width + _arm.Height * _arm.Height);
-                var area = PlacementMath.PickArea(_start, MainWindow.WorkAreasDip());
-                double most = Math.Min(area.Width / _start.Width, area.Height / _start.Height);
-                double scale = Math.Max(MainWindow.MinScale, _startScale * Math.Min(times, most));
+                double most = MostTimes(dragged);
+                double scale = Math.Max(Math.Min(MainWindow.MinScale, _startScale * most), _startScale * Math.Min(times, most));
                 dragged.PutAt(Opposite(_start, edge, dragged.SizeAt(scale)), scale);
             }
             else if (!dragged.ShowsTiles)      // a bar or text has no room to give, so a side sizes it too
             {
                 bool across = (edge & (ResizeEdge.Left | ResizeEdge.Right)) != 0;
-                var area = PlacementMath.PickArea(_start, MainWindow.WorkAreasDip());
-                double most = Math.Min(area.Width / _start.Width, area.Height / _start.Height);
-                double scale = Math.Max(MainWindow.MinScale, _startScale * Math.Min(across ? wanted.Width / _start.Width : wanted.Height / _start.Height, most));
+                double most = MostTimes(dragged);
+                double scale = Math.Max(Math.Min(MainWindow.MinScale, _startScale * most), _startScale * Math.Min(across ? wanted.Width / _start.Width : wanted.Height / _start.Height, most));
                 dragged.PutAt(Opposite(_start, edge, dragged.SizeAt(scale)), scale);
             }
             else if (!dragged.Format.IsFree)      // there the panel follows the readings
@@ -425,6 +455,13 @@ namespace Wv2Overlay.Ui
                 var least = dragged.SizeAt(_startScale, stretched: false);
                 dragged.PutAt(Opposite(_start, edge, new Size(Math.Max(least.Width, wanted.Width), Math.Max(least.Height, wanted.Height))), _startScale);
             }
+        }
+
+        /// <summary>How many times larger it can get on its screen. Less than one for a piece that is too full for the screen and was squeezed onto it.</summary>
+        private double MostTimes(MainWindow dragged)
+        {
+            var (area, full) = (PlacementMath.PickArea(_start, MainWindow.WorkAreasDip()), dragged.SizeAt(_startScale));
+            return Math.Min(area.Width / Math.Max(full.Width, _start.Width), area.Height / Math.Max(full.Height, _start.Height));
         }
 
         /// <summary>The start with another size; the side across from the one being dragged stays.</summary>

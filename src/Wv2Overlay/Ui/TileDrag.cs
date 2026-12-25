@@ -163,7 +163,7 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        private void Follow(int piece) => _custom.ActivePiece = _custom.EditedPiece = piece;
+        private void Follow(int piece) => _custom.ActivePiece = _custom.NewPiece = piece;
 
         /// <summary>The tile stays where it was.</summary>
         public void Cancel() { if (!_ended) End(); }

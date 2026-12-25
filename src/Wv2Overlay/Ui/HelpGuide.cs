@@ -112,7 +112,14 @@ namespace Wv2Overlay.Ui
                     "Drag more tiles onto it, or drag them back to join them again.",
                     "Drag **Move** in the title bar to put that overlay where you want it. Drag its corner to resize it.",
                     "Click **Save** at the bottom.",
-                }, "A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. Hold it a little higher than the other one to put its tiles first, or lower to put them last; in a **Row** it is left or right. A label says which. For all at once, right-click one and choose **Combine into one overlay**. **Undo** in the box that follows separates them again. **Esc** puts back a tile you are dragging. With **Bar** or **Text line**, each overlay is a bar or text of its own. To mix them, choose **Each its own** under **Overlay formats** in the **Layout** menu, then click an overlay, or the number beside it, and choose **Show as** and **Arrange** for that one. Choosing them in the settings of one overlay does the same. A blue outline shows which one it is. **All the same** makes the others like overlay 1 again. A bar or text runs across at the top or bottom of the screen and stands up at the left or right side. Locking, hiding and the other buttons work on all of them.", SettingsPage.Layout, HelpScene.Separate, Words: "pieces separate split multiple several format own different mix freeform standing vertical"),
+                }, "A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. Hold it a little higher than the other one to put its tiles first, or lower to put them last; in a **Row** it is left or right. A label says which. For all at once, right-click one and choose **Combine into one overlay**. **Undo** in the box that follows separates them again. **Esc** puts back a tile you are dragging. With **Bar** or **Text line**, each overlay is a bar or text of its own. To mix them, point at an overlay and click the wrench beside it, then choose **Show as** and **Arrange** for that one. The round arrow beside each uses the global setting again, and **Use for all** gives the others the same. A bar or text runs across at the top or bottom of the screen and stands up at the left or right side. Locking, hiding and the other buttons work on all of them.", SettingsPage.Layout, HelpScene.Separate, Words: "pieces separate split multiple several format own different mix freeform standing vertical"),
+                new HelpTopic("Change one overlay", new[]
+                {
+                    "Point at the overlay and click the wrench beside it, or right-click it and choose **Overlay 2 settings**, or whichever number it has.",
+                    "Change **Background opacity**, **Show as** or **Arrange**. With several overlays only this one changes; the round arrow beside each uses the global setting again.",
+                    "Click **Readings** and tick what you want in it. Ticking one that is in another overlay moves it here.",
+                    "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
+                }, "This works with Settings closed. **Use for all** makes these three the global setting. With one overlay, everything here is the global setting.", Words: "wrench menu add reading move number tick bar grid row column"),
                 new HelpTopic("Hide or remove one of several overlays", new[]
                 {
                     "Right-click the overlay and choose **Hide overlay 2**, or whichever number it has. It goes away and keeps its place.",
@@ -136,9 +143,8 @@ namespace Wv2Overlay.Ui
                 {
                     "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
                     "**Look** has its name, size, design and colour, **See-through** how much you see through it, and **Alarm** its **Tile alarm** and its **Warning** and **Critical** numbers.",
-                    "Click another reading to change that one, or **Done** to close the menu.",
-                    "Click **Save** at the bottom of Settings.",
-                }, "Colours and limits are saved straight away; the rest needs **Save**. Names belong to the layout, and the bar shows only new names of the probes.", SettingsPage.Layout, Words: "rename"),
+                    "Click **Done** to close the menu, or **Undo** to put back what you changed since it opened.",
+                }, "With several overlays, the numbers beside **Overlay** move the reading to another one. While Settings is open, you can also click a reading on the overlay, and changes to the layout need **Save** there. Names belong to the layout, and the bar shows only new names of the probes.", SettingsPage.Layout, Words: "rename"),
                 new HelpTopic("Use the keyboard", new[]
                 {
                     "Press {show} to show or hide the overlay.",
@@ -150,7 +156,7 @@ namespace Wv2Overlay.Ui
                     "Open the **Appearance** menu.",
                     "Drag **Background opacity** for the panel, or **Tile opacity** for the tiles on it. These are global: for every layout, overlay and tile without its own.",
                     "Switch on **Fade all tiles' text and bars** to fade everything.",
-                }, "For one tile, click it on the overlay while Settings is open, choose **See-through** and drag **This tile**; the round arrow beside it uses the global setting again. For one overlay of several, right-click it and choose **Overlay 2 settings**, or open **Each overlay** in the **Appearance** menu. A tile keeps its opacity when it is past its limits, unless its **Tile alarm** is on.",
+                }, "For one tile, right-click it, choose the first line of the menu, then **See-through**, and drag **This tile**; the round arrow beside it uses the global setting again. For one overlay of several, click the wrench beside it. A tile keeps its opacity when it is past its limits, unless its **Tile alarm** is on.",
                     SettingsPage.Appearance, Words: "opacity transparent global individual own"),
                 new HelpTopic("Get a newer version", new[]
                 {

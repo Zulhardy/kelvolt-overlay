@@ -60,10 +60,10 @@ namespace Wv2Overlay.Ui
             viewModel.Custom.ShownArea = piece => Pieces.Windows is var all && piece < all.Count ? all[piece].ShownArea : null;
             ShowLayout(resize: false);
             viewModel.Custom.Changed += () => { Pieces.ShowOpacity(); ShowLayout(resize: true); };
-            viewModel.Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.EditedPiece)) { foreach (var w in Pieces.Windows) w.ShowFormat(); Pieces.PlaceNumbers(); } };
-            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.IsEditing)) Pieces.Follow(); };
+            viewModel.Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedPiece) or nameof(CustomLayoutViewModel.ChosenReading)) { foreach (var w in Pieces.Windows) w.ShowFormat(); Pieces.Follow(); } };
+            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(OverlayViewModel.IsEditing) or nameof(OverlayViewModel.KeepShown)) Pieces.Follow(); };
             viewModel.AlertStateChanged += () => { if (viewModel.Custom.HiddenCount > 0) Pieces.Follow(); };
-            viewModel.Custom.Started += start => Pieces.Windows[Math.Min(viewModel.Custom.EditedPiece, Pieces.Windows.Count - 1)].GoToShapeSpot(start);
+            viewModel.Custom.Started += (start, piece) => Pieces.Windows[Math.Min(piece, Pieces.Windows.Count - 1)].GoToShapeSpot(start);
             viewModel.Custom.OverlayHome = () => new LayoutPiece(ShownBounds.Left, ShownBounds.Top, Scale: Scale);
             viewModel.Custom.StartPlaced += PlaceStart;
             viewModel.Custom.StartUndone += home => { if (!_inPieces) PutWhole(new Point(home.Left, home.Top), home.Scale); };
@@ -272,7 +272,7 @@ namespace Wv2Overlay.Ui
 
         internal void OpenMenu()
         {
-            Custom.EditedPiece = Pieces.Pointed.Piece;      // the one the title bar stands beside
+            Custom.ActivePiece = Pieces.Pointed.Piece;      // the one the title bar stands beside
             MenuRequested?.Invoke(null);
         }
 
@@ -399,8 +399,7 @@ namespace Wv2Overlay.Ui
 
         private void OnPanelRightUp(object sender, MouseButtonEventArgs e)
         {
-            Custom.EditedPiece = Piece;      // the menu is about this one
-            if (_inPieces) Custom.ActivePiece = Piece;
+            if (_inPieces) Custom.ActivePiece = Piece;      // the menu is about this one
             MenuRequested?.Invoke(ReadingAt(e));
         }
 
@@ -599,7 +598,7 @@ namespace Wv2Overlay.Ui
             base.OnPreviewMouseLeftButtonDown(e);
             _pressedAt = OnScreen(e);
             _pressedReading = ReadingAt(e);
-            if (_inPieces) Custom.ActivePiece = Custom.EditedPiece = Piece;      // where a new reading goes
+            if (_inPieces) Custom.ActivePiece = Custom.NewPiece = Piece;      // where a new reading goes
         }
 
         protected override void OnPreviewMouseMove(MouseEventArgs e)
@@ -789,7 +788,7 @@ namespace Wv2Overlay.Ui
         internal void BeginMove(UIElement source, MouseButtonEventArgs e, HeaderWindow title)
         {
             _title = title;
-            Custom.EditedPiece = Piece;
+            Custom.ActivePiece = Custom.NewPiece = Piece;
             _hold = Pointer() - new Point(title.Left, title.Top);
             BeginDrag(ResizeEdge.Move, source, e);
         }

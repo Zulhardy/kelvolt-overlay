@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -35,6 +36,17 @@ namespace Wv2Overlay.Ui
             DoneButton.SetResourceReference(StyleProperty, "PrimaryButton");
             DoneButton.Click += (_, __) => Close();
             DockPanel.SetDock(DoneButton, Dock.Right);
+            UndoButton = new Button { Content = "Undo", MinWidth = 64, ToolTip = "Put back what you changed since this menu opened", Visibility = Visibility.Collapsed };
+            ToolTipService.SetShowOnDisabled(UndoButton, true);
+            UndoButton.Click += (_, __) =>
+            {
+                Commit();
+                IsUndoing = true;
+                try { _undo?.Restore(); }
+                finally { IsUndoing = false; }
+                Undone();
+                SyncUndo();
+            };
 
             // anywhere that is not a button, a switch or a box to type in: those keep their own press
             MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) { e.Handled = true; Drag(); } };
@@ -55,7 +67,7 @@ namespace Wv2Overlay.Ui
             if (mark != null) { DockPanel.SetDock(mark, Dock.Left); head.Children.Add(mark); }
             head.Children.Add(_title);
 
-            foreach (var button in buttons) { button.Margin = new Thickness(0, 0, 8, 0); _foot.Children.Add(button); }
+            foreach (var button in buttons.Append(UndoButton)) { button.Margin = new Thickness(0, 0, 8, 0); _foot.Children.Add(button); }
             _foot.Children.Add(DoneButton);
             var foot = new Border { Child = _foot, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(14, 10, 14, 10) };
             foot.SetResourceReference(Border.BorderBrushProperty, "Edge");
@@ -71,6 +83,28 @@ namespace Wv2Overlay.Ui
             edge.SetResourceReference(Border.BorderBrushProperty, "Accent");
             Content = edge;
         }
+
+        private UndoPoint? _undo;
+
+        /// <summary>Puts back what was changed since this menu opened; grey while that is nothing.</summary>
+        public Button UndoButton { get; }
+
+        /// <summary>From here on changes can be undone.</summary>
+        public void UseUndo(UndoPoint point)
+        {
+            _undo = point;
+            UndoButton.Visibility = Visibility.Visible;
+            SyncUndo();
+        }
+
+        /// <summary>The layout is on its way back, and not all of it is there yet.</summary>
+        protected bool IsUndoing { get; private set; }
+
+        /// <summary>Everything is as it was when the menu opened.</summary>
+        protected virtual void Undone() { }
+
+        /// <summary>Something may have changed.</summary>
+        protected void SyncUndo() { if (!IsClosing) UndoButton.IsEnabled = _undo?.Changed == true; }
 
         protected string Heading { set => Title = _title.Text = value; }
 
@@ -173,6 +207,22 @@ namespace Wv2Overlay.Ui
             var track = new Border { Child = row };
             track.SetResourceReference(StyleProperty, "Segments");
             return track;
+        }
+
+        /// <summary>The numbers of the overlays, one to pick.</summary>
+        internal static StackPanel NumberRow(int count, Action<int> pick, IList<Button> buttons)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            for (int i = 0; i < count; i++)
+            {
+                int piece = i;
+                var button = new Button { Content = (i + 1).ToString(), MinWidth = 30, ToolTip = $"Overlay {i + 1}" };
+                AutomationProperties.SetName(button, $"Overlay {i + 1}");
+                button.Click += (_, __) => pick(piece);
+                buttons.Add(button);
+                row.Children.Add(button);
+            }
+            return row;
         }
 
         internal static void Mark(Button button, bool on) => button.SetResourceReference(StyleProperty, on ? "SegmentOn" : "Segment");

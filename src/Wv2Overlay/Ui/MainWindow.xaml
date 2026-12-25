@@ -38,7 +38,6 @@
                         <Style.Triggers>
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsEditing}" Value="True"/>
                                     <Condition Binding="{Binding IsEdited, ElementName=Root}" Value="True"/>
                                 </MultiDataTrigger.Conditions>
                                 <Setter Property="Stroke" Value="#17A9E1"/>
@@ -99,8 +98,6 @@
                             <Grid x:Name="EditLayer" IsHitTestVisible="True" Background="#01000000"
                                   Visibility="{Binding DataContext.IsEditing, ElementName=Root, Converter={StaticResource BoolToVis}}">
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
-                                <!-- its options are open beside the overlay -->
-                                <Rectangle Stroke="#FFFFFF" StrokeThickness="2" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="1" Visibility="{Binding IsChosen, Converter={StaticResource BoolToVis}}"/>
                                 <!-- Free layout: drag the right side, the bottom or the corner to resize the box -->
                                 <Grid x:Name="Grips" Visibility="Collapsed">
                                     <Rectangle Tag="BoxR" Fill="#01000000" Width="7" HorizontalAlignment="Right" Margin="0,24,0,24" Cursor="SizeWE"/>
@@ -126,6 +123,8 @@
                                         Foreground="#FFE06060" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0"/>
                                 </Grid>
                             </Grid>
+                            <!-- its options are open beside the overlay -->
+                            <Rectangle Stroke="#FFFFFF" StrokeThickness="2" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="1" Visibility="{Binding IsChosen, Converter={StaticResource BoolToVis}}"/>
                         </Grid>
                         <DataTemplate.Triggers>
                             <Trigger SourceName="EditLayer" Property="IsMouseOver" Value="True">
@@ -149,7 +148,7 @@
 
     <!-- One the user hid, which shows faintly while the layout is edited -->
     <Rectangle x:Name="HiddenMark" x:FieldModifier="public" Visibility="Collapsed" RadiusX="10" RadiusY="10" Stroke="#8CA0B3" StrokeThickness="1.5" StrokeDashArray="4 3" IsHitTestVisible="False"/>
-    <!-- Each overlay has its own format: the one Settings is changing -->
+    <!-- Its menu is open -->
     <Rectangle x:Name="EditedMark" x:FieldModifier="public" RadiusX="10" RadiusY="10" Stroke="#17A9E1" StrokeThickness="2.5" IsHitTestVisible="False">
         <Rectangle.Style>
             <Style TargetType="Rectangle">
@@ -157,7 +156,6 @@
                 <Style.Triggers>
                     <MultiDataTrigger>
                         <MultiDataTrigger.Conditions>
-                            <Condition Binding="{Binding IsEditing}" Value="True"/>
                             <Condition Binding="{Binding IsEdited, ElementName=Root}" Value="True"/>
                             <Condition Binding="{Binding IsFree, ElementName=Root}" Value="False"/>
                         </MultiDataTrigger.Conditions>

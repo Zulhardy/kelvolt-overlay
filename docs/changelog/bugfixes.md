@@ -1,5 +1,21 @@
 # Bug fixes
 
+## 2026-12-25 — Undo put a resized overlay back at another height
+
+- Problem: with several overlays, undoing a resize could leave the overlay higher or lower than it was. Only in this unreleased version. Found by the random-click test.
+- Root cause: `MainWindow.ShowPiece` took a restored place for new only when its left or top differed. Dragging the right or bottom side changes neither, so the window shrank around its old bottom or middle.
+- Fix: a different size or stretch counts as a new place too.
+- Tests: `SideMenusTests.Undo_puts_a_resized_overlay_back_where_it_was` (local only), as tiles, bar and text.
+- Regression risk: low. A size set by dragging is already in the saved place before the window follows.
+
+## 2026-12-25 — Resizing a very full overlay pushed it off the screen
+
+- Problem: an overlay with more tiles than fit the screen grew past the edge as soon as a corner was dragged. Only in this unreleased version. Found by the random-click test.
+- Root cause: `PieceSet.SizeTo` worked out the largest size from the window, which had been squeezed onto the screen, not from the size its tiles need.
+- Fix: `PieceSet.MostTimes` uses the larger of the two, and the text may get smaller than usual when nothing else fits.
+- Tests: `SideMenusTests.Resizing_a_very_full_Freeform_overlay_keeps_it_on_the_screen` (local only), failing before the fix.
+- Regression risk: low. For an overlay that fits the screen both sizes are the same.
+
 ## 2026-12-25 — Dropping changes to a Freeform layout could end the app
 
 - Problem: with Settings open and separate Freeform overlays, dropping changes that had added another overlay ended the app with an error. Only in this unreleased version. Found by the random-click test.

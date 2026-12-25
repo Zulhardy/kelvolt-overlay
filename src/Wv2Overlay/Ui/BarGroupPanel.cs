@@ -162,12 +162,12 @@ namespace Wv2Overlay.Ui
             ResetButton.Visibility = _ordering ? Visibility.Hidden : Visibility.Visible;
             ResetButton.IsEnabled = !_vm.HasStartingOrder(_group);
 
-            bool shown = _vm.Bar && _vm.IsGroupOn(_group);
+            bool shown = _vm.AnyShows(ShowAs.Bar) && _vm.IsGroupOn(_group);
             _well.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
             NothingText.Visibility = shown ? Visibility.Collapsed : Visibility.Visible;
             if (!shown) return;
             const double Zoom = 1.3;
-            Preview.Piece = _vm.OwnFormats ? _vm.EditedPiece : null;      // only what is in the overlay being edited
+            Preview.Piece = _vm.BarPiece;      // only what is on the bar
             Preview.Height = BarLayout.Height * Zoom;
             Preview.Width = Math.Min(410, Preview.NaturalWidth * Zoom);
             Preview.InvalidateVisual();

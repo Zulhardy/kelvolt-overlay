@@ -192,6 +192,7 @@ namespace Wv2Overlay.Ui
         public void BeginEdit()
         {
             Rebase();
+            _newPiece = NewPiece;
             if (HideOrShowTiles()) Touched();
         }
 
@@ -218,6 +219,7 @@ namespace Wv2Overlay.Ui
         {
             if (HasUnsavedChanges) Discard();
             _baseline = null;
+            _newPiece = null;
             if (HideOrShowTiles()) Touched();
         }
 
@@ -235,7 +237,7 @@ namespace Wv2Overlay.Ui
             bool clean = _baseline != null && !HasUnsavedChanges;
             Commit();
             _active = index;
-            _edited = 0;
+            (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
             Load(_saved[_active].Layout);
             if (clean) Rebase();      // picking a layout is not an edit, also when it comes from an older version
             LibraryTouched();
@@ -266,7 +268,7 @@ namespace Wv2Overlay.Ui
             }
             _saved.Add(new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(start.Name, _saved.Select(l => l.Name)), ComponentCatalog.Sanitize(start.Layout)));
             _active = _saved.Count - 1;
-            _edited = 0;
+            (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
             Load(_saved[_active].Layout);
             LibraryTouched();
             if (home is { } at) { _homeBefore ??= at; StartPlaced?.Invoke(start, at); }
@@ -388,88 +390,138 @@ namespace Wv2Overlay.Ui
 
         // ---- What the overlays look like ------------------------------------------------------------------
 
-        private readonly List<PieceFormat> _formats = new() { new PieceFormat() };      // one for all pieces, or one for each
-        private bool _ownFormats;
-        private int _edited;
+        /// <summary>The setting for all overlays, or what one of them comes to. A bar or text keeps Free as its shape, so its tiles go back there.</summary>
+        private readonly record struct Look(LayoutShape Shape, ShowAs ShowAs, bool Roomy)
+        {
+            public PieceFormat Shown => new PieceFormat(Shape, ShowAs, Roomy) is var f && f.IsFree && ShowAs != ShowAs.Tiles ? f with { Shape = LayoutShape.Grid, FreeTiles = true } : f;
+            public static Look From(PieceFormat f) => new Look(f.HasFreeTiles ? LayoutShape.Free : f.Shape, f.ShowAs, f.Roomy);
+            public Look With(OwnFormat? own) => own == null ? this : new Look(own.Shape ?? Shape, own.ShowAs ?? ShowAs, own.Roomy ?? Roomy);
+        }
 
-        private PieceFormat Usual => _formats[0];
+        private Look _global = Look.From(new PieceFormat());
+        private readonly List<OwnFormat> _own = new();      // what each piece has for itself; empty while there is one, which has only the global setting
 
-        /// <summary>What a piece looks like.</summary>
-        public PieceFormat FormatOf(int piece) => _ownFormats && piece > 0 && piece < _formats.Count ? _formats[piece] : Usual;
+        private PieceFormat Usual => _global.Shown;
 
-        /// <summary>What the piece of a reading looks like; for a reading that is off, the one being edited.</summary>
-        public PieceFormat FormatOf(string id) => AllTiles().FirstOrDefault(t => t.Id == id) is { } tile ? FormatOf(tile.Piece) : Edited;
+        private OwnFormat OwnOf(int piece) => piece >= 0 && piece < _own.Count ? _own[piece] : new OwnFormat();
+
+        /// <summary>What a piece looks like: the global setting, with what it has for itself.</summary>
+        public PieceFormat FormatOf(int piece) => _global.With(OwnOf(piece)).Shown;
+
+        /// <summary>What the piece of a reading looks like; for a reading that is off, the one it would go to.</summary>
+        public PieceFormat FormatOf(string id) => AllTiles().FirstOrDefault(t => t.Id == id) is { } tile ? FormatOf(tile.Piece) : FormatOf(NewPiece);
 
         /// <summary>Whether any piece shows this.</summary>
-        public bool AnyShows(ShowAs what) => _formats.Any(f => f.ShowAs == what);
+        public bool AnyShows(ShowAs what) => Enumerable.Range(0, PieceCount).Any(p => FormatOf(p).ShowAs == what);
 
-        private bool AnyFree => _formats.Any(f => f.IsFree);
+        /// <summary>Whether the tiles of any piece are placed freely.</summary>
+        public bool AnyFree => Enumerable.Range(0, PieceCount).Any(p => FormatOf(p).IsFree);
 
-        /// <summary>The piece Settings and the menu change, when each has its own format.</summary>
-        public int EditedPiece
+        /// <summary>What a piece has for itself; null while it follows the global setting, as the only piece always does.</summary>
+        public ShowAs? OwnShowAsOf(int piece) => OwnOf(piece).ShowAs;
+        public LayoutShape? OwnShapeOf(int piece) => OwnOf(piece).Shape;
+
+        private bool AnyOwnFormat => _own.Any(o => o.ShowAs != null || o.Shape != null);
+
+        /// <summary>Shows one piece as something. What it shows already changes nothing, so it goes on following the global setting.</summary>
+        /// <param name="value">Null follows the global setting again.</param>
+        public void SetShowAs(int piece, ShowAs? value)
         {
-            get => _ownFormats ? Math.Clamp(_edited, 0, PieceCount - 1) : 0;
-            set
-            {
-                int before = EditedPiece;
-                _edited = Math.Max(0, value);
-                if (EditedPiece != before) Raise(nameof(EditedPiece));
-            }
+            if (piece < 0 || piece >= PieceCount) return;
+            if (PieceCount == 1) { if (value is { } all) ShowAs = all; return; }
+            if (value == null ? OwnShowAsOf(piece) == null : FormatOf(piece).ShowAs == value) return;
+            SetOwn(piece, OwnOf(piece) with { ShowAs = value });
         }
 
-        private PieceFormat Edited => FormatOf(EditedPiece);
-
-        /// <summary>Every piece has its own format. Off, they all look like the first; that needs more than one piece to make a difference.</summary>
-        public bool OwnFormats
+        /// <summary>Arranges one piece, in the same way.</summary>
+        public void SetShape(int piece, LayoutShape? value)
         {
-            get => _ownFormats;
-            set
-            {
-                if (_ownFormats == value || (value && PieceCount < 2)) return;
-                if (value)
-                {
-                    while (_formats.Count < PieceCount) _formats.Add(Usual);
-                    _ownFormats = true;
-                }
-                else
-                {
-                    Change(Enumerable.Range(1, PieceCount - 1).ToList(), Usual);
-                    _formats.RemoveRange(1, _formats.Count - 1);
-                    _ownFormats = false;
-                }
-                Raise(nameof(EditedPiece));
-                Touched();      // once, or the windows would show something in between
-            }
+            if (piece < 0 || piece >= PieceCount) return;
+            if (PieceCount == 1) { if (value is { } all) Shape = all; return; }
+            if (value == null ? OwnShapeOf(piece) == null : FormatOf(piece).Shape == value) return;
+            var own = OwnOf(piece) with { Shape = value };
+            SetOwn(piece, value == LayoutShape.Free && FormatOf(piece).ShowAs != ShowAs.Tiles ? own with { ShowAs = ShowAs.Tiles } : own);
         }
 
-        /// <summary>Gives the piece being edited another format, or all of them when they look the same.</summary>
-        private void Change(PieceFormat to)
+        private void SetOwn(int piece, OwnFormat own)
         {
-            Change(_ownFormats ? new[] { EditedPiece } : Enumerable.Range(0, PieceCount).ToList(), to);
+            Change(_global, Enumerable.Range(0, PieceCount).Select(p => p == piece ? own : OwnOf(p)).ToList());
             Touched();
         }
 
-        private void Change(IReadOnlyList<int> pieces, PieceFormat to)
+        /// <summary>Every overlay follows the global setting again.</summary>
+        public void ClearOwnShowAs() => ClearOwn(o => o with { ShowAs = null });
+        public void ClearOwnShapes() => ClearOwn(o => o with { Shape = null });
+
+        private void ClearOwn(Func<OwnFormat, OwnFormat> clear)
         {
-            var before = pieces.Select(FormatOf).ToList();
-            if (to.IsFree && PieceCount == 1 && !Usual.IsFree) _spots.Clear();      // it is where the overlay is
+            var own = _own.Select(clear).ToList();
+            if (own.SequenceEqual(_own)) return;
+            Change(_global, own);
+            Touched();
+        }
+
+        /// <summary>What one piece looks like becomes the global setting, and all of them follow it.</summary>
+        public void UseForAll(int piece)
+        {
+            if (piece < 0 || piece >= PieceCount) return;
+            Change(_global.With(OwnOf(piece)), new List<OwnFormat>());
+            for (int i = 0; i < _opacities.Count; i++) _opacities[i] = null;
+            Touched();
+        }
+
+        /// <summary>Changes the global setting; the pieces with their own keep that.</summary>
+        private void Change(Look to)
+        {
+            Change(to, _own.ToList());
+            Touched();
+        }
+
+        private void Change(Look to, IReadOnlyList<OwnFormat> own)
+        {
+            int count = PieceCount;
+            var after = Enumerable.Range(0, count).Select(p => to.With(p < own.Count ? own[p] : null).Shown).ToList();
+            if (count == 1 && after[0].IsFree && !Usual.IsFree) _spots.Clear();      // it is where the overlay is
             bool places = false;
-            foreach (var (piece, was) in pieces.Zip(before))
+            for (int piece = 0; piece < count; piece++)
             {
-                if (was.ShowAs == ShowAs.Tiles && to.ShowAs != ShowAs.Tiles) KeepTileSpot(piece);
-                if (was.ShowAs != ShowAs.Tiles && to.ShowAs == ShowAs.Tiles) BackToTileSpot(piece);
-                if (!to.IsFree || was.IsFree) continue;
+                var (was, now) = (FormatOf(piece), after[piece]);
+                if (was.ShowAs == ShowAs.Tiles && now.ShowAs != ShowAs.Tiles) KeepTileSpot(piece);
+                if (was.ShowAs != ShowAs.Tiles && now.ShowAs == ShowAs.Tiles) BackToTileSpot(piece);
+                if (!now.IsFree || was.IsFree) continue;
                 if (TilesOf(piece).All(t => t.Free == null)) FreeFromCurrent(piece, was.Shape, shown: true);
                 ForgetCorner(piece);
                 places = true;
             }
-            if (_ownFormats) foreach (int piece in pieces) _formats[piece] = to; else _formats[0] = to;
+            _global = to;
+            _own.Clear();
+            _own.AddRange(own);
             if (!places) return;
             PlaceNewBoxes();
             Arranged();
         }
 
-        // The rest is about the piece being edited, which stands for all when they look the same.
+        private int? _newPiece;      // while the layout is edited
+
+        /// <summary>The piece a reading goes to when it is switched on: the one picked in Settings, or else the one last pointed at.</summary>
+        public int NewPiece
+        {
+            get => Math.Clamp(_newPiece ?? _activePiece, 0, PieceCount - 1);
+            set
+            {
+                if (_baseline == null) { ActivePiece = value; return; }
+                int before = NewPiece;
+                _newPiece = Math.Max(0, value);
+                if (NewPiece != before) Raise(nameof(NewPiece));
+            }
+        }
+
+        private int? _markedPiece;
+
+        /// <summary>The piece whose menu is open, outlined on the screen; null for none.</summary>
+        public int? MarkedPiece { get => _markedPiece; set => Set(ref _markedPiece, value); }
+
+        // ---- The global setting, which is all there is for the only piece ---------------------------------
 
         /// <summary>One line that is as wide as its readings, and shrinks to the screen instead of running off it.</summary>
         public bool FitsScreen => Usual.ShowAs == ShowAs.Bar || (Usual.ShowAs == ShowAs.Text && (Usual.Shape == LayoutShape.Row || IsArranged(0)));
@@ -491,19 +543,24 @@ namespace Wv2Overlay.Ui
         /// <summary>How the boxes are arranged: Grid, Row, Column or Free.</summary>
         public LayoutShape Shape
         {
-            get => Edited.Shape;
+            get => Usual.Shape;
             set
             {
                 if (Shape == value) return;
-                Change(Edited with { Shape = value, FreeTiles = false, ShowAs = value == LayoutShape.Free ? ShowAs.Tiles : ShowAs });
+                Change(_global with { Shape = value, ShowAs = value == LayoutShape.Free ? ShowAs.Tiles : ShowAs });
             }
         }
 
         /// <summary>True for the taller box size (today's look), false for compact.</summary>
         public bool Roomy
         {
-            get => Edited.Roomy;
-            set { if (Roomy != value) Change(Edited with { Roomy = value }); }
+            get => _global.Roomy;
+            set
+            {
+                if (Roomy == value && _own.All(o => o.Roomy == null)) return;
+                Change(_global with { Roomy = value }, _own.Select(o => o with { Roomy = null }).ToList());
+                Touched();
+            }
         }
 
         /// <summary>True when every reading is shown as plain text in one compact line (or list) instead of boxes.</summary>
@@ -520,13 +577,10 @@ namespace Wv2Overlay.Ui
         /// <summary>Tiles, the bar or lines of text. The last two cannot be placed freely; a Free layout is Free again once it shows tiles.</summary>
         public ShowAs ShowAs
         {
-            get => Edited.ShowAs;
+            get => _global.ShowAs;
             set
             {
-                if (ShowAs == value) return;
-                var now = Edited;
-                if (value != ShowAs.Tiles) Change(now with { ShowAs = value, Shape = now.IsFree ? LayoutShape.Grid : now.Shape, FreeTiles = now.HasFreeTiles });
-                else Change(now with { ShowAs = value, Shape = now.FreeTiles ? LayoutShape.Free : now.Shape, FreeTiles = false });
+                if (ShowAs != value) Change(_global with { ShowAs = value });
             }
         }
 
@@ -537,7 +591,7 @@ namespace Wv2Overlay.Ui
         // Every piece has coordinates of its own, which stay as they are when a reading is added on the left; only the saved file puts the pieces in one area.
         private bool _snap = true;
 
-        public bool IsFree => Edited.IsFree;
+        public bool IsFree => Usual.IsFree;
 
         /// <summary>The area of all pieces below each other, as it is saved, in design units.</summary>
         public Size CanvasSize => Stacked().Size;
@@ -648,9 +702,10 @@ namespace Wv2Overlay.Ui
 
         public void StartFrom(FreeStart start)
         {
-            if (!IsFree) return;
-            int piece = EditedPiece;
-            if (!_ownFormats) { foreach (var tile in AllTiles()) tile.Piece = 0; Renumber(); }      // the shape is one piece
+            if (!AnyFree) return;
+            int piece = 0;
+            if (!AnyOwnFormat) { foreach (var tile in AllTiles()) tile.Piece = 0; Renumber(); }      // the shape is one piece
+            else if (PieceCount > 1) piece = FormatOf(NewPiece).IsFree ? NewPiece : Enumerable.Range(0, PieceCount).First(p => FormatOf(p).IsFree);
             var own = TilesOf(piece);
             // one size for all, so the shape comes out even: the size most boxes have now (a tie goes to the bigger)
             int span = own.GroupBy(t => t.Shown).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key).Select(g => g.Key).FirstOrDefault();
@@ -659,11 +714,11 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < own.Count; i++) own[i].Free = boxes[i];
             ForgetCorner(piece);
             Touched();
-            Started?.Invoke(start);
+            Started?.Invoke(start, piece);
         }
 
         /// <summary>A starting shape was chosen: the window moves to the corner or edge of the screen it is meant for.</summary>
-        public event Action<FreeStart>? Started;
+        public event Action<FreeStart, int>? Started;
 
         /// <summary>A size button press in Free: the standard size.</summary>
         private void ResizeToStandard(CustomItemViewModel item, int span) =>
@@ -744,12 +799,13 @@ namespace Wv2Overlay.Ui
 
         public bool IsEnabled(string id) => AllTiles().Any(t => t.Id == id);
 
-        public void SetEnabled(string id, bool on)
+        /// <param name="piece">Where it goes when it is switched on; left out, <see cref="NewPiece"/>.</param>
+        public void SetEnabled(string id, bool on, int? piece = null)
         {
             var info = ComponentCatalog.Find(id);
             if (info == null || IsEnabled(id) == on) return;
             string group = BarOrder.GroupOf(id);
-            if (on) { Tiles.Add(NewReading(info)); Forget(group); }
+            if (on) { Tiles.Add(NewReading(info, Math.Clamp(piece ?? NewPiece, 0, PieceCount - 1))); Forget(group); }
             else
             {
                 var gone = AllTiles().First(t => t.Id == id);
@@ -763,11 +819,10 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
-        /// <summary>A reading that is switched on goes to the piece last pointed at, or to the one being edited when each has its own format.</summary>
-        private CustomItemViewModel NewReading(ComponentInfo info)
+        private CustomItemViewModel NewReading(ComponentInfo info, int piece)
         {
             var tile = NewItem(info, info.DefaultSpan);
-            tile.Piece = _ownFormats ? EditedPiece : _activePiece;
+            tile.Piece = piece;
             return tile;
         }
 
@@ -834,8 +889,10 @@ namespace Wv2Overlay.Ui
         /// <summary>The user arranged this piece; otherwise a bar or text runs across or stands by itself.</summary>
         public bool IsArranged(int piece) => AllTiles().Any(t => t.Piece == piece && t.Row != null);
 
-        /// <summary>That of the piece being edited, or of any when they look the same.</summary>
-        public bool IsEditedArranged => Enumerable.Range(0, PieceCount).Any(p => (!_ownFormats || p == EditedPiece) && IsArranged(p));
+        /// <summary>The same for any bar or text that is arranged as the global setting says; a bar has no arrangement to choose, so every bar counts.</summary>
+        public bool IsAnyArranged => Enumerable.Range(0, PieceCount).Any(p => FormatOf(p).ShowAs != ShowAs.Tiles && FollowsShape(p) && IsArranged(p));
+
+        private bool FollowsShape(int piece) => OwnShapeOf(piece) == null || FormatOf(piece).ShowAs == ShowAs.Bar;
 
         /// <summary>The groups of a piece in the rows the user put them; null when it arranges itself. A group that came later is in the last row, and a reading on the last line of its group.</summary>
         /// <param name="all">Also what is left out for now.</param>
@@ -896,12 +953,14 @@ namespace Wv2Overlay.Ui
             Put(piece, was.Select(r => (IReadOnlyList<StripBlock>)r.Select(_ => groups.Dequeue()).ToList()).ToList());
         }
 
-        /// <summary>The bar or text being edited arranges itself again.</summary>
-        public void ResetArrangement()
+        /// <summary>A bar or text arranges itself again.</summary>
+        /// <param name="piece">Left out, every one that follows the global setting.</param>
+        public void ResetArrangement(int? piece = null)
         {
-            if (!IsEditedArranged) return;
-            foreach (var tile in AllTiles().Where(IsHere)) (tile.Row, tile.Line) = (null, 0);
-            for (int i = 0; i < _barOff.Count; i++) if (!_ownFormats || _barOff[i].Piece == EditedPiece) _barOff[i] = _barOff[i] with { Row = null, Line = 0 };
+            bool Counts(int p) => piece == null ? FollowsShape(p) : p == piece;
+            if (!Enumerable.Range(0, PieceCount).Any(p => Counts(p) && IsArranged(p))) return;
+            foreach (var tile in AllTiles().Where(t => Counts(t.Piece))) (tile.Row, tile.Line) = (null, 0);
+            for (int i = 0; i < _barOff.Count; i++) if (Counts(_barOff[i].Piece)) _barOff[i] = _barOff[i] with { Row = null, Line = 0 };
             Touched();
         }
 
@@ -926,12 +985,25 @@ namespace Wv2Overlay.Ui
         /// <summary>What a reading is called. The pins together stay "Pins": renaming them changes the word before each number.</summary>
         public string TitleOf(string id) => id == "pins" ? ComponentCatalog.Find(id)!.Title : NameOf(id);
 
-        // When every overlay has its own format, Settings lists the groups of the bar being edited; what is in the other overlays is left alone.
+        // Settings lists the groups of the bars; what is in overlays that show something else is left alone.
 
-        private bool IsHere(CustomItemViewModel tile) => !_ownFormats || tile.Piece == EditedPiece;
+        /// <summary>The piece that is a bar, for the list of groups: null when all are or none is, and the one new readings go to when several are.</summary>
+        public int? BarPiece
+        {
+            get
+            {
+                var bars = Bars();
+                return bars.Count == 0 || bars.Count == PieceCount ? null : bars.Contains(NewPiece) ? NewPiece : bars[0];
+            }
+        }
 
-        /// <summary>The reading is in another overlay than the one being edited, while each has its own format.</summary>
-        public bool IsElsewhere(string id) => _ownFormats && AllTiles().FirstOrDefault(t => t.Id == id) is { } tile && !IsHere(tile);
+        /// <summary>The pieces that show a bar.</summary>
+        public IReadOnlyList<int> Bars() => Enumerable.Range(0, PieceCount).Where(p => FormatOf(p).ShowAs == ShowAs.Bar).ToList();
+
+        private bool IsHere(CustomItemViewModel tile) => BarPiece == null || FormatOf(tile.Piece).ShowAs == ShowAs.Bar;
+
+        /// <summary>The reading is in an overlay that is no bar, while another one is.</summary>
+        public bool IsElsewhere(string id) => AllTiles().FirstOrDefault(t => t.Id == id) is { } tile && !IsHere(tile);
 
         /// <summary>All of a group is in other overlays, so there is nothing of it to show in this one.</summary>
         public bool IsGroupElsewhere(string group) => BarReadings(group).All(IsElsewhere);
@@ -954,7 +1026,7 @@ namespace Wv2Overlay.Ui
             if (on)
             {
                 foreach (var id in GroupList(group))
-                    Tiles.Add(_barOff.FirstOrDefault(i => i.Id == id) is { } had ? BackFromBarOff(had) : NewReading(ComponentCatalog.Find(id)!));
+                    Tiles.Add(_barOff.FirstOrDefault(i => i.Id == id) is { } had ? BackFromBarOff(had) : NewReading(ComponentCatalog.Find(id)!, BarPiece ?? NewPiece));
                 Forget(group);
             }
             else
@@ -975,7 +1047,7 @@ namespace Wv2Overlay.Ui
             var area = Stacked();
             var tile = FromItem(had, area.Size);
             tile.Piece = Math.Min(tile.Piece, PieceCount - 1);
-            if (_ownFormats && tile.Piece != EditedPiece) (tile.Piece, tile.Free, tile.Row) = (EditedPiece, null, null);
+            if (BarPiece is { } bar && !IsHere(tile)) (tile.Piece, tile.Free, tile.Row) = (bar, null, null);
             if (!IsArranged(tile.Piece)) (tile.Row, tile.Line) = (null, 0);
             if (tile.Free is Rect at) tile.Free = Rect.Offset(at, -area.Offsets[tile.Piece]);
             if (tile.Free is Rect box && (box.Width < FreeLayout.MinWidth || box.Height < FreeLayout.MinHeight || AllTiles().Any(t => t.Piece == tile.Piece && t.Free is Rect b && FreeLayout.Overlaps(b, box))))
@@ -1065,6 +1137,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Makes the layout what it was at an earlier moment.</summary>
         public void Restore(CustomLayoutSettings layout) { Load(layout); Touched(); }
 
+        /// <summary>Whether the layout is still what it was at that moment.</summary>
+        public bool IsNow(CustomLayoutSettings layout) => Same(new[] { new NamedCustomLayout("", ToSettings()) }, new[] { new NamedCustomLayout("", layout) });
+
         public CustomLayoutSettings ToSettings()
         {
             var area = Stacked();
@@ -1116,9 +1191,9 @@ namespace Wv2Overlay.Ui
                 _put.AddRange(s.Pieces.Select(p => p.Hidden));
             }
             _activePiece = 0;
-            _formats.Clear();
-            _ownFormats = s.Pieces is { Length: > 1 } && s.Pieces.Any(p => p.Format != null);
-            _formats.AddRange(_ownFormats ? s.Pieces!.Select(p => p.Format ?? s.Format) : new[] { s.Format });
+            _global = Look.From(s.Format);
+            _own.Clear();
+            if (s.Pieces is { Length: > 1 } && s.Pieces.Any(p => p.Format != null)) _own.AddRange(s.Pieces.Select(p => p.Format ?? new OwnFormat()));
             foreach (var item in s.Items) Tiles.Add(FromItem(item, area));
             if (s.Shape == LayoutShape.Free && s.Pieces is not { Length: > 0 } && Tiles.Any(t => t.Free != null))
             {
@@ -1130,7 +1205,7 @@ namespace Wv2Overlay.Ui
             LeaveHidden();
             Place();
             if (HideOrShowTiles()) Place();
-            Raise(nameof(SnapToGrid)); Raise(nameof(EditedPiece));
+            Raise(nameof(SnapToGrid)); Raise(nameof(NewPiece));
             RaiseLook();
             _name1 = s.External1Name; _name2 = s.External2Name; _names = s.Names;
             RaiseNames();

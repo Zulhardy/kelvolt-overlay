@@ -514,6 +514,15 @@ namespace Wv2Overlay.Ui
             Repaint();
         }
 
+        /// <summary>Puts the colours, limits and alert settings back as they were.</summary>
+        public void RestoreStyles(IReadOnlyDictionary<string, BoxStyle> styles, AlertSettings alerts)
+        {
+            _styleOverrides.Clear();
+            foreach (var (id, style) in styles) _styleOverrides[id] = style;
+            Alerts = alerts;      // which paints everything again
+            StylesChanged?.Invoke();
+        }
+
         public void ResetStyle(string id) => SetStyle(id, DefaultStyle(id));
 
         private static string Hex(Brush brush) => brush is SolidColorBrush s ? $"#{s.Color.R:X2}{s.Color.G:X2}{s.Color.B:X2}" : "";
@@ -826,7 +835,7 @@ namespace Wv2Overlay.Ui
 
         private bool _keepShown;
 
-        /// <summary>Settings is open on something that shows on the overlay, so all of it stays in sight, whatever hides it otherwise.</summary>
+        /// <summary>Settings, or the menu of a tile or an overlay, is open on something that shows on the overlay, so all of it stays in sight, whatever hides it otherwise.</summary>
         public bool KeepShown { get => _keepShown; set { if (Set(ref _keepShown, value)) UpdateAlerts(); } }
 
         /// <summary>The graphics card's full name; its short form captions the GPU clock boxes and the editor's GPU card names it.</summary>
