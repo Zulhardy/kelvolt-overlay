@@ -1,11 +1,26 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>One question of the guide: its steps in order, an optional note, and the settings page it is about.</summary>
-    public sealed record HelpTopic(string Title, string[] Steps, string Note = "", SettingsPage? Page = null);
+    /// <summary>
+    /// One question of the guide: its steps in order, an optional note, and the settings page it is about. Scene is the moving picture above the steps;
+    /// Frames says which frame of it each step shows, when that is not simply the first for the first and so on. Words are what else somebody may search for.
+    /// </summary>
+    public sealed record HelpTopic(string Title, string[] Steps, string Note = "", SettingsPage? Page = null, HelpScene Scene = HelpScene.None, int[]? Frames = null, string Words = "")
+    {
+        public int FrameOf(int step) => Frames?[step] ?? step;
 
-    public sealed record HelpSection(string Title, HelpTopic[] Topics);
+        /// <summary>True when every word typed is somewhere in the topic, also as the start or the middle of a longer one.</summary>
+        public bool Matches(string search)
+        {
+            string all = string.Join(" ", Steps.Append(Title).Append(Note).Append(Words)).Replace("**", "");
+            return search.Split(' ', System.StringSplitOptions.RemoveEmptyEntries).All(w => all.Contains(w, System.StringComparison.CurrentCultureIgnoreCase));
+        }
+    }
+
+    /// <param name="Cards">Shown as pictures to click instead of lines.</param>
+    public sealed record HelpSection(string Title, HelpTopic[] Topics, bool Cards = false);
 
     /// <summary>The times the Help page names, in seconds, as they are set now.</summary>
     public sealed record HelpTimes(int Close = Settings.OverlaySettings.DefaultCloseWait, int Delay = Settings.AlertSettings.DefaultDelay,
@@ -23,100 +38,104 @@ namespace Wv2Overlay.Ui
     {
         public static IReadOnlyList<HelpSection> Sections { get; } = new[]
         {
-            new HelpSection("Get started", new[]
+            new HelpSection("How to", new[]
+            {
+                new HelpTopic("Move and resize tiles", new[]
+                {
+                    "Open the **Layout** page, then point at a tile on the overlay. Its buttons appear.",
+                    "Drag a tile to move it.",
+                    "Click its size button to go through Small, Medium and Large.",
+                    "Click ◀ or ▶ for another design, ◐ to make the tile see-through, or ✕ to remove it.",
+                    "Click **Save** at the bottom.",
+                }, "Changed your mind? **Undo** goes back to the last save.", SettingsPage.Layout, HelpScene.Tiles, Words: "bigger smaller size order arrange"),
+                new HelpTopic("Lock it for your game", new[]
+                {
+                    "Click the padlock at the top of the overlay, or press {lock}.",
+                    "It turns amber. Your clicks now go to the game.",
+                    "Click it again to unlock.",
+                }, "The buttons at the top work even while the overlay is locked. To choose whether **Done** asks to lock it, use **When I click Done** on the **Controls** page.",
+                    SettingsPage.Controls, HelpScene.Lock, Words: "unlock click-through mouse"),
+                new HelpTopic("Alerts only", new[]
+                {
+                    "Open the **Alerts** page and switch on **Alert mode**.",
+                    "Check the warning numbers under **Watch these readings** and click **Done**. The overlay hides, and a small bell waits in the corner.",
+                    "An alert appears {delay}, and stays for {stay} after the reading is back to normal.",
+                    "Click the bell to see the whole overlay for {peek}, or press {show} to keep it up.",
+                }, "**Add a reading** watches another one. **As in layout** beside a reading changes how its alert looks, and **Timing** changes the seconds. The overlay also stays while your mouse is on it.",
+                    SettingsPage.Alerts, HelpScene.Alerts, Words: "warning hide notify too hot"),
+                new HelpTopic("Choose readings", new[]
+                {
+                    "Open the **Readings** page and click a group to open it.",
+                    "Switch readings on or off. The overlay follows.",
+                    "Click **Save** at the bottom.",
+                }, "This changes the layout that is showing. To put a preset back as it was, open the **Layout** page, click **⋯** and then **Restore preset**.",
+                    SettingsPage.Boxes, HelpScene.Readings, Words: "add remove show sensor"),
+                new HelpTopic("Colours and limits", new[]
+                {
+                    "Open the **Readings** page and click a reading's name.",
+                    "Pick its colour.",
+                    "For **Warning** and **Critical**, type the number where each starts.",
+                }, "Saved straight away. Limits are the same in every layout; tiles, the bar and the text line each have their own colours. **Reset colours and limits** puts back the usual ones.",
+                    SettingsPage.Boxes, HelpScene.Colours, Words: "color red yellow"),
+                new HelpTopic("Arrange the bar", new[]
+                {
+                    "Open the **Layout** page and pick **Bar**.",
+                    "Under **Groups on the bar**, drag a group up or down.",
+                    "Use the switch beside a group to turn all of it off or on.",
+                    "Click its coloured square for another colour, or **Change** to choose its readings.",
+                    "Click **Save** at the bottom.",
+                }, "To order the readings of a group, click **Change**, then **Set order**, and click them one after another. **Reset to default** puts them back.",
+                    SettingsPage.Layout, HelpScene.Bar, Words: "order colour group"),
+            }, Cards: true),
+            new HelpSection("More", new[]
             {
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
                     "Drag the overlay to where you want it. Drag an edge or a corner to resize it.",
-                    "Right-click the overlay and open **Layout**, then pick **Gaming**, **WireView Pro 2** or **Temperatures**.",
-                    "Lock it before you play: click the padlock at the top of the overlay, or press {lock}.",
-                }, "In your game, choose **Borderless** or **Windowed fullscreen**. The overlay can't show over exclusive fullscreen."),
+                    "Right-click it, open **Layout** and pick **Gaming**, **WireView Pro 2** or **Temperatures**.",
+                    "Lock it before you play: click the padlock, or press {lock}.",
+                }, "In your game, choose **Borderless** or **Windowed fullscreen**. The overlay can't show over exclusive fullscreen.", Scene: HelpScene.Start, Words: "begin preset move"),
                 new HelpTopic("What the buttons at the top do", new[]
                 {
-                    "**X** closes the app. The first click turns it red, and a second click within {close} closes it. To change that time, use **Second click on X within** on the **Controls** page.",
+                    "**X** closes the app. The first click turns it red, and a second click within {close} closes it.",
                     "**Bell** turns alert mode on or off. It is yellow when on.",
                     "**Eye** hides the overlay. Click the small eye in the corner of the screen to bring it back.",
                     "**Padlock** locks or unlocks the overlay. It is amber when locked.",
-                }, "These buttons work even while the overlay is locked."),
-            }),
-            new HelpSection("How to", new[]
-            {
-                new HelpTopic("Choose which readings to show", new[]
-                {
-                    "Open the **Readings** page.",
-                    "Click a group to open it, then switch readings on or off.",
-                    "Click **Save** at the bottom.",
-                }, "This changes the layout that is showing. To put Gaming, WireView Pro 2 or Temperatures back as it was, open the **Layout** page, click **⋯** and then **Restore preset**.", SettingsPage.Boxes),
+                }, "To change the time for the second click, use **Second click on X within** on the **Controls** page.", Scene: HelpScene.Buttons, Words: "icons close quit exit hide"),
                 new HelpTopic("Change one reading", new[]
                 {
-                    "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**. This works on tiles, the bar and the text line.",
-                    "Its options open beside the overlay, and Settings opens too.",
-                    "Type a new **Name** for it, pick its colour, or click **Limits** for its **Warning** and **Critical** numbers and its alert. A tile also has its size, design and **Tile opacity** there.",
-                    "Click another reading on the overlay to change that one, or ✕ to close the options. If they are in the way, drag them by the name at the top.",
-                    "Click **Save** at the bottom of Settings to keep a new name, size, design or tile opacity, or a reading you removed.",
-                }, "Colours and limits are saved straight away. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours. Picking one changes only what is showing. Names belong to the layout, and the bar shows only new names of the probes.", SettingsPage.Layout),
-                new HelpTopic("Move and resize tiles", new[]
-                {
-                    "Open the **Layout** page. Every tile on the overlay now has small buttons.",
-                    "Drag a tile to move it.",
-                    "Click its size button to cycle through Small, Medium and Large. Bigger tiles show more.",
-                    "Click ◀ or ▶ for another design, ◐ to make the tile see-through, or ✕ to remove it.",
-                    "Click **Save** at the bottom.",
-                }, "Changed your mind? **Undo** goes back to the last save.", SettingsPage.Layout),
-                new HelpTopic("Arrange the bar", new[]
-                {
-                    "Open the **Layout** page and pick **Bar**.",
-                    "Under **Groups on the bar**, drag a group up or down. The bar on your screen changes as you drag.",
-                    "Use the switch beside a group to turn all of it off or on.",
-                    "Click the coloured square beside a group to change its colour. The text line uses the same colours.",
-                    "Click **Change** to choose its readings with their switches.",
-                    "To change their order, click **Set order**, then click the readings one after another. Each gets its number as you click.",
-                    "Click **Save** at the bottom.",
-                }, "A reading you turn off keeps its place, so it comes back where it was. **Reset to default** puts a group's readings back in the order they started in.", SettingsPage.Layout),
-                new HelpTopic("Change colours and warning limits", new[]
-                {
-                    "Open the **Readings** page.",
-                    "Click a group to open it, then click a reading's name. Its options open below it.",
-                    "Pick its colour. For **Warning** and **Critical**, type the number where each starts, and click the square beside it to change its colour.",
-                }, "These are saved straight away. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours. **Reset colours and limits** puts back the usual ones. A reading can also be renamed there, for each layout.", SettingsPage.Boxes),
-                new HelpTopic("Get an alert only when something is wrong", new[]
-                {
-                    "Open the **Alerts** page and switch on **Alert mode**.",
-                    "Under **Watch these readings**, check each warning number; the round arrow puts back the usual one. Click **Add a reading** to watch another one, or ✕ to stop watching one.",
-                    "To change how a reading's alert looks, click **As in layout** on its line. Pick a tile size and design, **Bar** or **Text**. **Use for all readings** gives the others the same look.",
-                    "Under **When it happens**, pick what appears, and where on the screen.",
-                    "An alert appears {delay}, and stays for {stay} after the reading is back to normal. To change this, open **Timing**.",
-                    "Click **Done**. The overlay counts down and hides, and a small bell waits in the corner of the screen.",
-                }, "Click that bell to see the whole overlay for {peek}, or press {show} to keep it up. It also stays while your mouse is on it: the countdown starts 3 seconds after the mouse leaves.", SettingsPage.Alerts),
-                new HelpTopic("Show or lock the overlay with the keyboard", new[]
+                    "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
+                    "Type a new **Name**, pick its colour, or click **Limits** for its **Warning** and **Critical** numbers and its alert. A tile also has its size, design and **Tile opacity** there.",
+                    "Click another reading to change that one, or ✕ to close the options.",
+                    "Click **Save** at the bottom of Settings.",
+                }, "Colours and limits are saved straight away; the rest needs **Save**. Names belong to the layout, and the bar shows only new names of the probes.", SettingsPage.Layout, Words: "rename"),
+                new HelpTopic("Use the keyboard", new[]
                 {
                     "Press {show} to show or hide the overlay.",
                     "Press {lock} to lock or unlock it.",
                     "To use other keys, open the **Controls** page, click the keys and press the new ones together.",
-                    "To choose whether **Done** asks to lock the overlay, use **When I click Done** on the same page.",
-                }, "The hotkeys also work while you are in a game.", SettingsPage.Controls),
-                new HelpTopic("Make the overlay more see-through", new[]
+                }, "The hotkeys also work while you are in a game.", SettingsPage.Controls, Words: "hotkey shortcut keys"),
+                new HelpTopic("Make it more see-through", new[]
                 {
                     "Open the **Appearance** page.",
                     "Drag **Background** for the panel, or **Tiles** for the tiles on it.",
                     "Switch on **Fade text and bars too** to fade everything.",
-                    "For one tile, click it on the overlay while **Settings** is open and drag **Tile opacity**. Below it, **Fade text and bars too** counts for that tile only. **↺ Auto** makes either follow this page again.",
-                }, "The page is saved straight away; one tile's own settings need **Save**. A tile over its Warning or Critical number is never faded.", SettingsPage.Appearance),
+                }, "For one tile, click it on the overlay while Settings is open and drag **Tile opacity**; **↺ Auto** makes it follow this page again. A tile over its Warning or Critical number is never faded.",
+                    SettingsPage.Appearance, Words: "opacity transparent"),
                 new HelpTopic("Get a newer version", new[]
                 {
                     "Open the **About** page and click **Check for updates**.",
-                    "If there is a newer version, you see what is new in it. Click **Open the download page** to get it with your browser.",
-                    "To be asked when the app starts, or not, use **Tell me about updates when the app starts** on the same page.",
-                }, Page: SettingsPage.About),
+                    "If there is one, you see what is new in it. Click **Open the download page** to get it with your browser.",
+                }, "To be asked when the app starts, or not, use **Tell me about updates when the app starts** on the same page.", SettingsPage.About, Words: "update download"),
             }),
             new HelpSection("Fix a problem", new[]
             {
-                new HelpTopic("The overlay says “No pin source”", new[]
+                new HelpTopic("It says “No pin source”", new[]
                 {
                     "Check that the USB cable is firmly connected to the WireView.",
                     "Try another USB port or cable.",
                     "Unplug the cable, wait a few seconds and plug it back in.",
-                }, "Some graphics cards have pin sensors of their own: see **Which cards work?** on the **Readings** page. Neither? Total Power, Total Current and Avg Voltage can come from GPU-Z, HWiNFO64 or AIDA64: pick yours beside **GPU tool** on the **Readings** page. “Unsupported device” means it is not a WireView this app knows."),
+                }, "Some graphics cards have pin sensors of their own: see **Which cards work?** on the **Readings** page. Neither? Total Power, Total Current and Avg Voltage can come from GPU-Z, HWiNFO64 or AIDA64: pick yours beside **GPU tool** on the **Readings** page. “Unsupported device” means it is not a WireView this app knows.", SettingsPage.Boxes, Words: "WVP2 not detected USB connected"),
                 new HelpTopic("I can't see the overlay", new[]
                 {
                     "Press {show}, or click the app's icon in the apps tray near the Windows clock.",
@@ -125,16 +144,16 @@ namespace Wv2Overlay.Ui
                 }, "If alert mode is on, the overlay stays hidden until a watched reading needs attention. Press the alarm bell on the top left to reveal the overlay."),
                 new HelpTopic("I can't click or move the overlay", new[]
                 {
-                    "It is locked, so clicks pass through it to your game.",
-                    "Click the amber padlock at the top of the overlay, or press {lock}.",
-                }),
-                new HelpTopic("The overlay uses a lot of my processor", new[]
+                    "An amber padlock means it is locked: clicks pass through it to your game.",
+                    "Click the padlock at the top of the overlay, or press {lock}.",
+                }, Scene: HelpScene.Lock, Frames: new[] { 1, 2 }, Words: "stuck drag"),
+                new HelpTopic("It uses a lot of my processor", new[]
                 {
                     "Look at the bottom left of this window. It shows how much processor and memory this app uses right now.",
                     "Open the **Appearance** page and set **Graph motion** to **Balanced** or **Off**. Moving graphs are most of the work.",
                     "Show fewer graphs: open the **Layout** page and click ◀ or ▶ on a tile to pick a design without one.",
-                }, "With **Off**, the graphs still update each time a new reading arrives.", SettingsPage.Appearance),
-                new HelpTopic("The FPS readings are empty", new[]
+                }, "With **Off**, the graphs still update each time a new reading arrives.", SettingsPage.Appearance, Words: "CPU slow performance"),
+                new HelpTopic("FPS is empty", new[]
                 {
                     "Open the **Readings** page. If FPS needs setting up, a yellow card at the top says so.",
                     "Click **Set up FPS** (it is on the Bar too), and say yes when Windows asks.",

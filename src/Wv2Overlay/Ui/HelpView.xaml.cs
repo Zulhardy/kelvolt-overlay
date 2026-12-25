@@ -1,36 +1,70 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The Help page of the settings window: the topics of <see cref="HelpGuide"/>, one open at a time.</summary>
+    /// <summary>The Help page of the settings window: the topics of <see cref="HelpGuide"/> to search and pick from, and one topic at a time with its moving picture.</summary>
     public partial class HelpView : UserControl
     {
-        private readonly List<Expander> _topics = new List<Expander>();
+        /// <summary>The frame each card shows, the one that says most.</summary>
+        private static readonly Dictionary<HelpScene, int> CardFrames = new()
+        {
+            [HelpScene.Tiles] = 2, [HelpScene.Lock] = 1, [HelpScene.Alerts] = 2, [HelpScene.Readings] = 1, [HelpScene.Colours] = 2, [HelpScene.Bar] = 1,
+        };
+
+        private readonly DispatcherTimer _next = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.6) };
+        private readonly Dictionary<HelpTopic, FrameworkElement> _cards = new();      // drawn once, as searching shows and hides them
+        private readonly List<ButtonBase> _shown = new();
+        private readonly List<(FrameworkElement Row, Border? Number)> _steps = new();
         private (string Show, string Lock) _keys = ("", "");
         private HelpTimes _times = new HelpTimes();
+        private double _listAt;      // where the list was scrolled to when a topic was opened
 
         public HelpView()
         {
             InitializeComponent();
-            Build();
+            _next.Tick += (_, __) => Advance();
+            // the pictures are only made, and only move, while somebody can see them
+            IsVisibleChanged += (_, __) => { if (IsVisible && _shown.Count == 0 && SearchBox.Text.Length == 0) List(); SetTimer(); };
         }
 
-        /// <summary>The link under a topic was clicked.</summary>
+        /// <summary>The button of a topic for a page of Settings was clicked.</summary>
         public event Action<SettingsPage>? PageWanted;
 
-        public IReadOnlyList<Expander> Topics => _topics;
+        /// <summary>The topics to pick from now, as buttons whose Tag is the topic.</summary>
+        public IReadOnlyList<ButtonBase> Shown => _shown;
+
+        /// <summary>The topic being read; null on the start page.</summary>
+        public HelpTopic? Topic { get; private set; }
+
+        public HelpPicture? Picture { get; private set; }
+
+        /// <summary>The step the picture shows.</summary>
+        public int Step { get; private set; }
+
+        /// <summary>True when the picture goes from step to step by itself.</summary>
+        public bool Playing { get; private set; }
+
+        /// <summary>True while it really does: not while the page is out of sight.</summary>
+        public bool Moving => _next.IsEnabled;
+
+        /// <summary>The rows of the topic's steps; buttons when there is a picture to show them in.</summary>
+        public IReadOnlyList<FrameworkElement> StepRows => _steps.Select(s => s.Row).ToList();
 
         /// <summary>Names the user's own hotkeys in the steps; empty means that hotkey is off.</summary>
         public void SetHotkeys(string show, string @lock)
         {
             if (_keys == (show, @lock)) return;
             _keys = (show, @lock);
-            Build();
+            WriteSteps();
         }
 
         /// <summary>Names the times set in Settings in the steps.</summary>
@@ -38,55 +72,193 @@ namespace Wv2Overlay.Ui
         {
             if (_times == times) return;
             _times = times;
-            Build();
+            WriteSteps();
         }
 
-        private void Build()
+        // ---- the start page ----
+
+        private void OnSearch(object sender, TextChangedEventArgs e)
         {
-            int open = Math.Max(0, _topics.FindIndex(t => t.IsExpanded));   // the first topic to start with
-            _topics.Clear();
+            SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            List();
+        }
+
+        private void List()
+        {
+            _shown.Clear();
+            foreach (var grid in Host.Children.OfType<UniformGrid>()) grid.Children.Clear();      // the cards are used again
             Host.Children.Clear();
             foreach (var section in HelpGuide.Sections)
             {
-                Host.Children.Add(new TextBlock { Text = section.Title, FontWeight = FontWeights.SemiBold, Foreground = Secondary, Margin = new Thickness(2, Host.Children.Count == 0 ? 0 : 10, 0, 6) });
-                foreach (var topic in section.Topics)
+                var found = section.Topics.Where(t => t.Matches(SearchBox.Text)).ToList();
+                if (found.Count == 0) continue;
+                Host.Children.Add(new TextBlock { Text = section.Title, FontWeight = FontWeights.SemiBold, Foreground = Secondary, Margin = new Thickness(2, 10, 0, 6) });
+                if (section.Cards)
                 {
-                    var expander = new Expander { Header = topic.Title, Content = Body(topic), IsExpanded = _topics.Count == open, Margin = new Thickness(0, 0, 0, 6) };
-                    expander.Expanded += (_, __) => { foreach (var other in _topics) if (other != expander) other.IsExpanded = false; };
-                    _topics.Add(expander);
-                    Host.Children.Add(expander);
+                    var grid = new UniformGrid { Columns = 3, Margin = new Thickness(-4, -4, -4, 0) };
+                    foreach (var topic in found)
+                    {
+                        if (!_cards.TryGetValue(topic, out var card)) _cards[topic] = card = Card(topic);
+                        grid.Children.Add(card);
+                        _shown.Add((ButtonBase)card);
+                    }
+                    Host.Children.Add(grid);
+                    continue;
                 }
+                var rows = new StackPanel();
+                foreach (var topic in found)
+                {
+                    var row = Pick(topic, "OpenLine", new DockPanel { Children = { Arrow(), new TextBlock { Text = topic.Title, TextWrapping = TextWrapping.Wrap } } });
+                    row.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+                    rows.Children.Add(new Border { Style = (Style)FindResource(rows.Children.Count == 0 ? "FirstLine" : "Line"), Child = row });
+                    _shown.Add(row);
+                }
+                Host.Children.Add(new Border { Style = (Style)FindResource("CardBox"), Child = rows });
             }
+            NothingText.Visibility = _shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        private TextBlock Arrow()
+        {
+            var arrow = new TextBlock { Text = "›", Foreground = Secondary, Margin = new Thickness(8, 0, 2, 0) };
+            DockPanel.SetDock(arrow, Dock.Right);
+            return arrow;
+        }
+
+        private Button Card(HelpTopic topic)
+        {
+            var picture = new HelpPicture(topic.Scene, small: true);
+            picture.Show(CardFrames[topic.Scene], false);
+            var card = Pick(topic, "Picture", new StackPanel { Children = { picture, new TextBlock { Text = topic.Title, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 7, 2, 2) } } });
+            card.Margin = new Thickness(4);
+            card.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+            card.VerticalContentAlignment = VerticalAlignment.Top;
+            return card;
+        }
+
+        private Button Pick(HelpTopic topic, string style, object content)
+        {
+            var button = new Button { Style = (Style)FindResource(style), Content = content, Tag = topic };
+            AutomationProperties.SetName(button, topic.Title);
+            button.Click += (_, __) => Open(topic);
+            return button;
+        }
+
+        // ---- a topic ----
+
+        public void Open(HelpTopic topic)
+        {
+            var scroll = Scroll();
+            if (Topic == null) _listAt = scroll?.VerticalOffset ?? 0;
+            (Topic, Step) = (topic, 0);
+            Playing = topic.Scene != HelpScene.None && SystemParameters.ClientAreaAnimation;      // off in Windows: only moves on when asked to
+            TopicTitle.Text = topic.Title;
+            Picture = topic.Scene == HelpScene.None ? null : new HelpPicture(topic.Scene);
+            PictureHost.Child = Picture;
+            PlayRow.Visibility = Picture == null ? Visibility.Collapsed : Visibility.Visible;
+            PageButton.Visibility = topic.Page == null ? Visibility.Collapsed : Visibility.Visible;
+            if (topic.Page is { } page) PageButton.Content = $"Open the {PageName(page)} page";
+            (StartPage.Visibility, TopicPage.Visibility) = (Visibility.Collapsed, Visibility.Visible);
+            WriteSteps();
+            Picture?.Show(topic.FrameOf(0), false);
+            SetTimer();
+            scroll?.ScrollToTop();
+            BackButton.Focus();
+        }
+
+        private void OnBack(object sender, RoutedEventArgs e)
+        {
+            var from = Topic;
+            (Topic, Picture, PictureHost.Child, Playing) = (null, null, null, false);
+            SetTimer();
+            (StartPage.Visibility, TopicPage.Visibility) = (Visibility.Visible, Visibility.Collapsed);
+            UpdateLayout();      // the list is as long as it was before it can be scrolled
+            Scroll()?.ScrollToVerticalOffset(_listAt);
+            _shown.FirstOrDefault(b => ReferenceEquals(b.Tag, from))?.Focus();
+        }
+
+        private ScrollViewer? Scroll()
+        {
+            for (DependencyObject? at = this; at != null; at = VisualTreeHelper.GetParent(at)) if (at is ScrollViewer s) return s;
+            return null;
+        }
+
+        private void Advance()
+        {
+            if (Window.GetWindow(this)?.WindowState == WindowState.Minimized) return;
+            Go((Step + 1) % Topic!.Steps.Length);
+        }
+
+        private void Go(int step)
+        {
+            Step = step;
+            Picture?.Show(Topic!.FrameOf(step), SystemParameters.ClientAreaAnimation);
+            MarkStep();
+        }
+
+        private void OnPlay(object sender, RoutedEventArgs e)
+        {
+            Playing = !Playing;
+            if (Playing) Advance();      // something happens at once
+            SetTimer();
+        }
+
+        private void OnPage(object sender, RoutedEventArgs e) { if (Topic?.Page is { } page) PageWanted?.Invoke(page); }
 
         private void OnIssuesClick(object sender, RoutedEventArgs e) => AboutView.Open(AboutInfo.IssuesPage);
 
+        private void SetTimer()
+        {
+            _next.Stop();
+            if (Playing && IsVisible) _next.Start();
+            PlayButton.Content = Playing ? "Pause" : "Play";
+        }
+
         private Brush Secondary => (Brush)FindResource("Secondary");
 
-        private UIElement Body(HelpTopic topic)
+        /// <summary>Writes the steps again, for other hotkeys or times too; the reader keeps their place.</summary>
+        private void WriteSteps()
         {
-            var body = new StackPanel { Margin = new Thickness(14, 2, 0, 6) };
+            if (Topic is not { } topic) return;
+            StepHost.Children.Clear();
+            _steps.Clear();
             for (int i = 0; i < topic.Steps.Length; i++)
             {
+                int step = i;
                 var number = new Border { Style = (Style)FindResource("StepNumber"), VerticalAlignment = VerticalAlignment.Top, Child = new TextBlock { Text = (i + 1).ToString(), Style = (Style)FindResource("StepText") } };
                 var text = Rich(topic.Steps[i]);
                 text.VerticalAlignment = VerticalAlignment.Center;
-                body.Children.Add(new DockPanel { Margin = new Thickness(0, 5, 0, 5), Children = { number, text } });
+                FrameworkElement row = new DockPanel { Margin = new Thickness(6, 2, 6, 2), Children = { number, text } };
+                if (Picture != null)
+                {
+                    var button = new Button { Style = (Style)FindResource("OpenLine"), Content = row, HorizontalContentAlignment = HorizontalAlignment.Stretch, Cursor = System.Windows.Input.Cursors.Hand };
+                    AutomationProperties.SetName(button, $"Step {i + 1}. {string.Concat(text.Inlines.OfType<Run>().Select(r => r.Text))}");
+                    button.Click += (_, __) => { Playing = false; Go(step); SetTimer(); };
+                    row = button;
+                }
+                _steps.Add((row, Picture == null ? null : number));
+                StepHost.Children.Add(new Border { CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 1, 0, 1), Child = row });
             }
             if (topic.Note.Length > 0)
             {
                 var note = Rich(topic.Note);
                 note.Foreground = Secondary;
-                note.Margin = new Thickness(36, 4, 0, 4);
-                body.Children.Add(note);
+                note.Margin = new Thickness(6, 8, 6, 4);
+                StepHost.Children.Add(note);
             }
-            if (topic.Page is { } page)
+            MarkStep();
+        }
+
+        /// <summary>Shows which step the picture is at.</summary>
+        private void MarkStep()
+        {
+            for (int i = 0; i < _steps.Count; i++)
             {
-                var link = new Hyperlink(new Run($"Open the {PageName(page)} page")) { Foreground = new SolidColorBrush(Color.FromRgb(0x5D, 0xAD, 0xE2)) };
-                link.Click += (_, __) => PageWanted?.Invoke(page);
-                body.Children.Add(new TextBlock(link) { Margin = new Thickness(36, 4, 0, 4) });
+                if (_steps[i].Number is not { } number) continue;
+                bool now = i == Step;
+                if (now) number.Background = (Brush)FindResource("Accent"); else number.ClearValue(Border.BackgroundProperty);
+                ((Border)StepHost.Children[i]).Background = now ? (Brush)FindResource("Card") : null;
             }
-            return body;
         }
 
         private static string PageName(SettingsPage page) => page == SettingsPage.Boxes ? "Readings" : page.ToString();
