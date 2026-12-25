@@ -157,7 +157,7 @@ namespace Wv2Overlay.Ui
         public double TileOpacity => ((OverlayViewModel)DataContext).TileOpacity;
 
         /// <summary>Raised when the user right-clicks the overlay; the controller shows the shared menu.</summary>
-        public event Action? MenuRequested;
+        public event Action<string?>? MenuRequested;
         public event Action? LockToggleRequested;
         public event Action? HideRequested;
         public event Action? AlertToggleRequested;
@@ -322,7 +322,7 @@ namespace Wv2Overlay.Ui
         public Rect? SetUpFpsOnScreen() => CustomBar.IsVisible && PresentationSource.FromVisual(CustomBar) != null && CustomBar.SetUpFpsArea is { } area
             ? new Rect(CustomBar.PointToScreen(area.TopLeft), CustomBar.PointToScreen(area.BottomRight)) : null;
 
-        private void OnPanelRightUp(object sender, MouseButtonEventArgs e) => MenuRequested?.Invoke();
+        private void OnPanelRightUp(object sender, MouseButtonEventArgs e) => MenuRequested?.Invoke(ReadingAt(e));
 
         /// <summary>Below this design width the header has no room for the app icon or the status in words; the status dot stays.</summary>
         private const double NarrowHeader = 240;

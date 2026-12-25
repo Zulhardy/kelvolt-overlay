@@ -77,6 +77,14 @@
                 <Border Style="{StaticResource Line}">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
+                            <Hyperlink x:Name="IssuesLink" x:FieldModifier="public" Foreground="#5DADE2" ToolTip="Opens the project's Issues page in your browser" Click="OnIssuesClick">Open GitHub</Hyperlink>
+                        </TextBlock>
+                        <TextBlock Text="Report a problem or suggest something" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource Line}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
                             <Hyperlink x:Name="SupportLink" Foreground="#5DADE2" ToolTip="Opens ko-fi.com/zulhardy in your browser" Click="OnSupportClick">Leave a tip on Ko-fi</Hyperlink>
                         </TextBlock>
                         <TextBlock Text="Support the author" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>

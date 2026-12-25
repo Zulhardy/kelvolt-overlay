@@ -49,10 +49,10 @@ namespace Wv2Overlay.Ui
                 }, "This changes the layout that is showing. To put Gaming, WireView Pro 2 or Temperatures back as it was, open the **Layout** page, click **⋯** and then **Restore preset**.", SettingsPage.Boxes),
                 new HelpTopic("Change one reading", new[]
                 {
-                    "Right-click the overlay and choose **Settings**.",
-                    "Click the reading on the overlay. Its options open beside it. This works on tiles, the bar and the text line.",
+                    "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**. This works on tiles, the bar and the text line.",
+                    "Its options open beside the overlay, and Settings opens too.",
                     "Type a new **Name** for it, pick its colour, or click **Limits** for its **Warning** and **Critical** numbers and its alert. A tile also has its size, design and **Tile opacity** there.",
-                    "Click another reading to change that one, or ✕ to close the options. If they are in the way, drag them by the name at the top.",
+                    "Click another reading on the overlay to change that one, or ✕ to close the options. If they are in the way, drag them by the name at the top.",
                     "Click **Save** at the bottom of Settings to keep a new name, size, design or tile opacity, or a reading you removed.",
                 }, "Colours and limits are saved straight away. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours. Picking one changes only what is showing. Names belong to the layout, and the bar shows only new names of the probes.", SettingsPage.Layout),
                 new HelpTopic("Move and resize tiles", new[]
@@ -81,7 +81,7 @@ namespace Wv2Overlay.Ui
                 }, "These are saved straight away. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours. **Reset colours and limits** puts back the usual ones. A reading can also be renamed there, for each layout.", SettingsPage.Boxes),
                 new HelpTopic("Get an alert only when something is wrong", new[]
                 {
-                    "Open the **Alerts** page and switch on **Hide until something needs attention**.",
+                    "Open the **Alerts** page and switch on **Alert mode**.",
                     "Under **Watch these readings**, check each warning number; the round arrow puts back the usual one. Click **Add a reading** to watch another one, or ✕ to stop watching one.",
                     "To change how a reading's alert looks, click **As in layout** on its line. Pick a tile size and design, **Bar** or **Text**. **Use for all readings** gives the others the same look.",
                     "Under **When it happens**, pick what appears, and where on the screen.",

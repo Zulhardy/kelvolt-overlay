@@ -12,7 +12,7 @@ namespace Wv2Overlay.Ui
 
     /// <summary>What the right-click menu does.</summary>
     public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible, Action ToggleLock, Action ToggleAlerts,
-        Action Settings, Action ResetPlacement, Action Help, Action Quit);
+        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null);
 
     /// <summary>A menu item that also shows its current value on the right.</summary>
     public sealed class ValueMenuItem : ToolStripMenuItem
@@ -69,6 +69,23 @@ namespace Wv2Overlay.Ui
             _actions = actions;
             Prepare(Strip);
 
+            var reading = new ToolStripMenuItem { Name = "reading" };
+            reading.Click += (_, __) =>
+            {
+                string? id = _reading?.Id;      // closing the menu forgets it
+                Close();
+                if (id != null) _actions.ReadingSettings?.Invoke(id);
+            };
+            var readingLine = new ToolStripSeparator();
+            _updates.Add(_ =>
+            {
+                reading.Text = _reading is { } on ? Plain($"{on.Name} settings…") : "";
+                reading.Available = readingLine.Available = _reading != null;
+            });
+            Strip.Items.Add(reading);
+            Strip.Items.Add(readingLine);
+            Strip.Closed += (_, __) => _reading = null;
+
             var status = new ToolStripMenuItem { Name = "status" };
             _updates.Add(s => { status.Text = Plain(s.StatusText); status.Image = s.StatusOk ? _okDot : _offDot; });
             Strip.Items.Add(status);
@@ -97,8 +114,9 @@ namespace Wv2Overlay.Ui
             Strip.Items.Add(new ToolStripSeparator());
 
             Strip.Items.Add(Window("settings", "Settings…", _actions.Settings));
-            Strip.Items.Add(Command("reset", "Reset position and size", _actions.ResetPlacement));   // here too, for when the overlay cannot be seen
             Strip.Items.Add(Window("help", "Help", _actions.Help));
+            Strip.Items.Add(new ToolStripSeparator());      // it works at once, so not right beside Settings
+            Strip.Items.Add(Command("reset", "Reset position and size", _actions.ResetPlacement));   // here too, for when the overlay cannot be seen
             Strip.Items.Add(new ToolStripSeparator());
             Strip.Items.Add(Window("quit", "Quit", _actions.Quit));
 
@@ -111,6 +129,15 @@ namespace Wv2Overlay.Ui
             var state = _state();
             foreach (var update in _updates) update(state);
             foreach (var dropDown in _dropDowns) Fit(dropDown);
+        }
+
+        private (string Id, string Name)? _reading;
+
+        /// <summary>Opens the menu for a click on the overlay. Its first line is for the reading under the pointer; null for none, as from the tray icon.</summary>
+        public void ShowAt(Point at, (string Id, string Name)? reading)
+        {
+            _reading = reading;
+            Strip.Show(at);
         }
 
         public void Close() => Strip.Close();

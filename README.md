@@ -157,7 +157,7 @@ when the overlay starts; double-click the tile to reset them (unlock the overlay
 
 ### Your own layouts
 
-Right-click the overlay and choose **Settings…**. The sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Controls**, **Help** and **About**. While **Layout** or **Readings** is open the overlay can be edited: it is unlocked and every tile
+Right-click the overlay and choose **Settings…**. Drag the bottom edge of the window to make it taller. The sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Controls**, **Help** and **About**. While **Layout** or **Readings** is open the overlay can be edited: it is unlocked and every tile
 has an outline. Editing lasts until you close Settings; reading Help or About does not start it. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
 The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page. Click a reading's name, or the reading itself on the overlay, for its name, its colour, its Warning and Critical limits and its alert. A reading clicked on the overlay opens a small window that also has its size, design, **Tile opacity** and its own **Fade text and bars too** (**↺ Auto** follows the Appearance page again), and the background opacity of the whole overlay. A new name counts in that layout; for the pins it is the word before the number, and the bar keeps its short names except for the two probes. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours: picking one changes the tile's fill, or the reading's text on the bar or text line, whichever is showing. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
@@ -200,7 +200,7 @@ The bottom left of Settings shows the overlay's own processor and memory use, up
 
 ### Alerts
 
-On the **Alerts** page, **Hide until something needs attention** keeps the overlay hidden until a watched reading reaches its Warning number. You choose
+On the **Alerts** page, **Alert mode** keeps the overlay hidden until a watched reading reaches its Warning number. You choose
 which readings to watch and at which number, how each one looks when it alerts, what appears and where, and under **Timing** how long to wait first and how long it stays. The bell beside a
 reading on the **Readings** page watches it too:
 
@@ -260,7 +260,7 @@ To ship one exe that needs no runtime at all, use `--self-contained true` with
 - **Move:** drag anywhere on the overlay. **Resize:** drag any edge or corner; text and tiles scale.
   The overlay always stays fully inside a monitor's working area and never snaps or maximizes.
 - **Right-click** the overlay or the tray icon for the menu: connection status, **Layout** (the presets, then your own), hide/show, **Lock overlay** (clicks pass through), **Alert mode**,
-  **Settings…**, **Reset position and size**, **Help** and **Quit**. Everything you set once is in Settings; **About** there has the version, the author and *Check for updates* against the GitHub releases, which also shows what is new in a newer version.
+  **Settings…**, **Help**, **Reset position and size** and **Quit**. Right-click a reading and the first line opens its own options, such as **GPU Core Temp settings…**. Everything you set once is in Settings; **About** there has the version, the author and *Check for updates* against the GitHub releases, which also shows what is new in a newer version.
   The menu stays open while you try layouts; click elsewhere or press Esc to close it.
   Switching layout keeps the text size and changes only the window height.
 - **Updates:** a few seconds after the start, the app asks GitHub once whether there is a newer version, and shows **Download update?** at the bottom right of the screen if there is. **Yes** opens the download page. Turn this off with **Don't tell me again**, or with **Tell me about updates when the app starts** on the About page.
