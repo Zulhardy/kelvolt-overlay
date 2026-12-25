@@ -149,7 +149,7 @@ namespace Wv2Overlay.Ui
             NamePins();
             Custom.Changed += ApplyBoxOpacity;
             Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
-            Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedGroup) or nameof(CustomLayoutViewModel.ChosenReading)) Repaint(); };
+            Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedGroup) or nameof(CustomLayoutViewModel.ChosenReading) or nameof(CustomLayoutViewModel.MarkedPiece)) Repaint(); };
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
             Custom.Changed += UpdateAlerts;
@@ -830,12 +830,18 @@ namespace Wv2Overlay.Ui
         public bool ShowCustomText => Custom.AnyShows(ShowAs.Text);
         public bool ShowCustomBar => Custom.AnyShows(ShowAs.Bar);
 
-        /// <summary>True while the layout editor is open: tiles can be dragged and resized.</summary>
         /// <summary>True while the overlay is click-through; shown in the header so it is clear why clicks do nothing.</summary>
-        public bool IsLocked { get => _isLocked; set => Set(ref _isLocked, value); }
+        public bool IsLocked { get => _isLocked; set { if (Set(ref _isLocked, value)) Raise(nameof(CanMove)); } }
         private bool _isLocked;
 
-        public bool IsEditing { get => _isEditing; set { if (Set(ref _isEditing, value)) { UpdateAlerts(); if (ShowCustomBar) Repaint(); } } }
+        /// <summary>The overlay can be dragged, so its title bar has the handle for it.</summary>
+        public bool CanMove => IsEditing || !IsLocked;
+
+        /// <summary>The tiles of this overlay can be dragged and changed on the screen: its menu is open.</summary>
+        public bool Edits(int piece) => IsEditing && (Custom.MarkedPiece is not { } marked || marked == piece);
+
+        /// <summary>True while the menu of an overlay is open, or of a reading that was clicked there.</summary>
+        public bool IsEditing { get => _isEditing; set { if (Set(ref _isEditing, value)) { Raise(nameof(CanMove)); UpdateAlerts(); if (ShowCustomBar) Repaint(); } } }
 
         private bool _keepShown;
 

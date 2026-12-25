@@ -7,7 +7,7 @@ using System.Windows.Input;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The name, the status, the buttons and, while editing, the handle that moves the overlay: on top in the overlay's window, or beside a piece.</summary>
+    /// <summary>The name, the status, the buttons and, while it can be moved, the handle that moves the overlay: on top in the overlay's window, or beside a piece.</summary>
     public partial class TitleRow : UserControl
     {
         public static readonly DependencyProperty ScaleProperty = DependencyProperty.Register(nameof(Scale), typeof(double), typeof(TitleRow), new PropertyMetadata(1.0));

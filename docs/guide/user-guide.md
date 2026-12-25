@@ -30,13 +30,15 @@ The title bar fades away by itself, so it takes less room and does not catch cli
 for half a second, without moving it or pressing a button, to bring it back. To keep it in sight, switch off
 **Hide it until I point at the overlay** in the **Controls** menu in Settings. This is one setting for every overlay.
 
+Drag **Move** at its left end to move the overlay. It is there whenever the overlay is unlocked or its menu is open.
+
 Its icons work even while the overlay is locked:
 
 | Icon | What it does |
 |---|---|
 | **Bell** | Switches [alert mode](#alert-mode) on or off. Yellow is on |
 | **Eye** | Hides the overlay. A small eye stays at the top left of the screen; click it to bring the overlay back |
-| **Padlock** | Locks or unlocks. Amber and closed is locked, grey and open is not |
+| **Padlock** | Locks or unlocks. Solid yellow and closed is locked, dark and open is not |
 | **X** | Closes the app in two clicks: the first turns it red, the second closes. It asks first if a layout has unsaved changes |
 
 The X stays red for 2 seconds. **Second click on X within**, in the **Controls** menu, changes that to anything from 1 to 10.
@@ -71,19 +73,30 @@ Right-click the overlay and choose **Settings…**. In the **Layout** menu:
 
 - **New**, **Duplicate**, **Delete** and **Rename** manage your layouts. The three presets cannot be renamed or deleted, but you can change them, and **Restore preset** puts one back.
 - **Start from a ready-made layout** has **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
-- **Show as** switches between **Tiles**, **Bar** and **Text line**.
-- **Arrange** puts the tiles in a **Grid**, a **Column** or a **Row**. With **Freeform (advanced)** you place them anywhere, at any size. The text line has the same choices, except Freeform.
+- **Show as** switches every overlay between **Tiles**, **Bar** and **Text line**.
+- **Arrange** puts all of them in a **Grid**, a **Column** or a **Row**.
+
+Settings is for all overlays at once. When they differ it says so, and a click makes them the same. For just one, use its own menu.
 
 ![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](../images/overlay-custom.png)
 
-While the **Layout** page or the Readings menu is open you can edit the overlay itself: every tile has an outline and the overlay is unlocked.
-Editing lasts until you close Settings.
+### Arranging the tiles
 
-![The Settings window with its Layout menu open, beside an overlay in edit mode with the size, opacity, design and remove buttons showing on the FPS tile](../images/layout-editor.png)
+Point at an overlay and click the wrench beside it, or right-click it and choose its settings. While that menu is open, the tiles of
+that overlay have an outline and can be changed on the screen, also when the overlay is locked. The other overlays stay as they are.
+
+![The menu of an overlay beside it: every tile has an outline, and the FPS tile shows its size, opacity, design and remove buttons](../images/layout-editor.png)
+
+- Drag a tile onto another to reorder them, or onto another overlay to move it there.
+- Drag it far away to make a new overlay.
+- **Show as** and **Arrange** in the menu are for this overlay only. **Freeform** lets you place its tiles anywhere and drag a side or corner for any size.
+- Click a tile for its own menu. **‹ Back** returns.
+
+Changes are saved at once. **Undo** puts back everything changed since the menu opened, and **Done** closes it.
 
 ### Saving
 
-- Changes to a layout are a preview until you press **Save**, at the bottom. **Undo** drops the changes made since you last saved.
+- In Settings, changes to a layout are a preview until you press **Save**, at the bottom. **Undo** drops the changes made since you last saved.
 - **Done**, closing the window, switching layouts, **New**, **Duplicate** and quitting the app all ask first if anything is unsaved. **Cancel** goes back.
 - If the overlay is unlocked, **Done** also asks whether to lock it. Tick **Do not ask again** to keep your answer; **When I click Done** in the **Controls** menu changes it later.
 - **Delete** takes effect at once, after asking.
@@ -100,26 +113,25 @@ overlay or the tray icon and choose **Readings…**.
 - **More readings** has the rest in five categories. Click one to open it and switch a reading on.
 - **Where readings come from**, at the bottom, has the pin source, the GPU tool and **Undo FPS setup**.
 
-Changes show at once. **Done** keeps them, and **Undo** puts back everything changed since the menu opened. While Settings is open,
-they wait for **Save** there. With every reading off, the overlay says **Add a reading**; click that to open the menu.
+Changes show at once. **Done** keeps them, and **Undo** puts back everything changed since the menu opened. With every
+reading off, the overlay says **Add a reading**; click that to open the menu.
 
 What each reading is and where it comes from is in [Readings and supported cards](readings-and-cards.md).
 
 ## Changing a tile
 
-Click a reading while editing, right-click it at any time, or click its name in the Readings menu. Its menu has three tabs:
+Click a reading while the menu of its overlay is open, right-click it at any time, or click its name in the Readings menu. Its menu has three tabs:
 
 - **Look:** name, size, design and colour.
 - **See-through:** the opacity of the tile, and of the overlay it is in.
 - **Alarm:** the [alarm](#alarm) switch, and the Warning and Critical limits.
 
-While editing, move the mouse over a tile for quick buttons:
+While the menu of its overlay is open, move the mouse over a tile for quick buttons:
 
 - **S / M / L** steps through a quarter, half and full row.
 - **◀ ▶** step through the designs.
 - **◐** sets this tile's own opacity. The six pins count as one tile.
 - **⇄** swaps the two halves of a two-part M design.
-- Drag a tile onto another to reorder them.
 
 What counts where:
 
@@ -133,17 +145,19 @@ What counts where:
 
 ![A Custom layout shown as text: six readings under the names of their groups](../images/overlay-text.png)
 
-**Groups on the bar**, in the **Layout** menu, lists the groups from left to right:
+**Groups on the bar**, in the menu of an overlay that is a bar, lists the groups from left to right:
 
-- Drag a group up or down to move it. With Settings open you can also drag it on the bar itself.
+- Drag a group up or down to move it. You can also drag it on the bar itself.
 - The switch turns the whole group off, and on again with the readings it had.
 - **Change** opens a group, to switch single readings on or off. For another order, click **Set order** and then the readings one after another.
 - The coloured square changes the group's colour, on the bar and in the text line, in every layout.
 
 Each layout has its own order, and the tiles keep theirs.
 
-To arrange a bar or text by hand, drag a group by its name beside, above or below another one. A reading moves the same way inside
+To arrange a bar or text by hand, open the menu of its overlay and drag a group by its name beside, above or below another one. A reading moves the same way inside
 its own group. **Reset arrangement** undoes it.
+
+Drag a group away from the overlay to make a new overlay of it, or onto another overlay to add it there. A layout can have up to four.
 
 ## Separate overlays
 
@@ -151,16 +165,16 @@ A layout can be split into up to four overlays, each in its own place and size, 
 
 ![A game with three overlays: FPS, 1% low and frame time at the top, graphics card readings at the left and processor readings at the right](../images/overlay-separate.png)
 
-- **Split:** with **Tiles** chosen and the **Layout** menu open, drag a tile far away from the others. It becomes an overlay of its own.
-- **Combine:** drop one overlay on another by its **Move** handle and click **Yes**, or right-click and choose **Combine into one overlay**.
+- **Split:** open the menu of the overlay with the wrench beside it and drag a tile far away from the others. It becomes an overlay of its own.
+- **Combine:** drop one overlay on another by its **Move** handle and click **Yes**. It takes the look of the one it lands on. Or right-click and choose **Combine into one overlay**.
 - **Move a reading:** use the numbers in its menu or in the Readings menu. You can also tick it under **Readings** in the menu of an overlay. A reading you switch on joins the overlay whose list you clicked.
-- **Hide:** right-click an overlay and choose **Hide overlay 2**. It keeps its place. **Show overlay 2**, in the same menu or that of the tray icon, brings it back; so does its switch under **Separate overlays**.
+- **Hide:** right-click an overlay and choose **Hide overlay 2**. It keeps its place. **Show overlay 2**, in the same menu or that of the tray icon, brings it back.
 - **Remove:** right-click and choose **Remove overlay 2**. Its readings leave the layout with it. KelVolt asks first, and **Undo** puts it back.
 - **Monitors:** when a monitor is switched off, its overlays come to one that is left, and go back when it returns.
 
 **Its own look:** click the wrench beside an overlay, or right-click it and choose **Overlay 2 settings**. There you change its
-background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles. What you don't change follows
-the global setting. The round arrows go back to it, and **Use for all** gives every overlay the same.
+background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles. To make them all the
+same again, use **Show as** and **Arrange** in the **Layout** menu in Settings.
 
 ## Appearance
 

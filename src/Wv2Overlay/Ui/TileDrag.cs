@@ -11,7 +11,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>
-    /// A tile in the user's hand. Its picture follows the pointer over the whole screen. The piece that would take it shows a line where it would land
+    /// A tile in the user's hand, or a whole group of a bar or text. Its picture follows the pointer over the whole screen. The piece that would take it shows a line where it would land
     /// (in Free a frame, as it lands where it is let go, against the readings there); away from every piece it gets a panel of its own, which is what it becomes when it is let go there.
     /// </summary>
     public sealed class TileDrag
@@ -28,17 +28,20 @@ namespace Wv2Overlay.Ui
         private MainWindow? _lineOn;
         private Point _pointer;
         private bool _ended;
+        private readonly bool _isGroup;
 
+        /// <param name="id">The reading, or the name of the group.</param>
         /// <param name="pointer">Where the tile was taken hold of, on the screen.</param>
-        internal TileDrag(MainWindow from, FrameworkElement tile, string id, Point pointer)
+        /// <param name="group">For a group: the part of the bar or text it covers.</param>
+        internal TileDrag(MainWindow from, FrameworkElement tile, string id, Point pointer, Rect? group = null)
         {
-            _from = from; _tile = tile; Id = id;
+            _from = from; _tile = tile; Id = id; _isGroup = group != null;
             _custom = ((OverlayViewModel)from.DataContext).Custom;
-            var corner = new Point(from.Left, from.Top) + (Vector)tile.TranslatePoint(new Point(), from);
+            var corner = new Point(from.Left, from.Top) + (Vector)tile.TranslatePoint(group?.TopLeft ?? new Point(), from);
             _grab = pointer - corner;
-            Size = new Size(tile.ActualWidth, tile.ActualHeight);
-            _picture = new FloatingTile(tile, Pad);
-            _tile.Opacity = 0.35;
+            Size = group?.Size ?? new Size(tile.ActualWidth, tile.ActualHeight);
+            _picture = new FloatingTile(tile, Pad, group);
+            if (!_isGroup) _tile.Opacity = 0.35;      // a bar or text dims the group itself
             Move(pointer);
             _picture.Show();
             ClickThrough.Set(_picture, true);
@@ -60,11 +63,20 @@ namespace Wv2Overlay.Ui
         /// <summary>It would become a piece of its own.</summary>
         public bool Splits { get; private set; }
 
+        /// <summary>It would, but there are as many overlays as there can be.</summary>
+        public bool IsFull { get; private set; }
+
+        /// <summary>A group that is held over its own bar or text, which shows itself where it would go.</summary>
+        public bool StaysHome => _isGroup && Target == _from;
+
+        /// <summary>Nothing else is in its overlay, so that one only moves.</summary>
+        private bool IsAlone => _isGroup ? _custom.IsAlone(_from.Piece, Id) : _custom.AllTiles().Count(t => t.Piece == _from.Piece) == 1;
+
         /// <summary>The line that shows where it would land, in the target's own coordinates.</summary>
         public Rect Line => _line?.Place ?? Rect.Empty;
 
         /// <summary>In Free: where it would land, on the screen; the whole of a bar or text. And the frame that shows it.</summary>
-        public Rect Landing => Target == null ? Rect.Empty : Target.Format.IsFree ? Target.ToScreen(_landing) : Target.Bounds;
+        public Rect Landing => Target == null ? Rect.Empty : Target.Format.IsFree && !_isGroup ? Target.ToScreen(_landing) : Target.Bounds;
         public Window? Mark { get; private set; }
 
         /// <summary>Says that letting go makes another overlay.</summary>
@@ -81,13 +93,13 @@ namespace Wv2Overlay.Ui
             _picture.ShowPanel(Splits);
             ShowLine();
             ShowMark();
-            bool alone = _custom.PieceCount > 1 && _custom.AllTiles().Count(t => t.Piece == _from.Piece) == 1;      // that one only moves
+            bool alone = _custom.PieceCount > 1 && IsAlone;
             Hint.Say(Splits && !alone ? "Let go to make a new overlay" : null, Rect.Inflate(Box, Pad, Pad));
         }
 
         private void Decide()
         {
-            Target = null; Splits = false; _landing = Rect.Empty;
+            Target = null; Splits = IsFull = false; _landing = Rect.Empty;
             var windows = _from.Pieces.Windows.Where(w => w.IsShown).ToList();
             // the panel of Free has gaps, so only its tiles count there, and not the one in the hand
             var boxes = windows.Select((w, i) => (Piece: i, Boxes: !w.Format.IsFree ? new[] { w.Bounds }
@@ -98,11 +110,15 @@ namespace Wv2Overlay.Ui
                 if (IsOverOtherWindow()) return;
                 double scale = _from.Scale;
                 Rect Design(Rect r) => new Rect(r.X / scale, r.Y / scale, r.Width / scale, r.Height / scale);
-                bool alone = _custom.AllTiles().Count(t => t.Piece == _from.Piece) == 1 && (_custom.PieceCount > 1 || _from.Format.IsFree);
-                over = PieceLayout.Decide(Design(Box), boxes.Select(b => (b.Piece, (IReadOnlyList<Rect>)b.Boxes.Select(Design).ToList())).ToList(), _custom.CanSplit || alone).Piece ?? -1;
+                bool alone = IsAlone && (_custom.PieceCount > 1 || _from.Format.IsFree);
+                if (_isGroup && IsAlone && !alone) return;      // all of the only overlay: nothing to take it out of
+                var drop = PieceLayout.Decide(Design(Box), boxes.Select(b => (b.Piece, (IReadOnlyList<Rect>)b.Boxes.Select(Design).ToList())).ToList(), _custom.CanSplit || alone);
+                over = drop.Piece ?? -1;
+                IsFull = drop.Full;
                 if (over < 0) { Splits = true; return; }
             }
             Target = windows[over];
+            if (_isGroup) return;      // it goes after what is there
             if (Target.Format.IsFree) _landing = _custom.Landing(Id, Target.Piece, new Rect(Target.FromScreen(Box.TopLeft), _custom.SizeInFree(Id, Target.Piece)));
             else if (Target.ShowsTiles) _at = DropPosition.InsertIndex(Target.OtherTileBounds(Id, out _), _pointer - new Vector(Target.Left, Target.Top));
         }
@@ -110,7 +126,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The frame: in Free where it would land, and around a bar or text that would take it.</summary>
         private void ShowMark()
         {
-            bool marks = Target != null && (Target.Format.IsFree || !Target.ShowsTiles);
+            bool marks = Target != null && !StaysHome && (_isGroup || Target.Format.IsFree || !Target.ShowsTiles);
             if (marks)
             {
                 if (Mark == null) { Mark = new LandingMark(); Place(); Mark.Show(); ClickThrough.Set(Mark, true); if (_picture.IsVisible) { _picture.Hide(); _picture.Show(); } }      // the picture stays on top
@@ -127,7 +143,7 @@ namespace Wv2Overlay.Ui
 
         private void ShowLine()
         {
-            var on = Target is { Format.IsFree: false, ShowsTiles: true } ? Target : null;
+            var on = !_isGroup && Target is { Format.IsFree: false, ShowsTiles: true } ? Target : null;
             if (_lineOn != on)
             {
                 RemoveLine();
@@ -147,7 +163,9 @@ namespace Wv2Overlay.Ui
         {
             if (_ended) return;
             End();
-            if (Target is { } target)
+            if (StaysHome) return;
+            if (Target is { } onto && _isGroup) _custom.JoinGroup(_from.Piece, Id, onto.Piece, onto.Format.IsFree ? onto.FromScreen(Box.TopLeft) : null);
+            else if (Target is { } target)
             {
                 if (target.Format.IsFree) _custom.Join(Id, target.Piece, int.MaxValue, _landing);
                 else target.TakeIn(Id, target.ShowsTiles ? _at : int.MaxValue);
@@ -158,7 +176,8 @@ namespace Wv2Overlay.Ui
                 var panel = Rect.Inflate(Box, Pad, Pad);
                 var areas = MainWindow.WorkAreasDip();
                 var kept = PlacementMath.Clamp(panel, areas, 0, 0);
-                int made = _custom.Split(Id, new LayoutPiece(kept.Left, kept.Top, Scale: _from.Scale).At(kept, PlacementMath.PickArea(kept, areas)));
+                var place = new LayoutPiece(kept.Left, kept.Top, Scale: _from.Scale).At(kept, PlacementMath.PickArea(kept, areas));
+                int made = _isGroup ? _custom.SplitGroup(_from.Piece, Id, place) : _custom.Split(Id, place);
                 if (made >= 0) Follow(made);
             }
         }

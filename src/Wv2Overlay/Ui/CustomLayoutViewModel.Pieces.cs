@@ -152,29 +152,59 @@ namespace Wv2Overlay.Ui
         /// <summary>Takes a reading out into a piece of its own and returns that piece's number; -1 when there are four already. One that is alone only moves.</summary>
         public int Split(string id, LayoutPiece place)
         {
-            var all = AllTiles();
             var tile = Tiles.FirstOrDefault(t => t.Id == id);
             if (tile == null) return -1;
-            int count = PiecesOf(all);
-            if (all.Count(t => t.Piece == tile.Piece) == 1) { SetPlace(tile.Piece, place); return tile.Piece; }
-            if (count >= LayoutPieces.Max) return -1;
+            return Split(new[] { tile }, place);
+        }
+
+        /// <summary>The same for a whole group of a bar or text, also what is left out of it for now.</summary>
+        public int SplitGroup(int piece, string group, LayoutPiece place) => Split(GroupOf(piece, group), place);
+
+        /// <summary>Puts a whole group into another piece, after what is there. A piece that loses its last reading goes away.</summary>
+        /// <param name="corner">In Free: where its corner is among the boxes of the other.</param>
+        public void JoinGroup(int piece, string group, int into, Point? corner = null)
+        {
+            var tiles = GroupOf(piece, group);
+            if (tiles.Count == 0 || piece == into || into < 0 || into >= PieceCount) return;
+            Combine(IsAll(tiles) ? piece : TakeApart(tiles, PlaceOf(piece)), into, corner);
+        }
+
+        /// <summary>Nothing else is in the piece.</summary>
+        public bool IsAlone(int piece, string group) => IsAll(GroupOf(piece, group));
+
+        private IReadOnlyList<CustomItemViewModel> GroupOf(int piece, string group) => AllTiles().Where(t => t.Piece == piece && BarOrder.GroupOf(t.Id) == group).ToList();
+        private bool IsAll(IReadOnlyList<CustomItemViewModel> tiles) => tiles.Count > 0 && AllTiles().Count(t => t.Piece == tiles[0].Piece) == tiles.Count;
+
+        private int Split(IReadOnlyList<CustomItemViewModel> tiles, LayoutPiece place)
+        {
+            if (tiles.Count == 0) return -1;
+            if (IsAll(tiles)) { SetPlace(tiles[0].Piece, place); return tiles[0].Piece; }
+            if (!CanSplit) return -1;
+            int made = TakeApart(tiles, place);
+            Arranged();
+            Touched();
+            return made;
+        }
+
+        /// <summary>Gives some readings of a piece the next number.</summary>
+        private int TakeApart(IReadOnlyList<CustomItemViewModel> tiles, LayoutPiece place)
+        {
+            int count = PieceCount, from = tiles[0].Piece;
             if (count == 1 && !(Usual.IsFree && HasPlace(0)))
             {
                 _spots.Clear();
                 _spots.Add(new Spot(OverlayPlace?.Invoke() ?? new LayoutPiece(0, 0), Usual.IsFree ? AreaOfPiece(0).TopLeft : null));
             }
-            if (_own.Count > 0) { while (_own.Count < count) _own.Add(new OwnFormat()); _own.Add(OwnOf(tile.Piece)); }      // it starts like the one it comes from
-            var opacity = OwnOpacityOf(tile.Piece);
+            if (_own.Count > 0) { while (_own.Count < count) _own.Add(new OwnFormat()); _own.Add(OwnOf(from)); }      // it starts like the one it comes from
+            var opacity = OwnOpacityOf(from);
             while (_opacities.Count < count) _opacities.Add(null);
             _opacities.Add(opacity);
             while (_put.Count < count) _put.Add(false);
             _put.Add(false);      // taken out of a hidden one, it is there to be seen
-            tile.Piece = count;
-            (tile.Row, tile.Line) = (null, 0);
+            bool lines = tiles.Any(t => t.Line != tiles[0].Line);      // a group keeps the lines the user gave it
+            foreach (var tile in tiles) (tile.Piece, tile.Row, tile.Line) = (count, lines ? 0 : null, lines ? tile.Line : 0);
             _spots.Add(new Spot(place, null));
             if (_tileSpots.Count > 0) _tileSpots.Add(null);
-            Arranged();
-            Touched();
             return count;
         }
 
@@ -274,7 +304,7 @@ namespace Wv2Overlay.Ui
             {
                 var shown = Bounds(TilesOf(piece));
                 var by = corner is { } c && !shown.IsEmpty ? c - shown.TopLeft : new Vector(Bounds(there).X - Bounds(free).X, Bounds(there).Bottom - Bounds(free).Y);
-                by += PieceLayout.GroupAgainst(free.Select(t => Rect.Offset(t.Box, by)).ToList(), there, _snap);
+                by += PieceLayout.GroupAgainst(free.Select(t => Rect.Offset(t.Box, by)).ToList(), there, snap: true);
                 foreach (var tile in free) tile.Free = Rect.Offset(tile.Box, by);
             }
             var own = Tiles.Where(t => t.Piece == piece).ToList();
@@ -297,7 +327,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Where a reading let go at a place in Free would end up: against another reading of that piece, covering none.</summary>
         public Rect Landing(string id, int piece, Rect wanted) =>
-            PieceLayout.Against(wanted, FreeBoxes(AllTiles().Where(t => t.Piece == piece && t.Id != id)), _snap);
+            PieceLayout.Against(wanted, FreeBoxes(AllTiles().Where(t => t.Piece == piece && t.Id != id)), snap: true);
 
         /// <summary>The part of the free area a piece covers.</summary>
         public Rect AreaOfPiece(int piece) => Bounds(TilesOf(piece));

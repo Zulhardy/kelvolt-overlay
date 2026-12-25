@@ -9,14 +9,14 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
     public sealed record MenuState(bool Visible, bool Locked, IReadOnlyList<string> CustomNames, int PresetCount, int ActiveCustom,
-        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs ShowAs = ShowAs.Tiles, bool CanCombine = false, bool OwnShowAs = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false);
+        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs? ShowAs = Settings.ShowAs.Tiles, bool CanCombine = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false);
 
     /// <summary>One of several overlays in the menu. The last one on the screen can be neither hidden nor removed.</summary>
-    public sealed record OverlayState(bool Hidden, bool CanHide);
+    public sealed record OverlayState(bool Hidden, bool CanHide, ShowAs ShowAs = ShowAs.Tiles);
 
     /// <summary>What the right-click menu does.</summary>
     public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible, Action ToggleLock, Action ToggleAlerts,
-        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null, Action<int>? OverlaySettings = null, Action<ShowAs>? ShowAs = null, Action? Combine = null, Action<int, bool>? HideOverlay = null, Action<int>? RemoveOverlay = null, Action? Readings = null);
+        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null, Action<int>? OverlaySettings = null, Action<ShowAs, int?>? ShowAs = null, Action? Combine = null, Action<int, bool>? HideOverlay = null, Action<int>? RemoveOverlay = null, Action? Readings = null);
 
     /// <summary>A menu item that also shows its current value on the right.</summary>
     public sealed class ValueMenuItem : ToolStripMenuItem
@@ -136,11 +136,13 @@ namespace Wv2Overlay.Ui
 
             var showAs = new ValueMenuItem("Show as") { Name = "showAs" };
             Prepare(showAs.DropDown);
-            _updates.Add(s => showAs.Text = s.OwnShowAs ? "Show this overlay as" : "Show as");
+            // on one of several overlays it is about that one, from the tray icon about all of them
+            OverlayState? One(MenuState s) => _overlay is { } on && s.Overlays is { } all && on < all.Count ? all[on] : null;
+            _updates.Add(s => { showAs.Text = One(s) != null ? $"Show overlay {_overlay + 1} as" : s.Overlays != null ? "Show all overlays as" : "Show as"; showAs.Value = ""; });
             foreach (var (what, text) in new[] { (ShowAs.Tiles, "Tiles"), (ShowAs.Bar, "Bar"), (ShowAs.Text, "Text line") })
             {
-                var item = Command("showAs." + what, text, () => _actions.ShowAs?.Invoke(what));
-                _updates.Add(s => { item.Checked = s.ShowAs == what; if (item.Checked) showAs.Value = text; });
+                var item = Command("showAs." + what, text, () => _actions.ShowAs?.Invoke(what, _overlay));
+                _updates.Add(s => { item.Checked = (One(s)?.ShowAs ?? s.ShowAs) == what; if (item.Checked) showAs.Value = text; });
                 showAs.DropDownItems.Add(item);
             }
             Strip.Items.Add(showAs);

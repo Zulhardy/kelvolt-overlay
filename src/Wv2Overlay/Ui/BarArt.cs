@@ -124,7 +124,7 @@ namespace Wv2Overlay.Ui
         {
             get
             {
-                if (Overlay is not { IsEditing: false } || !IsBar || ActualWidth <= 0) return null;
+                if (Overlay is not { } vm || vm.Edits(_piece ?? 0) || !IsBar || ActualWidth <= 0) return null;
                 var (placed, s) = Where();
                 return placed.SelectMany(g => g.Blocks).FirstOrDefault(b => b.Button != null) is { } button
                     ? Scaled(new Rect(button.X, button.Top, button.Width, button.Tall), s) : null;
@@ -188,7 +188,7 @@ namespace Wv2Overlay.Ui
             return Scaled(all, s);
         }
 
-        private bool CanArrange => Overlay is { IsEditing: true } && IsBar;
+        private bool CanArrange => Overlay?.Edits(_piece ?? 0) == true && IsBar;
 
         /// <summary>Boxes what is under the pointer while the layout is being edited; null when the pointer has gone.</summary>
         public void Hover(Point? at)
@@ -208,7 +208,7 @@ namespace Wv2Overlay.Ui
             DrawAlarms();
             if (vm == null || ActualWidth <= 0 || !IsBar) return;
             var (placed, s) = Where();
-            bool editing = vm.IsEditing && Only == null;
+            bool editing = vm.Edits(_piece ?? 0) && Only == null;
             if (editing) dc.DrawRectangle(Brushes.Transparent, Editing, new Rect(0, 0, ActualWidth, ActualHeight));
             dc.PushTransform(new ScaleTransform(s, s));
             var look = vm.Look;

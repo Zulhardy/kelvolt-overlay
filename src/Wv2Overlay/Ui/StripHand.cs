@@ -10,7 +10,7 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>
     /// The group or reading in the user's hand on a bar or in text, while the layout is being edited. Its picture follows the pointer and a blue line shows
-    /// where it will go; nothing changes until it is let go.
+    /// where it will go; nothing changes until it is let go. A whole group can also leave, as a tile can: to another overlay or to one of its own.
     /// </summary>
     public sealed class StripHand
     {
@@ -18,14 +18,15 @@ namespace Wv2Overlay.Ui
         private static readonly Pen Mark = MarkPen();
         private static Pen MarkPen() { var pen = new Pen(Blue, 1.5); pen.Freeze(); return pen; }
 
-        public const string Stays = "A reading stays in its group. Drag the group name to move them all";
+        public const string Stays = "A reading stays in its group. Drag the group name to move them all", Full = "There can be no more overlays";
 
         private readonly FrameworkElement _art;
         private readonly Func<IReadOnlyList<StripGroup>> _groups;
         private readonly Func<Point, string?> _readingAt;
         private readonly Func<CustomLayoutViewModel?> _custom;      // null while nothing can be arranged
         private readonly Func<int> _piece;
-        private TileDrag.FloatingTile? _picture;
+        private TileDrag.FloatingTile? _picture;      // of a reading
+        private TileDrag? _group;
         private DragHint? _hint;
         private (string Group, string? Reading)? _held, _hover;
         private StripDrop? _drop;
@@ -61,6 +62,9 @@ namespace Wv2Overlay.Ui
         /// <summary>What the pointer is told beside the overlay; null for nothing.</summary>
         public string? Words => _hint?.IsVisible == true ? _hint.Words : null;
 
+        /// <summary>The group on its way over the screen, for tests.</summary>
+        public TileDrag? Group => _group;
+
         /// <summary>A reading, or the whole group: for its name, the space around it and a reading that is alone in it.</summary>
         private (string Group, string? Reading)? At(Point at)
         {
@@ -95,18 +99,20 @@ namespace Wv2Overlay.Ui
         public void DragTo(Point at)
         {
             if (_held is not { } held) return;
-            if (_picture == null && (at - _from).Length < 4) return;      // a click is no drag
+            if (_picture == null && _group == null && (at - _from).Length < 4) return;      // a click is no drag
             var groups = _groups();
-            _drop = StripArrange.Decide(groups, held.Group, held.Reading, at);
             Follow(at, held);
-            Say(held.Reading != null && StripArrange.LeavesGroup(groups, held.Group, at) ? Stays : null);
+            _drop = _group is { StaysHome: false } ? null : StripArrange.Decide(groups, held.Group, held.Reading, at);
+            Say(held.Reading != null && StripArrange.LeavesGroup(groups, held.Group, at) ? Stays : _group is { StaysHome: true, IsFull: true } ? Full : null);
             _art.InvalidateVisual();
         }
 
         public void Drop()
         {
-            var drop = _drop;
+            var (drop, group) = (_drop, _group);
+            _group = null;
             End();
+            group?.Drop();
             if (drop != null) _custom()?.Arrange(_piece(), drop.Rows, StripArrange.RowsOf(_groups()));
         }
 
@@ -119,6 +125,7 @@ namespace Wv2Overlay.Ui
             _drop = null;
             CompositionTarget.Rendering -= Watch;
             _picture?.Close(); _picture = null;
+            _group?.Cancel(); _group = null;
             _hint?.Close(); _hint = null;
             _art.Cursor = null;
             _art.InvalidateVisual();
@@ -135,6 +142,13 @@ namespace Wv2Overlay.Ui
             if (Window.GetWindow(_art) is not { IsVisible: true } window) return;
             var part = PlaceOf(held);
             if (part.IsEmpty || part.Width < 1 || part.Height < 1) return;
+            if (held.Reading == null && window is MainWindow overlay)
+            {
+                Point OnScreen(Point p) => new Point(window.Left, window.Top) + (Vector)_art.TranslatePoint(p, window);
+                _group ??= new TileDrag(overlay, _art, held.Group, OnScreen(_from), part);
+                _group.Move(OnScreen(at));
+                return;
+            }
             bool first = _picture == null;
             _picture ??= new TileDrag.FloatingTile(_art, 4, part);
             _picture.ShowPanel(true);
@@ -155,7 +169,7 @@ namespace Wv2Overlay.Ui
             if (_custom() is not { } custom) return;
             if (_held is { } held)
             {
-                if (_picture != null) dc.DrawRectangle(Dim, null, PlaceOf(held));
+                if (_picture != null || _group != null) dc.DrawRectangle(Dim, null, PlaceOf(held));
                 else Box(held);
                 if (!Line.IsEmpty) dc.DrawRoundedRectangle(Blue, null, Line, 1.5, 1.5);
             }

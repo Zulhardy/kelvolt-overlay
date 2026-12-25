@@ -1,5 +1,21 @@
 # Bug fixes
 
+## 2026-12-26 — The Move handle was missing from the title bar
+
+- Problem: **Move** was only in the title bar while the menu of an overlay was open. It was missing when pointing at an unlocked overlay, and while Settings or the Readings menu was open, although the overlay could be moved.
+- Root cause: the handle followed `IsEditing` alone. Since arranging moved to the menu of an overlay, Settings no longer sets that either.
+- Fix: it follows `OverlayViewModel.CanMove`: the overlay is unlocked, or its menu is open. A locked overlay has no handle.
+- Tests: `PieceWindowTests.The_handle_moves_the_overlay_and_not_a_tile` (local only), for one overlay and for several.
+- Regression risk: low. The title bar has a little less room for the name while the overlay is unlocked.
+
+## 2026-12-26 — A menu stayed where it was when the wrench of another overlay was clicked
+
+- Problem: with two overlays, the menu switched to the other overlay but did not move beside it. The Readings menu did not move either when the list icon of another overlay was clicked.
+- Root cause: `SideMenus` kept the place a menu was dragged to for every menu after it, whichever overlay that was about. An open Readings menu was only brought to the front.
+- Fix: the place counts only for the overlay it was chosen at (`SideMenus.GoTo`). For another overlay the menu opens beside that one.
+- Tests: `SideMenusTests.The_menu_goes_to_the_overlay_whose_icon_is_clicked` (local only), for the three menus, dragged first and not.
+- Regression risk: low. For the same overlay a dragged menu stays where it was put, as before.
+
 ## 2026-12-26 — A small bar at the bottom reached below the screen
 
 - Problem: an overlay that is lower than 60 pixels with its title bar, such as a small bar, was up to 8 pixels or so below the screen at the bottom edge while the title bar showed. A very narrow one could reach past the right edge in the same way. Seen after combining two overlays on a second monitor. Found by the random-click test.

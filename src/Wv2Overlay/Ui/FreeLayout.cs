@@ -59,30 +59,6 @@ namespace Wv2Overlay.Ui
         /// <summary>Which size's designs a box of this width offers: Small, Medium or Large.</summary>
         public static int SpanFor(double width) => width < 217 ? 4 : width < 390 ? 6 : SpanLayout.Columns;
 
-        /// <summary>
-        /// Arranges boxes of the given sizes in a starting shape; the canvas is exactly what they cover and the result is in the order given.
-        /// Rows and columns line up along the screen edge they are meant for.
-        /// </summary>
-        public static (IReadOnlyList<Rect> Boxes, Size Canvas) Arrange(FreeStart start, IReadOnlyList<Size> sizes)
-        {
-            var boxes = new Rect[sizes.Count];
-            if (sizes.Count == 0) return (boxes, Empty);
-            double tallest = sizes.Max(s => s.Height), widest = sizes.Max(s => s.Width), x = 0, y = 0;
-            switch (start)
-            {
-                case FreeStart.TopRow:
-                case FreeStart.BottomRow:
-                    for (int i = 0; i < sizes.Count; x += sizes[i].Width, i++)
-                        boxes[i] = new Rect(new Point(x, start == FreeStart.TopRow ? 0 : tallest - sizes[i].Height), sizes[i]);
-                    break;
-                default:
-                    for (int i = 0; i < sizes.Count; y += sizes[i].Height, i++)
-                        boxes[i] = new Rect(new Point(start == FreeStart.LeftColumn ? 0 : widest - sizes[i].Width, y), sizes[i]);
-                    break;
-            }
-            return (boxes, new Size(boxes.Max(b => b.Right), boxes.Max(b => b.Bottom)));
-        }
-
         /// <summary>True when the boxes cover each other by more than a rounding error.</summary>
         public static bool Overlaps(Rect a, Rect b) =>
             Math.Min(a.Right, b.Right) - Math.Max(a.Left, b.Left) > 0.5 && Math.Min(a.Bottom, b.Bottom) - Math.Max(a.Top, b.Top) > 0.5;
