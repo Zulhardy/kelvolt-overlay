@@ -42,7 +42,7 @@ namespace Wv2Overlay.Ui
             ShowInTaskbar = false;
             Topmost = true;
             WindowStartupLocation = WindowStartupLocation.Manual;
-            Width = 420;
+            Width = 454;
             SizeToContent = SizeToContent.Height;
             SetResourceReference(BackgroundProperty, "Back");
             SetResourceReference(ForegroundProperty, "Text");
@@ -84,14 +84,14 @@ namespace Wv2Overlay.Ui
             _tileLines.Children.Add(_designLine = Line("Design", designs));
 
             TileOpacity = Slide("Tile opacity", OverlaySettings.MinBoxOpacity, value => _layout.SetOpacity(id, value));
-            AutoButton = Auto("Tile opacity", "Reset: follow Tiles on the Appearance page again", () => _layout.SetOpacity(id, null));
+            AutoButton = Auto("Tile opacity", "Reset: follow Tile opacity on the Appearance page again", () => _layout.SetOpacity(id, null));
             _tileLines.Children.Add(Line("Tile opacity", SliderRow(TileOpacity, AutoButton), _tileOpacityNote));
 
             TileFade = new SwitchBox { VerticalAlignment = VerticalAlignment.Center };
             TileFade.SetResourceReference(StyleProperty, "Switch");
             AutomationProperties.SetName(TileFade, "Fade this tile's text and bars too");
             TileFade.Click += (_, __) => _layout.SetFade(id, TileFade.IsChecked == true);
-            FadeAutoButton = Auto("Fade text and bars too", "Reset: follow Fade text and bars too on the Appearance page again", () => _layout.SetFade(id, null));
+            FadeAutoButton = Auto("Fade text and bars too", "Reset: follow Fade all tiles' text and bars on the Appearance page again", () => _layout.SetFade(id, null));
             var fadeRow = new StackPanel { Orientation = Orientation.Horizontal };
             fadeRow.Children.Add(FadeAutoButton);
             fadeRow.Children.Add(TileFade);
@@ -116,18 +116,18 @@ namespace Wv2Overlay.Ui
                 note.Margin = new Thickness(2, 0, 0, 8);
                 all.Children.Add(note);
             }
-            RemoveButton = new Button { Content = "Remove from overlay", Foreground = FaultViewModel.Frozen("#FF8A80"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 3, 10, 3) };
+            RemoveButton = new Button { Content = "Remove from layout", Foreground = FaultViewModel.Frozen("#FF8A80"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 3, 10, 3) };
             RemoveButton.Click += (_, __) => _layout.SetEnabled(id, false);      // which closes this
             all.Children.Add(RemoveButton);
 
             BackgroundOpacity = Slide("Background opacity", 0.2, value => _options!.Opacity = value);
             FadeSwitch = new SwitchBox();
             var fadeWords = new StackPanel();
-            fadeWords.Children.Add(new TextBlock { Text = "Fade text and bars too" });
+            fadeWords.Children.Add(new TextBlock { Text = "Fade all tiles' text and bars" });
             fadeWords.Children.Add(Small("A tile alarm always shows in full"));
             FadeSwitch.Content = fadeWords;
             FadeSwitch.SetResourceReference(StyleProperty, "Switch");
-            AutomationProperties.SetName(FadeSwitch, "Fade text and bars too");
+            AutomationProperties.SetName(FadeSwitch, "Fade all tiles' text and bars");
             FadeSwitch.Click += (_, __) => _options!.FadeBoxContent = FadeSwitch.IsChecked == true;
             _fadeLine = new Border { Child = FadeSwitch };
             _fadeLine.SetResourceReference(StyleProperty, "Line");

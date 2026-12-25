@@ -434,6 +434,7 @@ namespace Wv2Overlay.Ui
             PeekSlider.Value = alerts.PeekSeconds;
             DelaySlider.Value = alerts.DelaySeconds;
             StaySlider.Value = alerts.StaySeconds;
+            TimingReset.IsEnabled = (alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds) != (Settings.AlertSettings.DefaultDelay, Settings.AlertSettings.DefaultStay, Settings.AlertSettings.DefaultPeek);
             TimingNow.Text = $"wait {alerts.DelaySeconds} s, keep {alerts.StaySeconds} s, hide again after {alerts.PeekSeconds} s";
             WatchList.Refresh();
             SyncAlsoShow();
@@ -505,6 +506,12 @@ namespace Wv2Overlay.Ui
             };
             marker.Show();
             marker.Settle();   // the starting place counts until it is moved
+        }
+
+        private void OnTimingReset(object sender, RoutedEventArgs e)
+        {
+            if (_overlay != null)
+                _overlay.Alerts = _overlay.Alerts with { DelaySeconds = Settings.AlertSettings.DefaultDelay, StaySeconds = Settings.AlertSettings.DefaultStay, PeekSeconds = Settings.AlertSettings.DefaultPeek };
         }
 
         private void OnPeek(object sender, RoutedPropertyChangedEventArgs<double> e)

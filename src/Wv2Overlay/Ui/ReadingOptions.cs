@@ -41,7 +41,12 @@ namespace Wv2Overlay.Ui
 
             if (!inWindow) AddLine(NameLine = new ReadingName(overlay.Custom, id));
             Colour = new ColourChoice("Colour", () => _editor.Style.Normal, _editor.SetNormalColour);
-            AddLine(Text("Colour"), Colour);
+            ColourReset = new ResetButton("Reset colours", "Reset to this reading's usual colours, also for Warning and Critical") { Margin = new Thickness(0, 0, 6, 0) };
+            ColourReset.Click += (_, __) => { Commit(); _editor.ApplyPreset(StylePreset.Default); ShowColours(); };
+            var colours = new DockPanel();      // not a row that grows, so the box for a typed colour still wraps
+            colours.Children.Add(ColourReset);
+            colours.Children.Add(Colour);
+            AddLine(Text("Colour"), colours);
             OrderNote = new TextBlock { Foreground = FaultViewModel.Frozen("#F2C200"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) };
             if (inWindow)
             {
@@ -97,12 +102,11 @@ namespace Wv2Overlay.Ui
             void Button(Panel into, string text, string tip, Action action)
             {
                 var b = new Button { Content = text, ToolTip = tip, FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 3, 6, 3) };
-                b.Click += (_, __) => { Commit(); action(); ShowNumbers(); Colour.ShowTyped(); foreach (var level in _levels.Values) level.Choice.ShowTyped(); };
+                b.Click += (_, __) => { Commit(); action(); ShowNumbers(); ShowColours(); };
                 _buttons.Add(b);
                 into.Children.Add(b);
             }
             var row = new WrapPanel();
-            Button(row, "Default colours", "Back to this reading's own colours", () => _editor.ApplyPreset(StylePreset.Default));
             Button(row, "Colour-blind safe", "Blue, orange and magenta instead of green, yellow and red", () => _editor.ApplyPreset(StylePreset.ColourBlindSafe));
             Button(row, "One colour", "Every level in the normal colour; the limits stay as they are", () => _editor.ApplyPreset(StylePreset.SingleColour));
             if (_editor.IsTemperature)
@@ -112,7 +116,7 @@ namespace Wv2Overlay.Ui
             _into = _lines;
             var reset = new WrapPanel();      // outside the folded limits, so it can always be found
             ResetButton = new ResetButton { Words = "Reset to default", ToolTip = "This reading's colours, limits, tile alarm and alert mode choice as they came with the app. Its name, size and opacity stay.", Margin = new Thickness(0, 3, 6, 3) };
-            ResetButton.Click += (_, __) => { Commit(); _editor.Reset(); ShowNumbers(); Colour.ShowTyped(); foreach (var level in _levels.Values) level.Choice.ShowTyped(); };
+            ResetButton.Click += (_, __) => { Commit(); _editor.Reset(); ShowNumbers(); ShowColours(); };
             reset.Children.Add(ResetButton);
             AddLine(reset);
 
@@ -132,6 +136,7 @@ namespace Wv2Overlay.Ui
         private readonly TextBlock _limitsArrow = new TextBlock { Text = "\u25B8", Width = 18, Foreground = FaultViewModel.Frozen("#8FA3B8"), VerticalAlignment = VerticalAlignment.Center };
 
         public ColourChoice Colour { get; }
+        public Button ColourReset { get; }
         public SwitchBox AlertTick { get; }
         public TextBlock OrderNote { get; }
         public Button ResetButton { get; }
@@ -328,11 +333,18 @@ namespace Wv2Overlay.Ui
             _extrasLine.Visibility = Seen(lines || others);
         }
 
+        private void ShowColours()
+        {
+            Colour.ShowTyped();
+            foreach (var level in _levels.Values) level.Choice.ShowTyped();
+        }
+
         private void Refresh()
         {
             _view = _overlay.View;
             var style = _editor.Style;
             bool watched = _overlay.IsWatched(_editor.Id);
+            ColourReset.IsEnabled = !_editor.ColoursAreDefault;
             foreach (var (level, line) in _levels)
             {
                 var rule = level == BoxLevel.Warning ? style.Warning : style.Critical;

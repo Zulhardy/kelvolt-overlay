@@ -95,13 +95,18 @@ namespace Wv2Overlay.Ui
             return isDecimal ? text.Replace(',', '.') : text;
         }
 
-        public void ApplyPreset(StylePreset preset) => Change(s =>
+        public void ApplyPreset(StylePreset preset) => Change(s => Styled(preset, s));
+
+        /// <summary>The normal, Warning and Critical colours are the ones this reading came with.</summary>
+        public bool ColoursAreDefault => Styled(StylePreset.Default, Style) == Style;
+
+        private BoxStyle Styled(StylePreset preset, BoxStyle s)
         {
             var styled = BoxStyles.Apply(preset, s, _id);
             if (_overlay.View == ReadingView.Tiles) return styled;
             if (preset == StylePreset.Default) return styled with { Normal = BoxStyles.In(_overlay.View, _id, _overlay.DefaultStyle(_id)).Normal };
             return preset == StylePreset.ColourBlindSafe ? styled with { Normal = "#56B4E9" } : styled;      // the tile's dark blue is hard to read as text
-        });
+        }
 
         /// <summary>Gives every other temperature box this box's Warning and Critical levels; each keeps its own Normal colour. Does nothing on a box that is not a temperature.</summary>
         public void CopyToAllTemperatureBoxes()

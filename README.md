@@ -46,8 +46,8 @@ A layout can also be shown as plain text instead of tiles (**Show as** on the **
 
 The pictures on this page show example readings.
 
-**Opacity** — the panel and the tiles can be faded separately (**Background** and **Tiles** on the **Appearance** page in Settings), and single tiles can be
-given their own opacity in edit mode. Text and bars stay solid unless **Fade text and bars too** is on. A tile past its Warning or Critical limit
+**Opacity** — the panel and the tiles can be faded separately (**Background opacity** and **Tile opacity** on the **Appearance** page in Settings), and single tiles can be
+given their own opacity in edit mode. Text and bars stay solid unless **Fade all tiles' text and bars** is on. A tile past its Warning or Critical limit
 keeps its opacity unless its [tile alarm](#alerts) is on; in alert mode it fades to solid until the reading has been normal for five seconds. The same
 layout over a bright background:
 

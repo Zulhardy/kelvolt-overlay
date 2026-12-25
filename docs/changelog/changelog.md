@@ -13,7 +13,10 @@
 - **Alert me at the warning number** is now called **Watch in alert mode**, because it only does something there.
 - **Reset colours and limits** in a reading's options is now **Reset to default** at the bottom, where it can be seen without opening **Limits**. It also resets the tile alarm and **Watch in alert mode**. The name, size and opacity stay.
 - Everything that puts something back looks the same: a round arrow. Beside a single value it stands alone, grey while there is nothing to put back; with words it puts back several things. It replaces **↺ Auto**, **Reset name**, **Default** and **Defaults**.
-- **Warning** and **Critical** in a reading's options each have that arrow, as the warning numbers on the **Alerts** page already did.
+- **Warning** and **Critical** in a reading's options each have that arrow, as the warning numbers on the **Alerts** page already did. So do both **Timing** lines there.
+- **Default colours** in a reading's options is now the arrow beside **Colour**. It puts back the normal, Warning and Critical colours.
+- The same thing has the same name everywhere: **Background opacity** and **Tile opacity** on the **Appearance** page, as in a tile's own settings; **Remove from layout** in both places; and **Fade all tiles' text and bars** for the whole overlay, so it is not mistaken for the tile's own **Fade text and bars too**.
+- A tile's own settings window is slightly wider.
 
 ## 2026-12-25 — Tiles no longer flicker between see-through and solid
 

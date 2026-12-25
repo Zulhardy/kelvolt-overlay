@@ -124,8 +124,8 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Make it more see-through", new[]
                 {
                     "Open the **Appearance** page.",
-                    "Drag **Background** for the panel, or **Tiles** for the tiles on it.",
-                    "Switch on **Fade text and bars too** to fade everything.",
+                    "Drag **Background opacity** for the panel, or **Tile opacity** for the tiles on it.",
+                    "Switch on **Fade all tiles' text and bars** to fade everything.",
                 }, "For one tile, click it on the overlay while Settings is open and drag **Tile opacity**; the round arrow beside it makes it follow this page again. A tile keeps its opacity when it is past its limits, unless its **Tile alarm** is on.",
                     SettingsPage.Appearance, Words: "opacity transparent"),
                 new HelpTopic("Get a newer version", new[]
