@@ -125,6 +125,7 @@ namespace Wv2Overlay.Ui
             {
                 NavAlerts.Visibility = Visibility.Visible;
                 WatchList.Attach(_overlay);
+                SharedTiming.Attach(_overlay);
                 SyncAlerts();
                 _overlay.AlertSettingsChanged += SyncAlerts;
                 _overlay.StylesChanged += WatchList.Refresh;
@@ -418,6 +419,11 @@ namespace Wv2Overlay.Ui
             SyncHelpTimes();
             AlertBox.IsChecked = alerts.On;
             AlertOptions.Visibility = alerts.On ? Visibility.Visible : Visibility.Collapsed;
+            TileAlarms.Visibility = alerts.On ? Visibility.Collapsed : Visibility.Visible;      // alert mode takes over, so only one of them is ever in use
+            var alarms = _overlay.BoxesOnScreen().Where(Settings.AlertSettings.CanAlarm).ToList();
+            AlarmCount.Text = _overlay.View != ReadingView.Tiles ? "This layout has no tiles: it is a bar or text"
+                : $"On for {alarms.Count(alerts.AlarmOn)} of {alarms.Count} tiles. Click a reading to switch only its own";
+            SharedTiming.Refresh();
             foreach (var button in new[] { AlertEverything, AlertTripped, AlertChosen })
                 Choose(button, int.Parse((string)button.Tag) == (int)alerts.Show);
             foreach (var button in new[] { PlaceLeft, PlaceCenter, PlaceRight, PlaceOwn })
@@ -472,6 +478,8 @@ namespace Wv2Overlay.Ui
         }
 
         private void OnAlertMode(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts with { On = AlertBox.IsChecked == true };
+
+        private void OnAllAlarms(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts.WithAllAlarms(sender == AlarmsOn);
 
         private void OnAlertShow(object sender, RoutedEventArgs e) =>
             _overlay!.Alerts = _overlay.Alerts with { Show = (Settings.AlertShow)int.Parse((string)((Button)sender).Tag) };

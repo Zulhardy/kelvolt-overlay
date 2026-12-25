@@ -48,8 +48,7 @@ The pictures on this page show example readings.
 
 **Opacity** — the panel and the tiles can be faded separately (**Background** and **Tiles** on the **Appearance** page in Settings), and single tiles can be
 given their own opacity in edit mode. Text and bars stay solid unless **Fade text and bars too** is on. A tile past its Warning or Critical limit
-fades to solid, and back once the reading has been normal for five seconds. FPS, Frame Time, load and clocks pass their limits in normal use, so they do that only
-while alert mode is on and watches them. The same
+keeps its opacity unless its [tile alarm](#alerts) is on; in alert mode it fades to solid until the reading has been normal for five seconds. The same
 layout over a bright background:
 
 ![One Custom layout over a bright landscape at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](docs/images/overlay-opacity.png)
@@ -177,7 +176,7 @@ when the overlay starts; double-click the tile to reset them (unlock the overlay
 
 Right-click the overlay and choose **Settings…**. Drag the bottom edge of the window to make it taller. The sidebar has **Layout**, **Readings**, **Appearance**, **Alerts**, **Controls**, **Help** and **About**. While **Layout** or **Readings** is open the overlay can be edited: it is unlocked and every tile
 has an outline. Editing lasts until you close Settings; reading Help or About does not start it. Move the mouse over a tile to see its buttons: the **S / M / L** button steps through a quarter, half and full row. Drag a tile onto another to reorder.
-The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page. Click a reading's name, or the reading itself on the overlay, for its name, its colour, its Warning and Critical limits and its alert. A reading clicked on the overlay opens a small window that also has its size, design, **Tile opacity** and its own **Fade text and bars too** (**↺ Auto** follows the Appearance page again), and the background opacity of the whole overlay. A new name counts in that layout; for the pins it is the word before the number, and the bar keeps its short names except for the two probes. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours: picking one changes the tile's fill, or the reading's text on the bar or text line, whichever is showing. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
+The **◐** button at the bottom-left of a tile (it shows the current value) sets that tile's own opacity (Auto, 25%, 50%, 75%, 100%; the six pins count as one tile). Switch readings on or off on the **Readings** page. Click a reading's name, or the reading itself on the overlay, for its name, its colour, its Warning and Critical limits and its tile alarm. A reading clicked on the overlay opens a small window that also has its size, design, **Tile opacity** and its own **Fade text and bars too** (**↺ Auto** follows the Appearance page again), and the background opacity of the whole overlay. A new name counts in that layout; for the pins it is the word before the number, and the bar keeps its short names except for the two probes. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours: picking one changes the tile's fill, or the reading's text on the bar or text line, whichever is showing. The readings sit in collapsible groups, each showing how many are on. Hover a group name to see where its data comes from; settings on the other pages have a small **i** to click instead:
 
 - *Connector readings* (a WireView or the graphics card's pin sensors) — Pins, Total Current, Total Power, Avg Voltage, Pin Max and Imbalance
 - *WireView readings* (only a WireView) — WireView checks (the device's five fault checks in one), Onboard In Temp, Onboard Out Temp, Probe 1 Temp and Probe 2 Temp
@@ -219,7 +218,13 @@ The bottom left of Settings shows the overlay's own processor and memory use, up
 
 ### Alerts
 
-On the **Alerts** page, **Alert mode** keeps the overlay hidden until a watched reading reaches its Warning number. You choose
+There are two kinds, and only one is in use at a time.
+
+**Tile alarm** — while the overlay is on screen, a tile past its Warning number pulses in yellow, and past Critical in red and twice as fast. Switch it on in the options of a reading,
+or for all of them on the **Alerts** page. It waits 3 seconds, pulses for 5 and rests for 10, and goes round until the reading is back to normal; **Timing** changes that for every tile, or for one in its own options.
+While it rests the tile keeps its colour. Critical does not rest. Several alarms pulse together. Only the pins have it on from the start. Not for the bar and the text line.
+
+**Alert mode** — on the **Alerts** page, **Alert mode** keeps the overlay hidden until a watched reading reaches its Warning number. You choose
 which readings to watch and at which number, how each one looks when it alerts, what appears and where, and under **Timing** how long to wait first and how long it stays. The bell beside a
 reading on the **Readings** page watches it too:
 

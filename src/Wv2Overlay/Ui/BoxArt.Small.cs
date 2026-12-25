@@ -35,7 +35,7 @@ namespace Wv2Overlay.Ui
             }
             var tiles = Box?.Tile is { } one ? new[] { one } : Overlay.Tiles.ToArray();
             if (Box?.Id == "pinImbalance") tiles = tiles.Concat(Overlay.Tiles).ToArray();
-            foreach (var t in tiles) parts.AddRange(new object?[] { t.PinLabel, t.SubText, t.ValueText, t.Value, t.BoxOpacity, t.ContentOpacity, t.Trend?.Value });
+            foreach (var t in tiles) parts.AddRange(new object?[] { t.PinLabel, t.SubText, t.ValueText, t.Value, t.BoxOpacity, t.ContentOpacity, t.Glow, t.AlarmBrush, t.Trend?.Value });
             if (Box?.Id == "gpuFan") foreach (var fan in Overlay.FanTrends) { parts.Add(fan.Value); parts.Add(fan.History.Max); }
             if (Box?.Id == "checks") foreach (var check in Overlay.Faults) parts.Add(check.StateText);
             parts.Add(Overlay.StyleOf(Box?.Tile == null ? "pins" : Box.Id));

@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace Wv2Overlay.Display
 {
-    /// <summary>One watched box's reading and the Warning number it is held against.</summary>
-    public sealed record AlertReading(string Id, double Value, double Limit, bool HigherIsWorse, string Unit);
+    /// <summary>One watched box's reading and the Warning number it is held against, with a delay of its own where it has one.</summary>
+    public sealed record AlertReading(string Id, double Value, double Limit, bool HigherIsWorse, string Unit, TimeSpan? Delay = null);
 
     /// <summary>
     /// Which watched readings are alerting. A reading alerts once it has been past its limit for <see cref="Delay"/> without a break. It is back to normal
@@ -23,7 +23,14 @@ namespace Wv2Overlay.Display
         private readonly Dictionary<string, TimeSpan> _waiting = new Dictionary<string, TimeSpan>();
         /// <summary>When each alerting reading was last past its limit.</summary>
         private readonly Dictionary<string, TimeSpan> _lastOver = new Dictionary<string, TimeSpan>();
+        private readonly Dictionary<string, TimeSpan> _started = new Dictionary<string, TimeSpan>();
         private string[] _ids = Array.Empty<string>();
+
+        /// <summary>When a reading started to alert; null when it does not.</summary>
+        public TimeSpan? Started(string id) => _lastOver.ContainsKey(id) ? _started[id] : null;
+
+        /// <summary>Since when a reading has been past its limit without alerting yet; null when it is not.</summary>
+        public TimeSpan? WaitingSince(string id) => _waiting.TryGetValue(id, out var since) ? since : null;
 
         public bool Showing => _ids.Length > 0;
 
@@ -65,9 +72,9 @@ namespace Wv2Overlay.Display
                 else
                 {
                     if (!_waiting.TryGetValue(r.Id, out var since)) _waiting[r.Id] = since = now;
-                    if (now - since < Delay) continue;
+                    if (now - since < (r.Delay ?? Delay)) continue;
                     _waiting.Remove(r.Id);
-                    _lastOver[r.Id] = now;
+                    _lastOver[r.Id] = _started[r.Id] = now;
                     started.Add(r.Id);
                 }
             }

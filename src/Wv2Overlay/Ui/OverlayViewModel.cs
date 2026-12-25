@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
     /// <summary>What gives the pins and their totals right now. With None, the totals come from the GPU tool.</summary>
     public enum PinsFrom { None, WireView, Card }
 
-    public sealed class OverlayViewModel : ObservableBase
+    public sealed partial class OverlayViewModel : ObservableBase
     {
         private const string Dash = "—", NoSource = "No pin source";
         private string? _gpuName, _cpuName, _pcName;
@@ -600,9 +600,12 @@ namespace Wv2Overlay.Ui
         /// <summary>Which tiles are solid because they warn. A reading that hovers around its limit would make its tile flicker, so it has to be back for a while first.</summary>
         private readonly AlertMonitor _solid = new AlertMonitor { Delay = TimeSpan.Zero, Stay = TimeSpan.FromSeconds(5) };
 
-        /// <summary>How fast a game runs and how busy the processors are pass their limits in normal use, so those tiles are solid only for an alert the user asked for.</summary>
+        /// <summary>
+        /// Only in alert mode; without it a tile's own alarm shows a warning. The WireView checks have no number for an alarm, so a fault always makes theirs solid. How fast a game runs and how busy the processors are pass their limits
+        /// in normal use, so those tiles are solid only for an alert the user asked for.
+        /// </summary>
         private bool TurnsSolid(string id, TileViewModel tile) =>
-            AlertsOn && IsWatched(id) || tile.ColourByLevel && BoxStyles.UnitOf(id) is not ("FPS" or "ms" or "%");
+            id == "checks" || AlertsOn && (IsWatched(id) || tile.ColourByLevel && BoxStyles.UnitOf(id) is not ("FPS" or "ms" or "%"));
 
         private TileViewModel[] TilesOf(string id) => id == "pins" ? Tiles.ToArray() : ResolveTile(id) is { } one ? new[] { one } : Array.Empty<TileViewModel>();
 
@@ -636,6 +639,7 @@ namespace Wv2Overlay.Ui
         private void FadeTiles()
         {
             UpdateSolid();
+            UpdateAlarms();
             var solid = _solid.Ids.ToHashSet();
             bool easing = false;
             foreach (var info in ComponentCatalog.All)
@@ -655,7 +659,7 @@ namespace Wv2Overlay.Ui
                     else if (tile.Solidness != goal) easing = true;
                     double s = tile.Solidness;
                     tile.BoxOpacity = faded + (1 - faded) * s * s * (3 - 2 * s);      // starts and ends gently
-                    tile.ContentOpacity = content ? tile.BoxOpacity : 1.0;
+                    ShowContent(tile, content);
                 }
             }
             if (easing) FadeStarted?.Invoke();

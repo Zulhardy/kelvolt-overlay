@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-25 — Tile alarms
+
+### Added
+- **Tile alarm** in the options of every reading: while the overlay is on screen, the tile pulses in yellow past its Warning number, and in red and twice as fast past Critical. The coloured tile shows the reading's name and number in large. It works without alert mode; with alert mode on, its alerts are used instead. The pins, Pin Max and Imbalance have it on from the start, the others off.
+- **Timing** for these alarms: how long a reading must be past its limit first (3 seconds), how long the tile pulses (5) and how long it rests before it pulses again (10), with a picture of one round. The **Alerts** page sets it for every tile, and a reading's options for that one; **↺ Auto** follows the Alerts page again.
+- **All on** and **All off** for tile alarms on the **Alerts** page.
+- Several alarms pulse and rest together.
+
+### Changed
+- With alert mode off, a tile past its limit keeps the opacity you chose and shows its warning colours, unless its alarm is on. Before, it turned solid. **WireView checks** still turns solid on a fault.
+- **Alert me at the warning number** is now called **Watch in alert mode**, because it only does something there.
+
 ## 2026-12-25 — Tiles no longer flicker between see-through and solid
 
 ### Changed

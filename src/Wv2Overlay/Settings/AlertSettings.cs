@@ -15,7 +15,9 @@ namespace Wv2Overlay.Settings
         int PeekSeconds = AlertSettings.DefaultPeek, AlertPlace Place = AlertPlace.TopLeft, double? SpotX = null, double? SpotY = null,
         int DelaySeconds = AlertSettings.DefaultDelay, int StaySeconds = AlertSettings.DefaultStay,
         bool? AsText = null,   // only in files of 1.10.1 and older; AlertLookUpgrade turns it into looks
-        Dictionary<string, AlertLook>? Looks = null)   // by reading; one that is not in it alerts as the layout shows it
+        Dictionary<string, AlertLook>? Looks = null,   // by reading; one that is not in it alerts as the layout shows it
+        AlarmTimes? Alarm = null,   // of every tile without times of its own; absent means the usual ones
+        Dictionary<string, TileAlarm>? TileAlarms = null)   // by reading, what it has of its own
     {
         /// <summary>How long the corner bell shows the overlay before it hides again, in seconds.</summary>
         public const int DefaultPeek = 5, MinPeek = 3, MaxPeek = 60;
@@ -40,7 +42,55 @@ namespace Wv2Overlay.Settings
             return new AlertSettings(On, Enum.IsDefined(typeof(AlertShow), Show) ? Show : AlertShow.Tripped, Known(Watched), Known(Extra),
                 Math.Clamp(PeekSeconds, MinPeek, MaxPeek),
                 Enum.IsDefined(typeof(AlertPlace), Place) ? Place : AlertPlace.TopLeft, spot ? SpotX : null, spot ? SpotY : null,
-                Math.Clamp(DelaySeconds, 0, MaxDelay), Math.Clamp(StaySeconds, MinStay, MaxStay), AsText, CleanLooks(Looks));
+                Math.Clamp(DelaySeconds, 0, MaxDelay), Math.Clamp(StaySeconds, MinStay, MaxStay), AsText, CleanLooks(Looks),
+                Alarm?.Clean() is { } times && times != new AlarmTimes() ? times : null, CleanAlarms(TileAlarms));
+        }
+
+        /// <summary>An overloaded pin can damage the connector, so the pins have their alarm on from the start.</summary>
+        private static bool AlarmsAtFirst(string id) => id is "pins" or "pinMax" or "pinImbalance";
+
+        /// <summary>The checks are words, without a limit to be past.</summary>
+        public static bool CanAlarm(string id) => id != "checks" && ComponentCatalog.Find(id) != null;
+
+        public TileAlarm AlarmOf(string id) => TileAlarms != null && TileAlarms.TryGetValue(id, out var own) ? own : new TileAlarm();
+
+        /// <summary>True when the reading's tile pulses past its limit, while alert mode is off.</summary>
+        public bool AlarmOn(string id) => CanAlarm(id) && (AlarmOf(id).On ?? AlarmsAtFirst(id));
+
+        /// <summary>The times of every reading that has none of its own.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public AlarmTimes SharedAlarm => Alarm ?? new AlarmTimes();
+
+        public AlarmTimes AlarmTimesOf(string id)
+        {
+            var (own, shared) = (AlarmOf(id), SharedAlarm);
+            return new AlarmTimes(own.Wait ?? shared.Wait, own.Pulse ?? shared.Pulse, own.Rest ?? shared.Rest);
+        }
+
+        public AlertSettings WithAlarm(string id, TileAlarm alarm) =>
+            this with { TileAlarms = new Dictionary<string, TileAlarm>(TileAlarms ?? new Dictionary<string, TileAlarm>()) { [id] = alarm } };
+
+        /// <summary>Every tile's alarm on or off; their own times stay.</summary>
+        public AlertSettings WithAllAlarms(bool on)
+        {
+            var all = this;
+            foreach (var info in ComponentCatalog.All) if (CanAlarm(info.Id)) all = all.WithAlarm(info.Id, AlarmOf(info.Id) with { On = on });
+            return all;
+        }
+
+        private static Dictionary<string, TileAlarm>? CleanAlarms(Dictionary<string, TileAlarm>? alarms)
+        {
+            if (alarms == null) return null;
+            var kept = new Dictionary<string, TileAlarm>();
+            foreach (var (id, own) in alarms)
+            {
+                if (own == null || !CanAlarm(id)) continue;
+                static int? Within(int? value, int least, int most) => value is int v ? Math.Clamp(v, least, most) : null;
+                var clean = new TileAlarm(own.On == AlarmsAtFirst(id) ? null : own.On,
+                    Within(own.Wait, 0, AlarmTimes.Most), Within(own.Pulse, 1, AlarmTimes.Most), Within(own.Rest, 0, AlarmTimes.Once));
+                if (clean != new TileAlarm()) kept[id] = clean;
+            }
+            return kept.Count == 0 ? null : kept;
         }
 
         /// <summary>The look chosen for a reading's alert; null for as in the layout.</summary>

@@ -49,6 +49,21 @@ namespace Wv2Overlay.Ui
         /// <summary>How far it is on its way from see-through (0) to solid (1).</summary>
         public double Solidness { get; set; }
 
+        /// <summary>What this tile's alarm is doing.</summary>
+        public Settings.AlarmPart Alarm { get; set; }
+
+        /// <summary>True while its alarm is for the Critical number, which pulses faster and does not rest.</summary>
+        public bool AlarmCritical { get; set; }
+
+        /// <summary>The colour of its alarm, kept while it fades away.</summary>
+        public Brush? AlarmBrush { get; set; }
+
+        /// <summary>True when its text and bars are faded with its background.</summary>
+        public bool FadesContent { get; set; }
+
+        /// <summary>How much of the alarm's colour shows, 0 to 1.</summary>
+        public double Glow { get; set; }
+
         /// <summary>Opacity of this box's background (the fill bar and text stay solid).</summary>
         public double BoxOpacity { get => _boxOpacity; set => Set(ref _boxOpacity, value); }
 

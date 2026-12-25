@@ -89,6 +89,12 @@ namespace Wv2Overlay.Ui
             }, Cards: true),
             new HelpSection("More", new[]
             {
+                new HelpTopic("Make a tile pulse when it is too high", new[]
+                {
+                    "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
+                    "Switch on **Tile alarm**. Past its Warning number the tile pulses in yellow, and past Critical in red and twice as fast.",
+                    "Click **Timing** to change how long it waits, pulses and rests. **↺ Auto** follows the Alerts page again.",
+                }, "The **Alerts** page has the times for every tile, and **All on** and **All off**. The pins have their alarm on from the start. While it rests, the tile keeps its colour until the reading is back to normal. With **Alert mode** on, its alerts are used instead.", SettingsPage.Alerts, Words: "alarm warning blink flash hot yellow red"),
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
                     "Drag the overlay to where you want it. Drag an edge or a corner to resize it.",
@@ -105,7 +111,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Change one reading", new[]
                 {
                     "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
-                    "Type a new **Name**, pick its colour, or click **Limits** for its **Warning** and **Critical** numbers and its alert. A tile also has its size, design and **Tile opacity** there.",
+                    "Type a new **Name**, pick its colour, or click **Limits** for its **Warning** and **Critical** numbers. A tile also has its size, design, **Tile opacity** and **Tile alarm** there.",
                     "Click another reading to change that one, or ✕ to close the options.",
                     "Click **Save** at the bottom of Settings.",
                 }, "Colours and limits are saved straight away; the rest needs **Save**. Names belong to the layout, and the bar shows only new names of the probes.", SettingsPage.Layout, Words: "rename"),
@@ -120,7 +126,7 @@ namespace Wv2Overlay.Ui
                     "Open the **Appearance** page.",
                     "Drag **Background** for the panel, or **Tiles** for the tiles on it.",
                     "Switch on **Fade text and bars too** to fade everything.",
-                }, "For one tile, click it on the overlay while Settings is open and drag **Tile opacity**; **↺ Auto** makes it follow this page again. A tile past its Warning or Critical number turns solid until it is back to normal. FPS, Frame Time, load and clocks only do that while alert mode watches them.",
+                }, "For one tile, click it on the overlay while Settings is open and drag **Tile opacity**; **↺ Auto** makes it follow this page again. A tile keeps its opacity when it is past its limits, unless its **Tile alarm** is on.",
                     SettingsPage.Appearance, Words: "opacity transparent"),
                 new HelpTopic("Get a newer version", new[]
                 {

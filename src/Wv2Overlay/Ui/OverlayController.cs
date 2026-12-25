@@ -112,6 +112,8 @@ namespace Wv2Overlay.Ui
             _fadeTimer.Tick += (_, __) => { if (!_vm.StepFade()) _fadeTimer.Stop(); };
             _vm.EasesFade = System.Windows.SystemParameters.ClientAreaAnimation;
             _vm.FadeStarted += _fadeTimer.Start;
+            _alarmTimer.Tick += (_, __) => { if (!_vm.StepAlarms()) _alarmTimer.Stop(); };
+            _vm.AlarmStarted += _alarmTimer.Start;
             _window.LocationChanged += (_, __) => ScheduleSave();
             _window.SizeChanged += (_, __) => ScheduleSave();
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
@@ -849,6 +851,8 @@ namespace Wv2Overlay.Ui
         private GraphMotion _graphMotion;
 
         /// <summary>Runs only while a tile turns solid or see-through again, about 0.4 seconds.</summary>
+        /// <summary>Slower than the fade: an alarm can go on for long, and every step draws its tile again.</summary>
+        private readonly DispatcherTimer _alarmTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(50) };
         private readonly DispatcherTimer _fadeTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(30) };
 
         /// <summary>
@@ -875,6 +879,8 @@ namespace Wv2Overlay.Ui
             _vm.EasesFade = false;
             _vm.FadeStarted -= _fadeTimer.Start;
             _fadeTimer.Stop();
+            _vm.AlarmStarted -= _alarmTimer.Start;
+            _alarmTimer.Stop();
             SaveNow();
             _hoverTimer.Stop();
             _countdown.Stop();

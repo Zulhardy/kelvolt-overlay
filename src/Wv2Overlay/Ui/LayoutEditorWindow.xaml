@@ -376,6 +376,26 @@
                             </Border>
                         </StackPanel>
                     </Border>
+                    <StackPanel x:Name="TileAlarms" x:FieldModifier="public">
+                        <TextBlock Text="Tile alarms" Style="{StaticResource CardTitle}"/>
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <Border Style="{StaticResource FirstLine}">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button x:Name="AlarmsOn" x:FieldModifier="public" Content="All on" Click="OnAllAlarms" Margin="0,0,6,0" ToolTip="Every reading gets its tile alarm"/>
+                                            <Button x:Name="AlarmsOff" x:FieldModifier="public" Content="All off" Click="OnAllAlarms" ToolTip="No tile pulses"/>
+                                        </StackPanel>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <TextBlock Text="Pulse a tile that is past its limits"/>
+                                            <TextBlock x:Name="AlarmCount" x:FieldModifier="public" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <ui:AlarmTiming x:Name="SharedTiming" x:FieldModifier="public"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                     <StackPanel x:Name="AlertOptions" x:FieldModifier="public" Visibility="Collapsed">
                         <StackPanel x:Name="AlertPreviewPart" x:FieldModifier="public">
                             <TextBlock Text="Preview, if all of these went off" Style="{StaticResource CardTitle}"/>

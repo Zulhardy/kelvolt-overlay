@@ -57,8 +57,8 @@ namespace Wv2Overlay.Ui
 
             AlertTick = new SwitchBox { ToolTip = "Used by alert mode, where the overlay stays hidden until a watched reading needs attention" };
             AlertTick.SetResourceReference(StyleProperty, "Switch");
-            AlertTick.Content = InfoTip.Beside(Text("Alert me at the warning number"), AlertTick);
-            AutomationProperties.SetName(AlertTick, "Alert me at the warning number");
+            AlertTick.Content = InfoTip.Beside(Text("Watch in alert mode"), AlertTick);
+            AutomationProperties.SetName(AlertTick, "Watch in alert mode");
             AlertTick.Click += (_, __) => _overlay.SetWatched(id, AlertTick.IsChecked == true);
             var alert = new StackPanel();
             alert.Children.Add(AlertTick);
@@ -66,6 +66,18 @@ namespace Wv2Overlay.Ui
             AddLine(alert);
 
             _into = _lines;
+            AlarmTick = new SwitchBox();
+            AlarmTick.SetResourceReference(StyleProperty, "Switch");
+            var alarmWords = new StackPanel();
+            alarmWords.Children.Add(Text("Tile alarm"));
+            alarmWords.Children.Add(AlarmNote);
+            AlarmTick.Content = alarmWords;
+            AutomationProperties.SetName(AlarmTick, "Tile alarm");
+            AlarmTick.Click += (_, __) => _overlay.Alerts = _overlay.Alerts.WithAlarm(id, _overlay.Alerts.AlarmOf(id) with { On = AlarmTick.IsChecked == true });
+            _alarmLine = AddLine(AlarmTick);
+            AlarmTiming = new AlarmTiming(id);
+            AlarmTiming.Attach(overlay);
+            _into.Children.Add(AlarmTiming);
             if (_editor.HasGraph)
             {
                 var chips = new WrapPanel();
@@ -117,6 +129,14 @@ namespace Wv2Overlay.Ui
         public ColourChoice Colour { get; }
         public SwitchBox AlertTick { get; }
         public TextBlock OrderNote { get; }
+
+        /// <summary>The tile pulses past its limits while alert mode is off.</summary>
+        public SwitchBox AlarmTick { get; }
+        public AlarmTiming AlarmTiming { get; }
+
+        /// <summary>What the tile alarm does, or why it does nothing now.</summary>
+        public TextBlock AlarmNote { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+        private readonly Border _alarmLine;
 
         /// <summary>Says that a watched reading has to be on the overlay to alert.</summary>
         public TextBlock AlertNote { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = FaultViewModel.Frozen("#F2C200"), Visibility = Visibility.Collapsed };
@@ -186,7 +206,7 @@ namespace Wv2Overlay.Ui
             if (LimitsButton == null) return;
             string Part(BoxLevel level) => $"{level} {_editor.LimitText(level)} {_editor.Unit}".TrimEnd();
             string limits = string.Join(", ", new[] { style.Warning.On ? Part(BoxLevel.Warning) : "", style.Critical.On ? Part(BoxLevel.Critical) : "" }.Where(p => p.Length > 0));
-            LimitsSummary.Text = $"{(limits.Length > 0 ? limits : "None")}, alert {(watched ? "on" : "off")}";
+            LimitsSummary.Text = $"{(limits.Length > 0 ? limits : "None")}{(watched ? ", watched in alert mode" : "")}";
             AutomationProperties.SetName(LimitsButton, "Limits: " + LimitsSummary.Text);
         }
 
@@ -261,7 +281,20 @@ namespace Wv2Overlay.Ui
         /// <summary>The colours follow a switch between tiles, bar and text line. Any other change must leave what is being typed alone.</summary>
         private void OnLayout()
         {
-            if (_view != _overlay.View) Refresh(); else ShowExtras();
+            if (_view != _overlay.View) Refresh(); else { ShowExtras(); ShowAlarm(); }
+        }
+
+        /// <summary>The switch, and its times only while they do something. The bar and the text line have no tiles to pulse.</summary>
+        private void ShowAlarm()
+        {
+            var alerts = _overlay.Alerts;
+            bool tiles = _overlay.View == ReadingView.Tiles, on = alerts.AlarmOn(_editor.Id), limit = _overlay.HasLimit(_editor.Id);
+            AlarmTick.IsChecked = on;
+            AlarmNote.Text = alerts.On ? "Not used while alert mode is on" : on && !limit ? "Switch on Warning or Critical to use it" : "Pulses while it is past its limits";
+            if (!alerts.On && on && !limit) AlarmNote.Foreground = FaultViewModel.Frozen("#F2C200"); else AlarmNote.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
+            _alarmLine.Visibility = tiles ? Visibility.Visible : Visibility.Collapsed;
+            AlarmTiming.Visibility = tiles && on && limit && !alerts.On ? Visibility.Visible : Visibility.Collapsed;
+            AlarmTiming.Refresh();
         }
 
         /// <summary>Offers only what the tile's design draws, and nothing on the bar, the text line or for a reading that is off.</summary>
@@ -294,6 +327,7 @@ namespace Wv2Overlay.Ui
             }
             Colour.Refresh();
             AlertTick.IsChecked = watched;
+            ShowAlarm();
             if (_extras.Count > 0)
             {
                 _extras[0].IsChecked = style.LimitLines;
