@@ -22,6 +22,9 @@ namespace Wv2Overlay.Ui
 
         private static int PiecesOf(IEnumerable<CustomItemViewModel> tiles) => tiles.Select(t => t.Piece).DefaultIfEmpty().Max() + 1;
 
+        /// <summary>Every piece has its own window. The bar and the text still show the whole layout in one.</summary>
+        public bool ShowsPieces => PieceCount > 1 && !_bar && !_textLine;
+
         public bool CanSplit => PieceCount < LayoutPieces.Max;
 
         /// <summary>The readings showing in a piece, in their order; none when all of them are left out for now.</summary>
@@ -35,7 +38,9 @@ namespace Wv2Overlay.Ui
         {
             int count = PieceCount;
             if (count < 2 || piece < 0 || piece >= count || PlaceOf(piece) == place) return;
+            bool clean = _baseline != null && !HasUnsavedChanges;
             _places[piece] = place;
+            if (clean) Rebase();      // moving the overlay is not an edit
             Touched();
         }
 
@@ -82,6 +87,9 @@ namespace Wv2Overlay.Ui
             Arranged();
             Touched();
         }
+
+        /// <summary>The part of the free area a piece covers.</summary>
+        public Rect AreaOfPiece(int piece) => Bounds(TilesOf(piece));
 
         /// <summary>The design size of a piece's tiles, without a title bar or the space around them.</summary>
         public Size PieceSize(int piece)

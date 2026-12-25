@@ -14,6 +14,12 @@ namespace Wv2Overlay.Ui
             nameof(CanvasSize), typeof(Size), typeof(FreePanel),
             new FrameworkPropertyMetadata(new Size(520, 102), FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange));
 
+        /// <summary>The part of the canvas that is shown, when that is not all of it.</summary>
+        public static readonly DependencyProperty AreaProperty = DependencyProperty.Register(nameof(Area), typeof(Rect), typeof(FreePanel),
+            new FrameworkPropertyMetadata(new Rect(), (d, e) => ((FreePanel)d).CanvasSize = ((Rect)e.NewValue).Size) { AffectsMeasure = true, AffectsArrange = true });
+
+        public Rect Area { get => (Rect)GetValue(AreaProperty); set => SetValue(AreaProperty, value); }
+
         public Size CanvasSize { get => (Size)GetValue(CanvasSizeProperty); set => SetValue(CanvasSizeProperty, value); }
 
         public static Rect GetBox(DependencyObject d) => (Rect)d.GetValue(BoxProperty);
@@ -23,7 +29,7 @@ namespace Wv2Overlay.Ui
         {
             var b = GetBox(child);
             double sx = CanvasSize.Width > 0 ? size.Width / CanvasSize.Width : 0, sy = CanvasSize.Height > 0 ? size.Height / CanvasSize.Height : 0;
-            return new Rect(b.X * sx, b.Y * sy, b.Width * sx, b.Height * sy);
+            return new Rect((b.X - Area.X) * sx, (b.Y - Area.Y) * sy, b.Width * sx, b.Height * sy);
         }
 
         protected override Size MeasureOverride(Size availableSize)

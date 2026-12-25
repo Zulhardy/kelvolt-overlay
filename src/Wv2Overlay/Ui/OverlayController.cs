@@ -114,8 +114,7 @@ namespace Wv2Overlay.Ui
             _vm.FadeStarted += _fadeTimer.Start;
             _alarmTimer.Tick += (_, __) => { if (!_vm.StepAlarms()) _alarmTimer.Stop(); };
             _vm.AlarmStarted += _alarmTimer.Start;
-            _window.LocationChanged += (_, __) => ScheduleSave();
-            _window.SizeChanged += (_, __) => ScheduleSave();
+            _window.PlaceChanged += ScheduleSave;
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
             bool wasBar = _vm.ShowCustomBar;      // a bar hides the top row by default, so Settings has to show that switch afresh
             _vm.PropertyChanged += (_, e) =>
@@ -137,7 +136,7 @@ namespace Wv2Overlay.Ui
             _window.AlertToggleRequested += ToggleAlerts;
             _window.EditRequested += OpenEditor;
             _window.ReadingClicked += OpenReading;
-            _window.SizeChanged += (_, __) => _editor?.KeepPanelClear(WindowPlace);
+            _window.PlaceChanged += () => _editor?.KeepPanelClear(WindowPlace);
             _window.SetUpFpsRequested += () => OpenSettings(SettingsPage.Boxes);
             _window.Closed += (_, __) => _ended = true;
             _window.CloseRequested += Quit;
@@ -316,7 +315,7 @@ namespace Wv2Overlay.Ui
         private void ApplyClickThrough()
         {
             _hoverInteractive = false;
-            ClickThrough.Set(_window, _passing || (_locked && !_vm.IsEditing));
+            _window.Pieces.SetClickThrough(_passing || (_locked && !_vm.IsEditing));
         }
 
         private readonly System.Diagnostics.Stopwatch _pointerClock = System.Diagnostics.Stopwatch.StartNew();
@@ -346,14 +345,15 @@ namespace Wv2Overlay.Ui
                 if (!_reveal.Shown) _reveal.Reset();      // a wait cut short does not carry over to the next time the overlay is up
                 return;
             }
-            if (_countdown.Active) _countdown.Follow(pointerShowing && _window.OnScreenPixels().Contains(pt), now);   // a pointer a game has hidden is not on the overlay
+            if (pointerShowing && !buttonDown) _window.Pieces.PointAt(pt);
+            if (_countdown.Active) _countdown.Follow(pointerShowing && _window.Pieces.IsUnder(pt), now);   // a pointer a game has hidden is not on the overlay
             if (HidesHeader)
             {
                 _reveal.Wake = TimeSpan.FromSeconds(_wakeSeconds);
-                bool held = _vm.IsEditing || _window.IsDragging || _menu.Strip.Visible;
+                bool held = _vm.IsEditing || _window.Pieces.IsDragging || _menu.Strip.Visible;
                 bool keep = held || _countdown.Active;   // the countdown is in the top row
                 bool was = _reveal.Shown;
-                bool resting = _window.OnScreenPixels().Contains(pt);
+                bool resting = _window.Pieces.IsUnder(pt);
                 if (!was && !keep)
                 {
                     // waking takes a pointer that can be seen, resting, with nothing pressed: anything else is someone playing
@@ -363,11 +363,11 @@ namespace Wv2Overlay.Ui
                 }
                 _reveal.Tick(now, resting, keep);
                 if (!was && _reveal.Shown) _shownAt = now;
-                _window.WakeProgress = _reveal.Progress;
+                _window.Pieces.SetWake(_reveal.Progress);
                 _window.SetHeaderHidden(!_reveal.Shown);
                 if (!_reveal.Shown)
                 {
-                    if (was || !_passing) { _passing = true; _hoverInteractive = false; ClickThrough.Set(_window, true); }   // nothing is caught until the row is back
+                    if (was || !_passing) { _passing = true; _hoverInteractive = false; _window.Pieces.SetClickThrough(true); }   // nothing is caught until the row is back
                     TakeClicks(pointerShowing && _window.SetUpFpsOnScreen()?.Contains(pt) == true);      // but a button in plain sight must work
                     return;
                 }
@@ -376,7 +376,7 @@ namespace Wv2Overlay.Ui
             else
             {
                 _reveal.Reset();
-                _window.WakeProgress = 0;
+                _window.Pieces.SetWake(0);
                 _window.SetHeaderHidden(false);
             }
             if (_passing) { _passing = false; ApplyClickThrough(); }
@@ -391,7 +391,7 @@ namespace Wv2Overlay.Ui
         {
             if (over == _hoverInteractive) return;
             _hoverInteractive = over;
-            ClickThrough.Set(_window, !over);
+            _window.Pieces.SetClickThrough(!over);
         }
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); var bounds = _window.SavedBounds; return new OverlaySettings(
@@ -465,7 +465,9 @@ namespace Wv2Overlay.Ui
             _editor.Show();
         }
 
-        private System.Windows.Rect WindowPlace => new System.Windows.Rect(_window.Left, _window.Top, _window.ActualWidth, _window.ActualHeight);
+        private System.Windows.Rect WindowPlace => PlaceOf(_vm.Custom.ChosenReading is { } id ? _window.Pieces.WindowOf(id) ?? _window : _window);
+
+        private static System.Windows.Rect PlaceOf(MainWindow w) => new System.Windows.Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);
 
         /// <summary>A reading was clicked on the overlay: while Settings is open, and not waiting for an answer, its options open beside the overlay.</summary>
         private void OpenReading(string id)
@@ -473,9 +475,9 @@ namespace Wv2Overlay.Ui
             if (_editor is not { Asking: false } editor) return;
             editor.StartEditing();
             _window.UpdateLayout();      // editing can bring back tiles that were left out
-            if (_window.AreaOf(id) is not { } area) return;
-            area.Offset(_window.Left, _window.Top);
-            editor.ShowReading(id, area, WindowPlace);
+            if (_window.Pieces.WindowOf(id) is not { } on || on.AreaOf(id) is not { } area) return;
+            area.Offset(on.Left, on.Top);
+            editor.ShowReading(id, area, PlaceOf(on));
         }
 
         /// <summary>The first line of the menu: Settings, which has the Save for it, and the reading's options.</summary>
@@ -497,15 +499,19 @@ namespace Wv2Overlay.Ui
         private void BeginEditing()
         {
             _vm.IsEditing = true;
-            ClickThrough.Set(_window, false);
+            _window.Pieces.SetClickThrough(false);
         }
 
         /// <summary>Puts the editor where all of it can be seen, whatever shape or size the overlay has; asking for it again also brings a lost editor back.</summary>
-        private void PlaceEditor()
+        /// <param name="onlyIfCovering">Something in it was clicked: it only moves when the overlay came to stand under it, and then need not look for the pointer.</param>
+        private void PlaceEditor(bool onlyIfCovering = false)
         {
             if (_editor == null) return;
-            var spot = PlacementMath.EditorSpot(new System.Windows.Rect(_window.Left, _window.Top, _window.Width, _window.Height),
-                new System.Windows.Size(_editor.Width, _editor.Height), MainWindow.WorkAreasDip());
+            _window.UpdateLayout();      // editing can bring back tiles that were left out
+            var overlay = _window.Pieces.Bounds;
+            var size = new System.Windows.Size(_editor.Width, _editor.Height);
+            if (onlyIfCovering && !overlay.Any(new System.Windows.Rect(new System.Windows.Point(_editor.Left, _editor.Top), size).IntersectsWith)) return;
+            var spot = PlacementMath.EditorSpot(overlay, size, MainWindow.WorkAreasDip(), onlyIfCovering ? null : _window.Pointer());
             _editor.Left = spot.X; _editor.Top = spot.Y;
         }
 
@@ -749,7 +755,8 @@ namespace Wv2Overlay.Ui
             var d = OverlaySettings.Default;
             _window.Left = d.Left; _window.Top = d.Top;
             _window.ResetSize();
-            PlaceEditor();                    // Settings stays in front, and may stand right there
+            if (_vm.Custom.ShowsPieces) _window.Pieces.Reset(new System.Windows.Point(d.Left, d.Top));
+            PlaceEditor(onlyIfCovering: true);
             SaveNow();
         }
 

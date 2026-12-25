@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-25 — Layouts in pieces (being built)
+
+### Added
+- A layout can be in up to four separate pieces, each anywhere on the screen. With Settings open, drag a tile well away from the overlay and it becomes a piece of its own; drag it onto another piece and it joins that. A Grid piece at the left or right side of the screen stacks its tiles.
+- A dragged tile follows the pointer over the whole screen. A line shows where it will land; with a panel around it, it will become a piece of its own. **Esc** puts it back.
+- The title bar shows beside the piece you point at, so no reading moves, and its buttons work on all pieces.
+- While you edit, a **Move** handle in the title bar moves the overlay, or the piece it stands beside; the pointer stays on it when the title bar changes sides at the edge of the screen. Dragging a reading still moves only that reading.
+- Settings opens close to the pointer, and clear of the pointer, the pieces and the title bar when the screen has room for that.
+- All pieces hide, lock and fade together. Each has its own size, and one at the edge of the screen stays there. The layout remembers where its pieces are and how large.
+
 ## 2026-12-25 — Tile alarms
 
 ### Added

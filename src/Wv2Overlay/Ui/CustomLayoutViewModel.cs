@@ -478,6 +478,7 @@ namespace Wv2Overlay.Ui
             var before = item.Box;
             var canvas = _canvas;
             PartFromOthers(item, edge);
+            if (PieceCount > 1) Arranged();
             if (item.Box != before || _canvas != canvas) Touched();
         }
 
@@ -522,6 +523,8 @@ namespace Wv2Overlay.Ui
         public void StartFrom(FreeStart start)
         {
             if (!IsFree) return;
+            foreach (var tile in AllTiles()) tile.Piece = 0;      // the shape is one piece
+            Renumber();
             // one size for all, so the shape comes out even: the size most boxes have now (a tie goes to the bigger)
             int span = Tiles.GroupBy(t => t.Shown).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key).Select(g => g.Key).FirstOrDefault();
             var size = new Size(span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow);
