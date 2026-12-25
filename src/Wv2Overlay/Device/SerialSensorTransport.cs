@@ -29,7 +29,9 @@ namespace Wv2Overlay.Device
         /// <summary>The mutex is opened lazily so a failure to open it cannot crash start-up.</summary>
         public SerialSensorTransport(Func<Mutex> mutexFactory) => _mutexFactory = mutexFactory;
 
-        public TransportResult Transact(byte command, int responseSize, out byte[] response)
+        public TransportResult Transact(byte command, int responseSize, out byte[] response) => Transact(command, responseSize, responseSize, out response);
+
+        public TransportResult Transact(byte command, int responseSize, int orSize, out byte[] response)
         {
             if (command != DevicePoller.CmdReadVendorData && command != DevicePoller.CmdReadSensorValues)
                 throw new ArgumentException($"Command 0x{command:X2} is not a permitted read-only command.", nameof(command));
@@ -62,12 +64,12 @@ namespace Wv2Overlay.Device
                 // asked, because 0483:5740 is the generic STM32 serial ID and other boards can share it.
                 if (command == DevicePoller.CmdReadSensorValues && _verifiedPort != null
                     && ports.Contains(_verifiedPort, StringComparer.OrdinalIgnoreCase))
-                    return Exchange(_verifiedPort, command, responseSize, out response);
+                    return Exchange(_verifiedPort, command, responseSize, orSize, out response);
 
                 var last = TransportResult.Failed;
                 foreach (var port in ports)
                 {
-                    last = Exchange(port, command, responseSize, out var reply);
+                    last = Exchange(port, command, responseSize, orSize, out var reply);
                     if (last != TransportResult.Ok) continue;
                     if (command == DevicePoller.CmdReadVendorData && reply.Length > 0 && reply[0] != DevicePoller.VendorId)
                     {
@@ -87,7 +89,7 @@ namespace Wv2Overlay.Device
         }
 
         /// <summary>One command/reply exchange on one port. The caller holds the shared mutex.</summary>
-        private static TransportResult Exchange(string portName, byte command, int responseSize, out byte[] response)
+        private static TransportResult Exchange(string portName, byte command, int responseSize, int orSize, out byte[] response)
         {
             response = Array.Empty<byte>();
             using var port = new SerialPort(portName, 115200, Parity.None, 8, StopBits.One)
@@ -112,8 +114,8 @@ namespace Wv2Overlay.Device
                     try { got += port.Read(buffer, got, responseSize - got); }
                     catch (TimeoutException) { break; }
                 }
-                if (got != responseSize) return TransportResult.Failed;
-                response = buffer;
+                if (got != responseSize && got != orSize) return TransportResult.Failed;
+                response = buffer[..got];
                 return TransportResult.Ok;
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidOperationException || ex is TimeoutException || ex is UnauthorizedAccessException)

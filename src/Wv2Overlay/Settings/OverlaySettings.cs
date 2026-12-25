@@ -45,7 +45,8 @@ namespace Wv2Overlay.Settings
         bool? HideHeader = null,   // the top row fades away until the pointer rests on the overlay; null until the user chooses
         double WakeDelay = 0.5,   // how long the pointer rests before it comes back
         bool TellAboutUpdates = true,   // ask GitHub at each start whether there is a newer version
-        System.Collections.Generic.Dictionary<string, string>? GroupColours = null)   // only the groups of the bar and text line whose colour the user changed
+        System.Collections.Generic.Dictionary<string, string>? GroupColours = null,   // only the groups of the bar and text line whose colour the user changed
+        PinSource PinSource = PinSource.Automatic)
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);
 

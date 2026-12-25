@@ -111,12 +111,12 @@ namespace Wv2Overlay.Ui
             }),
             new HelpSection("Fix a problem", new[]
             {
-                new HelpTopic("The overlay says “WVP2 not detected”", new[]
+                new HelpTopic("The overlay says “No pin source”", new[]
                 {
-                    "Check that the USB cable is firmly connected to the WireView Pro II.",
+                    "Check that the USB cable is firmly connected to the WireView.",
                     "Try another USB port or cable.",
                     "Unplug the cable, wait a few seconds and plug it back in.",
-                }, "No WireView? Total Power, Total Current and Avg Voltage can come from GPU-Z, HWiNFO64 or AIDA64: pick yours beside **GPU tool** on the **Readings** page. “Unsupported device” means it is not a WireView Pro II, the only model this app can read."),
+                }, "Some graphics cards have pin sensors of their own: see **Which cards work?** on the **Readings** page. Neither? Total Power, Total Current and Avg Voltage can come from GPU-Z, HWiNFO64 or AIDA64: pick yours beside **GPU tool** on the **Readings** page. “Unsupported device” means it is not a WireView this app knows."),
                 new HelpTopic("I can't see the overlay", new[]
                 {
                     "Press {show}, or click the app's icon in the apps tray near the Windows clock.",

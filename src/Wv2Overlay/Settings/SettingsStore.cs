@@ -137,6 +137,7 @@ namespace Wv2Overlay.Settings
                 Opacity = Math.Min(1.0, Math.Max(OverlaySettings.MinOpacity, Finite(s.Opacity, d.Opacity))),
                 Decimals = Math.Min(3, Math.Max(1, s.Decimals)),
                 HotSpot = Enum.IsDefined(typeof(HotSpotProvider), s.HotSpot) ? s.HotSpot : HotSpotProvider.GpuZ,
+                PinSource = Enum.IsDefined(typeof(PinSource), s.PinSource) ? s.PinSource : PinSource.Automatic,
                 Layout = Enum.IsDefined(typeof(OverlayLayout), s.Layout) ? s.Layout : OverlayLayout.Basic,
                 Custom = s.Custom == null ? null : ComponentCatalog.Sanitize(s.Custom),
                 BoxStyles = CleanStyles(s.BoxStyles, cardGB),

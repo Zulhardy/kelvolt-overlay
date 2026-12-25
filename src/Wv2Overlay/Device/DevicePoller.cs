@@ -16,7 +16,6 @@ namespace Wv2Overlay.Device
         public const byte CmdReadSensorValues = 0x04;
         public const string DeviceName = "WireView Pro II";
         public const byte VendorId = 0xEF;
-        private const byte ProductIdProII = 0x05;
 
         private readonly ISensorTransport _transport;
         private readonly TimeSpan _interval;
@@ -24,6 +23,8 @@ namespace Wv2Overlay.Device
         private readonly object _gate = new object();
         private LinkState? _published;
         private bool _vendorVerified;
+        private byte _product;
+        private int _size, _orSize;      // of the reply with the readings
         private int _missed;
         private Thread? _thread;
         private readonly ManualResetEventSlim _stop = new ManualResetEventSlim();
@@ -75,16 +76,18 @@ namespace Wv2Overlay.Device
                     if (r == TransportResult.NoDevice) { Disconnect(); return; }
                     if (r == TransportResult.AccessDenied) { LockDenied(); return; }
                     if (r != TransportResult.Ok || vendor.Length < 3) { FailedCycle(); return; }
-                    if (vendor[0] != VendorId || vendor[1] != ProductIdProII)
+                    if (vendor[0] != VendorId || WireViewModels.NameOf(vendor[1]) == null)
                     {
                         LastFrame = null; _missed = 0;
                         Publish(LinkState.Unsupported, null);
                         return;
                     }
                     _vendorVerified = true;
+                    _product = vendor[1];
+                    (_size, _orSize) = WireViewModels.IsII(_product) ? (SensorParser.FrameSizeII, SensorParser.FrameSizeIIShort) : (SensorParser.FrameSize, SensorParser.FrameSize);
                 }
 
-                var result = _transport.Transact(CmdReadSensorValues, SensorParser.FrameSize, out var bytes);
+                var result = _transport.Transact(CmdReadSensorValues, _size, _orSize, out var bytes);
                 if (result == TransportResult.NoDevice) { Disconnect(); return; }
                 if (result == TransportResult.AccessDenied) { LockDenied(); return; }
                 if (result != TransportResult.Ok || !SensorParser.TryParse(bytes, out var frame))
@@ -94,6 +97,8 @@ namespace Wv2Overlay.Device
                 }
 
                 _missed = 0;
+                _size = _orSize = bytes.Length;      // it keeps to one size, and waiting for a longer one takes time
+                frame = frame with { Model = WireViewModels.NameOf(_product)! };
                 LastFrame = frame;
                 Publish(LinkState.Connected, frame);
             }

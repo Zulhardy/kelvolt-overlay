@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-25 — WireView checks were read from the wrong place
+
+- Problem: **WireView checks** could show a fault that was not there when the power supply offers less than 600 W (for example "Fault" on a 450 W cable), and a real fault showed only as "Logged". Found while comparing the data layout with two other open-source programs.
+- Root cause: `SensorParser` read the two fault words at bytes 94 and 96. Byte 94 is the wattage the power supply offers (0 for 600 W); the fault words are at 96 and 98. The recorded test data has zeros in all of them, so the tests could not tell.
+- Fix: the words are read at 96 and 98.
+- Tests: `The_wattage_the_power_supply_offers_is_not_a_fault` and `Reads_active_and_logged_faults` (local only).
+- Regression risk: low. The new places agree with LibreHardwareMonitor and wireview-linux and fill the 100 bytes exactly. Which bit stands for which check has still not been seen with a real fault.
+
 ## 2026-12-25 — FPS stayed blank after its Windows trace was ended
 
 - Problem: FPS showed "—" until KelVolt was restarted. Seen when the automatic tests ran beside a running overlay.

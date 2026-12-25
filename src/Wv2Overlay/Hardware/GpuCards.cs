@@ -7,8 +7,9 @@ namespace Wv2Overlay.Hardware
 {
     public enum GpuBrand { Other, Nvidia, Amd, Intel }
 
-    /// <summary>One graphics chip of this PC. Luid is the id Windows knows it by, Integrated the processor's own graphics, Software an adapter that is no chip.</summary>
-    public sealed record GpuCard(string Name, GpuBrand Brand, long Luid, int Bus, double OwnMemoryMiB, double SharedMemoryMiB, bool Integrated, bool Software)
+    /// <summary>One graphics chip of this PC. Luid is the id Windows knows it by, Integrated the processor's own graphics, Software an adapter that is no chip.
+    /// Subsystem says which maker's card it is: the maker in the low half, the model in the high half.</summary>
+    public sealed record GpuCard(string Name, GpuBrand Brand, long Luid, int Bus, double OwnMemoryMiB, double SharedMemoryMiB, bool Integrated, bool Software, uint Subsystem = 0)
     {
         /// <summary>Below this a chip is taken to have no memory of its own, only a small reserved part, and to work in the PC's memory.</summary>
         private const double OwnMemoryNeededMiB = 1024;
@@ -72,7 +73,8 @@ namespace Wv2Overlay.Hardware
             int bus = Kmt.Query(luid, Address, address) ? BitConverter.ToInt32(address, 0) : -1;
             int flags = BitConverter.ToInt32(kind, 0);
             return new GpuCard(name, BrandOf(BitConverter.ToUInt32(ids, 4)), luid, bus, BitConverter.ToInt64(sizes, 0) / MiB, BitConverter.ToInt64(sizes, 16) / MiB,
-                (flags & IntegratedFlag) != 0, !IsReal(flags));
+                (flags & IntegratedFlag) != 0, !IsReal(flags),
+                BitConverter.ToUInt32(ids, 16) << 16 | BitConverter.ToUInt32(ids, 12) & 0xFFFF);
         }
     }
 }

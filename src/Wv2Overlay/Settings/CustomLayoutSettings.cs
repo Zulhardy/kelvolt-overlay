@@ -35,7 +35,7 @@ namespace Wv2Overlay.Settings
     /// <summary>One saved layout: a display name plus its arrangement, and for a preset which one it is (see <see cref="Presets"/>).</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null);
 
-    /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Board temps share the power connector's card and Hot Spot the GPU's.</summary>
+    /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Hot Spot shares the GPU's card, and the checks are on the card of the board temps.</summary>
     public enum ComponentGroup { WvpPower, WvpTemps, Gpu, GpuZReadings, Cpu, Performance }
 
     /// <summary>Title is the name the box itself shows, so menus and overlay always agree; Tip says more where that name is short.</summary>
@@ -93,7 +93,8 @@ namespace Wv2Overlay.Settings
 
         public static string GroupTitle(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Connector readings",   // board temps are on the same card
+            ComponentGroup.WvpPower => "Connector readings",
+            ComponentGroup.WvpTemps => "WireView readings",
             ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "GPU",                // so is Hot Spot, which another tool feeds
             ComponentGroup.Cpu => "CPU and RAM",
             _ => "Game performance",
@@ -102,32 +103,35 @@ namespace Wv2Overlay.Settings
         /// <summary>The group whose editor card shows this group's readings.</summary>
         public static ComponentGroup CardOf(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpTemps => ComponentGroup.WvpPower,
             ComponentGroup.GpuZReadings => ComponentGroup.Gpu,
             _ => g,
         };
 
+        /// <summary>The checks are with the pins on the bar, but only a WireView has them, so they are on its card.</summary>
+        public static ComponentGroup CardOf(ComponentInfo reading) => reading.Id == "checks" ? ComponentGroup.WvpTemps : CardOf(reading.Group);
+
         /// <summary>The short label on a card for where its readings come from; empty for none. Hot Spot has a drop-down of its own for its tool.</summary>
         public static string SourceLabel(ComponentGroup g) => CardOf(g) switch
         {
-            ComponentGroup.WvpPower => "WireView Pro II",
+            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "WireView Pro II",
             ComponentGroup.Gpu => "NVIDIA driver",
             ComponentGroup.Cpu or ComponentGroup.Performance => "Windows",
             _ => "",
         };
 
         /// <summary>What a connector reading's row on the Readings page says about its source; empty for nothing to say.</summary>
-        public static string ConnectorNote(string id, bool connected, string tool)
+        public static string ConnectorNote(string id, bool pins, string tool)
         {
-            if (Find(id) is not { Group: ComponentGroup.WvpPower or ComponentGroup.WvpTemps }) return "";
+            if (Find(id) is not { Group: ComponentGroup.WvpPower } || id == "checks") return "";
             bool backed = id is "totalCurrent" or "totalPower" or "avgVoltage";
-            return connected ? (backed ? $"+ {tool} backup" : "") : backed ? "from " + tool : "needs WVP2";
+            return pins ? (backed ? $"+ {tool} backup" : "") : backed ? "from " + tool : "needs a pin source";
         }
 
         /// <summary>Where a group's readings come from, shown as its header's tooltip.</summary>
         public static string? GroupNote(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "Read from the WireView Pro II (WVP2) over USB. Without it, Total Power, Total Current and Avg Voltage come from the tool picked for Hot Spot.",
+            ComponentGroup.WvpPower => "Read from a WireView over USB, or from the pin sensors of some graphics cards. Without either, Total Power, Total Current and Avg Voltage come from the GPU tool.",
+            ComponentGroup.WvpTemps => "Read from a WireView over USB. Nothing else has them.",
             ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Read from the graphics card's own driver, or from Windows. Hot Spot may need GPU-Z, HWiNFO64 or AIDA64.",
             ComponentGroup.Cpu => "CPU load and clock, and system RAM, are read from Windows. No extra software needed.",
             ComponentGroup.Performance => "FPS, frame time and the lows are read from Windows. No extra software needed; FPS needs a one-time permission.",

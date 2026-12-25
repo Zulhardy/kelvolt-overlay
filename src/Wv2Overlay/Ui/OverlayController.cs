@@ -100,6 +100,8 @@ namespace Wv2Overlay.Ui
             _window.SetFadeBoxContent(_fadeContent);
             _window.CloseWait = TimeSpan.FromSeconds(initial.CloseWaitSeconds);
             _vm.HotSpotProvider = _hotSpot;
+            _vm.PinSource = initial.PinSource;
+            _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.PinSource)) SaveNow(); };
             ApplyClickThrough();
             _window.MenuRequested += id => _menu.ShowAt(Cursor.Position, id == null ? null : (id, _vm.Custom.TitleOf(id)));
 
@@ -395,7 +397,8 @@ namespace Wv2Overlay.Ui
             (int)_window.CloseWait.TotalSeconds,
             LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
             HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates,
-            GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours)); }
+            GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
+            PinSource: _vm.PinSource); }
 
         public void SaveNow()
         {

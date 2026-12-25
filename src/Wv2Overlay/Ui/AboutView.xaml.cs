@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using Wv2Overlay.Updates;
@@ -22,8 +23,10 @@ namespace Wv2Overlay.Ui
         {
             InitializeComponent();
             _check = check;
-            VersionText.Text = "Version " + AboutInfo.Version;
-            AuthorText.Text = AboutInfo.Author;
+            VersionText.Text = $"Version {AboutInfo.Version} · by {AboutInfo.Author} · MIT licence";
+            HaveText.Text = "You have version " + AboutInfo.Version;
+            CreditCount.Text = AboutInfo.Credits.Count + " projects";
+            foreach (var credit in AboutInfo.Credits) CreditList.Children.Add(Line(credit));
         }
 
         private IOverlayOptions? _options;
@@ -79,6 +82,16 @@ namespace Wv2Overlay.Ui
             if (e.Delta > 0 ? NotesScroll.VerticalOffset > 0 : NotesScroll.VerticalOffset < NotesScroll.ScrollableHeight) return;
             e.Handled = true;
             NotesLine.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
+        }
+
+        private UIElement Line(Credit credit)
+        {
+            var link = new Hyperlink(new Run(credit.Project)) { Foreground = new SolidColorBrush(Color.FromRgb(0x5D, 0xAD, 0xE2)), ToolTip = "Opens " + credit.Url.Replace("https://", "") + " in your browser" };
+            link.Click += (_, __) => Open(credit.Url);
+            var name = new TextBlock(link);
+            if (credit.Author.Length > 0) name.Inlines.Add(new Run(" by " + credit.Author));
+            var what = new TextBlock { Text = credit.What, FontSize = 11, Foreground = (Brush)FindResource("Secondary"), TextWrapping = TextWrapping.Wrap };
+            return new Border { Style = (Style)FindResource("Line"), Child = new StackPanel { Children = { name, what } } };
         }
 
         private static UIElement Line(NoteLine line, bool first)

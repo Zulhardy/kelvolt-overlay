@@ -36,6 +36,9 @@ namespace Wv2Overlay.Ui
         /// <summary>The name of the device a card is about (the graphics card, the processor); empty for none.</summary>
         public string DeviceText(ComponentGroup group) => _labels[group].Device.Text;
         private readonly Dictionary<string, TextBlock> _notes = new Dictionary<string, TextBlock>();
+        /// <summary>Why the WireView card has no numbers, or some of them.</summary>
+        public TextBlock? BoardNote { get; private set; }
+
         public string NoteText(string id) => _notes[id].Text;
         private readonly OverlayViewModel? _overlay;
         private readonly Action<HotSpotProvider>? _chooseHotSpot;
@@ -81,16 +84,16 @@ namespace Wv2Overlay.Ui
                 GpuToolCard.Visibility = Visibility.Visible;
                 HotSpotBox.ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" };
                 ShowGpuTool();
+                PinPanel.Attach(_overlay);
             }
             foreach (var (group, items) in ComponentCatalog.Groups())
             {
-                // Board temps join the power connector's card, and Hot Spot (another tool feeds it) the GPU's.
-                var card = ComponentCatalog.CardOf(group);
-                if (!_groups.ContainsKey(card)) AddCard(card);
-                var rows = (StackPanel)_groups[card].Content;
                 foreach (var info in items)
                 {
-                    rows.Children.Add(MakeRow(info));
+                    // Hot Spot (another tool feeds it) joins the GPU's card.
+                    var card = ComponentCatalog.CardOf(info);
+                    if (!_groups.ContainsKey(card)) AddCard(card);
+                    ((StackPanel)_groups[card].Content).Children.Add(MakeRow(info));
                     _counts[card].Ids.Add(info.Id);
                 }
             }
@@ -103,9 +106,14 @@ namespace Wv2Overlay.Ui
             if (_overlay != null && _groups.TryGetValue(ComponentGroup.WvpPower, out var connector))
                 ((StackPanel)connector.Content).Children.Add(new TextBlock
                 {
-                    Text = "Without a WVP2, read from the GPU tool above", FontSize = 11, Opacity = 0.65,
+                    Text = "Without a pin source, the totals are read from the GPU tool above", FontSize = 11, Opacity = 0.65,
                     TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0),
                 });
+            if (_overlay != null && _groups.TryGetValue(ComponentGroup.WvpTemps, out var board))
+            {
+                BoardNote = new TextBlock { FontSize = 11, Opacity = 0.65, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+                ((StackPanel)board.Content).Children.Insert(0, BoardNote);
+            }
             UpdateConnectorSources();
             UpdateGpuSource();
             if (_overlay != null) BarList.Attach(_overlay);
@@ -595,7 +603,8 @@ namespace Wv2Overlay.Ui
             "WireView Pro II" => (Frozen("#4A2F12"), Frozen("#FFB45E")),
             "NVIDIA driver" => (Frozen("#16401F"), Frozen("#7BE08F")),
             "AMD driver" => (Frozen("#4A1D1D"), Frozen("#FF9C8A")),
-            "WVP2 not detected" => (Frozen("#2C3B4A"), Frozen("#B6C3CF")),
+            "none" => (Frozen("#2C3B4A"), Frozen("#B6C3CF")),
+            "card" => (Frozen("#4A1B22"), Frozen("#FF9AA5")),
             _ => (Frozen("#16324F"), Frozen("#7CC0FF")),
         };
 
@@ -620,7 +629,7 @@ namespace Wv2Overlay.Ui
             _boxes[info.Id] = box;
             if (_overlay == null) { box.Content = new TextBlock { Text = info.Title }; return box; }
 
-            var row = new ReadingRow(_overlay, info, box, ComponentCatalog.CardOf(info.Group) == ComponentGroup.WvpPower ? MakeNote(info.Id) : null);
+            var row = new ReadingRow(_overlay, info, box, ComponentCatalog.CardOf(info) == ComponentGroup.WvpPower ? MakeNote(info.Id) : null);
             if (row.OpenButton != null) row.OpenButton.Click += (_, __) => OpenReading(row);
             _rows[info.Id] = row;
             return row;
@@ -669,19 +678,29 @@ namespace Wv2Overlay.Ui
             if (_overlay != null && _labels.TryGetValue(ComponentGroup.Gpu, out var card)) ShowSource(card.Source, _overlay.GpuSource, _overlay.GpuSource);
         }
 
-        /// <summary>The connector card says whether the WireView is there, and each of its rows where the value comes from.</summary>
+        /// <summary>The model, without the name of its edition.</summary>
+        private string WireViewLabel => _overlay!.WireViewModel?.StartsWith("WireView II") == true ? "WireView II" : ComponentCatalog.SourceLabel(ComponentGroup.WvpPower);
+
+        /// <summary>The connector card says where the pins come from, and each of its rows where the value comes from.</summary>
         private void UpdateConnectorSources()
         {
             if (_overlay == null) return;
             if (_labels.TryGetValue(ComponentGroup.WvpPower, out var card))
             {
-                // the status, without the lock message's long explanation
-                string text = _overlay.WireViewConnected ? ComponentCatalog.SourceLabel(ComponentGroup.WvpPower) : _overlay.StatusText.Split(" (")[0];
-                ShowSource(card.Source, text, _overlay.WireViewConnected ? text : "WVP2 not detected");
+                if (_overlay.PinsFrom == PinsFrom.WireView) ShowSource(card.Source, WireViewLabel, "WireView Pro II");
+                else if (_overlay.PinsFrom == PinsFrom.Card) ShowSource(card.Source, _overlay.PinCard!.Short, "card");
+                else ShowSource(card.Source, _overlay.StatusText.Split(" (")[0], "none");      // without the lock message's long explanation
+            }
+            if (_labels.TryGetValue(ComponentGroup.WvpTemps, out var board))
+            {
+                if (_overlay.WireViewConnected) ShowSource(board.Source, WireViewLabel, "WireView Pro II");
+                else ShowSource(board.Source, "No WireView", "none");
+                BoardNote!.Text = !_overlay.WireViewConnected ? "These come only from a WireView connected over USB" : WireViewLabel == "WireView II" ? "A WireView II has no probes" : "";
+                BoardNote.Visibility = BoardNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
             foreach (var pair in _notes)
             {
-                pair.Value.Text = ComponentCatalog.ConnectorNote(pair.Key, _overlay.WireViewConnected, _overlay.ToolName);
+                pair.Value.Text = ComponentCatalog.ConnectorNote(pair.Key, _overlay.PinsFrom != PinsFrom.None, _overlay.ToolName);
                 ((Border)pair.Value.Parent).Visibility = pair.Value.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
         }
@@ -690,7 +709,8 @@ namespace Wv2Overlay.Ui
         {
             if (e.PropertyName == nameof(OverlayViewModel.FpsStatus) || e.PropertyName == nameof(OverlayViewModel.FpsSetupRequested)
                 || e.PropertyName == nameof(OverlayViewModel.FpsChange)) UpdateFpsSetup();
-            if (e.PropertyName == nameof(OverlayViewModel.WireViewConnected) || e.PropertyName == nameof(OverlayViewModel.StatusText) || e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) UpdateConnectorSources();
+            PinPanel.OnOverlayChanged(e);
+            if (e.PropertyName == nameof(OverlayViewModel.PinsFrom) || e.PropertyName == nameof(OverlayViewModel.WireViewConnected) || e.PropertyName == nameof(OverlayViewModel.StatusText) || e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) UpdateConnectorSources();
             if (e.PropertyName == nameof(OverlayViewModel.GpuSource)) UpdateGpuSource();
             if (e.PropertyName == nameof(OverlayViewModel.GpuName) || e.PropertyName == nameof(OverlayViewModel.CpuName)) UpdateDeviceNames();
             if (e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) ShowGpuTool();
