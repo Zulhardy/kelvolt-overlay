@@ -99,6 +99,12 @@ namespace Wv2Overlay.Ui
                     "Choose **Alarm** and switch on **Tile alarm**. Past its Warning number the tile pulses in yellow, and past Critical in red and twice as fast.",
                     "Click **Timing** to change how long it waits, pulses and rests. The round arrow beside it uses the global setting again.",
                 }, "The **Alerts** menu has the times for every tile, and **All on** and **All off**. The pins have their alarm on from the start. While it rests, the tile keeps its colour until the reading is back to normal. With **Alert mode** on, its alerts are used instead.", SettingsPage.Alerts, Words: "alarm warning blink flash hot yellow red"),
+                new HelpTopic("Hear a sound when something is too high", new[]
+                {
+                    "Open the **Alerts** menu.",
+                    "Beside **Alarm sound**, pick **Glass chime**, **Wooden tap** or **Soft pulse**. You hear the Warning sound and then the Critical one.",
+                    "Drag **Volume** until it is right for your speakers or headphones, best with a game running.",
+                }, "It sounds once at Warning and about every 10 seconds while a reading is past Critical. It goes with the tile alarms, or with **Alert mode** when that is on. A bar or text only sounds in **Alert mode**, and a hidden overlay is silent. **Off** switches it off.", SettingsPage.Alerts, Words: "sound alarm volume loud quiet mute beep chime noise audio"),
                 new HelpTopic("Start from a ready-made layout", new[]
                 {
                     "Open the **Layout** menu.",

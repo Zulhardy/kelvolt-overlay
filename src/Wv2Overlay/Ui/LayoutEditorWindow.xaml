@@ -436,6 +436,38 @@
                             </Border>
                         </StackPanel>
                     </Border>
+                    <TextBlock Text="Sound" Style="{StaticResource CardTitle}"/>
+                    <Border Style="{StaticResource CardBox}">
+                        <StackPanel>
+                            <Border Style="{StaticResource FirstLine}">
+                                <DockPanel>
+                                    <Button x:Name="SoundPlay" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x25B6;" Width="34" Margin="6,0,0,0" VerticalAlignment="Center" Click="OnSoundPlay"
+                                            AutomationProperties.Name="Play the alarm sound" ToolTip="Plays the Warning sound and then the Critical one"/>
+                                    <ComboBox x:Name="SoundBox" x:FieldModifier="public" DockPanel.Dock="Right" Width="150" VerticalAlignment="Center" SelectionChanged="OnSound" AutomationProperties.Name="Alarm sound">
+                                        <ComboBoxItem Content="Off"/>
+                                        <ComboBoxItem Content="Glass chime"/>
+                                        <ComboBoxItem Content="Wooden tap"/>
+                                        <ComboBoxItem Content="Soft pulse"/>
+                                    </ComboBox>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Alarm sound"/>
+                                        <TextBlock x:Name="SoundNote" x:FieldModifier="public" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border x:Name="VolumeLine" x:FieldModifier="public" Style="{StaticResource Line}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=VolumeSlider, StringFormat={}{0:0}%}"/>
+                                    <Slider x:Name="VolumeSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="5" Maximum="100" Value="50" AutomationProperties.Name="Volume"
+                                            TickFrequency="5" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" ValueChanged="OnVolume"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Volume"/>
+                                        <TextBlock Text="Only of this sound. Plays when you let go" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
                     <StackPanel x:Name="TileAlarms" x:FieldModifier="public">
                         <TextBlock Text="Tile alarms" Style="{StaticResource CardTitle}"/>
                         <Border Style="{StaticResource CardBox}">

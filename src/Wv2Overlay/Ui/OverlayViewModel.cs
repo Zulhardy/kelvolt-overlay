@@ -302,6 +302,12 @@ namespace Wv2Overlay.Ui
         {
             if (_alerts.On) _monitor.Update(WatchedReadings().ToList(), Now());
             if (AlertBoxesOnly) FillAlertBoxes();
+            TellAlertState();
+            UpdateSound();      // last: what is on screen can have changed
+        }
+
+        private void TellAlertState()
+        {
             string state = $"{AlertActive} {AlertShowing} {AlertBoxesOnly} {_alertBoxesKey} {string.Join(",", Enumerable.Range(0, Custom.PieceCount).Where(p => Custom.IsHidden(p) && AlertIn(p)))}";
             if (state == _alertState) return;
             _alertState = state;

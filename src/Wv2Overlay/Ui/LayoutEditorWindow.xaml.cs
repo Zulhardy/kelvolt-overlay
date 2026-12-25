@@ -50,6 +50,8 @@ namespace Wv2Overlay.Ui
             _shortest = Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
             _savedTimer.Tick += (_, __) => HideSaved();
             Closed += (_, __) => _savedTimer.Stop();
+            _volumeTimer.Tick += (_, __) => PlayNewVolume();
+            Closed += (_, __) => _volumeTimer.Stop();
             PageHelp.PageWanted += ShowPage;
             PageHelp.ReadingsWanted += () => ReadingsWanted?.Invoke();
             if (_overlay != null) BarList.Attach(_overlay);
@@ -430,6 +432,13 @@ namespace Wv2Overlay.Ui
             AlarmCount.Text = !_overlay.ShowCustomTiles ? "This layout has no tiles: it is a bar or text"
                 : $"On for {alarms.Count(alerts.AlarmOn)} of {alarms.Count} tiles. Click a reading to switch only its own";
             SharedTiming.Refresh();
+            SoundBox.SelectedIndex = (int)alerts.Sound;
+            bool sounds = alerts.Sound != Settings.AlarmSound.Off;
+            SoundPlay.IsEnabled = sounds;
+            VolumeLine.Visibility = sounds ? Visibility.Visible : Visibility.Collapsed;
+            VolumeSlider.Value = alerts.SoundVolume;
+            SoundNote.Text = alerts.On || _overlay.ShowCustomTiles ? "Once at Warning, every 10 seconds while Critical"
+                : "Tile alarms need tiles. For a bar or text, switch on Alert mode to hear it";
             foreach (var button in new[] { AlertEverything, AlertTripped, AlertChosen })
                 Choose(button, int.Parse((string)button.Tag) == (int)alerts.Show);
             foreach (var button in new[] { PlaceLeft, PlaceCenter, PlaceRight, PlaceOwn })
@@ -485,6 +494,35 @@ namespace Wv2Overlay.Ui
         }
 
         private void OnAlertMode(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts with { On = AlertBox.IsChecked == true };
+
+        private void OnSound(object sender, SelectionChangedEventArgs e)
+        {
+            var sound = (Settings.AlarmSound)SoundBox.SelectedIndex;
+            if (!IsInitialized || _overlay == null || sound == _overlay.Alerts.Sound) return;
+            _overlay.Alerts = _overlay.Alerts with { Sound = sound };
+            _overlay.PreviewSound();
+        }
+
+        private void OnSoundPlay(object sender, RoutedEventArgs e) => _overlay!.PreviewSound();
+
+        /// <summary>Waits for the slider to be let go, so dragging it does not start the sound at every step.</summary>
+        private readonly System.Windows.Threading.DispatcherTimer _volumeTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+
+        private void OnVolume(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            int volume = (int)Math.Round(e.NewValue);
+            if (!IsInitialized || _overlay == null || volume == _overlay.Alerts.SoundVolume) return;
+            _overlay.Alerts = _overlay.Alerts with { SoundVolume = volume };
+            _volumeTimer.Stop();
+            _volumeTimer.Start();
+        }
+
+        private void PlayNewVolume()
+        {
+            if (VolumeSlider.IsMouseCaptureWithin) return;      // still held
+            _volumeTimer.Stop();
+            _overlay!.PreviewSound();
+        }
 
         private void OnAllAlarms(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts.WithAllAlarms(sender == AlarmsOn);
 
