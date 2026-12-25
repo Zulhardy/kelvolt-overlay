@@ -10,15 +10,16 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>
-    /// The menu of one overlay: how see-through it is, what it is shown as, how it is arranged, its place and size, and which readings are in it. With several
-    /// overlays each of the first three follows the global setting until it is changed here, and a round arrow lets it follow again.
+    /// The menu of one overlay: how see-through it is, what it is shown as, how it is arranged, its place and size, and which readings are in it. While it is
+    /// open the tiles of that overlay can be dragged and changed on the screen, or its bar and text arranged. Settings has what goes for all overlays.
     /// </summary>
     public sealed class OverlayPanel : SideMenu
     {
         private readonly CustomLayoutViewModel _layout;
         private readonly IOverlayOptions? _options;
         private readonly List<Button> _showAs = new(), _arrange = new();
-        private readonly Border _arrangeLine, _allLine, _byHandLine, _number;
+        private readonly Border _arrangeLine, _byHandLine, _groupsCard, _number;
+        private readonly TextBlock _arrangeNote = Small();
         private readonly TextBlock _numberText = new TextBlock { FontWeight = FontWeights.Bold, Foreground = FaultViewModel.Frozen("#0B131B"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _readingsNote = Small();
         private readonly OpenMark _readingsMark = new OpenMark();
@@ -48,43 +49,23 @@ namespace Wv2Overlay.Ui
             }, () => overlay.OpenSetting(GlobalSetting.BackgroundOpacity));
             BackgroundLine.SetResourceReference(StyleProperty, "FirstLine");
 
-            StackPanel Row(Button arrow, Border choice)
-            {
-                arrow.Margin = new Thickness(0, 0, 8, 0);
-                return new StackPanel { Orientation = Orientation.Horizontal, Children = { arrow, choice } };
-            }
-            ShowAsNote = new SettingNote("this overlay", () => overlay.OpenSetting(GlobalSetting.ShowAs), "Layout menu");
-            ShowAsReset = new ResetButton("Reset Show as", OpacityLine.Again);
-            ShowAsReset.Click += (_, __) => _layout.SetShowAs(Piece, null);
-            ArrangeNote = new SettingNote("this overlay", () => overlay.OpenSetting(GlobalSetting.Arrange), "Layout menu");
-            ArrangeReset = new ResetButton("Reset Arrange", OpacityLine.Again);
-            ArrangeReset.Click += (_, __) => _layout.SetShape(Piece, null);
             var looks = Choice(Looks.Select(l => (l.Name, (Action)(() => _layout.SetShowAs(Piece, l.What)))), _showAs);
             var shapes = Choice(Shapes.Select(s => (s.Name, (Action)(() =>
             {
                 if (IsByHand) _layout.ResetArrangement(Piece);
                 _layout.SetShape(Piece, s.Shape);
             }))), _arrange);
-            foreach (var button in _showAs.Concat(_arrange)) button.Padding = new Thickness(8, 4, 8, 4);      // with the arrow, all of it still fits beside its name
 
             ArrangementReset = new ResetButton { Words = "Reset arrangement", ToolTip = "The bar or text arranges itself again: across at the top or bottom of the screen, standing at a side" };
             ArrangementReset.Click += (_, __) => _layout.ResetArrangement(Piece);
-            UseForAllButton = new Button { Content = "Use for all", ToolTip = "The other overlays then look like this one" };
-            AutomationProperties.SetName(UseForAllButton, "Use for all overlays");
-            UseForAllButton.Click += (_, __) =>
-            {
-                if (_options != null && _layout.OwnOpacityOf(Piece) is { } own) _options.Opacity = own;
-                _layout.UseForAll(Piece);
-            };
             ResetButton = new ResetButton { Words = "Reset", ToolTip = "Put it back at its starting place and size" };
             ResetButton.Click += (_, __) => { reset?.Invoke(Piece); SyncUndo(); };
 
             var lines = new StackPanel();
             if (_options != null) lines.Children.Add(BackgroundLine);
-            lines.Children.Add(Line("Show as", Row(ShowAsReset, looks), ShowAsNote));
-            lines.Children.Add(_arrangeLine = Line("Arrange", Row(ArrangeReset, shapes), ArrangeNote));
+            lines.Children.Add(Line("Show as", looks));
+            lines.Children.Add(_arrangeLine = Line("Arrange", shapes, _arrangeNote));
             lines.Children.Add(_byHandLine = Line("Arranged by you", ArrangementReset, Small("It keeps this shape wherever you put it")));
-            lines.Children.Add(_allLine = Line("Use for all overlays", UseForAllButton, Small("Makes these three the global setting")));
             if (reset != null) lines.Children.Add(Line("Position and size", ResetButton));
 
             RemoveButton = new Button { Content = "Remove", ToolTip = "Take it out of the layout, with its readings", Foreground = FaultViewModel.Frozen("#FF8A80") };
@@ -97,12 +78,14 @@ namespace Wv2Overlay.Ui
             };
             var all = new StackPanel();
             all.Children.Add(Card(lines));
+            Groups.Attach(overlay);
+            all.Children.Add(_groupsCard = Card(new StackPanel { Children = { new TextBlock { Text = "Groups on the bar", Margin = new Thickness(0, 7, 0, 0) }, Small("Drag one here, or on the bar by its name"), Groups } }));
             all.Children.Add(Card(MakeReadings()));
             Build(_number, all, RemoveButton, HideButton);
 
             _layout.Changed += Refresh;
             if (_options != null) _options.Changed += Refresh;
-            Closed += (_, __) => { _layout.Changed -= Refresh; if (_options != null) _options.Changed -= Refresh; };
+            Closed += (_, __) => { _layout.MarkedGroup = null; _layout.Changed -= Refresh; if (_options != null) _options.Changed -= Refresh; };
             Refresh();
         }
 
@@ -150,18 +133,17 @@ namespace Wv2Overlay.Ui
         public OpacityLine BackgroundLine { get; }
         public IReadOnlyList<Button> ShowAsButtons => _showAs;
         public IReadOnlyList<Button> ArrangeButtons => _arrange;
-        public SettingNote ShowAsNote { get; }
-        public SettingNote ArrangeNote { get; }
+        public string ArrangeNote => _arrangeNote.Text;
 
-        /// <summary>Let this overlay follow the global setting again; grey while it does.</summary>
-        public Button ShowAsReset { get; }
-        public Button ArrangeReset { get; }
+        /// <summary>The groups of a bar, to put in order and switch on or off; there while this overlay is one.</summary>
+        public BarGroupList Groups { get; } = new BarGroupList();
+        public bool ShowsGroups => _groupsCard.Visibility == Visibility.Visible;
+
+        public override void Commit() => Groups.Commit();
 
         /// <summary>For a bar or text the user arranged by hand.</summary>
         public Button ArrangementReset { get; }
 
-        /// <summary>What this overlay has becomes the global setting, for all of them.</summary>
-        public Button UseForAllButton { get; }
         public Button ResetButton { get; }
         public Button RemoveButton { get; }
 
@@ -222,13 +204,9 @@ namespace Wv2Overlay.Ui
             _arrange[^1].Visibility = When(format.ShowAs == ShowAs.Tiles);      // a bar and text cannot be placed freely
             _arrangeLine.Visibility = When(format.ShowAs != ShowAs.Bar);
             _byHandLine.Visibility = When(format.ShowAs != ShowAs.Tiles && _layout.IsArranged(Piece));
-            bool ownLook = _layout.OwnShowAsOf(Piece) != null, ownShape = _layout.OwnShapeOf(Piece) != null;
-            ShowAsNote.Show(ownLook);
-            ArrangeNote.Show(ownShape);
-            ShowAsReset.IsEnabled = ownLook;
-            ArrangeReset.IsEnabled = ownShape;
-            ShowAsNote.Visibility = ArrangeNote.Visibility = ShowAsReset.Visibility = ArrangeReset.Visibility = _allLine.Visibility = When(several);      // the only overlay has nothing to follow
-            UseForAllButton.IsEnabled = Enumerable.Range(0, _count).Any(p => _layout.OwnShowAsOf(p) != null || _layout.OwnShapeOf(p) != null || _layout.OwnOpacityOf(p) != null);
+            _arrangeNote.Text = format.ShowAs == ShowAs.Text ? "Drag a group or reading to move it" : format.IsFree ? "Drag a tile, or its side or corner" : "Drag its tiles to move them";
+            _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar);
+            if (ShowsGroups) Groups.Refresh();
 
             _readingsNote.Text = $"{_held.Count} in this overlay. {(ShowsReadings ? "Tick to add, untick to take out" : "Click to add or take out")}";
             _readingsList.Visibility = When(ShowsReadings);

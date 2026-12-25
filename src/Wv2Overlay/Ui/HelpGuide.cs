@@ -36,26 +36,22 @@ namespace Wv2Overlay.Ui
     /// {peek} the times set in Settings (<see cref="HelpTimes"/>).</summary>
     public static class HelpGuide
     {
-        /// <summary>The topic about separate overlays, which the Layout page opens.</summary>
-        public static HelpTopic Separate => Sections.SelectMany(s => s.Topics).First(t => t.Title == SeparateTitle);
-        private const string SeparateTitle = "Split into several overlays, or combine them";
-
         public static IReadOnlyList<HelpSection> Sections { get; } = new[]
         {
             new HelpSection("How to", new[]
             {
                 new HelpTopic("Move and resize tiles", new[]
                 {
-                    "Open the **Layout** menu, then point at a tile on the overlay. Its buttons appear.",
+                    "Point at the overlay and click the wrench beside it. Then point at a tile: its buttons appear.",
                     "Drag a tile to move it. Far from the others it becomes an overlay of its own.",
                     "Click its size button to go through Small, Medium and Large.",
                     "Click ◀ or ▶ for another design, ◐ to make the tile see-through, or ✕ to remove it.",
-                    "Click **Save** at the bottom.",
-                }, "With **Freeform (advanced)** you drag the side or corner of a tile instead, to any size. Changed your mind? **Undo** goes back to the last save.", SettingsPage.Layout, HelpScene.Tiles, Words: "bigger smaller size order arrange"),
+                    "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
+                }, "Only the overlay whose menu is open can be changed. With **Freeform** beside **Arrange** you put its tiles anywhere, and drag a side or corner for any size.", Scene: HelpScene.Tiles, Words: "bigger smaller size order arrange"),
                 new HelpTopic("Lock it for your game", new[]
                 {
                     "Click the padlock in the title bar, or press {lock}.",
-                    "It turns amber. Your clicks now go to the game.",
+                    "It turns solid yellow. Your clicks now go to the game.",
                     "Click it again to unlock.",
                 }, "The buttons in the title bar work even while the overlay is locked. To choose whether **Done** asks to lock it, use **When I click Done** in the **Controls** menu.",
                     SettingsPage.Controls, HelpScene.Lock, Words: "unlock click-through mouse"),
@@ -72,7 +68,7 @@ namespace Wv2Overlay.Ui
                     "Point at the overlay and click the list below the wrench, or right-click it and choose **Readings…**.",
                     "What is on the overlay is at the top. Under **More readings**, click a category to open it, and switch a reading on.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
-                }, "The icon near the clock has **Readings…** in its menu too. With several overlays, a new reading joins the one whose list you clicked, and the numbers beside it move it to another. While Settings is open, click **Save** there. To put a preset back as it was, open the **Layout** menu in Settings and click **Restore preset**.",
+                }, "The icon near the clock has **Readings…** in its menu too. With several overlays, a new reading joins the one whose list you clicked, and the numbers beside it move it to another. To put a preset back as it was, open the **Layout** menu in Settings and click **Restore preset**.",
                     Scene: HelpScene.Readings, Words: "add remove show sensor list", Readings: true),
                 new HelpTopic("Colours and limits", new[]
                 {
@@ -83,13 +79,13 @@ namespace Wv2Overlay.Ui
                     Scene: HelpScene.Colours, Words: "color red yellow", Readings: true),
                 new HelpTopic("Arrange the bar", new[]
                 {
-                    "Open the **Layout** menu and pick **Bar**.",
+                    "Point at the overlay and click the wrench beside it. Beside **Show as**, pick **Bar**.",
                     "On the overlay, drag a group by its name. A blue line shows where it goes: beside another group, or above or below it. A reading moves the same way, inside its own group.",
-                    "Use the switch beside a group to turn all of it off or on.",
+                    "Under **Groups on the bar** in the menu, use the switch beside a group to turn all of it off or on.",
                     "Click its coloured square for another colour, or **Change** to choose its readings.",
-                    "Click **Save** at the bottom.",
-                }, "To order the readings of a group, click **Change**, then **Set order**, and click them one after another. **Reset to default** puts them back.",
-                    SettingsPage.Layout, HelpScene.Bar, Words: "order colour group"),
+                    "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
+                }, "Drag a group far away to make a new overlay of it, or onto another overlay to add it there. To order the readings of a group, click **Change**, then **Set order**, and click them one after another. **Reset to default** puts them back.",
+                    Scene: HelpScene.Bar, Words: "order colour group"),
             }, Cards: true),
             new HelpSection("More", new[]
             {
@@ -111,27 +107,28 @@ namespace Wv2Overlay.Ui
                     "Under **Start from a ready-made layout**, click a picture. It makes a new layout and puts the overlay in its place on the screen. Click another picture to try that one instead.",
                     "Click **Save** at the bottom, or **Undo** to go back to what you had.",
                 }, "**Pins only** needs a WireView or a graphics card with pin sensors. A ready-made layout remembers where you put it, so picking it again takes the overlay there. Everything in it can be changed like in any other layout.", SettingsPage.Layout, Words: "preset template gamer top left right new begin"),
-                new HelpTopic(SeparateTitle, new[]
+                new HelpTopic("Split into several overlays, or combine them", new[]
                 {
-                    "Open the **Layout** menu and pick **Tiles**.",
+                    "Point at the overlay and click the wrench beside it.",
                     "On the overlay, drag a tile far away from the others. Let go, and it is an overlay of its own.",
-                    "Drag more tiles onto it, or drag them back to join them again.",
+                    "Drag more tiles onto the new one. To bring a tile back, open the menu of the overlay it is in and drag it from there.",
                     "Drag **Move** in the title bar to put that overlay where you want it. Drag its corner to resize it.",
-                    "Click **Save** at the bottom.",
-                }, "A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. Hold it a little higher than the other one to put its tiles first, or lower to put them last; in a **Row** it is left or right. A label says which. For all at once, right-click one and choose **Combine into one overlay**. **Undo** in the box that follows separates them again. **Esc** puts back a tile you are dragging. With **Bar** or **Text line**, each overlay is a bar or text of its own. To mix them, point at an overlay and click the wrench beside it, then choose **Show as** and **Arrange** for that one. The round arrow beside each uses the global setting again, and **Use for all** gives the others the same. A bar or text runs across at the top or bottom of the screen and stands up at the left or right side. Locking, hiding and the other buttons work on all of them.", SettingsPage.Layout, HelpScene.Separate, Words: "pieces separate split multiple several format own different mix freeform standing vertical"),
+                    "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
+                }, "A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. Hold it a little higher than the other one to put its tiles first, or lower to put them last; in a **Row** it is left or right. A label says which. For all at once, right-click one and choose **Combine into one overlay**. **Undo** in the box that follows separates them again. **Esc** puts back a tile you are dragging. With **Bar** or **Text line**, each overlay is a bar or text of its own. The one you drop takes the look of the one it lands on. Each overlay has its own **Show as** and **Arrange** in its menu, so you can mix them. A bar or text runs across at the top or bottom of the screen and stands up at the left or right side. Locking, hiding and the other buttons work on all of them.", Scene: HelpScene.Separate, Words: "pieces separate split multiple several format own different mix freeform standing vertical"),
                 new HelpTopic("Change one overlay", new[]
                 {
                     "Point at the overlay and click the wrench beside it, or right-click it and choose **Overlay 2 settings**, or whichever number it has.",
-                    "Change **Background opacity**, **Show as** or **Arrange**. With several overlays only this one changes; the round arrow beside each uses the global setting again.",
+                    "Change **Background opacity**, **Show as** or **Arrange**. With several overlays, only this one changes.",
+                    "Drag its tiles on the overlay to put them in order.",
                     "Click **Readings** and tick what you want in it. Ticking one that is in another overlay moves it here.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
-                }, "The list below the wrench opens the **Readings** menu, with every reading. This works with Settings closed. **Use for all** makes these three the global setting. With one overlay, everything here is the global setting.", Words: "wrench menu add reading move number tick bar grid row column"),
+                }, "The list below the wrench opens the **Readings** menu, with every reading. To change every overlay at once, use the **Layout** and **Appearance** menus in Settings.", Words: "wrench menu add reading move number tick bar grid row column"),
                 new HelpTopic("Hide or remove one of several overlays", new[]
                 {
                     "Right-click the overlay and choose **Hide overlay 2**, or whichever number it has. It goes away and keeps its place.",
                     "To bring it back, right-click another overlay, or the icon near the clock, and choose **Show overlay 2**.",
                     "To take it out of the layout, right-click it and choose **Remove overlay 2**. Its readings go with it, so KelVolt asks first.",
-                }, "**Undo** in the box that follows puts a removed overlay back. You can also use the switches under **Separate overlays** in the **Layout** menu, and **Hide** and **Remove** in the settings of an overlay. While you edit the layout, hidden overlays show faintly. The last one on screen stays on; **Hide all overlays** hides that one too. With **Alert mode** on, the readings of a hidden overlay can still set off an alert.", SettingsPage.Layout, Words: "delete dismiss close show again bring back missing gone"),
+                }, "**Undo** in the box that follows puts a removed overlay back. **Hide** and **Remove** are also in the settings of an overlay. A hidden overlay shows faintly while its own settings are open. The last one on screen stays on; **Hide all overlays** hides that one too. With **Alert mode** on, the readings of a hidden overlay can still set off an alert.", Words: "delete dismiss close show again bring back missing gone"),
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
                     "Drag the overlay to where you want it. Drag an edge or a corner to resize it.",
@@ -143,14 +140,14 @@ namespace Wv2Overlay.Ui
                     "**X** closes the app. The first click turns it red, and a second click within {close} closes it.",
                     "**Bell** turns alert mode on or off. It is yellow when on.",
                     "**Eye** hides the overlay. Click the small eye in the corner of the screen to bring it back.",
-                    "**Padlock** locks or unlocks the overlay. It is amber when locked.",
+                    "**Padlock** locks or unlocks the overlay. It is solid yellow when locked.",
                 }, "No title bar? Rest the pointer on the overlay. To change the time for the second click, use **Second click on X within** in the **Controls** menu.", Scene: HelpScene.Buttons, Words: "icons close quit exit hide"),
                 new HelpTopic("Change one reading", new[]
                 {
                     "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
                     "**Look** has its name, size, design and colour, **See-through** how much you see through it, and **Alarm** its **Alarm** switch and its **Warning** and **Critical** numbers.",
                     "Click **Done** to close the menu, or **Undo** to put back what you changed since it opened.",
-                }, "With several overlays, the numbers beside **Overlay** move the reading to another one. While Settings is open, you can also click a reading on the overlay, and changes to the layout need **Save** there. Names belong to the layout, and the bar shows only new names of the probes.", SettingsPage.Layout, Words: "rename"),
+                }, "With several overlays, the numbers beside **Overlay** move the reading to another one. While the settings of an overlay are open, you can also just click a reading in it. Names belong to the layout, and the bar shows only new names of the probes.", Words: "rename"),
                 new HelpTopic("Use the keyboard", new[]
                 {
                     "Press {show} to show or hide the overlay.",
@@ -186,14 +183,14 @@ namespace Wv2Overlay.Ui
                 }, "If alert mode is on, the overlay stays hidden until a watched reading needs attention. Click the bell in the corner of the screen to see it."),
                 new HelpTopic("I can't click or move the overlay", new[]
                 {
-                    "An amber padlock means it is locked: clicks pass through it to your game.",
+                    "A solid yellow padlock means it is locked: clicks pass through it to your game.",
                     "Click the padlock in the title bar, or press {lock}.",
-                }, "With Settings open, dragging a tile moves only that tile. Drag **Move** in the title bar to move the overlay.", Scene: HelpScene.Lock, Frames: new[] { 1, 2 }, Words: "stuck drag"),
+                }, "While the settings of an overlay are open, dragging one of its tiles moves only that tile. Drag **Move** in the title bar to move the overlay.", Scene: HelpScene.Lock, Frames: new[] { 1, 2 }, Words: "stuck drag"),
                 new HelpTopic("It uses a lot of my processor", new[]
                 {
                     "Look at the bottom left of this window. It shows how much processor and memory this app uses right now.",
                     "Open the **Appearance** menu and set **Graph motion** to **Balanced** or **Off**. Moving graphs are most of the work.",
-                    "Show fewer graphs: open the **Layout** menu and click ◀ or ▶ on a tile to pick a design without one.",
+                    "Show fewer graphs: click the wrench beside the overlay, then ◀ or ▶ on a tile to pick a design without one.",
                 }, "With **Off**, the graphs still update each time a new reading arrives.", SettingsPage.Appearance, Words: "CPU slow performance"),
                 new HelpTopic("FPS is empty", new[]
                 {

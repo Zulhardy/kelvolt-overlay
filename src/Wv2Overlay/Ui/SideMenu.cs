@@ -51,7 +51,7 @@ namespace Wv2Overlay.Ui
             // anywhere that is not a button, a switch or a box to type in: those keep their own press
             MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) { e.Handled = true; Drag(); } };
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Close(); } };
-            Deactivated += (_, __) => { if (!IsClosing) Commit(); };      // a click in Settings or on the overlay: what was typed counts
+            Deactivated += (_, __) => { if (!IsClosing) Commit(); };      // a click on the overlay: what was typed counts
             Closing += (_, __) => { IsClosing = true; Commit(); };
             SizeChanged += (_, __) => StayOnScreen();                     // what folds open makes it higher
         }
@@ -157,22 +157,22 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Shows the window where the user put the one before it, or else beside the overlay. Its height is known only once it is laid out.</summary>
-        public void Open(Rect overlay, Rect part, Rect settings, Point? chosen)
+        public void Open(Rect overlay, Rect part, Point? chosen)
         {
             Left = Top = -32000;
             LimitHeight(chosen is { } at ? new Rect(at, new Size(Width, 1)) : part);
             Show();
             UpdateLayout();
             if (chosen is { } spot) { Left = spot.X; Top = spot.Y; }
-            else Place(overlay, part, settings);
+            else Place(overlay, part);
             _placed = true;
             StayOnScreen();
         }
 
-        public void Place(Rect overlay, Rect part, Rect settings)
+        public void Place(Rect overlay, Rect part)
         {
             LimitHeight(part);
-            var spot = PlacementMath.PanelSpot(overlay, part, new Size(ActualWidth, ActualHeight), settings, MainWindow.WorkAreasDip());
+            var spot = PlacementMath.PanelSpot(overlay, part, new Size(ActualWidth, ActualHeight), MainWindow.WorkAreasDip());
             Left = spot.X; Top = spot.Y;
         }
 

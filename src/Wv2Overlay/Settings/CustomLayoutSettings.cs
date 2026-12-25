@@ -30,7 +30,7 @@ namespace Wv2Overlay.Settings
     /// <summary>Shape is how the boxes are arranged; Roomy picks the taller box size over the compact one; TextLine shows every reading as plain text instead of boxes, and Bar as a one-line bar. A file from before these existed opens as a roomy grid of boxes.</summary>
     public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name, LayoutShape Shape = LayoutShape.Grid, bool Roomy = true, bool TextLine = false,
         double FreeWidth = 0, double FreeHeight = 0,   // the size, in design units, that the Free fractions are measured against; 0 = no free arrangement yet
-        bool SnapToGrid = true, bool Bar = false,
+        bool Bar = false,
         string[]? BarOrder = null,     // every reading in the order of the bar, group after group (see the BarOrder class); null when there is nothing to save
         LayoutItem[]? BarOff = null,   // the readings of the groups switched off on the bar, to bring back with them
         IReadOnlyDictionary<string, string>? Names = null,  // the readings the user renamed, by id; the probes keep the two fields older versions read
@@ -155,7 +155,7 @@ namespace Wv2Overlay.Settings
             var shown = items.Select(i => BarOrder.GroupOf(i.Id)).ToHashSet();
             var off = CleanItems(s.BarOff ?? Array.Empty<LayoutItem>()).Where(i => !shown.Contains(BarOrder.GroupOf(i.Id))).ToArray();
             var (numbered, numberedOff, pieces) = LayoutPieces.Repair(items, off, s.Pieces, s.Format);
-            return new CustomLayoutSettings(numbered, CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid, bar,
+            return new CustomLayoutSettings(numbered, CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), bar,
                 s.BarOrder == null ? null : BarOrder.ToSave(BarOrder.Clean(s.BarOrder), bar, items), numberedOff!.Length > 0 ? numberedOff : null, CleanNames(s.Names),
                 pieces ?? (shape == LayoutShape.Free && s.Pieces is { Length: > 0 } ? new[] { new LayoutPiece(0, 0) } : null),
                 s.FreeTiles && shape == LayoutShape.Grid && (bar || s.TextLine),

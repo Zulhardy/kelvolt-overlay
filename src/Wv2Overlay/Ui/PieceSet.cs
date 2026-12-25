@@ -370,14 +370,14 @@ namespace Wv2Overlay.Ui
             last.Close();
         }
 
-        /// <summary>Shows what is there to be seen: every piece while the overlay is up, except those the user hid. Editing shows those faintly, and an alert brings up the one it is about.</summary>
+        /// <summary>Shows what is there to be seen: every piece while the overlay is up, except those the user hid. One whose menu is open shows faintly, and an alert brings up the one it is about.</summary>
         internal void Follow()
         {
             var overlay = (OverlayViewModel)_first.DataContext;
             foreach (var w in Windows)
             {
                 bool hidden = _custom.IsHidden(w.Piece);
-                bool changing = overlay.IsEditing || _custom.MarkedPiece == w.Piece || (_custom.ChosenReading is { } id && _custom.PieceOf(id) == w.Piece);      // its menu is open
+                bool changing = overlay.Edits(w.Piece) || _custom.MarkedPiece == w.Piece || (_custom.ChosenReading is { } id && _custom.PieceOf(id) == w.Piece);      // its menu is open
                 w.Stand(away: hidden && !changing && !overlay.AlertIn(w.Piece), faint: hidden && changing);
             }
             if (!_first.IsVisible) { Question?.Close(); Undo?.Close(); }

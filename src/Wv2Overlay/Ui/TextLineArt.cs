@@ -67,7 +67,7 @@ namespace Wv2Overlay.Ui
 
         public TextLineArt()
         {
-            Hand = new StripHand(this, Groups, ReadingAt, () => Overlay is { IsEditing: true } vm && Box == null ? vm.Custom : null, () => _piece ?? 0);
+            Hand = new StripHand(this, Groups, ReadingAt, () => Overlay is { } vm && vm.Edits(_piece ?? 0) && Box == null ? vm.Custom : null, () => _piece ?? 0);
             AddVisualChild(Alarms);
         }
 
@@ -141,7 +141,7 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < plan.Heads.Count; i++) DrawHead(dc, plan.Heads[i].Name, vm.GroupColourOf(plan.Heads[i].Name), plan.Heads[i].Place, underlined: !(plan.InFront?[i] ?? plan.Across));
             for (int i = 0; i < plan.Items.Count; i++) DrawItem(dc, plan.Beside?[i] ?? plan.Across, plan.Cells[i], plan.Items[i]);
             dc.Pop();
-            if (vm.IsEditing)
+            if (vm.Edits(_piece ?? 0))
             {
                 dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));      // the space between the words can be taken hold of too
                 Hand.Draw(dc);

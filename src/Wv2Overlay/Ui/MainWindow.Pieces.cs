@@ -25,6 +25,11 @@ namespace Wv2Overlay.Ui
         public static readonly DependencyProperty IsFreeProperty = DependencyProperty.Register(nameof(IsFree), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
         public static readonly DependencyProperty IsEditedProperty = DependencyProperty.Register(nameof(IsEdited), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
 
+        public static readonly DependencyProperty TakesTilesProperty = DependencyProperty.Register(nameof(TakesTiles), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
+        /// <summary>Its tiles can be dragged and have their buttons.</summary>
+        public bool TakesTiles { get => (bool)GetValue(TakesTilesProperty); private set => SetValue(TakesTilesProperty, value); }
+
         /// <summary>Its tiles are placed freely.</summary>
         public bool IsFree { get => (bool)GetValue(IsFreeProperty); private set => SetValue(IsFreeProperty, value); }
 
@@ -40,6 +45,7 @@ namespace Wv2Overlay.Ui
             var format = Format;
             IsFree = format.IsFree;
             IsEdited = Custom.MarkedPiece == Piece;
+            TakesTiles = ((OverlayViewModel)DataContext).Edits(Piece);
             static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
             CustomItems.Visibility = When(format.ShowAs == ShowAs.Tiles);
             CustomBar.Visibility = When(format.ShowAs == ShowAs.Bar);

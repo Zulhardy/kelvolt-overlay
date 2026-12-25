@@ -62,9 +62,8 @@ namespace Wv2Overlay.Ui
             ShowLayout(resize: false);
             viewModel.Custom.Changed += () => { Pieces.ShowOpacity(); ShowLayout(resize: true); };
             viewModel.Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedPiece) or nameof(CustomLayoutViewModel.ChosenReading)) { foreach (var w in Pieces.Windows) w.ShowFormat(); Pieces.Follow(); } };
-            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(OverlayViewModel.IsEditing) or nameof(OverlayViewModel.KeepShown)) Pieces.Follow(); };
+            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(OverlayViewModel.IsEditing) or nameof(OverlayViewModel.KeepShown)) { foreach (var w in Pieces.Windows) w.ShowFormat(); Pieces.Follow(); } };
             viewModel.AlertStateChanged += () => { if (viewModel.Custom.HiddenCount > 0) Pieces.Follow(); };
-            viewModel.Custom.Started += (start, piece) => Pieces.Windows[Math.Min(piece, Pieces.Windows.Count - 1)].GoToShapeSpot(start);
             viewModel.Custom.OverlayHome = () => new LayoutPiece(ShownBounds.Left, ShownBounds.Top, Scale: Scale);
             viewModel.Custom.StartPlaced += PlaceStart;
             viewModel.Custom.StartUndone += home => { if (!_inPieces) PutWhole(new Point(home.Left, home.Top), home.Scale); };
@@ -152,16 +151,6 @@ namespace Wv2Overlay.Ui
             double scale = Math.Min(1, PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / _designWidth);
             Width = scale * _designWidth;
             Height = scale * ShownDesignHeight;
-        }
-
-        /// <summary>Puts a starting shape in its corner or on its edge of the current screen, shrunk in proportion if it is too big for it.</summary>
-        private void GoToShapeSpot(FreeStart start)
-        {
-            if (!Format.IsFree) return;
-            var area = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip());
-            double scale = Math.Min(Scale, Math.Min(area.Width / SizeAt(1).Width, area.Height / SizeAt(1).Height));
-            var spot = PlacementMath.ShapeSpot(start, SizeAt(scale), area);
-            Custom.SetPlace(Piece, new LayoutPiece(spot.X, spot.Y, Scale: scale));
         }
 
         /// <summary>A ready-made layout goes to its side of the screen the overlay was on, as large as the overlay was if that fits.</summary>
@@ -592,7 +581,7 @@ namespace Wv2Overlay.Ui
         private void OnPanelMouseDown(object sender, MouseButtonEventArgs e)
         {
             // While editing, a press on a Custom tile starts a tile drag (OnItemMouseMove), not a window drag.
-            if (((OverlayViewModel)DataContext).IsEditing && FindItem(e.OriginalSource as DependencyObject) != null) return;
+            if (((OverlayViewModel)DataContext).Edits(Piece) && FindItem(e.OriginalSource as DependencyObject) != null) return;
             BeginDrag(ResizeEdge.Move, (UIElement)sender, e);
         }
 
@@ -723,7 +712,7 @@ namespace Wv2Overlay.Ui
         private void OnItemMouseDown(object sender, MouseButtonEventArgs e)
         {
             _pressPoint = e.GetPosition(this);
-            var edge = ((OverlayViewModel)DataContext).IsEditing && IsFree ? (e.OriginalSource as FrameworkElement)?.Tag switch
+            var edge = ((OverlayViewModel)DataContext).Edits(Piece) && IsFree ? (e.OriginalSource as FrameworkElement)?.Tag switch
             {
                 "BoxR" => ResizeEdge.Right, "BoxB" => ResizeEdge.Bottom, "BoxBR" => ResizeEdge.Right | ResizeEdge.Bottom, _ => ResizeEdge.None,
             } : ResizeEdge.None;
@@ -779,7 +768,7 @@ namespace Wv2Overlay.Ui
         private void OnItemMouseMove(object sender, MouseEventArgs e)
         {
             var vm = (OverlayViewModel)DataContext;
-            if (_tileDrag != null || !_mayTake || !vm.IsEditing || e.LeftButton != MouseButtonState.Pressed || IsInsideButton(e.OriginalSource as DependencyObject)
+            if (_tileDrag != null || !_mayTake || !vm.Edits(Piece) || e.LeftButton != MouseButtonState.Pressed || IsInsideButton(e.OriginalSource as DependencyObject)
                 || !IsDragGesture(_pressPoint, e.GetPosition(this)) || FindItem((DependencyObject)sender) is not { } item) return;
             var source = (FrameworkElement)sender;
             _mayTake = false;

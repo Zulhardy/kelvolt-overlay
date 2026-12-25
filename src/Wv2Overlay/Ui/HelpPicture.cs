@@ -24,7 +24,7 @@ namespace Wv2Overlay.Ui
         private const double PanelWidth = 300, PanelHeight = 146, TileWidth = 138, TileHeight = 50;
         private static readonly Duration Glide = TimeSpan.FromMilliseconds(600);
         private static readonly IEasingFunction Ease = (IEasingFunction)new CubicEase { EasingMode = EasingMode.EaseOut }.GetAsFrozen();
-        private static readonly Brush Blue = FaultViewModel.Frozen("#17A9E1"), Amber = FaultViewModel.Frozen("#E0A93B"), Yellow = FaultViewModel.Frozen("#F2C200"), Red = FaultViewModel.Frozen("#C0392B"),
+        private static readonly Brush Blue = FaultViewModel.Frozen("#17A9E1"), Yellow = FaultViewModel.Frozen("#F2C200"), Red = FaultViewModel.Frozen("#C0392B"),
             Grey = FaultViewModel.Frozen("#7F93A8"), Card = FaultViewModel.Frozen("#1D2835"), Edge = FaultViewModel.Frozen("#3A4859"), Dark = FaultViewModel.Frozen("#0B131B"), Words = FaultViewModel.Frozen("#DFE7EF");
 
         private readonly Canvas _stage = new Canvas { Width = SceneWidth, Height = SceneHeight, ClipToBounds = true };
@@ -211,7 +211,7 @@ namespace Wv2Overlay.Ui
         {
             if (frame == 1)
             {
-                Paint("lock", Dark, Amber, Amber, "\uE72E");
+                Paint("lock", Yellow, Yellow, Dark, "\uE1F6");
                 Point(Left + 200, Top + 110, true);
                 return "Your click goes to the game";
             }
@@ -288,7 +288,7 @@ namespace Wv2Overlay.Ui
         {
             if (frame == 0) { Move(_panel, 180, 34); Point(270, 48, true); return "Drag"; }
             if (frame == 1) { Fade(_side, 1); Move(_side, 240, 62); Point(300, 88, true); return "Pick a layout"; }
-            Paint("lock", Dark, Amber, Amber, "\uE72E");
+            Paint("lock", Yellow, Yellow, Dark, "\uE1F6");
             PointAtIcon(3);
             return "Locked";
         }
@@ -301,7 +301,7 @@ namespace Wv2Overlay.Ui
                 case 0: Paint("close", Red, Red, Brushes.White); return "Click again to close";
                 case 1: Paint("bell", Dark, Yellow, Yellow); return "Alert mode is on";
                 case 2: Fade(_panel, 0); Fade(_eye, 1); return "Hidden: the small eye brings it back";
-                default: Paint("lock", Dark, Amber, Amber, "\uE72E"); return "Locked";
+                default: Paint("lock", Yellow, Yellow, Dark, "\uE1F6"); return "Locked";
             }
         }
 

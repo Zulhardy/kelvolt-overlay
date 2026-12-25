@@ -85,10 +85,10 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>
-        /// Where the options of a clicked reading open: beside the overlay, level with the reading (right, left, below, above), clear of Settings if there is
-        /// such a spot; else beside the overlay; else beside the reading itself. Always on the reading's own screen.
+        /// Where the options of a clicked reading open: beside the overlay, level with the reading (right, left, below, above); else beside the
+        /// reading itself. Always on the reading's own screen.
         /// </summary>
-        public static Point PanelSpot(Rect overlay, Rect reading, Size panel, Rect settings, IReadOnlyList<Rect> workAreas)
+        public static Point PanelSpot(Rect overlay, Rect reading, Size panel, IReadOnlyList<Rect> workAreas)
         {
             const double gap = 8;
             if (workAreas.Count == 0) return new Point(overlay.Right + gap, reading.Top);
@@ -100,10 +100,7 @@ namespace Wv2Overlay.Ui
                 new Rect(new Point(what.Right + gap, y), size), new Rect(new Point(what.Left - gap - size.Width, y), size),
                 new Rect(new Point(x, what.Bottom + gap), size), new Rect(new Point(x, what.Top - gap - size.Height), size),
             };
-            var spots = Array.FindAll(Beside(overlay), area.Contains);
-            foreach (var spot in spots) if (!spot.IntersectsWith(settings)) return spot.TopLeft;
-            if (spots.Length > 0) return spots[0].TopLeft;
-            foreach (var spot in Beside(reading)) if (area.Contains(spot)) return spot.TopLeft;
+            foreach (var spot in Beside(overlay).Concat(Beside(reading))) if (area.Contains(spot)) return spot.TopLeft;
             return new Point(area.Right - size.Width, y);
         }
 

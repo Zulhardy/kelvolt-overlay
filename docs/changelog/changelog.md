@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-26 — Arrange tiles from the overlay's own menu
+
+### Added
+- **Groups on the bar** is in the menu of an overlay that is a bar: put its groups in order, switch them on or off, and change their colours and readings.
+- Click a tile while the menu of its overlay is open for the menu of that tile. **‹ Back** goes back to the overlay's menu.
+- In the right-click menu, **Show overlay 2 as** changes the overlay you clicked. From the tray icon, **Show all overlays as** changes all of them.
+
+### Changed
+- Tiles are arranged from the menu of their overlay: click the wrench beside it, then drag, resize or change its tiles. The groups of a bar and a text line move the same way. Tiles of the other overlays stay put. Dropping a tile on another overlay, or far away to make a new one, works as before.
+- Settings is for all overlays at once. **Show as** and **Arrange** in the **Layout** menu now change every overlay, also those that had their own. When the overlays differ, Settings says so, and **Undo** puts back what they had.
+- Settings and the menu beside an overlay are no longer open together: opening one closes the other. Settings asks first when there is something to save.
+- A hidden overlay shows faintly only while its own menu, or the menu of a reading in it, is open.
+- A group dragged away from a bar or text becomes an overlay of its own, and dropped on another overlay it joins that one, the same as a tile.
+- The padlock in the title bar is solid yellow while the overlay is locked, so it stands out.
+- Freeform tiles always snap to the grid and to each other.
+
+### Fixed
+- Clicking the wrench or the list of another overlay moves the menu beside that overlay, also after you dragged the menu.
+- The **Move** handle is in the title bar whenever the overlay can be moved, not only while its menu is open.
+
+### Removed
+- From Settings: **Readings…** in the sidebar, **Separate overlays**, **Groups on the bar** and **Freeform (advanced)**. Each is in the menu of an overlay or a click away beside it.
+- **Use for all**, and the round arrows beside **Show as** and **Arrange**, in the menu of an overlay. Settings does this for all of them.
+- **Line up along a screen edge** and the **Snap to grid** switch.
+
 ## 2026-12-26 — The alarm sound keeps going
 
 ### Added

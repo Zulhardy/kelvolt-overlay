@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
     /// <summary>The pages in the settings window's sidebar.</summary>
     public enum SettingsPage { Layout, Appearance, Alerts, Controls, Help, About }
 
-    /// <summary>The settings window: the layout being edited, the overlay's own options, Help and About.</summary>
+    /// <summary>The settings window: the layouts, what goes for all overlays, Help and About. What belongs to one overlay or reading is in its own menu.</summary>
     public partial class LayoutEditorWindow : Window
     {
         private readonly CustomLayoutViewModel _vm;
@@ -31,9 +31,8 @@ namespace Wv2Overlay.Ui
         public Func<LockAnswer> AskLock { get; set; }
 
         public LayoutEditorWindow(CustomLayoutViewModel vm, OverlayViewModel? overlay = null, IOverlayOptions? options = null,
-            SettingsPage page = SettingsPage.Layout, SideMenus? menus = null)
+            SettingsPage page = SettingsPage.Layout)
         {
-            if (overlay != null) (Menus = menus ?? new SideMenus(overlay, options)).Settings = this;
             _options = options;
             _vm = vm;
             _overlay = overlay;
@@ -55,7 +54,6 @@ namespace Wv2Overlay.Ui
             Closed += (_, __) => { _letGoTimer.Stop(); StopBeat(); };
             PageHelp.PageWanted += ShowPage;
             PageHelp.ReadingsWanted += () => ReadingsWanted?.Invoke();
-            if (_overlay != null) BarList.Attach(_overlay);
             Sync();
             _vm.Changed += Sync;
             if (_overlay != null)
@@ -63,8 +61,6 @@ namespace Wv2Overlay.Ui
                 NavAlerts.Visibility = Visibility.Visible;
                 WatchList.Attach(_overlay);
                 SharedTiming.Attach(_overlay);
-                _overlay.SettingWanted += ShowSetting;
-                Closed += (_, __) => _overlay.SettingWanted -= ShowSetting;
                 SyncAlerts();
                 _overlay.AlertSettingsChanged += SyncAlerts;
                 _overlay.StylesChanged += WatchList.Refresh;
@@ -84,8 +80,8 @@ namespace Wv2Overlay.Ui
                 _options.Changed += SyncOptions;
                 Closed += (_, __) => _options.Changed -= SyncOptions;
             }
-            Closing += (_, e) => { CommitNames(); Menus?.Close(); if (!SaveOrDiscard(leaving: true)) e.Cancel = true; };
-            Closed += (_, __) => { _vm.Changed -= Sync; Menus?.LeaveSettings(); _vm.EndEdit(); _vm.MarkedGroup = null; };
+            Closing += (_, e) => { CommitNames(); if (!SaveOrDiscard(leaving: true)) e.Cancel = true; };
+            Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); };
             ShowUsage();
             ShowPage(page);
         }
@@ -135,12 +131,8 @@ namespace Wv2Overlay.Ui
         /// <summary>The page on show.</summary>
         public SettingsPage Page { get; private set; }
 
-        /// <summary>True once Layout was shown or a menu beside the overlay opened. The other pages leave the layout and the lock alone, so editing waits for this, and then lasts
-        /// until the window closes.</summary>
+        /// <summary>True once Layout was shown. The other pages leave the layout alone, so what needs Save waits for this, and then lasts until the window closes.</summary>
         public bool EditingStarted { get; private set; }
-
-        /// <summary>The first page that edits the layout was opened, after the window itself was.</summary>
-        public event Action? EditingBegan;
 
         private bool _overlayWanted;
 
@@ -189,43 +181,20 @@ namespace Wv2Overlay.Ui
             OverlayWanted?.Invoke();
         }
 
-        /// <summary>Starts editing the layout, whichever page is open; it lasts until the window closes.</summary>
-        public void StartEditing()
+        private void StartEditing()
         {
-            WantOverlay();
             if (EditingStarted) return;
             EditingStarted = true;
             _vm.BeginEdit();
-            EditingBegan?.Invoke();
         }
 
-        // ---- The options of a reading clicked on the overlay ---------------------------------------------
-
-        /// <summary>The menus beside the overlay, which also work without this window; null when there is no overlay.</summary>
-        public SideMenus? Menus { get; }
-
-        /// <summary>The menu of a tile or an overlay that is open beside the overlay; null for none.</summary>
-        public SideMenu? SideMenu => Menus?.Current;
-        public ReadingPanel? Panel => Menus?.Reading;
-        public OverlayPanel? OverlayPanel => Menus?.Overlay;
-
-        public void ShowReading(string id, Rect reading, Rect overlay) => Menus!.ShowReading(id, reading, overlay);
-        public void ShowOverlay(int piece, Rect overlay) => Menus!.ShowOverlay(piece, overlay);
-        public void KeepPanelClear(Rect overlay) => Menus!.KeepClear(overlay);
-
-        /// <summary>The wrench of an overlay in the list was clicked.</summary>
-        public event Action<int>? OverlayMenuWanted;
-
-        /// <summary>Readings was clicked in the sidebar: that menu opens beside the overlay, and the page stays.</summary>
+        /// <summary>A topic of the guide opens the Readings menu, which takes the place of this window.</summary>
         public event Action? ReadingsWanted;
-
-        private void OnReadings(object sender, RoutedEventArgs e) => ReadingsWanted?.Invoke();
 
         /// <summary>The page a global setting is on.</summary>
         public static SettingsPage PageOf(GlobalSetting setting) => setting switch
         {
             GlobalSetting.AlarmTiming => SettingsPage.Alerts,
-            GlobalSetting.ShowAs or GlobalSetting.Arrange => SettingsPage.Layout,
             _ => SettingsPage.Appearance,
         };
 
@@ -236,7 +205,7 @@ namespace Wv2Overlay.Ui
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
             UpdateLayout();
-            FrameworkElement line = setting switch { GlobalSetting.BackgroundOpacity => PanelLine, GlobalSetting.TileOpacity => BoxLine, GlobalSetting.FadeTiles => FadeLine, GlobalSetting.ShowAs => ShowAsPart, GlobalSetting.Arrange => ArrangeLine.IsVisible ? ArrangeLine : ShowAsPart, _ => SharedTiming };
+            FrameworkElement line = setting switch { GlobalSetting.BackgroundOpacity => PanelLine, GlobalSetting.TileOpacity => BoxLine, GlobalSetting.FadeTiles => FadeLine, _ => SharedTiming };
             line.BringIntoView(new Rect(0, -60, line.ActualWidth, line.ActualHeight + 80));      // with the heading above it
             _light?.Remove();
             _light = SpotLight.On(line);
@@ -286,35 +255,6 @@ namespace Wv2Overlay.Ui
             PageHelp.SetHotkeys(o.VisibleHotkey ?? "", o.LockHotkey ?? "");
             SyncHelpTimes();
             _showingOptions = false;
-        }
-
-        private readonly List<OverlayLine> _overlayLines = new();
-
-        /// <summary>The overlays of a layout with several, each with a switch that hides it.</summary>
-        public IReadOnlyList<OverlayLine> OverlayLines => _overlayLines;
-
-        private void SyncOverlayLines()
-        {
-            int count = _vm.PieceCount > 1 ? _vm.PieceCount : 0;
-            while (_overlayLines.Count > count) { PiecesList.Children.Remove(_overlayLines[^1]); _overlayLines.RemoveAt(_overlayLines.Count - 1); }
-            while (_overlayLines.Count < count)
-            {
-                int piece = _overlayLines.Count;
-                _overlayLines.Add(new OverlayLine(piece + 1, (Style)FindResource("Switch"), on => _vm.SetHidden(piece, !on), () => OverlayMenuWanted?.Invoke(piece)));
-                PiecesList.Children.Add(_overlayLines[^1]);
-            }
-            for (int p = 0; p < count; p++)
-                _overlayLines[p].Show(!_vm.IsHidden(p), _vm.CanRemove(p), string.Join(", ", _vm.ReadingsOf(p).Select(_vm.TitleOf)), OwnWords(p));
-        }
-
-        /// <summary>What an overlay has for itself: "Own Show as and opacity"; empty when it follows the global settings.</summary>
-        private string OwnWords(int piece)
-        {
-            var own = new List<string>();
-            if (_vm.OwnShowAsOf(piece) != null) own.Add("Show as");
-            if (_vm.OwnShapeOf(piece) != null) own.Add("Arrange");
-            if (_vm.OwnOpacityOf(piece) != null) own.Add("opacity");
-            return own.Count == 0 ? "" : "Own " + And(own);
         }
 
         private static string And(IReadOnlyList<string> words) => words.Count == 1 ? words[0] : string.Join(", ", words.Take(words.Count - 1)) + " and " + words[^1];
@@ -653,9 +593,6 @@ namespace Wv2Overlay.Ui
             if (IsInitialized && _overlay != null && seconds != _overlay.Alerts.StaySeconds) _overlay.Alerts = _overlay.Alerts with { StaySeconds = seconds };
         }
 
-        private void OnShowAsReset(object sender, RoutedEventArgs e) => _vm.ClearOwnShowAs();
-        private void OnArrangeReset(object sender, RoutedEventArgs e) => _vm.ClearOwnShapes();
-
         private void Sync()
         {
             _syncing = true;
@@ -667,52 +604,31 @@ namespace Wv2Overlay.Ui
             DeleteButton.IsEnabled = !preset && _vm.LayoutNames.Count > 1;
             RestoreButton.Visibility = preset ? Visibility.Visible : Visibility.Collapsed;
             RestoreButton.IsEnabled = _vm.PresetChanged;
-            foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column), (ShapeFree, LayoutShape.Free) })
-                Choose(button, _vm.Shape == shape && !(_vm.TextLine && _vm.IsAnyArranged));
-            foreach (var (button, on) in new[] { (ShowTiles, !_vm.TextLine && !_vm.Bar), (ShowBar, _vm.Bar), (ShowText, _vm.TextLine) })
-                button.Style = (Style)FindResource(on ? "PictureOn" : "Picture");
+            var (shown, arranged) = (_vm.ShownByAll, _vm.ShapeOfAll);
+            foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column) })
+                Choose(button, arranged == shape);
+            foreach (var (button, what) in new[] { (ShowTiles, ShowAs.Tiles), (ShowBar, ShowAs.Bar), (ShowText, ShowAs.Text) })
+                button.Style = (Style)FindResource(shown == what ? "PictureOn" : "Picture");
             SyncOpacities();
             CompactBox.IsChecked = !_vm.Roomy;
-            CompactText.Text = _vm.TextLine ? "Compact lines" : "Compact tiles";
-            SnapBox.IsChecked = _vm.SnapToGrid;
-            // only what works with the way the layout is shown
+            CompactText.Text = shown == ShowAs.Text ? "Compact lines" : "Compact tiles";
+            // only what works with the way the overlays are shown
             static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
-            BarNote.Visibility = When(_vm.Bar);
-            OwnArrangement.Visibility = When(_vm.IsAnyArranged);
-            BarGroupsPart.Visibility = When(_vm.AnyShows(ShowAs.Bar) && _overlay != null);
-            BarGroupsTitle.Text = _vm.BarPiece is { } bar && _vm.Bars().Count == 1 ? $"Groups on the bar of overlay {bar + 1}" : "Groups on the bar";
-            BarList.Refresh();
-            ArrangeLine.Visibility = When(!_vm.Bar);
-            ShapeFree.Visibility = When(!_vm.TextLine);
-            FreeTools.Visibility = When(_vm.AnyFree);
-            int away = _vm.HiddenCount;
-            PiecesCount.Text = _vm.PieceCount == 1 ? "1 overlay on screen" : away > 0 ? $"{_vm.PieceCount} overlays, {away} hidden" : $"{_vm.PieceCount} overlays on screen";
-            SyncOverlayLines();
             bool several = _vm.PieceCount > 1;
-            var (shown, ownLook) = GlobalNote(p => _vm.OwnShowAsOf(p) != null);
-            var (arranged, ownShape) = GlobalNote(p => _vm.OwnShapeOf(p) != null);
-            ShowAsLine.Visibility = ArrangeReset.Visibility = When(several);
-            ShowAsNote.Text = shown;
-            ShowAsReset.IsEnabled = ownLook;
-            ArrangeReset.IsEnabled = ownShape;
-            string each = _vm.Bar ? "a bar" : "a text line";
-            BarNoteTitle.Text = several ? "A bar for each overlay, in groups" : "Everything on a bar, in groups";
-            PiecesNote.Text = !_vm.AnyShows(ShowAs.Tiles) ? several ? $"Each is {each} of its own. Pick Tiles to move a reading to another" : "Pick Tiles to drag a reading into an overlay of its own"
-                : _vm.CanSplit ? "Drag a tile far away to make a new overlay" : "You have all 4. A tile dragged away now joins the nearest one";
-            CompactLine.Visibility = When(!_vm.Bar && !_vm.IsFree);
-            ArrangeNote.Text = _vm.Shape switch
+            const string Differ = "The overlays differ. Pick one for all of them";
+            HintText.Text = several ? "This changes every overlay at once. For just one, click the wrench beside it." : "To move its tiles, click the wrench beside the overlay.";
+            ShowAsLine.Visibility = When(several);
+            ShowAsNote.Text = shown == null ? Differ : "For all overlays";
+            ArrangeLine.Visibility = When(shown != ShowAs.Bar);
+            CompactLine.Visibility = When(Enumerable.Range(0, _vm.PieceCount).Any(p => _vm.FormatOf(p) is { ShowAs: not ShowAs.Bar, IsFree: false }));
+            ArrangeNote.Text = arranged switch
             {
-                _ when _vm.TextLine && _vm.IsAnyArranged => "Pick one to replace your own",
-                _ when several => arranged,
+                null => _vm.AnyArrangedText ? "Pick one to replace your own" : Differ,
                 LayoutShape.Row => "All in one line",
-                LayoutShape.Column => _vm.TextLine ? "In groups, in one stack" : "All in one stack",
-                LayoutShape.Free => "Any place, any size",
-                _ => _vm.TextLine ? "In groups, like the bar" : "Wraps to new lines",
+                LayoutShape.Column => shown == ShowAs.Text ? "In groups, in one stack" : "All in one stack",
+                LayoutShape.Free => "Freeform. Pick one to line up the tiles",
+                _ => shown == ShowAs.Text ? "In groups, like the bar" : "Wraps to new lines",
             };
-            HintText.Text = _vm.Bar ? "How the overlay is arranged."
-                : _vm.TextLine ? "How the overlay is arranged. Drag a group by its name: left or right of another, or above or below. Drag a reading to move it inside its group."
-                : _vm.IsFree ? "Drag a tile anywhere: next to another, or far away for an overlay of its own. Drag its side or corner to resize it."
-                : "Drag tiles on the overlay to reorder them. Their size button goes through Small, Medium and Large.";
             bool unsaved = _vm.HasUnsavedChanges;
             UnsavedText.Text = $"\u201C{_vm.ActiveName}\u201D has unsaved changes";
             UnsavedTools.Visibility = unsaved ? Visibility.Visible : Visibility.Collapsed;
@@ -768,7 +684,6 @@ namespace Wv2Overlay.Ui
 
         private T Answer<T>(Func<T> question)
         {
-            Menus?.Close();   // nothing is changed there while the question is open
             Asking = true;
             try { return question(); }
             finally
@@ -801,8 +716,6 @@ namespace Wv2Overlay.Ui
         private void CommitNames()
         {
             WatchList.Commit();
-            BarList.Commit();
-            SideMenu?.Commit();
             if (System.Windows.Input.FocusManager.GetFocusedElement(this) is not TextBox box) return;
             if (box == NameBox) EndRename(keep: true);
             else if (box == OverlayNameBox) CommitOverlayName();
@@ -901,28 +814,15 @@ namespace Wv2Overlay.Ui
 
         private void OnShape(object sender, RoutedEventArgs e)
         {
-            if (_vm.TextLine) _vm.ResetArrangement();
-            _vm.Shape = Enum.Parse<LayoutShape>((string)((Button)sender).Tag);
+            _vm.ArrangeAll(Enum.Parse<LayoutShape>((string)((Button)sender).Tag));
         }
-
-        private void OnResetArrangement(object sender, RoutedEventArgs e) => _vm.ResetArrangement();
 
         private void OnShowAs(object sender, RoutedEventArgs e)
         {
-            _vm.ShowAs = Enum.Parse<ShowAs>((string)((Button)sender).Tag);
+            _vm.ShowAllAs(Enum.Parse<ShowAs>((string)((Button)sender).Tag));
         }
 
         private void OnCompact(object sender, RoutedEventArgs e) => _vm.Roomy = CompactBox.IsChecked != true;
-
-        private void OnSnap(object sender, RoutedEventArgs e) => _vm.SnapToGrid = SnapBox.IsChecked == true;
-
-        private void OnStartFrom(object sender, RoutedEventArgs e) => _vm.StartFrom(Enum.Parse<FreeStart>((string)((Button)sender).Tag));
-
-        private void OnPiecesHelp(object sender, RoutedEventArgs e)
-        {
-            ShowPage(SettingsPage.Help);
-            PageHelp.Open(HelpGuide.Separate);
-        }
 
         private void OnUndo(object sender, RoutedEventArgs e) => _vm.Reset();
 
