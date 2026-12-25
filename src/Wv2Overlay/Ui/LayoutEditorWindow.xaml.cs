@@ -245,7 +245,7 @@ namespace Wv2Overlay.Ui
             _panelReading = reading;
             if (Panel?.Id == id) { Panel.Activate(); return; }
             Panel?.Close();
-            var panel = Panel = new ReadingPanel(_overlay!, id) { Owner = this };
+            var panel = Panel = new ReadingPanel(_overlay!, id, _options) { Owner = this };
             panel.Closed += (_, __) =>
             {
                 if (Panel != panel) return;

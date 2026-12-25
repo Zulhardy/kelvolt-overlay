@@ -4,29 +4,36 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
     /// <summary>
-    /// The options of the reading that was clicked on the overlay, in a small window beside it: its size and design as a tile, and what the Readings page has.
-    /// Size, design and Remove belong to the layout and wait for Save; colours and limits save themselves.
+    /// The options of the reading that was clicked on the overlay, in a small window beside it: its size, design and opacity as a tile, what the Readings page has,
+    /// and last how see-through the whole overlay is. Name, size, design, opacity and Remove belong to the layout and wait for Save; the rest saves itself.
     /// </summary>
     public sealed class ReadingPanel : Window
     {
         private static readonly (string Name, string Letter, int Span)[] Sizes = { ("Small", "S", ComponentCatalog.Small), ("Medium", "M", 6), ("Large", "L", ComponentCatalog.Columns) };
 
+        private readonly OverlayViewModel _overlay;
         private readonly CustomLayoutViewModel _layout;
+        private readonly IOverlayOptions? _options;
         private readonly TextBlock _title = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly List<Button> _sizes = new List<Button>();
-        private readonly Border _sizeLine, _designLine;
+        private readonly Border _designLine, _fadeLine;
+        private readonly TextBlock _tileOpacityNote = Small(), _heading = Heading("");
         private readonly StackPanel _tileLines = new StackPanel();
-        private bool _closing, _placed;
+        private bool _closing, _placed, _showing;
 
-        public ReadingPanel(OverlayViewModel overlay, string id)
+        /// <param name="options">The settings of the whole overlay; without them its part is left out.</param>
+        public ReadingPanel(OverlayViewModel overlay, string id, IOverlayOptions? options = null)
         {
+            _overlay = overlay;
             _layout = overlay.Custom;
+            _options = options;
             MoveWithMouse = DragMove;
             Id = id;
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/KelVolt;component/Ui/DarkTheme.xaml", UriKind.Relative) });
@@ -59,7 +66,7 @@ namespace Wv2Overlay.Ui
             }
             var frame = new Border { Child = segments };
             frame.SetResourceReference(StyleProperty, "Segments");
-            _sizeLine = Line("Size", frame, "FirstLine");
+            _tileLines.Children.Add(Line("Size", frame));
 
             Button Step(string arrow, string name, int step)
             {
@@ -74,24 +81,67 @@ namespace Wv2Overlay.Ui
             designs.Children.Add(PreviousDesign);
             designs.Children.Add(DesignText);
             designs.Children.Add(NextDesign);
-            _designLine = Line("Design", designs, "Line");
-            _tileLines.Children.Add(_sizeLine);
-            _tileLines.Children.Add(_designLine);
-            _tileLines.Margin = new Thickness(12, 0, 12, 4);
+            _tileLines.Children.Add(_designLine = Line("Design", designs));
+
+            TileOpacity = Slide("Tile opacity", OverlaySettings.MinBoxOpacity, value => _layout.SetOpacity(id, value));
+            AutoButton = new Button { ToolTip = "Follow Tiles on the Appearance page again", FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(AutoButton, "Auto");
+            AutoButton.Click += (_, __) => _layout.SetOpacity(id, null);
+            _tileLines.Children.Add(Line("Tile opacity", SliderRow(TileOpacity, AutoButton), _tileOpacityNote));
+
+            NameLine = new ReadingName(_layout, id);
+            var nameFrame = new Border { Child = NameLine };
+            nameFrame.SetResourceReference(StyleProperty, "FirstLine");
+            var own = new StackPanel();
+            own.Children.Add(nameFrame);
+            own.Children.Add(_tileLines);
+            if (id != "checks")      // words in fixed colours, and no limits
+                own.Children.Add(Options = new ReadingOptions(overlay, id, inWindow: true) { Background = null, Padding = new Thickness(0), Margin = new Thickness(0) });
 
             var all = new StackPanel { Margin = new Thickness(14, 10, 14, 12) };
             all.Children.Add(head);
-            all.Children.Add(_tileLines);
-            if (id != "checks")      // words in fixed colours, and no limits
+            all.Children.Add(_heading);
+            all.Children.Add(Section(own));
+            if (Options != null)
             {
-                all.Children.Add(Options = new ReadingOptions(overlay, id));
-                var note = new TextBlock { Text = "Limits are the same in every layout. Tiles, the bar and the text line each have their own colours.", FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
-                note.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
+                var note = Small("Limits are the same in every layout. Tiles, the bar and the text line each have their own colours.");
+                note.Margin = new Thickness(2, 0, 0, 8);
                 all.Children.Add(note);
             }
             RemoveButton = new Button { Content = "Remove from overlay", Foreground = FaultViewModel.Frozen("#FF8A80"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 3, 10, 3) };
             RemoveButton.Click += (_, __) => _layout.SetEnabled(id, false);      // which closes this
             all.Children.Add(RemoveButton);
+
+            BackgroundOpacity = Slide("Background opacity", 0.2, value => _options!.Opacity = value);
+            FadeSwitch = new SwitchBox();
+            var fadeWords = new StackPanel();
+            fadeWords.Children.Add(new TextBlock { Text = "Fade text and bars too" });
+            fadeWords.Children.Add(Small("Tiles over a limit stay solid"));
+            FadeSwitch.Content = fadeWords;
+            FadeSwitch.SetResourceReference(StyleProperty, "Switch");
+            AutomationProperties.SetName(FadeSwitch, "Fade text and bars too");
+            FadeSwitch.Click += (_, __) => _options!.FadeBoxContent = FadeSwitch.IsChecked == true;
+            _fadeLine = new Border { Child = FadeSwitch };
+            _fadeLine.SetResourceReference(StyleProperty, "Line");
+            if (_options != null)
+            {
+                var whole = new StackPanel();
+                var background = Line("Background opacity", SliderRow(BackgroundOpacity));
+                background.SetResourceReference(StyleProperty, "FirstLine");
+                whole.Children.Add(background);
+                whole.Children.Add(_fadeLine);
+                var title = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+                title.Children.Add(Heading("Whole overlay"));
+                var where = Small("Also on the Appearance page");
+                where.Margin = new Thickness(8, 6, 0, 6);
+                title.Children.Add(where);
+                all.Children.Add(title);
+                var section = Section(whole);
+                section.Margin = new Thickness(0);
+                all.Children.Add(section);
+                _options.Changed += Refresh;
+                Closed += (_, __) => _options.Changed -= Refresh;
+            }
 
             // not focusable: a focusable one keeps every press for itself, and the window could not be dragged
             var edge = new Border { BorderThickness = new Thickness(1), Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = all } };
@@ -105,11 +155,19 @@ namespace Wv2Overlay.Ui
             Closing += (_, __) => { _closing = true; Commit(); };
             SizeChanged += (_, __) => StayOnScreen();                    // the colours of a level open below it
             _layout.Changed += Refresh;
-            Closed += (_, __) => { _layout.Changed -= Refresh; Options?.Detach(); };
+            Closed += (_, __) => { _layout.Changed -= Refresh; NameLine.Detach(); Options?.Detach(); };
             Refresh();
         }
 
         public string Id { get; }
+
+        public ReadingName NameLine { get; }
+        public Slider TileOpacity { get; }
+
+        /// <summary>Puts the tile's opacity back on Auto; greyed out while it is.</summary>
+        public Button AutoButton { get; }
+        public Slider BackgroundOpacity { get; }
+        public SwitchBox FadeSwitch { get; }
 
         /// <summary>Null for the WireView checks, which have none.</summary>
         public ReadingOptions? Options { get; }
@@ -121,7 +179,11 @@ namespace Wv2Overlay.Ui
         public Button CloseButton { get; }
 
         /// <summary>Takes everything still being typed.</summary>
-        public void Commit() => Options?.Commit();
+        public void Commit()
+        {
+            NameLine.Commit();
+            Options?.Commit();
+        }
 
         /// <summary>Moves the window with the mouse until the button is let go; replaceable for tests.</summary>
         public Action MoveWithMouse { get; set; }
@@ -171,15 +233,58 @@ namespace Wv2Overlay.Ui
             Left = kept.Left; Top = kept.Top;
         }
 
-        private static Border Line(string name, UIElement right, string style)
+        private static Border Line(string name, UIElement right, TextBlock? note = null)
         {
             var dock = new DockPanel { LastChildFill = false };
             DockPanel.SetDock(right, Dock.Right);
-            dock.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            words.Children.Add(new TextBlock { Text = name });
+            if (note != null) words.Children.Add(note);
+            dock.Children.Add(words);
             dock.Children.Add(right);
             var line = new Border { Child = dock };
-            line.SetResourceReference(StyleProperty, style);
+            line.SetResourceReference(StyleProperty, "Line");
             return line;
+        }
+
+        private static TextBlock Small(string text = "")
+        {
+            var small = new TextBlock { Text = text, FontSize = 11, TextWrapping = TextWrapping.Wrap };
+            small.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
+            return small;
+        }
+
+        private static TextBlock Heading(string text)
+        {
+            var heading = new TextBlock { Text = text };
+            heading.SetResourceReference(StyleProperty, "CardTitle");
+            return heading;
+        }
+
+        private static Border Section(UIElement lines) =>
+            new Border { Child = lines, Background = FaultViewModel.Frozen("#18222D"), CornerRadius = new CornerRadius(6), Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(0, 0, 0, 8) };
+
+        /// <summary>An opacity from <paramref name="least"/> to 100% in steps of 5. Showing a value is not a choice, so only the user's moves are passed on.</summary>
+        private Slider Slide(string name, double least, Action<double> chosen)
+        {
+            var slider = new Slider { Minimum = least, Maximum = 1, TickFrequency = 0.05, IsSnapToTickEnabled = true };
+            slider.SetResourceReference(StyleProperty, "ThinSlider");
+            slider.Width = 130;
+            AutomationProperties.SetName(slider, name);
+            slider.ValueChanged += (_, e) => { if (!_showing && !_closing) chosen(Math.Round(e.NewValue, 2)); };
+            return slider;
+        }
+
+        private static StackPanel SliderRow(Slider slider, Button? before = null)
+        {
+            var value = new TextBlock();
+            value.SetResourceReference(StyleProperty, "SliderValue");
+            value.SetBinding(TextBlock.TextProperty, new Binding(nameof(Slider.Value)) { Source = slider, StringFormat = "{0:0%}" });
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            if (before != null) row.Children.Add(before);
+            row.Children.Add(slider);
+            row.Children.Add(value);
+            return row;
         }
 
         private void Refresh()
@@ -190,8 +295,21 @@ namespace Wv2Overlay.Ui
             Title = _title.Text;
             var tile = _layout.Tiles.FirstOrDefault(t => t.Id == Id);
             bool tiles = tile != null && !_layout.Bar && !_layout.TextLine;
-            _tileLines.Visibility = tiles ? Visibility.Visible : Visibility.Collapsed;
+            _heading.Text = tiles ? "This tile" : "This reading";
+            _tileLines.Visibility = _fadeLine.Visibility = tiles ? Visibility.Visible : Visibility.Collapsed;
+            _showing = true;
+            if (_options != null)
+            {
+                BackgroundOpacity.Value = _options.Opacity;
+                FadeSwitch.IsChecked = _options.FadeBoxContent;
+            }
+            TileOpacity.Value = tile?.Opacity ?? _options?.BoxOpacity ?? _overlay.TileOpacity;
+            _showing = false;
             if (!tiles) return;
+            bool auto = tile!.Opacity == null;
+            AutoButton.IsEnabled = !auto;
+            AutoButton.Content = auto ? "Auto" : "\u21BA Auto";
+            _tileOpacityNote.Text = auto ? "Follows Appearance" : Id == "pins" ? "Only the pins" : "Only this tile";
             for (int i = 0; i < Sizes.Length; i++) _sizes[i].SetResourceReference(StyleProperty, tile!.SizeText == Sizes[i].Letter ? "SegmentOn" : "Segment");
             _designLine.Visibility = tile!.HasChoice ? Visibility.Visible : Visibility.Collapsed;
             int count = BoxDesigns.Count(Id, tile.Shown);

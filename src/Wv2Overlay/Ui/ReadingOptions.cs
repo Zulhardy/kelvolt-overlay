@@ -19,14 +19,19 @@ namespace Wv2Overlay.Ui
         private readonly OverlayViewModel _overlay;
         private readonly BoxStyleEditor _editor;
         private readonly Dictionary<BoxLevel, (SwitchBox On, TextBox Number, Button Square, ColourChoice Choice)> _levels = new();
-        private readonly StackPanel _lines = new StackPanel();
+        private readonly StackPanel _lines = new StackPanel(), _limits = new StackPanel();
+        private readonly bool _inWindow;
+        private StackPanel _into;
         private readonly List<SwitchBox> _extras = new List<SwitchBox>();
         private readonly Border? _extrasLine;
         private readonly List<Button> _buttons = new List<Button>();
 
-        public ReadingOptions(OverlayViewModel overlay, string id)
+        /// <param name="inWindow">True in the reading's own window, which has the name itself and folds the limits into one line to stay short.</param>
+        public ReadingOptions(OverlayViewModel overlay, string id, bool inWindow = false)
         {
             _overlay = overlay;
+            _inWindow = inWindow;
+            _into = _lines;
             _editor = new BoxStyleEditor(overlay, id);
             Background = FaultViewModel.Frozen("#18222D");
             CornerRadius = new CornerRadius(6);
@@ -34,13 +39,21 @@ namespace Wv2Overlay.Ui
             Margin = new Thickness(0, 2, 0, 8);
             Child = _lines;
 
-            AddLine(NameLine = new ReadingName(overlay.Custom, id));
+            if (!inWindow) AddLine(NameLine = new ReadingName(overlay.Custom, id));
             Colour = new ColourChoice("Colour", () => _editor.Style.Normal, _editor.SetNormalColour);
             AddLine(Text("Colour"), Colour);
+            OrderNote = new TextBlock { Foreground = FaultViewModel.Frozen("#F2C200"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) };
+            if (inWindow)
+            {
+                AddLine(LimitsButton = FoldButton());
+                _lines.Children.Add(OrderNote);      // seen while they are folded too
+                _lines.Children.Add(_limits);
+                _limits.Visibility = Visibility.Collapsed;
+                _into = _limits;
+            }
             AddLevel(BoxLevel.Warning, "Warning");
             AddLevel(BoxLevel.Critical, "Critical");
-            OrderNote = new TextBlock { Foreground = FaultViewModel.Frozen("#F2C200"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) };
-            _lines.Children.Add(OrderNote);
+            if (!inWindow) _lines.Children.Add(OrderNote);
 
             AlertTick = new SwitchBox { ToolTip = "Used by alert mode, where the overlay stays hidden until a watched reading needs attention" };
             AlertTick.SetResourceReference(StyleProperty, "Switch");
@@ -52,6 +65,7 @@ namespace Wv2Overlay.Ui
             alert.Children.Add(AlertNote);
             AddLine(alert);
 
+            _into = _lines;
             if (_editor.HasGraph)
             {
                 var chips = new WrapPanel();
@@ -81,7 +95,8 @@ namespace Wv2Overlay.Ui
             Button("One colour", "Every level in the normal colour; the limits stay as they are", () => _editor.ApplyPreset(StylePreset.SingleColour));
             if (_editor.IsTemperature)
                 Button("Copy limits to all temperatures", "Gives every other temperature these Warning and Critical levels. Each one keeps its own colour.", _editor.CopyToAllTemperatureBoxes);
-            Button("Reset", "This reading's own colours and limits again", _editor.Reset);
+            Button("Reset colours and limits", "This reading's own colours and limits again", _editor.Reset);
+            if (inWindow) _into = _limits;
             AddLine(row);
 
             _overlay.StylesChanged += Refresh;
@@ -92,6 +107,13 @@ namespace Wv2Overlay.Ui
         }
 
         public ReadingName? NameLine { get; }
+        /// <summary>Opens and closes the limits in the reading's own window; null on the Readings page, where they are always open.</summary>
+        public Button? LimitsButton { get; }
+
+        /// <summary>The limits and the alert in one line.</summary>
+        public TextBlock LimitsSummary { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+        private readonly TextBlock _limitsArrow = new TextBlock { Text = "\u25B8", Width = 18, Foreground = FaultViewModel.Frozen("#8FA3B8"), VerticalAlignment = VerticalAlignment.Center };
+
         public ColourChoice Colour { get; }
         public SwitchBox AlertTick { get; }
         public TextBlock OrderNote { get; }
@@ -139,6 +161,35 @@ namespace Wv2Overlay.Ui
             foreach (var (level, line) in _levels) line.Number.Text = _editor.LimitText(level);
         }
 
+        private Button FoldButton()
+        {
+            LimitsSummary.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
+            var words = new StackPanel();
+            words.Children.Add(new TextBlock { Text = "Limits" });
+            words.Children.Add(LimitsSummary);
+            var line = new DockPanel();
+            line.Children.Add(_limitsArrow);
+            line.Children.Add(words);
+            var button = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            button.SetResourceReference(StyleProperty, "OpenLine");
+            button.Click += (_, __) =>
+            {
+                bool open = _limits.Visibility != Visibility.Visible;
+                _limits.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+                _limitsArrow.Text = open ? "\u25BE" : "\u25B8";
+            };
+            return button;
+        }
+
+        private void SumUpLimits(BoxStyle style, bool watched)
+        {
+            if (LimitsButton == null) return;
+            string Part(BoxLevel level) => $"{level} {_editor.LimitText(level)} {_editor.Unit}".TrimEnd();
+            string limits = string.Join(", ", new[] { style.Warning.On ? Part(BoxLevel.Warning) : "", style.Critical.On ? Part(BoxLevel.Critical) : "" }.Where(p => p.Length > 0));
+            LimitsSummary.Text = $"{(limits.Length > 0 ? limits : "None")}, alert {(watched ? "on" : "off")}";
+            AutomationProperties.SetName(LimitsButton, "Limits: " + LimitsSummary.Text);
+        }
+
         private static TextBlock Text(string text) => new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
 
         internal static SwitchBox Chip(string text, string? tip = null)
@@ -151,7 +202,7 @@ namespace Wv2Overlay.Ui
         private Border AddLine(FrameworkElement left, FrameworkElement? right = null)
         {
             var line = new Border();
-            line.SetResourceReference(StyleProperty, _lines.Children.Count == 0 ? "FirstLine" : "Line");
+            line.SetResourceReference(StyleProperty, !_inWindow && _lines.Children.Count == 0 ? "FirstLine" : "Line");
             if (right == null) line.Child = left;
             else
             {
@@ -161,7 +212,7 @@ namespace Wv2Overlay.Ui
                 dock.Children.Add(right);
                 line.Child = dock;
             }
-            _lines.Children.Add(line);
+            _into.Children.Add(line);
             return line;
         }
 
@@ -250,6 +301,7 @@ namespace Wv2Overlay.Ui
                 _extras[2].IsChecked = style.Timeline;
                 ShowExtras();
             }
+            SumUpLimits(style, watched);
             OrderNote.Text = _editor.OrderNote ?? "";
             OrderNote.Visibility = _editor.OrderNote == null ? Visibility.Collapsed : Visibility.Visible;
         }

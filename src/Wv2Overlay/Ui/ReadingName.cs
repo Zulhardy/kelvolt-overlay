@@ -31,9 +31,9 @@ namespace Wv2Overlay.Ui
             words.Children.Add(Note);
             SetDock(Box, Dock.Right);
             SetDock(ResetButton, Dock.Right);
-            Children.Add(words);
             Children.Add(Box);
             Children.Add(ResetButton);
+            Children.Add(words);      // last, so a long name wraps instead of pushing the box away
             _layout.PropertyChanged += OnLayout;
             _layout.Changed += Refresh;
             Box.Text = _layout.NameOf(_id);
@@ -44,7 +44,7 @@ namespace Wv2Overlay.Ui
         public Button ResetButton { get; }
 
         /// <summary>What the name does where that is not plain to see; hidden when there is nothing to say.</summary>
-        public TextBlock Note { get; } = new TextBlock { FontSize = 11 };
+        public TextBlock Note { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
 
         /// <summary>Takes the name still being typed.</summary>
         public void Commit()
