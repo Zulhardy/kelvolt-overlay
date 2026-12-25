@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace Wv2Overlay.Hardware
@@ -6,8 +7,8 @@ namespace Wv2Overlay.Hardware
     public static class IntelDecoder
     {
         // Places in ctl_power_telemetry_t, version 1, from Intel's igcl_api.h
-        private const int Time = 8, Temperature = 104, MemoryTemperature = 352, CardEnergy = 384;
-        private const int TypeAt = 8, ValueAt = 16;
+        private const int Time = 8, Temperature = 104, MemoryTemperature = 352, CardEnergy = 384, Fans = 688;
+        private const int TypeAt = 8, ValueAt = 16, ItemSize = 24, FanCount = 5;
 
         /// <summary>
         /// Power is the energy used between two readings. Only the whole card's energy counts: a processor's own graphics give
@@ -21,8 +22,9 @@ namespace Wv2Overlay.Hardware
                 double seconds = Item(now, Time) - Item(before, Time);
                 if (seconds > 0) watts = GpuLimits.Watts((Item(now, CardEnergy) - Item(before, CardEnergy)) / seconds);
             }
+            var fans = GpuFans.Reading(Enumerable.Range(0, FanCount).Select(i => (Item(now, Fans + i * ItemSize), double.NaN)).ToArray());
             bool any = !(double.IsNaN(core) && double.IsNaN(memory) && double.IsNaN(watts));
-            return new GpuSensorReading(core, double.NaN, memory, GpuPowerW: watts, GpuDriver: any ? "Intel driver" : "");
+            return new GpuSensorReading(core, double.NaN, memory, GpuPowerW: watts, GpuDriver: any ? "Intel driver" : "", FanRpms: fans.FanRpms);
         }
 
         private static double Item(byte[] data, int at)
@@ -42,8 +44,8 @@ namespace Wv2Overlay.Hardware
     }
 
     /// <summary>
-    /// Temperatures and power straight from the Intel driver (ControlLib.dll, Intel's IGCL library, installed with the driver).
-    /// Tried on a UHD 770, which gives neither; never tried on an Arc card.
+    /// Temperatures, power and fan speeds straight from the Intel driver (ControlLib.dll, Intel's IGCL library, installed with the driver).
+    /// Tried on a UHD 770, which gives none of them; never tried on an Arc card.
     /// </summary>
     public sealed class IntelGpuSource : NativeGpuSource
     {

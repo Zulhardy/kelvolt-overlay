@@ -13,7 +13,7 @@ namespace Wv2Overlay.Settings
         public static readonly IReadOnlyList<(string Name, string[] Ids)> Groups = new[]
         {
             ("FPS", new[] { "fps", "fpsLow1", "fpsLow01", "frameTime" }),
-            ("GPU", new[] { "gpuLoad", "gpuCore", "gpuCoreClock", "gpuHotSpot", "gpuMemory" }),
+            ("GPU", new[] { "gpuLoad", "gpuCore", "gpuCoreClock", "gpuHotSpot", "gpuMemory", "gpuFan" }),
             ("CPU", new[] { "cpuLoad", "cpuClock" }),
             ("VRAM", new[] { "vramUsed", "gpuMemoryClock" }),
             ("RAM", new[] { "ramUsed", "ramClock" }),

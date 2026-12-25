@@ -60,7 +60,7 @@ namespace Wv2Overlay.Ui
         /// <summary>What a reading is called below its group's name. One the user renamed keeps that name.</summary>
         private static readonly Dictionary<string, string> ShortNames = new Dictionary<string, string>
         {
-            ["gpuLoad"] = "Load", ["gpuCore"] = "Core Temp", ["gpuCoreClock"] = "Clock", ["gpuHotSpot"] = "Hot Spot", ["gpuMemory"] = "RAM Temp",
+            ["gpuLoad"] = "Load", ["gpuCore"] = "Core Temp", ["gpuCoreClock"] = "Clock", ["gpuHotSpot"] = "Hot Spot", ["gpuMemory"] = "RAM Temp", ["gpuFan"] = "Fan",
             ["cpuLoad"] = "Load", ["cpuClock"] = "Clock", ["vramUsed"] = "Used", ["gpuMemoryClock"] = "Clock", ["ramUsed"] = "Used", ["ramClock"] = "Clock",
             ["totalPower"] = "Total", ["gpuPower"] = "GPU", ["totalCurrent"] = "Current", ["avgVoltage"] = "Voltage",
             ["pinMax"] = "Max", ["checks"] = "Checks", ["onboardIn"] = "Onboard In", ["onboardOut"] = "Onboard Out",

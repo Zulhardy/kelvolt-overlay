@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-25 — GPU Fan
+
+### Added
+- **GPU Fan**, a new reading: the fastest fan on the graphics card in RPM, from the card's own driver, with the percentage under its name. When one fan stands still while the others turn, the tile says so ("Fan 2 stopped"). Its limits start switched off. Read on an RTX 5090 with three fans; not yet tried on a real AMD or Intel card.
+- Spinning fans as its first design: one at Small, every fan with the highest and lowest at Medium, and the graphics card with its fans at Large. They turn faster as the real ones do, and stand still at 0 RPM or with **Graph motion** off.
+- On a card with more than one fan, the Medium fill, the full-width Medium VU meter, the Large level bar and the Large peak-hold meter show each fan.
+
 ## 2026-12-25 — Names, opacity and readings that recover
 
 ### Added

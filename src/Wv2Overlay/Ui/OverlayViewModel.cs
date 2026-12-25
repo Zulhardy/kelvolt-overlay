@@ -77,6 +77,7 @@ namespace Wv2Overlay.Ui
                 new TileViewModel("CPU Load", FaultViewModel.Frozen("#66BB6A")),
             };
             GpuPower = new TileViewModel("GPU Power", FaultViewModel.Frozen("#FF8A65"));
+            GpuFan = new TileViewModel("GPU Fan", FaultViewModel.Frozen("#4DD0E1"));
             CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
             RamUsed = new TileViewModel("System RAM", FaultViewModel.Frozen("#5C9DED"));
             RamClock = new ClockTileViewModel("System RAM Clock", FaultViewModel.Frozen("#5C9DED"), 10000, 9000) { Unit = "MT/s" };
@@ -93,6 +94,7 @@ namespace Wv2Overlay.Ui
             Trend(Performance[1], "GB", 0, 16, "#7FD4FB");
             Trend(Performance[2], "%", 0, 100, "#8BD48F");
             Trend(GpuPower, "W", 0, MaxPowerW, "#FFAB91");
+            Trend(GpuFan, "RPM", 0, MaxFanRpm, "#80DEEA");
             Trend(CpuClock, "MHz", 0, 6000, "#8BD48F");
             Trend(RamUsed, "GB", 0, 32, "#8DBBF5");
             Trend(RamClock, "MT/s", 0, 10000, "#8DBBF5");
@@ -128,6 +130,7 @@ namespace Wv2Overlay.Ui
             FitToData(Metrics[0], 5, zeroFloor: true);       // total current, A
             FitToData(Metrics[1], 50, zeroFloor: true);      // total power, W
             FitToData(GpuPower, 50, zeroFloor: true);
+            FitToData(GpuFan, 300, zeroFloor: true);
             var faults = new FaultViewModel[FaultLabels.Length];
             for (int i = 0; i < faults.Length; i++) faults[i] = new FaultViewModel(FaultLabels[i]);
             Faults = faults;
@@ -346,9 +349,11 @@ namespace Wv2Overlay.Ui
         /// <summary>Line graphs show a minute with the newest readings stretched out, as smooth lines.</summary>
         public bool FlowingGraphs { get => _flowingGraphs; set { if (Set(ref _flowingGraphs, value)) Repaint(); } }
 
-        /// <summary>True while a box on screen shows a graph that should glide: in the Custom layout or in an alert.</summary>
-        public bool NeedsGlide => (_visible && ShowCustomTiles && Custom.Tiles.Any(t => BoxDesigns.ShowsGraph(t.Design)))
-            || (_stripVisible && AlertBoxes.Any(t => !t.IsText && !t.IsBar && BoxDesigns.ShowsGraph(t.Design)));
+        /// <summary>True while a box on screen shows a graph that should glide, or a turning fan: in the Custom layout or in an alert.</summary>
+        public bool NeedsGlide => (_visible && ShowCustomTiles && Custom.Tiles.Any(t => Moves(t.Design)))
+            || (_stripVisible && AlertBoxes.Any(t => !t.IsText && !t.IsBar && Moves(t.Design)));
+
+        private bool Moves(BoxDesign design) => BoxDesigns.ShowsGraph(design) || (BoxDesigns.ShowsFans(design) && FanTrends.Any(f => f.Value > 0));
 
         /// <summary>Counts FPS readings: four a second, so only their own boxes redraw on them.</summary>
         public int FpsRevision { get => _fpsRevision; private set => Set(ref _fpsRevision, value); }
@@ -368,6 +373,7 @@ namespace Wv2Overlay.Ui
         {
             trend.History.Reset();
             if (trend == GpuTemps[1].Trend) HotSpotGap.Reset();
+            if (trend == GpuFan.Trend) foreach (var fan in FanTrends) fan.History.Reset();
             Repaint();
         }
 
@@ -394,6 +400,7 @@ namespace Wv2Overlay.Ui
             "gpuLoad" => Performance[0],
             "vramUsed" => Performance[1],
             "gpuPower" => GpuPower,
+            "gpuFan" => GpuFan,
             "cpuLoad" => Performance[2],
             "cpuClock" => CpuClock,
             "ramUsed" => RamUsed,
@@ -619,6 +626,36 @@ namespace Wv2Overlay.Ui
         /// <summary>GPU Load, VRAM used and CPU Load, in that order.</summary>
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Performance { get; }
         public TileViewModel GpuPower { get; }
+
+        /// <summary>The fastest fan of the graphics card; <see cref="FanTrends"/> has each of them.</summary>
+        public TileViewModel GpuFan { get; }
+
+        private const double MaxFanRpm = 3500;
+
+        /// <summary>One history per fan of the graphics card, as many as its driver reports; empty until it has.</summary>
+        public IReadOnlyList<ReadingTrend> FanTrends { get; private set; } = Array.Empty<ReadingTrend>();
+
+        private void RecordFans(GpuSensorReading reading)
+        {
+            var speeds = reading.FanRpms;
+            if (speeds != null && speeds.Count != FanTrends.Count)
+                FanTrends = speeds.Select(_ => new ReadingTrend("RPM", 0, GpuFan.Trend!.MeterHigh, "#80DEEA")).ToArray();
+            for (int i = 0; i < FanTrends.Count; i++) FanTrends[i].History.Add(Now(), speeds?[i] ?? double.NaN);
+            Record(GpuFan, reading.FastestFanRpm);
+            if (!(reading.FastestFanRpm > GpuFan.Trend!.MeterHigh)) return;
+            double top = System.Math.Ceiling(reading.FastestFanRpm / 500) * 500;      // a card with faster fans than most gets a longer scale
+            foreach (var trend in FanTrends.Append(GpuFan.Trend)) trend.SetTop(top);
+        }
+
+        /// <summary>What stands under the name: a fan that stands still while others turn, or else the percentage.</summary>
+        private static string FanNote(GpuSensorReading reading)
+        {
+            var speeds = reading.FanRpms ?? Array.Empty<double>();
+            int stopped = speeds.Count(rpm => rpm == 0);
+            if (stopped > 0 && stopped < speeds.Count)
+                return stopped > 1 ? $"{stopped} fans stopped" : $"Fan {speeds.TakeWhile(rpm => rpm != 0).Count() + 1} stopped";
+            return double.IsNaN(reading.FanPct) ? "" : Num(reading.FanPct, "0", "%");
+        }
         public ClockTileViewModel CpuClock { get; }
         public TileViewModel RamUsed { get; }
         public ClockTileViewModel RamClock { get; }
@@ -863,6 +900,7 @@ namespace Wv2Overlay.Ui
             }
             Record(Performance[1], reading.VramUsedMiB / 1024);
             Record(GpuPower, reading.GpuPowerW);
+            RecordFans(reading);
             Record(Performance[2], reading.CpuLoadPct);
             Record(CpuClock, reading.CpuMHz);
             if (reading.RamTotalMiB > 0) RamUsed.Trend!.SetTop(reading.RamTotalMiB / 1024);
@@ -889,6 +927,8 @@ namespace Wv2Overlay.Ui
             Show(Performance[2], _gpu.CpuLoadPct, 100, "0", "%");
             ShowUsed(Performance[1], _gpu.VramUsedMiB, _gpu.VramTotalMiB, format);
             Show(GpuPower, _gpu.GpuPowerW, MaxPowerW, format, "W");
+            Show(GpuFan, _gpu.FastestFanRpm, GpuFan.Trend!.MeterHigh, "0", "RPM");
+            GpuFan.SubText = FanNote(_gpu);
             ShowClock(CpuClock, _gpu.CpuMHz);
             ShowUsed(RamUsed, _gpu.RamUsedMiB, _gpu.RamTotalMiB, format);
             ShowClock(RamClock, _gpu.RamSpeedMTs);

@@ -9,7 +9,7 @@ namespace Wv2Overlay.Hardware
         /// <param name="noteFolder">Where the note about a driver that crashed the app is kept.</param>
         public static IReadOnlyList<IGpuSensorSource> For(GpuCard? card, string noteFolder) => card?.Brand switch
         {
-            null or GpuBrand.Nvidia => new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), new NvmlUsageSource(), new NvmlPowerSource() },
+            null or GpuBrand.Nvidia => new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), new NvmlUsageSource(), new NvmlPowerSource(), new NvmlFanSource() },
             GpuBrand.Amd => new IGpuSensorSource[] { Guarded(new AmdGpuSource(card), AmdGpuSource.Dll, noteFolder, "amd-driver.txt"), new WindowsGpuSource(card) },
             GpuBrand.Intel => new IGpuSensorSource[] { Guarded(new IntelGpuSource(card), IntelGpuSource.Dll, noteFolder, "intel-driver.txt"), new WindowsGpuSource(card) },
             _ => new IGpuSensorSource[] { new WindowsGpuSource(card) },

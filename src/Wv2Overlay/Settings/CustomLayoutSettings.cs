@@ -70,6 +70,7 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("gpuLoad", "GPU Load", ComponentGroup.Gpu, Small),
             new ComponentInfo("vramUsed", "GPU RAM Used", ComponentGroup.Gpu, Small),
             new ComponentInfo("gpuPower", "GPU Power", ComponentGroup.Gpu, Small, "The whole graphics card's power"),
+            new ComponentInfo("gpuFan", "GPU Fan", ComponentGroup.Gpu, Small, "The fastest fan on the graphics card"),
             new ComponentInfo("cpuLoad", "CPU Load", ComponentGroup.Cpu, Small),
             new ComponentInfo("cpuClock", "CPU Clock", ComponentGroup.Cpu, Small),
             new ComponentInfo("ramUsed", "System RAM", ComponentGroup.Cpu, Small, "Memory in use on this PC"),

@@ -51,6 +51,7 @@ namespace Wv2Overlay.Settings
             ["cpuLoad"] = new Entry("#66BB6A", 90, 99, "%"),
             ["vramUsed"] = VramUsed(0),
             ["gpuPower"] = new Entry("#FF8A65", 500, 600, "W"),
+            ["gpuFan"] = new Entry("#4DD0E1", 2500, 3000, "RPM", On: false),      // a fast fan is only doing its job
             ["ramUsed"] = RamUsed(Hardware.SystemMemory.TotalGB),
             ["ramClock"] = new Entry("#5C9DED", 0.72 * 10000, 9000, "MT/s", On: true),
             // The dials' yellow zone starts at 72 % of the scale and the red zone at the dial's own limit: today's look.
