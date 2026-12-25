@@ -3,15 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Threading;
-using System.Windows;
 
 namespace Wv2Overlay.Settings
 {
     /// <summary>Loads/saves <see cref="OverlaySettings"/> as JSON; never throws on bad input.</summary>
     public sealed class SettingsStore
     {
-        private const double MinVisibleWidth = 40;
-        private const double MinVisibleHeight = 20;
         private static readonly JsonSerializerOptions Json = new JsonSerializerOptions { WriteIndented = true };
         private readonly string _path;
         private readonly Action<int> _wait;
@@ -32,7 +29,7 @@ namespace Wv2Overlay.Settings
         /// <summary>The last <see cref="Load"/> found no settings it could use, as on the first start.</summary>
         public bool FirstStart { get; private set; }
 
-        public OverlaySettings Load(IReadOnlyList<Rect> screens)
+        public OverlaySettings Load()
         {
             OverlaySettings? s = null;
             _unread = false;
@@ -54,7 +51,7 @@ namespace Wv2Overlay.Settings
             if (s == null) return PresetUpgrade.FirstStart();
             if (s.DesignList < OverlaySettings.CurrentDesignList) KeepCopy($"designs{s.DesignList}");
             if (PresetUpgrade.Needed(s)) KeepCopy("presets");
-            return AlertLookUpgrade.Apply(PresetUpgrade.Apply(DesignListUpgrade.Apply(Sanitize(s, screens))));
+            return AlertLookUpgrade.Apply(PresetUpgrade.Apply(DesignListUpgrade.Apply(Sanitize(s))));
         }
 
         /// <summary>Saved layouts are about to change: keep the file as it was, once, so the change can be undone.</summary>
@@ -108,21 +105,16 @@ namespace Wv2Overlay.Settings
             }
         }
 
-        private static OverlaySettings Sanitize(OverlaySettings s, IReadOnlyList<Rect> screens)
+        private static OverlaySettings Sanitize(OverlaySettings s)
         {
             var d = OverlaySettings.Default;
             double Finite(double v, double fallback) => double.IsNaN(v) || double.IsInfinity(v) ? fallback : v;
 
             double width = Math.Max(OverlaySettings.MinWidth, Finite(s.Width, d.Width));
             double height = Math.Max(OverlaySettings.MinHeight, Finite(s.Height, d.Height));
-            double left = Finite(s.Left, double.NaN);
-            double top = Finite(s.Top, double.NaN);
-
-            if (double.IsNaN(left) || double.IsNaN(top) || !IsVisible(new Rect(left, top, width, height), screens))
-            {
-                left = d.Left;
-                top = d.Top;
-            }
+            // no monitor may show this place now: the window finds one that is there and goes back when its own is on again
+            bool placed = double.IsFinite(s.Left) && double.IsFinite(s.Top);
+            double left = placed ? LayoutPieces.Place(s.Left) : d.Left, top = placed ? LayoutPieces.Place(s.Top) : d.Top;
 
             double cardGB = s.GpuRamGB is > 0 and < 10000 ? s.GpuRamGB : 0;
             var (library, active) = ComponentCatalog.SanitizeLibrary(s.CustomLayouts, s.ActiveCustom);
@@ -182,15 +174,5 @@ namespace Wv2Overlay.Settings
         /// <summary>Null stays null (default), empty stays empty (disabled); anything that is not a valid gesture becomes null.</summary>
         private static string? CleanHotkey(string? text) =>
             string.IsNullOrEmpty(text) ? text : Input.HotkeyGesture.TryParse(text, out var g) && g.IsValid ? g.ToString() : null;
-
-        private static bool IsVisible(Rect window, IReadOnlyList<Rect> screens)
-        {
-            foreach (var screen in screens)
-            {
-                var overlap = Rect.Intersect(window, screen);
-                if (!overlap.IsEmpty && overlap.Width >= MinVisibleWidth && overlap.Height >= MinVisibleHeight) return true;
-            }
-            return false;
-        }
     }
 }

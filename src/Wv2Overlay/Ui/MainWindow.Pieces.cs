@@ -123,6 +123,7 @@ namespace Wv2Overlay.Ui
             bool moved = _shownPlace is not { } last || (last.Left, last.Top, last.Scale, last.StretchX, last.StretchY) != (place.Left, place.Top, place.Scale, place.StretchX, place.StretchY);      // also when a change of size is undone
             _shownPlace = place;
             var areas = WorkAreasDip();
+            if (moved) WaitFor(new Rect(new Point(place.Left, place.Top), SizeAt(scale)), scale);
             if (!ShowsTiles)      // a bar or text is never cut off: it shrinks to its screen
             {
                 var area = PlacementMath.PickArea(moved ? new Rect(new Point(place.Left, place.Top), SizeAt(scale)) : ShownBounds, areas);

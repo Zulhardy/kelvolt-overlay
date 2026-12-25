@@ -1,5 +1,29 @@
 # Bug fixes
 
+## 2026-12-25 — Windows took overlays off a monitor that had just come on
+
+- Problem: with KelVolt started while the TV was off, switching the TV on put its overlays there, and about 80 ms later they were on the main screen again. A restart put them right. Seen on a real TV (100% scaling, left of a main screen at 150%), in a recording of the window places.
+- Root cause: Windows arranges the windows again shortly after a monitor comes or goes. `MainWindow.WatchScreens` took that move for the overlay's new place.
+- Fix: for five seconds after the monitors changed, a move that neither KelVolt nor the user made is undone (`HoldPlace`), at most ten times. A press on the overlay ends that at once.
+- Tests: `MonitorTests` (local only) moves the window from outside after a pretended monitor came on. Repeated on the real TV: the overlays stay.
+- Regression risk: low. Outside those five seconds nothing changes. Another program that moves the overlay in that time is overruled.
+
+## 2026-12-25 — A dragged menu was pulled back when it was let go
+
+- Problem: the menu of a reading seemed to snap to random places on a TV at 300% scaling.
+- Root cause: `SideMenu` let Windows drag it anywhere and pulled it onto the screen only after the button was let go. At 300% the screen has so little room that this happened nearly every time.
+- Fix: it answers Windows' question where it may go while it is dragged (`WM_MOVING`), so it stops at the edge.
+- Tests: `MonitorTests.A_menu_stops_at_the_edge_while_it_is_dragged` (local only).
+- Regression risk: low. Only the drag of these two menus is touched.
+
+## 2026-12-25 — Overlays forgot a monitor that was off
+
+- Problem: when KelVolt was started while a second monitor was off, the overlays on it opened on the screen that was left and stayed there after the monitor came on. Changing the layout while the monitor was off, or quitting with only one overlay, lost the place for good. A single overlay that gained a reading meanwhile came back at its old height, with smaller text. Found while checking the code for a test with a real second monitor.
+- Root cause: `MainWindow` only kept a place from before the monitors changed while it ran, so not at a start. `PieceSet.KeepPlaces` wrote the stand-in place over the one in the layout, `SavedBounds` saved it, `SettingsStore.Load` replaced a place outside the screens by the starting place, and the old window size was put back whatever the layout needed.
+- Fix: a place that no monitor shows is kept until one does (`WaitsForMonitor`), in the layout and in the saved settings, unless the user moves the overlay. Going back uses the size the layout has now.
+- Tests: `MonitorTests` (local only): started with monitors off, saved while off, one overlay, one the user moved, and a reading added meanwhile. Also checked by hand on a real TV.
+- Regression risk: low to medium. It touches where every overlay opens, but only differs when the middle of the saved place is on no monitor. A single overlay whose monitor is gone for good now opens at the nearest edge of the screen that is left, as several overlays already did, not at the starting place.
+
 ## 2026-12-25 — Undo put a resized overlay back at another height
 
 - Problem: with several overlays, undoing a resize could leave the overlay higher or lower than it was. Only in this unreleased version. Found by the random-click test.

@@ -84,7 +84,7 @@ namespace Wv2Overlay.Settings
             Opacity = p.Opacity is double o && double.IsFinite(o) ? Math.Clamp(o, OverlaySettings.MinOpacity, 1) : null,
         };
 
-        private static double Place(double v) => double.IsFinite(v) ? Math.Clamp(v, -Farthest, Farthest) : 0;
+        internal static double Place(double v) => double.IsFinite(v) ? Math.Clamp(v, -Farthest, Farthest) : 0;
         private static double Stretch(double v) => double.IsFinite(v) ? Math.Clamp(v, LeastStretch, MostStretch) : 1;
     }
 }
