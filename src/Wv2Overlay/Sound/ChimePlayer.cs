@@ -19,9 +19,9 @@ namespace Wv2Overlay.Sound
         private byte[] _playing = Array.Empty<byte>();
 
         /// <summary>Not on the caller's thread: waking up a speaker or headset can take a moment.</summary>
-        public Task Play(AlarmSound sound, Chime chime, int volume) => sound == AlarmSound.Off ? Task.CompletedTask : Task.Run(() =>
+        public Task Play(AlarmSound sound, Chime chime, int volume, double longest = double.PositiveInfinity) => sound == AlarmSound.Off ? Task.CompletedTask : Task.Run(() =>
         {
-            var made = ChimeMaker.Wave(sound, chime, volume);
+            var made = ChimeMaker.Wave(sound, chime, volume, longest);
             var wave = GC.AllocateUninitializedArray<byte>(made.Length, pinned: true);
             made.CopyTo(wave, 0);
             lock (_lock)

@@ -451,13 +451,13 @@
                                     </ComboBox>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                         <TextBlock Text="Alarm sound"/>
-                                        <TextBlock x:Name="SoundNote" x:FieldModifier="public" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                        <TextBlock Text="Plays when a reading passes its limits" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
                             <Border x:Name="VolumeLine" x:FieldModifier="public" Style="{StaticResource Line}">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=VolumeSlider, StringFormat={}{0:0}%}"/>
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Width="78" Text="{Binding Value, ElementName=VolumeSlider, StringFormat={}{0:0}%}"/>
                                     <Slider x:Name="VolumeSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="5" Maximum="100" Value="50" AutomationProperties.Name="Volume"
                                             TickFrequency="5" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" ValueChanged="OnVolume"/>
                                     <StackPanel VerticalAlignment="Center">
@@ -466,6 +466,46 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
+                            <StackPanel x:Name="RepeatPart" x:FieldModifier="public">
+                                <DockPanel>
+                                    <ui:ResetButton x:Name="RepeatReset" x:FieldModifier="public" DockPanel.Dock="Right" AutomationProperties.Name="Reset Repeat" ToolTip="Reset to the usual times" Click="OnRepeatReset"/>
+                                    <Button x:Name="RepeatOpen" x:FieldModifier="public" Style="{StaticResource OpenLine}" HorizontalContentAlignment="Stretch" Click="OnRepeatOpen">
+                                        <DockPanel>
+                                            <ui:OpenMark x:Name="RepeatMark"/>
+                                            <StackPanel>
+                                                <TextBlock Text="Repeat"/>
+                                                <TextBlock x:Name="RepeatNow" x:FieldModifier="public" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                </DockPanel>
+                                <StackPanel x:Name="RepeatBody" x:FieldModifier="public" Visibility="Collapsed" Margin="18,0,0,8">
+                                    <Border Style="{StaticResource FirstLine}">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Width="78" Text="{Binding Value, ElementName=WarningRepeatSlider, Converter={StaticResource Seconds}}"/>
+                                            <Slider x:Name="WarningRepeatSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="1" Maximum="10" Value="2" AutomationProperties.Name="Repeat Warning every"
+                                                    TickFrequency="1" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" ValueChanged="OnRepeat"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Repeat Warning every"/>
+                                                <TextBlock Text="Until the reading is back to normal" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource Line}">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Width="78" Text="{Binding Value, ElementName=CriticalRepeatSlider, Converter={StaticResource Seconds}}"/>
+                                            <Slider x:Name="CriticalRepeatSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="1" Maximum="10" Value="2" AutomationProperties.Name="Repeat Critical every"
+                                                    TickFrequency="1" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" ValueChanged="OnRepeat"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Repeat Critical every"/>
+                                                <TextBlock Text="Sounds instead of Warning" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                    <ui:RepeatPicture x:Name="RepeatTimeline" x:FieldModifier="public"/>
+                                    <TextBlock Text="Let go of a slider to hear its beat" FontSize="11" Margin="0,5,0,0" Foreground="{StaticResource Secondary}"/>
+                                </StackPanel>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     <StackPanel x:Name="TileAlarms" x:FieldModifier="public">

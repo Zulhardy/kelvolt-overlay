@@ -19,16 +19,34 @@ namespace Wv2Overlay.Ui
         public event Action<Chime>? ChimeWanted;
 
         /// <summary>Lets the user hear the chosen sound: Warning and then Critical.</summary>
-        public void PreviewSound()
+        public void PreviewSound() => Preview(Chime.Both, PreviewTime);
+
+        /// <summary>Lets the user hear one level, with the alarm held back for that long.</summary>
+        public void Preview(Chime chime, TimeSpan hold)
         {
-            if (_alerts.Sound != AlarmSound.Off) ChimeWanted?.Invoke(Chime.Both);
+            if (_alerts.Sound == AlarmSound.Off) return;
+            _chimeTiming.HoldUntil(Now() + hold);
+            ChimeWanted?.Invoke(chime);
         }
 
-        /// <summary>The timing goes on without a sound chosen, so one picked in the middle of an alert does not start as if the alert were new.</summary>
+        /// <summary>A little longer than the longest sound with both levels.</summary>
+        private static readonly TimeSpan PreviewTime = TimeSpan.FromSeconds(4.5);
+
+        private bool _warningHeard, _criticalHeard;
+
         private void UpdateSound()
         {
             var (warning, critical) = AlertsOn ? AudibleAlerts() : AudibleAlarms();
-            if (_chimeTiming.Next(warning, critical, Now()) is { } chime && _alerts.Sound != AlarmSound.Off) ChimeWanted?.Invoke(chime);
+            (_warningHeard, _criticalHeard) = (warning.Count > 0, critical.Count > 0);
+            StepSound();
+        }
+
+        /// <summary>Sounds again when it is time to; false when there is nothing to be heard. Readings come too seldom to keep the beat.</summary>
+        public bool StepSound()
+        {
+            if (_alerts.Sound == AlarmSound.Off || !(_visible || _stripVisible) || !(_warningHeard || _criticalHeard)) return false;
+            if (_chimeTiming.Next(_warningHeard, _criticalHeard, Now()) is { } chime) ChimeWanted?.Invoke(chime);
+            return true;
         }
 
         private (HashSet<string> Warning, HashSet<string> Critical) AudibleAlarms()
@@ -36,9 +54,10 @@ namespace Wv2Overlay.Ui
             var (warning, critical) = (new HashSet<string>(), new HashSet<string>());
             _watchedCritical.Reset();
             if (!_visible) return (warning, critical);
-            foreach (var (id, _, _, key, _) in AlarmTiles())
+            foreach (var (id, _, tile, key, _) in AlarmTiles())
             {
                 if (_alarms.Started(key) == null) continue;
+                if (tile.Alarm != AlarmPart.Pulse && _alerts.AlarmTimesOf(id).Rest == AlarmTimes.Once) continue;      // set not to repeat
                 warning.Add(id);
                 if (_alarms.Started(CriticalKey(key)) != null) critical.Add(id);
             }

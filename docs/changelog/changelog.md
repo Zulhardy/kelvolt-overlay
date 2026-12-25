@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 — The alarm sound keeps going
+
+### Added
+- **Repeat** below **Volume** in the **Alerts** menu opens two sliders: how often the Warning and the Critical sound repeat, from 1 to 10 seconds. Both start at 2. A timeline shows both rhythms, and letting go of a slider plays its sound twice, that far apart.
+
+### Changed
+- The **alarm sound** now repeats until the reading is back to normal, at Warning as well as Critical. Before, Warning sounded only once and Critical every 10 seconds, which was easy to miss. A reading that turns Critical is heard at once. With **Timing** set to **Don't repeat**, Warning stops when the pulsing does.
+
 ## 2026-12-26 — Bars and text pulse too
 
 ### Added

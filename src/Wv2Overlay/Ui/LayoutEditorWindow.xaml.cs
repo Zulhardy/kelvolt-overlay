@@ -50,8 +50,9 @@ namespace Wv2Overlay.Ui
             _shortest = Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
             _savedTimer.Tick += (_, __) => HideSaved();
             Closed += (_, __) => _savedTimer.Stop();
-            _volumeTimer.Tick += (_, __) => PlayNewVolume();
-            Closed += (_, __) => _volumeTimer.Stop();
+            _letGoTimer.Tick += (_, __) => PlayWhenLetGo();
+            _beatTimer.Tick += (_, __) => StepBeat();
+            Closed += (_, __) => { _letGoTimer.Stop(); StopBeat(); };
             PageHelp.PageWanted += ShowPage;
             PageHelp.ReadingsWanted += () => ReadingsWanted?.Invoke();
             if (_overlay != null) BarList.Attach(_overlay);
@@ -434,9 +435,14 @@ namespace Wv2Overlay.Ui
             SoundBox.SelectedIndex = (int)alerts.Sound;
             bool sounds = alerts.Sound != Settings.AlarmSound.Off;
             SoundPlay.IsEnabled = sounds;
-            VolumeLine.Visibility = sounds ? Visibility.Visible : Visibility.Collapsed;
+            VolumeLine.Visibility = RepeatPart.Visibility = sounds ? Visibility.Visible : Visibility.Collapsed;
             VolumeSlider.Value = alerts.SoundVolume;
-            SoundNote.Text = "Once at Warning, every 10 seconds while Critical";
+            WarningRepeatSlider.Value = alerts.WarningRepeat;
+            CriticalRepeatSlider.Value = alerts.CriticalRepeat;
+            RepeatTimeline.Repeats = (alerts.WarningRepeat, alerts.CriticalRepeat);
+            RepeatNow.Text = $"Warning every {Seconds.Text(alerts.WarningRepeat)}, Critical every {Seconds.Text(alerts.CriticalRepeat)}";
+            System.Windows.Automation.AutomationProperties.SetName(RepeatOpen, "Repeat: " + RepeatNow.Text);
+            RepeatReset.IsEnabled = (alerts.WarningRepeat, alerts.CriticalRepeat) != (Settings.AlertSettings.DefaultRepeat, Settings.AlertSettings.DefaultRepeat);
             foreach (var button in new[] { AlertEverything, AlertTripped, AlertChosen })
                 Choose(button, int.Parse((string)button.Tag) == (int)alerts.Show);
             foreach (var button in new[] { PlaceLeft, PlaceCenter, PlaceRight, PlaceOwn })
@@ -498,28 +504,101 @@ namespace Wv2Overlay.Ui
             var sound = (Settings.AlarmSound)SoundBox.SelectedIndex;
             if (!IsInitialized || _overlay == null || sound == _overlay.Alerts.Sound) return;
             _overlay.Alerts = _overlay.Alerts with { Sound = sound };
-            _overlay.PreviewSound();
+            PlayBoth();
         }
 
-        private void OnSoundPlay(object sender, RoutedEventArgs e) => _overlay!.PreviewSound();
+        private void OnSoundPlay(object sender, RoutedEventArgs e) => PlayBoth();
+
+        private void PlayBoth()
+        {
+            StopBeat();
+            _overlay!.PreviewSound();
+        }
 
         /// <summary>Waits for the slider to be let go, so dragging it does not start the sound at every step.</summary>
-        private readonly System.Windows.Threading.DispatcherTimer _volumeTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        private readonly System.Windows.Threading.DispatcherTimer _letGoTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        private Slider? _moved;
+
+        private void PlayAfter(Slider moved)
+        {
+            StopBeat();
+            _moved = moved;
+            _letGoTimer.Stop();
+            _letGoTimer.Start();
+        }
 
         private void OnVolume(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             int volume = (int)Math.Round(e.NewValue);
             if (!IsInitialized || _overlay == null || volume == _overlay.Alerts.SoundVolume) return;
             _overlay.Alerts = _overlay.Alerts with { SoundVolume = volume };
-            _volumeTimer.Stop();
-            _volumeTimer.Start();
+            PlayAfter(VolumeSlider);
         }
 
-        private void PlayNewVolume()
+        private void OnRepeat(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
-            if (VolumeSlider.IsMouseCaptureWithin) return;      // still held
-            _volumeTimer.Stop();
-            _overlay!.PreviewSound();
+            int seconds = (int)Math.Round(e.NewValue);
+            if (!IsInitialized || _overlay == null) return;
+            var alerts = sender == CriticalRepeatSlider ? _overlay.Alerts with { CriticalRepeat = seconds } : _overlay.Alerts with { WarningRepeat = seconds };
+            if (alerts == _overlay.Alerts) return;
+            _overlay.Alerts = alerts;
+            PlayAfter((Slider)sender);
+        }
+
+        private void OnRepeatOpen(object sender, RoutedEventArgs e)
+        {
+            RepeatMark.IsOpen = RepeatBody.Visibility != Visibility.Visible;
+            RepeatBody.Visibility = RepeatMark.IsOpen ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void OnRepeatReset(object sender, RoutedEventArgs e) =>
+            _overlay!.Alerts = _overlay.Alerts with { WarningRepeat = Settings.AlertSettings.DefaultRepeat, CriticalRepeat = Settings.AlertSettings.DefaultRepeat };
+
+        private void PlayWhenLetGo()
+        {
+            if (_moved!.IsMouseCaptureWithin) return;      // still held
+            _letGoTimer.Stop();
+            if (_moved == VolumeSlider) PlayBoth();
+            else StartBeat(_moved == CriticalRepeatSlider ? Sound.Chime.Critical : Sound.Chime.Warning);
+        }
+
+        private readonly System.Windows.Threading.DispatcherTimer _beatTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
+        private readonly System.Diagnostics.Stopwatch _beatClock = new System.Diagnostics.Stopwatch();
+        private bool _secondBeat;
+
+        /// <summary>The line in the timeline goes on for this long after the second sound, in seconds.</summary>
+        private const double BeatEnd = 1;
+
+        /// <summary>Plays a level twice, so its repeat can be heard, and shows where that is in the timeline.</summary>
+        private void StartBeat(Sound.Chime level)
+        {
+            if (_overlay!.Alerts.Sound == Settings.AlarmSound.Off) return;
+            _secondBeat = false;
+            RepeatTimeline.At = (level, 0);
+            _beatClock.Restart();
+            _beatTimer.Start();
+            _overlay.Preview(level, TimeSpan.FromSeconds(RepeatOf(level) + BeatEnd));
+        }
+
+        private int RepeatOf(Sound.Chime level) => level == Sound.Chime.Critical ? _overlay!.Alerts.CriticalRepeat : _overlay!.Alerts.WarningRepeat;
+
+        private void StepBeat()
+        {
+            if (RepeatTimeline.At is not { } at || !RepeatTimeline.IsVisible) { StopBeat(); return; }      // folded, or another page
+            double seconds = _beatClock.Elapsed.TotalSeconds;
+            if (!_secondBeat && seconds >= RepeatOf(at.Level))
+            {
+                _secondBeat = true;
+                _overlay!.Preview(at.Level, TimeSpan.FromSeconds(BeatEnd));
+            }
+            if (seconds >= RepeatOf(at.Level) + BeatEnd) StopBeat();
+            else RepeatTimeline.At = (at.Level, seconds);
+        }
+
+        private void StopBeat()
+        {
+            _beatTimer.Stop();
+            RepeatTimeline.At = null;
         }
 
         private void OnAllAlarms(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts.WithAllAlarms(sender == AlarmsOn);
