@@ -20,13 +20,14 @@ namespace Wv2Overlay.Device
 
         // Offsets 0..7: four int16 temperatures in 0.1 °C (onboard in, onboard out, external 1, external 2) and
         // offset 84: total power uint32 mW. Both are confirmed against the captured fixture (38.4/45.3/33.3/32.8 °C,
-        // 86.714 W = 7.205 A x 12.035 V). The fault words at 94/96 are NOT confirmed: the fixture has them all zero,
-        // so their position and bit order are an assumption until a frame with an active fault is captured.
+        // 86.714 W = 7.205 A x 12.035 V). Byte 94 is the wattage the power supply offers (0 = 600 W, 1 = 450 W, 2 = 300 W, 3 = 150 W),
+        // so the fault words follow at 96 and 98, as LibreHardwareMonitor and wireview-linux read them too. The fixture has them all
+        // zero: the order of their bits is not confirmed until a frame with an active fault is captured.
         public const int TemperatureCount = 4;
         private const int TemperatureOffset = 0;
         private const int TotalPowerOffset = 84;
-        private const int FaultStatusOffset = 94;
-        private const int FaultLogOffset = 96;
+        private const int FaultStatusOffset = 96;
+        private const int FaultLogOffset = 98;
         private const double MinPlausibleC = -40, MaxPlausibleC = 150;
 
         public static bool TryParse(ReadOnlySpan<byte> frame, out SensorFrame result)

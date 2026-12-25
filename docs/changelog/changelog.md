@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25 — WireView checks
+
+### Fixed
+- **WireView checks** could show a fault that was not there with a power supply or cable rated below 600 W, and showed a real fault only as "Logged".
+
 ## 2026-12-25 — Small menu and Settings improvements
 
 ### Added
