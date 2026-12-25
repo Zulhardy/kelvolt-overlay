@@ -99,7 +99,7 @@ namespace Wv2Overlay.Ui
             }).ToList();
         }
 
-        private static Brush TextOn(Brush fill) =>
+        internal static Brush TextOn(Brush fill) =>
             fill is SolidColorBrush { Color: var c } && c.R * 0.299 + c.G * 0.587 + c.B * 0.114 > 150 ? Track : Brushes.White;
 
         /// <summary>A bar that fills to the right, its zones faint until the reading reaches them.</summary>

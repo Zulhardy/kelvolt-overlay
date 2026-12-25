@@ -111,7 +111,7 @@ Click a reading while editing, right-click it at any time, or click its name in 
 
 - **Look:** name, size, design and colour.
 - **See-through:** the opacity of the tile, and of the overlay it is in.
-- **Alarm:** the [tile alarm](#tile-alarm), and the Warning and Critical limits.
+- **Alarm:** the [alarm](#alarm) switch, and the Warning and Critical limits.
 
 While editing, move the mouse over a tile for quick buttons:
 
@@ -182,7 +182,7 @@ The same layout over a bright background, at three opacity settings:
 
 ![One Custom layout over a bright landscape at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](../images/overlay-opacity.png)
 
-A tile past its Warning or Critical limit keeps its opacity unless its [tile alarm](#tile-alarm) is on. In alert mode it turns solid until
+A tile past its Warning or Critical limit keeps its opacity unless its [alarm](#alarm) is on. In alert mode it turns solid until
 the reading has been normal for five seconds.
 
 ## Tile designs
@@ -215,14 +215,15 @@ Highest and lowest count from when the overlay starts; unlock the overlay and do
 
 There are two kinds, and only one is in use at a time. Both can have an [alarm sound](#alarm-sound).
 
-### Tile alarm
+### Alarm
 
-While the overlay is on screen, a tile past its Warning number pulses in yellow. Past Critical it pulses in red, twice as fast.
+While the overlay is on screen, a reading past its Warning number pulses in yellow. Past Critical it pulses in red, twice as fast.
+With tiles the whole tile pulses; on a bar or text line, a block of colour behind the number does.
 
 - Switch it on in the menu of a reading, or for all of them in the **Alerts** menu. Only the pins have it on from the start.
-- It waits 3 seconds, pulses for 5 and rests for 10, until the reading is back to normal. The tile keeps its colour while it rests. Critical does not rest.
-- **Timing** changes that for every tile, or for one in its own menu.
-- It does not work on the bar and the text line.
+- It waits 3 seconds, pulses for 5 and rests for 10, until the reading is back to normal. It keeps its colour while it rests. Critical does not rest.
+- **Timing** changes that for every reading, or for one in its own menu.
+- On a bar the pins pulse together. In text only the pin that is past its limit does.
 
 ### Alert mode
 
@@ -244,7 +245,7 @@ It does not count while your mouse is on the overlay, and starts 3 seconds after
 Pick **Glass chime**, **Wooden tap** or **Soft pulse** beside **Alarm sound** in the **Alerts** menu. It is off until you do. The button beside it plays the Warning sound and then the Critical one.
 
 - It sounds once when a reading goes past Warning, and about every 10 seconds while one is past Critical.
-- It follows the alerts you have: the tiles with their tile alarm on, or in alert mode the readings it watches. With a bar or text only alert mode makes a sound.
+- It follows the alerts you have: the readings with their alarm on, or in alert mode the ones it watches.
 - While you have hidden the overlay it is silent.
 - **Volume** changes only this sound. Try it with a game running.
 

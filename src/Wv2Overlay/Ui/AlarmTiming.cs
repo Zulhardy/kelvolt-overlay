@@ -11,7 +11,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>
-    /// The times of the tile alarms in one line that opens: three sliders and a picture of one round. On the Alerts page they are everyone's; in a
+    /// The times of the alarms in one line that opens: three sliders and a picture of one round. On the Alerts page they are everyone's; in a
     /// reading's options they follow the global ones until one is moved.
     /// </summary>
     public sealed class AlarmTiming : StackPanel
@@ -50,13 +50,13 @@ namespace Wv2Overlay.Ui
             Children.Add(head);
             if (id != null)      // under the line that opens, so a click on the link does not open it
             {
-                Note = new SettingNote("this tile", () => _overlay?.OpenSetting(GlobalSetting.AlarmTiming), "Alerts menu") { Margin = new Thickness(OpenMark.Room, -3, 0, 7) };
+                Note = new SettingNote("this reading", () => _overlay?.OpenSetting(GlobalSetting.AlarmTiming), "Alerts menu") { Margin = new Thickness(OpenMark.Room, -3, 0, 7) };
                 Children.Add(Note);
             }
             Children.Add(_body);
 
             WaitSlider = Add("Wait before alarm", "Skips short spikes", 0, AlarmTimes.Most, (own, v) => own with { Wait = v }, (times, v) => times with { Wait = v });
-            PulseSlider = Add("Alarm for", "How long the tile pulses", 1, AlarmTimes.Most, (own, v) => own with { Pulse = v }, (times, v) => times with { Pulse = v });
+            PulseSlider = Add("Alarm for", "How long it pulses", 1, AlarmTimes.Most, (own, v) => own with { Pulse = v }, (times, v) => times with { Pulse = v });
             RestSlider = Add("Then rest for", "Before it pulses again", 0, AlarmTimes.Once, (own, v) => own with { Rest = v }, (times, v) => times with { Rest = v });
             Picture = new AlarmPicture();
             _body.Children.Add(Picture);

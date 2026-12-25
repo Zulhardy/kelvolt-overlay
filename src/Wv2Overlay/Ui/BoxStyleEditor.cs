@@ -128,7 +128,7 @@ namespace Wv2Overlay.Ui
 
         private static double LimitOf(BoxStyle style, BoxLevel level) => (level == BoxLevel.Critical ? style.Critical : style.Warning).Limit;
 
-        /// <summary>The colours, limits, tile alarm and watching as they came with the app.</summary>
+        /// <summary>The colours, limits, alarm and watching as they came with the app.</summary>
         public void Reset()
         {
             Change(_ => BoxStyles.In(_overlay.ViewOf(_id), _id, _overlay.DefaultStyle(_id)));

@@ -50,7 +50,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Every cell of the text line with its reading, in this element's own units.</summary>
         private IEnumerable<(string Id, Rect Place)> Cells()
         {
-            if (Overlay is not { } vm || !(_piece is { } p ? vm.Custom.FormatOf(p).ShowAs == Wv2Overlay.Settings.ShowAs.Text : vm.ShowCustomText) || Box != null || ActualWidth <= 0) yield break;
+            if (Overlay is not { } vm || !IsText || ActualWidth <= 0) yield break;
             var (plan, k) = Placed(vm);
             foreach (var (item, cell) in plan.Items.Zip(plan.Cells)) yield return (item.Id, new Rect(cell.X * k, cell.Y * k, cell.Width * k, cell.Height * k));
         }
@@ -65,7 +65,39 @@ namespace Wv2Overlay.Ui
         /// <summary>The group or reading being dragged.</summary>
         public StripHand Hand { get; }
 
-        public TextLineArt() => Hand = new StripHand(this, Groups, ReadingAt, () => Overlay is { IsEditing: true } vm && Box == null ? vm.Custom : null, () => _piece ?? 0);
+        public TextLineArt()
+        {
+            Hand = new StripHand(this, Groups, ReadingAt, () => Overlay is { IsEditing: true } vm && Box == null ? vm.Custom : null, () => _piece ?? 0);
+            AddVisualChild(Alarms);
+        }
+
+        /// <summary>Changes on every step of an alarm; only the blocks behind the numbers are drawn again.</summary>
+        public static readonly DependencyProperty AlarmRevisionProperty = DependencyProperty.Register(
+            nameof(AlarmRevision), typeof(int), typeof(TextLineArt), new PropertyMetadata(0, (d, _) => ((TextLineArt)d).DrawAlarms()));
+        public int AlarmRevision { get => (int)GetValue(AlarmRevisionProperty); set => SetValue(AlarmRevisionProperty, value); }
+
+        /// <summary>The readings that pulse, on top of the text.</summary>
+        public StripAlarm Alarms { get; } = new StripAlarm();
+        protected override int VisualChildrenCount => 1;
+        protected override Visual GetVisualChild(int index) => Alarms;
+
+        /// <summary>Text written as this piece of the layout, not as an alert and not hidden behind a bar or tiles.</summary>
+        private bool IsText => Box == null && Overlay is { } vm && (_piece is { } p ? vm.Custom.FormatOf(p).ShowAs == Wv2Overlay.Settings.ShowAs.Text : vm.ShowCustomText);
+
+        /// <summary>A block in the alarm's colour behind each value that is past its limit; every pin has its own.</summary>
+        private void DrawAlarms()
+        {
+            using var dc = Alarms.Begin();
+            if (Overlay is not { AlarmGlows: true } vm || ActualWidth <= 0 || !IsText) return;
+            var (plan, s) = Placed(vm);
+            dc.PushTransform(new ScaleTransform(s, s));
+            for (int i = 0; i < plan.Items.Count; i++)
+            {
+                string id = plan.Items[i].Id;
+                if (id == "pins" ? vm.Tiles.Any(t => t.Glow > 0) : vm.TileOf(id) is { Glow: > 0 }) DrawItem(dc, plan.Beside?[i] ?? plan.Across, plan.Cells[i], plan.Items[i], s);
+            }
+            dc.Pop();
+        }
 
         /// <summary>The groups as they are written, in this element's own units. On the one line of a Row there are no names, so a reading stands for its group.</summary>
         private IReadOnlyList<StripGroup> Groups()
@@ -97,6 +129,7 @@ namespace Wv2Overlay.Ui
         protected override void OnRender(DrawingContext dc)
         {
             var vm = Overlay;
+            DrawAlarms();
             if (vm == null || ActualWidth <= 0) return;
             if (Box != null) { DrawAlert(dc, vm, Box); return; }
             var custom = vm.Custom;
@@ -129,7 +162,8 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Name, value and unit on one baseline. A line keeps the value beside its name; a list puts it at the right. The pins have no name where their group's is shown.</summary>
-        private void DrawItem(DrawingContext dc, bool across, Rect cell, TextItem item)
+        /// <param name="alarms">The scale, to draw only the values that pulse, on their blocks; null writes all of it.</param>
+        private void DrawItem(DrawingContext dc, bool across, Rect cell, TextItem item, double? alarms = null)
         {
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
             FormattedText Of(string text, double size, Brush brush) => new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, brush, dpi);
@@ -139,7 +173,7 @@ namespace Wv2Overlay.Ui
             void Write(FormattedText drawn, string text, double size, double x)
             {
                 var at = new Point(x, baseline - drawn.Baseline);
-                dc.DrawText(Shadow(text, size, dpi), new Point(at.X + 1, at.Y + 1));
+                if (alarms == null) dc.DrawText(Shadow(text, size, dpi), new Point(at.X + 1, at.Y + 1));
                 dc.DrawText(drawn, at);
             }
             double left = cell.X + TextLineLayout.Pad;
@@ -148,6 +182,25 @@ namespace Wv2Overlay.Ui
             double room = cell.Right - 4 - left, needs = x + length - left;
             bool tight = needs > room;                  // several pins at 10 A or more
             if (tight) dc.PushTransform(new ScaleTransform(room / needs, room / needs, left, baseline));
+            if (alarms is { } scale)
+            {
+                double tall = Math.Min(20, cell.Height - 2), top = cell.Y + (cell.Height - tall) / 2;
+                for (int i = 0; i < values.Count; i++)
+                {
+                    var (drawn, own) = values[i];
+                    var ink = item.Values[i].Ink;
+                    double at = x;
+                    bool pin = item.Id == "pins";
+                    Alarms.Add(dc, item.Id, i, pin ? Overlay!.Tiles[i] : Overlay!.TileOf(item.Id)!, new Rect(x - 3, top, drawn.Width + (pin ? 0 : TextLineLayout.UnitWidth(item.Unit)) + 6, tall), scale, on =>
+                    {
+                        Write(Of(own, TextLineLayout.ValueSize, on(ink)), own, TextLineLayout.ValueSize, at);
+                        if (!pin && item.Unit.Length > 0) Write(Of(item.Unit, TextLineLayout.UnitSize, on(LabelBrush)), item.Unit, TextLineLayout.UnitSize, at + drawn.Width + TextLineLayout.UnitGap);
+                    });
+                    x += drawn.Width + TextLineLayout.ValueGap;
+                }
+                if (tight) dc.Pop();
+                return;
+            }
             Write(label, item.Label, TextLineLayout.LabelSize, left);
             foreach (var (drawn, own) in values)
             {

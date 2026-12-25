@@ -79,7 +79,7 @@ namespace Wv2Overlay.Ui
                     "Open the **Readings** menu and click the name of a reading that is on.",
                     "Pick its colour.",
                     "Click **Alarm**. For **Warning** and **Critical**, type the number where each starts.",
-                }, "Saved straight away. Limits are global, the same in every layout; tiles, the bar and the text line each have their own colours. **Reset to default** puts back the usual ones, and the tile alarm.",
+                }, "Saved straight away. Limits are global, the same in every layout; tiles, the bar and the text line each have their own colours. **Reset to default** puts back the usual ones, and the alarm.",
                     Scene: HelpScene.Colours, Words: "color red yellow", Readings: true),
                 new HelpTopic("Arrange the bar", new[]
                 {
@@ -93,18 +93,18 @@ namespace Wv2Overlay.Ui
             }, Cards: true),
             new HelpSection("More", new[]
             {
-                new HelpTopic("Make a tile pulse when it is too high", new[]
+                new HelpTopic("Make a reading pulse when it is too high", new[]
                 {
                     "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
-                    "Choose **Alarm** and switch on **Tile alarm**. Past its Warning number the tile pulses in yellow, and past Critical in red and twice as fast.",
+                    "Choose **Alarm** and switch on the **Alarm** switch. Past its Warning number the tile, or the number on a bar or in text, pulses in yellow, and past Critical in red and twice as fast.",
                     "Click **Timing** to change how long it waits, pulses and rests. The round arrow beside it uses the global setting again.",
-                }, "The **Alerts** menu has the times for every tile, and **All on** and **All off**. The pins have their alarm on from the start. While it rests, the tile keeps its colour until the reading is back to normal. With **Alert mode** on, its alerts are used instead.", SettingsPage.Alerts, Words: "alarm warning blink flash hot yellow red"),
+                }, "The **Alerts** menu has the times for every reading, and **All on** and **All off**. The pins have their alarm on from the start. While it rests, it keeps its colour until the reading is back to normal. With **Alert mode** on, its alerts are used instead.", SettingsPage.Alerts, Words: "alarm warning blink flash hot yellow red"),
                 new HelpTopic("Hear a sound when something is too high", new[]
                 {
                     "Open the **Alerts** menu.",
                     "Beside **Alarm sound**, pick **Glass chime**, **Wooden tap** or **Soft pulse**. You hear the Warning sound and then the Critical one.",
                     "Drag **Volume** until it is right for your speakers or headphones, best with a game running.",
-                }, "It sounds once at Warning and about every 10 seconds while a reading is past Critical. It goes with the tile alarms, or with **Alert mode** when that is on. A bar or text only sounds in **Alert mode**, and a hidden overlay is silent. **Off** switches it off.", SettingsPage.Alerts, Words: "sound alarm volume loud quiet mute beep chime noise audio"),
+                }, "It sounds once at Warning and about every 10 seconds while a reading is past Critical. It goes with the alarms, or with **Alert mode** when that is on. A hidden overlay is silent. **Off** switches it off.", SettingsPage.Alerts, Words: "sound alarm volume loud quiet mute beep chime noise audio"),
                 new HelpTopic("Start from a ready-made layout", new[]
                 {
                     "Open the **Layout** menu.",
@@ -148,7 +148,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Change one reading", new[]
                 {
                     "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
-                    "**Look** has its name, size, design and colour, **See-through** how much you see through it, and **Alarm** its **Tile alarm** and its **Warning** and **Critical** numbers.",
+                    "**Look** has its name, size, design and colour, **See-through** how much you see through it, and **Alarm** its **Alarm** switch and its **Warning** and **Critical** numbers.",
                     "Click **Done** to close the menu, or **Undo** to put back what you changed since it opened.",
                 }, "With several overlays, the numbers beside **Overlay** move the reading to another one. While Settings is open, you can also click a reading on the overlay, and changes to the layout need **Save** there. Names belong to the layout, and the bar shows only new names of the probes.", SettingsPage.Layout, Words: "rename"),
                 new HelpTopic("Use the keyboard", new[]
@@ -162,7 +162,7 @@ namespace Wv2Overlay.Ui
                     "Open the **Appearance** menu.",
                     "Drag **Background opacity** for the panel, or **Tile opacity** for the tiles on it. These are global: for every layout, overlay and tile without its own.",
                     "Switch on **Fade all tiles' text and bars** to fade everything.",
-                }, "For one tile, right-click it, choose the first line of the menu, then **See-through**, and drag **This tile**; the round arrow beside it uses the global setting again. For one overlay of several, click the wrench beside it. A tile keeps its opacity when it is past its limits, unless its **Tile alarm** is on.",
+                }, "For one tile, right-click it, choose the first line of the menu, then **See-through**, and drag **This tile**; the round arrow beside it uses the global setting again. For one overlay of several, click the wrench beside it. A tile keeps its opacity when it is past its limits, unless its **Alarm** is on.",
                     SettingsPage.Appearance, Words: "opacity transparent global individual own"),
                 new HelpTopic("Get a newer version", new[]
                 {
