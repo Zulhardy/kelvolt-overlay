@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-25 — Tiles no longer flicker between see-through and solid
+
+### Changed
+- FPS, 1% and 0.1% lows, Frame Time, GPU Load and CPU Load follow the opacity you chose also when they are past a limit, as the clocks already did. They turn solid only while alert mode is on and watches them. Their warning colours stay.
+- A tile that warns fades to solid and back instead of switching at once.
+
+### Fixed
+- A tile whose reading hovered around its Warning number, such as FPS around 60, kept switching between see-through and solid. It now stays solid until the reading has been a little inside its limit for five seconds.
+
 ## 2026-12-25 — A new Help page with moving pictures
 
 ### Added

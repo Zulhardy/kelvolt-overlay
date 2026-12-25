@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-25 — Tiles flickered between see-through and solid
+
+- Problem: with see-through tiles, the FPS tile kept turning solid and back while a game ran at about 60 FPS, with alert mode off and its opacity on Auto.
+- Root cause: a tile past its Warning number is drawn solid, and `FadeTiles` decided that from each single reading. FPS warns below 60, so every small dip switched it. Any reading that hovers around its limit did the same: load above 90 %, power around 500 W.
+- Fix: `OverlayViewModel` uses an `AlertMonitor` of its own for this, so a tile stays solid until its reading has been inside the limit by the usual margin for five seconds. Readings in FPS, ms and % turn solid only for an alert the user asked for. The change is eased over 0.4 seconds by `StepFade`.
+- Tests: `SolidOverLimitTests` (local only), for every reading.
+- Regression risk: low. Power, current, temperatures, pins, voltage, memory and the WireView checks still turn solid at once when they pass a limit, only five seconds slower back.
+
 ## 2026-12-25 — WireView checks were read from the wrong place
 
 - Problem: **WireView checks** could show a fault that was not there when the power supply offers less than 600 W (for example "Fault" on a 450 W cable), and a real fault showed only as "Logged". Found while comparing the data layout with two other open-source programs.

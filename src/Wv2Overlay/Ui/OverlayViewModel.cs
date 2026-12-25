@@ -597,20 +597,92 @@ namespace Wv2Overlay.Ui
             Repaint();
         }
 
+        /// <summary>Which tiles are solid because they warn. A reading that hovers around its limit would make its tile flicker, so it has to be back for a while first.</summary>
+        private readonly AlertMonitor _solid = new AlertMonitor { Delay = TimeSpan.Zero, Stay = TimeSpan.FromSeconds(5) };
+
+        /// <summary>How fast a game runs and how busy the processors are pass their limits in normal use, so those tiles are solid only for an alert the user asked for.</summary>
+        private bool TurnsSolid(string id, TileViewModel tile) =>
+            AlertsOn && IsWatched(id) || tile.ColourByLevel && BoxStyles.UnitOf(id) is not ("FPS" or "ms" or "%");
+
+        private TileViewModel[] TilesOf(string id) => id == "pins" ? Tiles.ToArray() : ResolveTile(id) is { } one ? new[] { one } : Array.Empty<TileViewModel>();
+
+        /// <summary>The limit is part of the name, so a new one counts at once.</summary>
+        private static string SolidKey(string id, int at, double limit) => FormattableString.Invariant($"{id} {at} {limit}");
+
+        /// <summary>The number a reading's tile warns from; null when neither limit is on.</summary>
+        private double? FirstLimit(string id)
+        {
+            var style = StyleOf(id);
+            var on = new[] { style.Warning with { On = style.Warning.On || AlertsOn && IsWatched(id) }, style.Critical }.Where(r => r.On).Select(r => r.Limit).ToList();
+            return on.Count == 0 ? null : style.HigherIsWorse ? on.Min() : on.Max();
+        }
+
+        private void UpdateSolid()
+        {
+            var readings = new List<AlertReading>();
+            foreach (var info in ComponentCatalog.All)
+            {
+                if (FirstLimit(info.Id) is not { } limit) continue;
+                var tiles = TilesOf(info.Id);
+                for (int i = 0; i < tiles.Length; i++)
+                    if (TurnsSolid(info.Id, tiles[i]))
+                        readings.Add(new AlertReading(SolidKey(info.Id, i, limit), info.Id == "pins" ? tiles[i].Value : tiles[i].Trend?.Value ?? double.NaN,
+                            limit, StyleOf(info.Id).HigherIsWorse, BoxStyles.UnitOf(info.Id)));
+            }
+            _solid.Update(readings, Now());
+        }
+
         /// <summary>Global values for every tile, or the layout's own values for it; solid while it warns, so a warning can always be seen.</summary>
         private void FadeTiles()
         {
+            UpdateSolid();
+            var solid = _solid.Ids.ToHashSet();
+            bool easing = false;
             foreach (var info in ComponentCatalog.All)
             {
                 var own = Custom.Tiles.FirstOrDefault(t => t.Id == info.Id);
                 double faded = own?.Opacity ?? _tileOpacity;
                 bool content = own?.Fade ?? _fadeContent;
-                foreach (var tile in info.Id == "pins" ? Tiles : ResolveTile(info.Id) is { } one ? new[] { one } : Array.Empty<TileViewModel>())
+                double limit = FirstLimit(info.Id) ?? double.NaN;
+                var tiles = TilesOf(info.Id);
+                for (int i = 0; i < tiles.Length; i++)
                 {
-                    tile.BoxOpacity = ShowsWarning(info.Id, tile) ? 1.0 : faded;
+                    var tile = tiles[i];
+                    tile.Solid = solid.Contains(SolidKey(info.Id, i, limit));
+                    double goal = tile.Solid ? 1 : 0;
+                    bool seen = own != null && _visible && ShowCustomTiles || _stripVisible;
+                    if (!EasesFade || !seen || faded >= 1) tile.Solidness = goal;
+                    else if (tile.Solidness != goal) easing = true;
+                    double s = tile.Solidness;
+                    tile.BoxOpacity = faded + (1 - faded) * s * s * (3 - 2 * s);      // starts and ends gently
                     tile.ContentOpacity = content ? tile.BoxOpacity : 1.0;
                 }
             }
+            if (easing) FadeStarted?.Invoke();
+        }
+
+        /// <summary>How many steps a tile takes between see-through and solid.</summary>
+        public const int FadeSteps = 13;
+
+        /// <summary>True when somebody calls <see cref="StepFade"/>, so tiles can turn solid and back gently; otherwise they do it at once.</summary>
+        public bool EasesFade { get; set; }
+
+        /// <summary>A tile is on its way to solid or back. Can be raised again while it is.</summary>
+        public event Action? FadeStarted;
+
+        /// <summary>One step of the fade; false when every tile has arrived.</summary>
+        public bool StepFade()
+        {
+            bool left = false;
+            foreach (var tile in ComponentCatalog.All.SelectMany(i => TilesOf(i.Id)))
+            {
+                double step = tile.Solid ? 1.0 / FadeSteps : -1.0 / FadeSteps, next = Math.Clamp(tile.Solidness + step, 0, 1);
+                if (tile.Solid ? next > 1 - 1e-6 : next < 1e-6) next = tile.Solid ? 1 : 0;
+                tile.Solidness = next;
+                left |= next != (tile.Solid ? 1 : 0);
+            }
+            ApplyBoxOpacity();
+            return left;
         }
 
         /// <summary>A clock's limits are zones on its dial, not a warning, unless the user asked for an alert on it.</summary>

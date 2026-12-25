@@ -47,7 +47,9 @@ A layout can also be shown as plain text instead of tiles (**Show as** on the **
 The pictures on this page show example readings.
 
 **Opacity** — the panel and the tiles can be faded separately (**Background** and **Tiles** on the **Appearance** page in Settings), and single tiles can be
-given their own opacity in edit mode. Text and bars stay solid unless **Fade text and bars too** is on. A tile over its Warning or Critical limit is never faded. The same
+given their own opacity in edit mode. Text and bars stay solid unless **Fade text and bars too** is on. A tile past its Warning or Critical limit
+fades to solid, and back once the reading has been normal for five seconds. FPS, Frame Time, load and clocks pass their limits in normal use, so they do that only
+while alert mode is on and watches them. The same
 layout over a bright background:
 
 ![One Custom layout over a bright landscape at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](docs/images/overlay-opacity.png)
