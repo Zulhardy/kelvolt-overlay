@@ -60,7 +60,8 @@ namespace Wv2Overlay.Ui
             viewModel.Custom.ShownArea = piece => Pieces.Windows is var all && piece < all.Count ? all[piece].ShownArea : null;
             ShowLayout(resize: false);
             viewModel.Custom.Changed += () => ShowLayout(resize: true);
-            viewModel.Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.EditedPiece)) foreach (var w in Pieces.Windows) w.ShowFormat(); };
+            viewModel.Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.EditedPiece)) { foreach (var w in Pieces.Windows) w.ShowFormat(); Pieces.PlaceNumbers(); } };
+            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.IsEditing)) Pieces.PlaceNumbers(); };
             viewModel.Custom.Started += start => Pieces.Windows[Math.Min(viewModel.Custom.EditedPiece, Pieces.Windows.Count - 1)].GoToShapeSpot(start);
             IsVisibleChanged += (_, __) => viewModel.IsOverlayVisible = IsVisible;
             viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.StatusOk)) ShowLostDot(); };

@@ -214,20 +214,22 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>The tile's picture in a window of its own, so nothing cuts it off. Clicks go through it.</summary>
-        private sealed class FloatingTile : Window
+        internal sealed class FloatingTile : Window
         {
             private readonly Border _panel;
 
-            public FloatingTile(FrameworkElement tile, double pad)
+            /// <param name="part">The part of it to show; left out, all of it.</param>
+            public FloatingTile(FrameworkElement tile, double pad, Rect? part = null)
             {
+                var shown = part ?? new Rect(0, 0, tile.ActualWidth, tile.ActualHeight);
                 WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
                 Topmost = true; ShowInTaskbar = false; ShowActivated = false; IsHitTestVisible = false; Focusable = false;
                 Title = "KelVolt tile";
-                Width = tile.ActualWidth + 2 * pad; Height = tile.ActualHeight + 2 * pad;
+                MinWidth = MinHeight = 0; Width = shown.Width + 2 * pad; Height = shown.Height + 2 * pad;
                 Content = _panel = new Border
                 {
                     CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1.5), Padding = new Thickness(Math.Max(0, pad - 1.5)),
-                    Child = new Image { Source = PictureOf(tile), Stretch = Stretch.Fill, Opacity = 0.9 },
+                    Child = new Image { Source = PictureOf(tile, shown), Stretch = Stretch.Fill, Opacity = 0.9 },
                 };
             }
 
@@ -237,13 +239,13 @@ namespace Wv2Overlay.Ui
                 _panel.BorderBrush = on ? Blue : null;
             }
 
-            private static ImageSource PictureOf(FrameworkElement tile)
+            private static ImageSource PictureOf(FrameworkElement tile, Rect part)
             {
                 var dpi = VisualTreeHelper.GetDpi(tile);
-                var size = new Size(tile.ActualWidth, tile.ActualHeight);
+                var size = part.Size;
                 var drawing = new DrawingVisual();
                 // the brush counts from the tile's parent, so the tile's own place there comes off
-                using (var draw = drawing.RenderOpen()) draw.DrawRectangle(new VisualBrush(tile) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect((Point)VisualTreeHelper.GetOffset(tile), size) }, null, new Rect(size));
+                using (var draw = drawing.RenderOpen()) draw.DrawRectangle(new VisualBrush(tile) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(part.TopLeft + VisualTreeHelper.GetOffset(tile), size) }, null, new Rect(size));
                 var picture = new RenderTargetBitmap(Math.Max(1, (int)Math.Ceiling(size.Width * dpi.DpiScaleX)), Math.Max(1, (int)Math.Ceiling(size.Height * dpi.DpiScaleY)), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
                 picture.Render(drawing);
                 picture.Freeze();

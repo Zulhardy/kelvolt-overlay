@@ -84,7 +84,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Arrange the bar", new[]
                 {
                     "Open the **Layout** page and pick **Bar**.",
-                    "Under **Groups on the bar**, drag a group up or down.",
+                    "On the overlay, drag a group by its name. A blue line shows where it goes: beside another group, or above or below it. A reading moves the same way, inside its own group.",
                     "Use the switch beside a group to turn all of it off or on.",
                     "Click its coloured square for another colour, or **Change** to choose its readings.",
                     "Click **Save** at the bottom.",
@@ -106,7 +106,7 @@ namespace Wv2Overlay.Ui
                     "Drag more tiles onto it, or drag them back to join them again.",
                     "Drag **Move** in the title bar to put that overlay where you want it. Drag its corner to resize it.",
                     "Click **Save** at the bottom.",
-                }, "A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. Hold it a little higher than the other one to put its tiles first, or lower to put them last; in a **Row** it is left or right. A label says which. For all at once, right-click one and choose **Combine into one overlay**. **Undo** in the box that follows separates them again. **Esc** puts back a tile you are dragging. With **Bar** or **Text line**, each overlay is a bar or text of its own. To mix them, choose **Each its own** under **Overlay formats** on the **Layout** page, then pick an overlay by its number or click it, and choose **Show as** and **Arrange** for that one. A blue outline shows which one it is. **All the same** makes the others like overlay 1 again. A bar or text runs across at the top or bottom of the screen and stands up at the left or right side. Locking, hiding and the other buttons work on all of them.", SettingsPage.Layout, Words: "pieces separate split multiple several format own different mix freeform standing vertical"),
+                }, "A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. Hold it a little higher than the other one to put its tiles first, or lower to put them last; in a **Row** it is left or right. A label says which. For all at once, right-click one and choose **Combine into one overlay**. **Undo** in the box that follows separates them again. **Esc** puts back a tile you are dragging. With **Bar** or **Text line**, each overlay is a bar or text of its own. To mix them, choose **Each its own** under **Overlay formats** on the **Layout** page, then click an overlay, or the number beside it, and choose **Show as** and **Arrange** for that one. A blue outline shows which one it is. **All the same** makes the others like overlay 1 again. A bar or text runs across at the top or bottom of the screen and stands up at the left or right side. Locking, hiding and the other buttons work on all of them.", SettingsPage.Layout, Words: "pieces separate split multiple several format own different mix freeform standing vertical"),
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
                     "Drag the overlay to where you want it. Drag an edge or a corner to resize it.",

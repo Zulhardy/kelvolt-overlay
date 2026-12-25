@@ -140,11 +140,11 @@ namespace Wv2Overlay.Ui
             Checks = new TileViewModel("WireView checks");
             Trend(Checks, "", 0, FaultLabels.Length, "#2ECC71");
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile) { WithoutWireView = true };
-            Custom.BarWidth = () => BarLayout.Width(BarModel.Build(this));
-            Custom.FullBarWidth = () => BarLayout.Width(BarModel.BuildFull(this));
-            Custom.StripSize = piece => Custom.FormatOf(piece).ShowAs == ShowAs.Bar ? BarLayout.WindowSize(BarModel.Build(this, piece), Custom.StripStands(piece)) : TextLineLayout.PieceSize(TextLineLayout.Plan(this, piece));
-            Custom.TextSize = () => TextSizeOf(Custom.Tiles);
-            Custom.FullTextSize = () => TextSizeOf(Custom.AllTiles());
+            Custom.BarSize = () => BarLayout.WholeSize(BarModel.Build(this), Custom.StripRows(0));
+            Custom.FullBarSize = () => BarLayout.WholeSize(BarModel.BuildFull(this), Custom.StripRows(0, all: true));
+            Custom.StripSize = piece => Custom.FormatOf(piece).ShowAs == ShowAs.Bar ? BarLayout.WindowSize(BarModel.Build(this, piece), Custom.StripStands(piece), Custom.StripRows(piece)) : TextLineLayout.PieceSize(TextLineLayout.Plan(this, piece));
+            Custom.TextSize = () => TextSizeOf(Custom.Tiles, Custom.StripRows(0));
+            Custom.FullTextSize = () => TextSizeOf(Custom.AllTiles(), Custom.StripRows(0, all: true));
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.Names)) NamePins(); };
             NamePins();
             Custom.Changed += ApplyBoxOpacity;
@@ -1026,8 +1026,9 @@ namespace Wv2Overlay.Ui
             Name(t, double.IsNaN(v) ? "" : "via " + ToolName);
         }
 
-        private System.Windows.Size TextSizeOf(IEnumerable<CustomItemViewModel> tiles) =>
-            TextLineLayout.DesignSize(TextLineLayout.Plan(Custom.Shape, TextLineLayout.Items(this, tiles), Custom.Roomy));
+        private System.Windows.Size TextSizeOf(IEnumerable<CustomItemViewModel> tiles, IReadOnlyList<IReadOnlyList<StripBlock>>? rows) => TextLineLayout.DesignSize(
+            rows != null ? TextLineLayout.Arranged(TextLineLayout.Items(this, tiles, LayoutShape.Grid), rows, Custom.FormatOf(0).Roomy, TextLineLayout.LeastWidth - TextLineLayout.SidePadding)
+            : TextLineLayout.Plan(Custom.FormatOf(0).Shape, TextLineLayout.Items(this, tiles, Custom.FormatOf(0).Shape), Custom.FormatOf(0).Roomy));
 
         /// <summary>A name coming or going changes how wide the bar or the text line is.</summary>
         private void Name(TileViewModel t, string source)

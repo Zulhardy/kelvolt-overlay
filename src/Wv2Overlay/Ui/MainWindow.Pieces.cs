@@ -70,6 +70,7 @@ namespace Wv2Overlay.Ui
         private void ShowWhole()
         {
             Columns = Custom.Columns;
+            ShowStrip(null);      // a bar the user arranged can have more than one row
         }
 
         internal void ShowPiece(double scale)
@@ -120,7 +121,7 @@ namespace Wv2Overlay.Ui
         {
             CustomBar.Piece = CustomText.Piece = piece;
             CustomBar.SetBinding(HeightProperty, new Binding(nameof(Scale)) { Source = this, Converter = (IValueConverter)FindResource("Px"),
-                ConverterParameter = (piece == null || Format.ShowAs != ShowAs.Bar ? BarLayout.Height : CustomBar.NaturalSize.Height).ToString(System.Globalization.CultureInfo.InvariantCulture) });
+                ConverterParameter = (Format.ShowAs != ShowAs.Bar ? BarLayout.Height : Math.Max(BarLayout.Height, CustomBar.NaturalSize.Height)).ToString(System.Globalization.CultureInfo.InvariantCulture) });
         }
 
         // ---- The panel of Free, which follows the readings ----------------------------------------------

@@ -11,7 +11,13 @@ namespace Wv2Overlay.Ui
     public sealed record TextItem(string Id, string Label, IReadOnlyList<(string Text, Brush Ink)> Values, string Unit, string Usual, string Widest, string UnitSlot);
 
     /// <summary>Where everything of a text line goes, in design units: a cell for each reading, the group names of a Grid or Column, and the lines between columns. Across: on one line, a value right beside its name.</summary>
-    public sealed record TextPlan(bool Across, IReadOnlyList<TextItem> Items, IReadOnlyList<Rect> Cells, IReadOnlyList<(string Name, Rect Place)> Heads, IReadOnlyList<double> Dividers, Size Size);
+    public sealed record TextPlan(bool Across, IReadOnlyList<TextItem> Items, IReadOnlyList<Rect> Cells, IReadOnlyList<(string Name, Rect Place)> Heads, IReadOnlyList<double> Dividers, Size Size)
+    {
+        /// <summary>Text the user arranged has some of each: whether a value is right beside its name, whether a group's name is in front of its readings, and the lines between groups.</summary>
+        public IReadOnlyList<bool>? Beside { get; init; }
+        public IReadOnlyList<bool>? InFront { get; init; }
+        public IReadOnlyList<Rect> Rules { get; init; } = System.Array.Empty<Rect>();
+    }
 
     /// <summary>
     /// Sizes and cells for a layout shown as a text line. A Row puts every reading on one line, each as wide as it needs, its value right beside its name. A
@@ -87,8 +93,11 @@ namespace Wv2Overlay.Ui
         public static TextPlan Plan(OverlayViewModel vm, int? piece)
         {
             var custom = vm.Custom;
-            if (piece is not { } p) return Plan(custom.Shape, Items(vm, custom.Tiles), custom.Roomy);
+            int p = piece ?? 0;
             var format = custom.FormatOf(p);
+            double least = piece == null ? LeastWidth - SidePadding : 0;
+            if (custom.StripRows(p) is { } rows) return Arranged(Items(vm, custom.TilesOf(p), LayoutShape.Grid), rows, format.Roomy, least);
+            if (piece == null) return Plan(format.Shape, Items(vm, custom.Tiles, format.Shape), format.Roomy);
             var items = Items(vm, custom.TilesOf(p), format.Shape);
             if (items.Count > 0 && custom.StripStands(p)) return Blocks(items, format.Roomy, 1, 0);
             return Line(items, LineHeight(format.Roomy), named: format.Shape != LayoutShape.Row, 0);
@@ -99,6 +108,68 @@ namespace Wv2Overlay.Ui
             double line = LineHeight(roomy), least = LeastWidth - SidePadding;
             if (shape != LayoutShape.Row && items.Count > 0) return Blocks(items, roomy, shape == LayoutShape.Grid ? MostColumns : 1, least);
             return Line(items, line, named: false, least);
+        }
+
+        /// <summary>The groups in the rows the user put them in. A group on one line has its name in front; one with more lines is a list under its name.</summary>
+        public static TextPlan Arranged(IReadOnlyList<TextItem> items, IReadOnlyList<IReadOnlyList<StripBlock>> rows, bool roomy, double least)
+        {
+            double single = LineHeight(roomy), line = roomy ? 24 : 20, head = line + 3, gap = roomy ? 10 : 5, y = 0, widest = least;
+            var placed = new List<TextItem>();
+            var cells = new List<Rect>();
+            var heads = new List<(string, Rect)>();
+            List<bool> beside = new(), inFront = new();
+            var rules = new List<Rect>();
+            var between = new List<double>();
+            foreach (var row in rows)
+            {
+                double x = 0, tall = 0;
+                var starts = new List<double>();
+                foreach (var block in row)
+                {
+                    var lines = block.Lines.Select(ids => items.Where(i => ids.Contains(i.Id)).ToList()).Where(l => l.Count > 0).ToList();
+                    if (lines.Count == 0) continue;
+                    if (x > 0) starts.Add(x);
+                    if (lines.Count == 1)
+                    {
+                        double name = Pad + BarLayout.Measure(block.Group, HeadSize);
+                        heads.Add((block.Group, new Rect(x, y, name, single)));
+                        inFront.Add(true);
+                        x += name;
+                        foreach (var item in lines[0]) x += Put(item.Label == block.Group ? item with { Label = "" } : item, x, y, single, null);
+                        tall = Math.Max(tall, single);
+                        continue;
+                    }
+                    bool list = lines.All(l => l.Count == 1);      // the values line up at the right
+                    double width = Math.Max(2 * Pad + BarLayout.Measure(block.Group, HeadSize), lines.Max(l => l.Sum(i => Needs(!list, i))));
+                    heads.Add((block.Group, new Rect(x, y, width, line)));
+                    inFront.Add(false);
+                    double top = y + head;
+                    foreach (var own in lines)
+                    {
+                        double at = x;
+                        foreach (var item in own) at += Put(item, at, top, line, list ? width : null);
+                        top += line;
+                    }
+                    x += width;
+                    tall = Math.Max(tall, top - y);
+                }
+                if (tall == 0) continue;
+                rules.AddRange(starts.Select(at => new Rect(at, y + 3, 1, tall - 6)));
+                widest = Math.Max(widest, x);
+                y += tall + gap;
+                between.Add(y - gap / 2);
+            }
+            rules.AddRange(between.SkipLast(1).Select(at => new Rect(Pad, at, Math.Max(1, widest - 2 * Pad), 1)));
+            return new TextPlan(false, placed, cells, heads, System.Array.Empty<double>(), new Size(widest, Math.Max(single, y - gap))) { Beside = beside, InFront = inFront, Rules = rules };
+
+            double Put(TextItem item, double x, double top, double height, double? width)
+            {
+                double own = width ?? Needs(true, item);
+                placed.Add(item);
+                cells.Add(new Rect(x, top, own, height));
+                beside.Add(width == null);
+                return own;
+            }
         }
 
         /// <summary>Every reading on one line.</summary>

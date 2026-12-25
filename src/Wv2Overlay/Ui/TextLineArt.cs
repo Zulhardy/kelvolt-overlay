@@ -62,6 +62,32 @@ namespace Wv2Overlay.Ui
             return (plan, Math.Min(ActualWidth / plan.Size.Width, ActualHeight / plan.Size.Height));
         }
 
+        /// <summary>The group or reading being dragged.</summary>
+        public StripHand Hand { get; }
+
+        public TextLineArt() => Hand = new StripHand(this, Groups, ReadingAt, () => Overlay is { IsEditing: true } vm && Box == null ? vm.Custom : null, () => _piece ?? 0);
+
+        /// <summary>The groups as they are written, in this element's own units. On the one line of a Row there are no names, so a reading stands for its group.</summary>
+        private IReadOnlyList<StripGroup> Groups()
+        {
+            var cells = Cells().ToList();
+            if (cells.Count == 0) return Array.Empty<StripGroup>();
+            var (plan, k) = Placed(Overlay!);
+            var rows = Overlay!.Custom.StripRows(_piece ?? 0);
+            if (plan.Heads.Count == 0)
+                return cells.GroupBy(c => BarOrder.GroupOf(c.Id)).Select(g => new StripGroup(g.Key, 0,
+                    cells.SkipWhile(c => c.Id != g.First().Id).TakeWhile(c => BarOrder.GroupOf(c.Id) == g.Key).Select(c => c.Place).Aggregate(Rect.Union),
+                    new[] { g.Select(c => c.Id).ToList() }, Array.Empty<StripReading>())).ToList();
+            return plan.Heads.Select((h, n) =>
+            {
+                var own = cells.Where(c => BarOrder.GroupOf(c.Id) == h.Name).ToList();
+                var lines = own.GroupBy(c => c.Place.Y).Select(l => l.Select(c => c.Id).ToList()).ToList();
+                var area = own.Select(c => c.Place).Append(new Rect(h.Place.X * k, h.Place.Y * k, h.Place.Width * k, h.Place.Height * k)).Aggregate(Rect.Union);
+                int row = rows?.ToList().FindIndex(r => r.Any(b => b.Group == h.Name)) ?? plan.Heads.Take(n).Count(o => !plan.Across && o.Place.X == h.Place.X);      // columns become rows
+                return new StripGroup(h.Name, row, area, lines, own.Select(c => new StripReading(c.Id, lines.FindIndex(l => l.Contains(c.Id)), c.Place)).ToList());
+            }).ToList();
+        }
+
         /// <summary>The reading at a point; null for empty space.</summary>
         public string? ReadingAt(Point at) => Cells().FirstOrDefault(c => c.Place.Contains(at)).Id;
 
@@ -78,9 +104,15 @@ namespace Wv2Overlay.Ui
             dc.PushTransform(new ScaleTransform(s, s));
             double inset = plan.Across ? 6 : 0;
             foreach (double x in plan.Dividers) dc.DrawRectangle(LineBrush, null, new Rect(x, inset, 1, plan.Size.Height - 2 * inset));
-            foreach (var (name, place) in plan.Heads) DrawHead(dc, name, vm.GroupColourOf(name), place, underlined: !plan.Across);
-            foreach (var (item, cell) in plan.Items.Zip(plan.Cells)) DrawItem(dc, plan.Across, cell, item);
+            foreach (var rule in plan.Rules) dc.DrawRectangle(LineBrush, null, rule);
+            for (int i = 0; i < plan.Heads.Count; i++) DrawHead(dc, plan.Heads[i].Name, vm.GroupColourOf(plan.Heads[i].Name), plan.Heads[i].Place, underlined: !(plan.InFront?[i] ?? plan.Across));
+            for (int i = 0; i < plan.Items.Count; i++) DrawItem(dc, plan.Beside?[i] ?? plan.Across, plan.Cells[i], plan.Items[i]);
             dc.Pop();
+            if (vm.IsEditing)
+            {
+                dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));      // the space between the words can be taken hold of too
+                Hand.Draw(dc);
+            }
             if (custom.ChosenReading is { } chosen)
                 foreach (var (_, place) in Cells().Where(c => c.Id == chosen)) dc.DrawRoundedRectangle(null, Mark, Rect.Inflate(place, -1, -1), 4, 4);
         }

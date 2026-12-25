@@ -22,7 +22,7 @@ namespace Wv2Overlay.Ui
         {
             _first = first; _custom = custom;
             first.IsVisibleChanged += (_, __) => FollowFirst();
-            first.Closed += (_, __) => { foreach (var w in _others.ToList()) w.Close(); Title?.Close(); Question?.Close(); Undo?.Close(); _mark?.Close(); Hint?.Close(); };
+            first.Closed += (_, __) => { foreach (var w in _others.ToList()) w.Close(); Title?.Close(); Question?.Close(); Undo?.Close(); _mark?.Close(); Hint?.Close(); foreach (var n in _numbers) n.Close(); _numbers.Clear(); };
             first.PlaceChanged += PlaceTitle;
         }
 
@@ -95,6 +95,7 @@ namespace Wv2Overlay.Ui
         internal void PlaceTitle()
         {
             if (_busy) return;
+            PlaceNumbers();
             bool on = _titleWanted && _first.IsVisible && _custom.ShowsPieces && Pointed.IsVisible;
             bool was = TitleShown;
             if (on)
@@ -110,6 +111,44 @@ namespace Wv2Overlay.Ui
             }
             else if (was) Title!.Hide();
             if (was != on) _first.ShowLostDot();
+        }
+
+        // ---- The numbers --------------------------------------------------------------------------------
+
+        private readonly List<NumberTab> _numbers = new();
+        private bool _menuOpen;
+
+        /// <summary>The number of each overlay, beside it; only while each has its own format and Settings or the menu is open.</summary>
+        public IReadOnlyList<NumberTab> Numbers => _numbers.Where(n => n.IsVisible).ToList();
+
+        /// <summary>The menu changes one overlay, so the numbers show which one that is.</summary>
+        public void SetMenuOpen(bool on) { _menuOpen = on; PlaceNumbers(); }
+
+        internal void PlaceNumbers()
+        {
+            var windows = Windows;
+            bool on = _custom.OwnFormats && _custom.ShowsPieces && (_menuOpen || ((OverlayViewModel)_first.DataContext).IsEditing);
+            while (_numbers.Count > (on ? windows.Count : 0)) { var last = _numbers[^1]; _numbers.RemoveAt(_numbers.Count - 1); last.Close(); }
+            if (!on) return;
+            while (_numbers.Count < windows.Count)
+            {
+                int piece = _numbers.Count;
+                _numbers.Add(new NumberTab(piece + 1, () => _custom.ActivePiece = _custom.EditedPiece = piece));
+            }
+            foreach (var w in windows)
+            {
+                var tab = _numbers[w.Piece];
+                if (!w.IsVisible) { tab.Hide(); continue; }
+                // the panel of Free has gaps: beside the first and the last tile of its top
+                var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => w.ToScreen(Rect.Inflate(t.Box, FreeLayout.Pad, FreeLayout.Pad))).ToList() : new List<Rect> { w.Bounds };
+                double top = boxes.Min(b => b.Y) + 1;
+                var row = boxes.Where(b => b.Y <= top).ToList();
+                var spot = NumberTab.Spot(row.MinBy(b => b.X), row.MaxBy(b => b.Right), PlacementMath.PickArea(w.Bounds, MainWindow.WorkAreasDip()),
+                    at => windows.Any(o => o.IsVisible && o != w && o.Bounds.IntersectsWith(at)));
+                tab.Left = spot.X; tab.Top = spot.Y;
+                tab.Pick(w.Piece == _custom.EditedPiece);
+                if (!tab.IsVisible) tab.Show();
+            }
         }
 
         // ---- One piece dropped on another ---------------------------------------------------------------

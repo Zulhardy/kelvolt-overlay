@@ -28,8 +28,11 @@ namespace Wv2Overlay.Ui
             public double Row => Top + (Tall - Height) / 2;
         }
 
-        public sealed record Placed(BarGroup Group, double X, double Width, IReadOnlyList<Block> Blocks, double Top = 0, double Tall = Height)
+        public sealed record Placed(BarGroup Group, double X, double Width, IReadOnlyList<Block> Blocks, double Top = 0, double Tall = Height, bool Above = false)
         {
+            /// <summary>Whether a block is the only one on its line below the name, where it has the whole width.</summary>
+            public bool IsAlone(Block block) => Above && Blocks.Count(b => b.Top == block.Top) == 1;
+
             public Rect Area => new Rect(X, Top, Width, Tall);
         }
 
@@ -39,7 +42,8 @@ namespace Wv2Overlay.Ui
         private static readonly IReadOnlyList<BarPart> None = System.Array.Empty<BarPart>();
 
         /// <summary>What a group has, one thing after another, without their places.</summary>
-        private static List<Block> Blocks(BarGroup group)
+        /// <param name="apart">Every reading in a place of its own, as the user put them; otherwise small figures stand two and two.</param>
+        private static List<Block> Blocks(BarGroup group, bool apart = false)
         {
             var blocks = new List<Block>();
             if (group.Parts is [{ Kind: BarKind.Button } button])
@@ -56,7 +60,7 @@ namespace Wv2Overlay.Ui
                 {
                     // small figures share a column two at a time; the frame time's graph follows its column
                     var pair = new List<BarPart> { p };
-                    if (i + 1 < group.Parts.Count && group.Parts[i + 1].Kind is BarKind.Small or BarKind.Graph) pair.Add(group.Parts[++i]);
+                    if (!apart && i + 1 < group.Parts.Count && group.Parts[i + 1].Kind is BarKind.Small or BarKind.Graph) pair.Add(group.Parts[++i]);
                     blocks.Add(new Block(0, pair.Max(SmallWidth), null, null, null, pair));
                     if (pair.FirstOrDefault(s => s.Kind == BarKind.Graph) is { } graphed) blocks.Add(new Block(0, GraphWidth, null, null, graphed, None));
                 }
@@ -64,15 +68,17 @@ namespace Wv2Overlay.Ui
             return blocks;
         }
 
+        /// <param name="rows">The rows the user put the groups in; null for a bar that arranges itself.</param>
         /// <param name="stands">The groups below each other, as at the left or right side of the screen; otherwise the bar runs across.</param>
-        public static IReadOnlyList<Placed> Place(IReadOnlyList<BarGroup> groups, bool stands = false)
+        public static IReadOnlyList<Placed> Place(IReadOnlyList<BarGroup> groups, bool stands = false, IReadOnlyList<IReadOnlyList<StripBlock>>? rows = null, bool apart = false)
         {
+            if (rows != null) return Arranged(groups, rows);
             if (stands) return Stand(groups);
             var placed = new List<Placed>();
             double x = 0;
             foreach (var group in groups)
             {
-                var blocks = Blocks(group);
+                var blocks = Blocks(group, apart);
                 bool button = blocks is [{ Button: not null }];      // it says the group's name itself
                 double at = x + GroupPad + (button ? -Gap : Measure(group.Name, NameSize));
                 for (int i = 0; i < blocks.Count; i++)
@@ -99,23 +105,76 @@ namespace Wv2Overlay.Ui
                 y += StandPad + (g.Blocks is [{ Button: not null }] ? 0 : StandName);
                 var blocks = g.Blocks.Select(b =>
                 {
-                    var at = b with { X = GroupPad, Top = y, Tall = b.Large != null ? 23 : b.Small.Count == 1 ? 14 : 26 };
+                    var at = b with { X = GroupPad, Top = y, Tall = TallOf(b) };
                     y += at.Tall;
                     return at;
                 }).ToList();
                 y += StandPad;
-                return new Placed(g.Group, 0, width, blocks, top, y - top);
+                return new Placed(g.Group, 0, width, blocks, top, y - top, Above: true);
             }).ToList();
         }
 
+        /// <summary>Rows of groups. A group on one line has its name in front; one with more lines has it above them, as on a standing bar.</summary>
+        private static IReadOnlyList<Placed> Arranged(IReadOnlyList<BarGroup> groups, IReadOnlyList<IReadOnlyList<StripBlock>> rows)
+        {
+            var all = new List<Placed>();
+            double y = 0;
+            foreach (var row in rows)
+            {
+                double x = 0;
+                var own = new List<Placed>();
+                foreach (var block in row)
+                {
+                    if (groups.FirstOrDefault(g => g.Name == block.Group) is not { } group) continue;
+                    var lines = block.Lines.Select(ids => group.Parts.Where(p => ids.Contains(p.Id)).ToList()).Where(l => l.Count > 0).ToList();
+                    Placed placed;
+                    if (lines.Count < 2 || group.Parts is [{ Kind: BarKind.Button }])
+                    {
+                        var one = Place(new[] { group }, apart: block.Loose)[0];
+                        placed = one with { X = x, Top = y, Blocks = one.Blocks.Select(b => b with { X = x + b.X, Top = y }).ToList() };
+                    }
+                    else
+                    {
+                        double top = y + StandPad + StandName, widest = Measure(group.Name, StandNameSize);
+                        var blocks = new List<Block>();
+                        foreach (var line in lines)
+                        {
+                            var made = Blocks(group with { Parts = line }, apart: true);
+                            double tall = made.Max(TallOf), at = x + GroupPad;
+                            foreach (var b in made) { blocks.Add(b with { X = at, Top = top, Tall = tall }); at += b.Width + Gap; }
+                            widest = System.Math.Max(widest, at - Gap - x - GroupPad);
+                            top += tall;
+                        }
+                        placed = new Placed(group, x, widest + 2 * GroupPad, blocks, y, top + StandPad - y, Above: true);
+                    }
+                    own.Add(placed);
+                    x += placed.Width;
+                }
+                if (own.Count == 0) continue;
+                double high = own.Max(p => p.Tall);
+                all.AddRange(own.Select(p => p with { Tall = high }));
+                y += high;
+            }
+            return all;
+        }
+
+        private static double TallOf(Block b) => b.Large != null ? 23 : b.Small.Count == 1 ? 14 : 26;
+
         /// <summary>The size of everything placed.</summary>
-        public static Size Extent(IReadOnlyList<Placed> placed) => placed.Count == 0 ? new Size() : new Size(placed[^1].Area.Right, placed[^1].Area.Bottom);
+        public static Size Extent(IReadOnlyList<Placed> placed) => placed.Count == 0 ? new Size() : new Size(placed.Max(p => p.Area.Right), placed.Max(p => p.Area.Bottom));
 
         /// <summary>The window's design size for one of several bars. It has no top row, so it may be as narrow as its readings.</summary>
-        public static Size WindowSize(IReadOnlyList<BarGroup> groups, bool stands)
+        public static Size WindowSize(IReadOnlyList<BarGroup> groups, bool stands, IReadOnlyList<IReadOnlyList<StripBlock>>? rows = null)
         {
-            var size = Extent(Place(groups, stands));
+            var size = Extent(Place(groups, stands, rows));
             return new Size(SidePadding + size.Width, DesignHeight - Height + size.Height);
+        }
+
+        /// <summary>The window's design size for the bar of a layout in one piece.</summary>
+        public static Size WholeSize(IReadOnlyList<BarGroup> groups, IReadOnlyList<IReadOnlyList<StripBlock>>? rows)
+        {
+            var size = Extent(Place(groups, rows: rows));
+            return new Size(System.Math.Max(MinWidth, SidePadding + size.Width), DesignHeight - Height + System.Math.Max(Height, size.Height));
         }
 
         /// <summary>The window's design width for these groups.</summary>

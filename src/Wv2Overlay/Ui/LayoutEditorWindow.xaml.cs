@@ -798,7 +798,7 @@ namespace Wv2Overlay.Ui
             RestoreButton.Visibility = preset ? Visibility.Visible : Visibility.Collapsed;
             RestoreButton.IsEnabled = _vm.PresetChanged;
             foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column), (ShapeFree, LayoutShape.Free) })
-                Choose(button, _vm.Shape == shape);
+                Choose(button, _vm.Shape == shape && !(_vm.TextLine && _vm.IsEditedArranged));
             foreach (var (button, on) in new[] { (ShowTiles, !_vm.TextLine && !_vm.Bar), (ShowBar, _vm.Bar), (ShowText, _vm.TextLine) })
                 button.Style = (Style)FindResource(on ? "PictureOn" : "Picture");
             SyncFormats();
@@ -808,6 +808,7 @@ namespace Wv2Overlay.Ui
             // only what works with the way the layout is shown
             static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
             BarNote.Visibility = When(_vm.Bar);
+            OwnArrangement.Visibility = When(!_vm.ShowsTiles && _vm.IsEditedArranged);
             BarGroupsPart.Visibility = When(_vm.Bar && _overlay != null);
             BarList.Refresh();
             ArrangeLine.Visibility = When(!_vm.Bar);
@@ -816,19 +817,20 @@ namespace Wv2Overlay.Ui
             PiecesCount.Text = $"{_vm.PieceCount} of {LayoutPieces.Max}";
             bool several = _vm.PieceCount > 1, own = _vm.OwnFormats;
             string each = _vm.Bar ? "a bar" : "a text line";
-            BarNoteTitle.Text = own ? "This overlay on one line, in groups" : several ? "A bar for each overlay, in groups" : "Everything on one line, in groups";
+            BarNoteTitle.Text = own ? "This overlay as a bar, in groups" : several ? "A bar for each overlay, in groups" : "Everything on a bar, in groups";
             PiecesNote.Text = !_vm.ShowsTiles ? own ? $"Overlay {_vm.EditedPiece + 1} is {each}. Pick Tiles to move its readings to another" : several ? $"Each is {each} of its own. Pick Tiles to move a reading to another" : "Pick Tiles to drag a reading into an overlay of its own"
                 : _vm.CanSplit ? "Drag a tile far away to make a new overlay" : "That is the most: a tile dragged away joins the nearest one";
             CompactLine.Visibility = When(!_vm.Bar && !_vm.IsFree);
             ArrangeNote.Text = _vm.Shape switch
             {
+                _ when _vm.TextLine && _vm.IsEditedArranged => "Pick one to replace your own",
                 LayoutShape.Row => "All in one line",
                 LayoutShape.Column => _vm.TextLine ? "In groups, in one stack" : "All in one stack",
                 LayoutShape.Free => "Advanced: any place, any size",
                 _ => _vm.TextLine ? several ? "One line, or a stack at the left or right side" : "In groups, like the bar" : "Wraps to new lines",
             };
             HintText.Text = _vm.Bar ? "How the overlay is arranged."
-                : _vm.TextLine ? "How the overlay is arranged. Every reading is a line of text."
+                : _vm.TextLine ? "How the overlay is arranged. Drag a group by its name: left or right of another, or above or below. Drag a reading to move it inside its group."
                 : _vm.IsFree ? "Drag a tile anywhere: next to another, or far away for an overlay of its own. Drag its side or corner to resize it."
                 : "Drag tiles on the overlay to reorder them. Their size button goes through Small, Medium and Large.";
             bool unsaved = _vm.HasUnsavedChanges;
@@ -950,8 +952,13 @@ namespace Wv2Overlay.Ui
             e.Handled = true;
         }
 
-        private void OnShape(object sender, RoutedEventArgs e) =>
+        private void OnShape(object sender, RoutedEventArgs e)
+        {
+            if (_vm.TextLine) _vm.ResetArrangement();
             _vm.Shape = Enum.Parse<LayoutShape>((string)((Button)sender).Tag);
+        }
+
+        private void OnResetArrangement(object sender, RoutedEventArgs e) => _vm.ResetArrangement();
 
         private void OnShowAs(object sender, RoutedEventArgs e)
         {

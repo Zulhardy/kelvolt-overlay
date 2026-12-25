@@ -105,6 +105,8 @@ namespace Wv2Overlay.Ui
             _vm.PinSource = initial.PinSource;
             _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.PinSource)) SaveNow(); };
             ApplyClickThrough();
+            _menu.Strip.Opened += (_, __) => _window.Pieces.SetMenuOpen(true);
+            _menu.Strip.Closed += (_, __) => _window.Pieces.SetMenuOpen(false);
             _window.MenuRequested += id => _menu.ShowAt(Cursor.Position, id == null ? null : (id, _vm.Custom.TitleOf(id)));
 
             _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -763,7 +765,7 @@ namespace Wv2Overlay.Ui
         }
 
         private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
-            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShowAs, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1, _vm.Custom.OwnFormats ? _vm.Custom.EditedPiece + 1 : 0);
+            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShowAs, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1, _vm.Custom.OwnFormats);
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
         private bool WaitsForAnswer()

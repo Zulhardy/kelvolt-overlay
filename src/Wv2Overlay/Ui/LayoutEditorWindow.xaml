@@ -179,9 +179,18 @@
                             <Border x:Name="BarNote" x:FieldModifier="public" Style="{StaticResource Line}">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock x:Name="BarNoteTitle" Text="Everything on one line, in groups"/>
-                                    <TextBlock Text="Drag a group on the overlay, or in the list below, to move it. Size and shape do not apply here, so they are not shown."
+                                    <TextBlock Text="Drag a group on the overlay by its name: left or right of another, or above or below. Drag a reading to move it inside its group. Size does not apply here, so it is not shown."
                                                TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                 </StackPanel>
+                            </Border>
+                            <Border x:Name="OwnArrangement" x:FieldModifier="public" Style="{StaticResource Line}">
+                                <DockPanel>
+                                    <ui:ResetButton x:Name="ResetArrangement" x:FieldModifier="public" DockPanel.Dock="Right" Words="Reset arrangement" Click="OnResetArrangement" VerticalAlignment="Center" ToolTip="The bar or text arranges itself again: across at the top or bottom of the screen, standing at a side"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Arranged by you"/>
+                                        <TextBlock Text="It keeps this shape wherever you put it" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </DockPanel>
                             </Border>
                             <Border x:Name="ArrangeLine" x:FieldModifier="public" Style="{StaticResource Line}">
                                 <DockPanel>

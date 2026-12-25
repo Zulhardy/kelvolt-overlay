@@ -22,6 +22,10 @@ namespace Wv2Overlay.Ui
         /// <summary>The number of the separate piece it is in; see <see cref="LayoutPieces"/>.</summary>
         public int Piece { get; set; }
 
+        /// <summary>The row its group has on a bar or in text the user arranged; null while that arranges itself. And its line in the group, counted from 1 when the user put the readings of its only line in their places.</summary>
+        public int? Row { get; set; }
+        public int Line { get; set; }
+
         private bool _swapped;
         /// <summary>The two halves of a Medium design are the other way round.</summary>
         public bool Swapped { get => _swapped; set => Set(ref _swapped, value); }
@@ -327,11 +331,11 @@ namespace Wv2Overlay.Ui
             return true;
         }
 
-        /// <summary>The design width of the bar, which the view model knows how to measure.</summary>
-        public Func<double>? BarWidth { get; set; }
+        /// <summary>The design size of the bar, which the view model knows how to measure.</summary>
+        public Func<Size>? BarSize { get; set; }
 
         /// <summary>The same with nothing left out (see <see cref="FullDesignSize"/>).</summary>
-        public Func<double>? FullBarWidth { get; set; }
+        public Func<Size>? FullBarSize { get; set; }
 
         /// <summary>The design size of the text line, and the same with nothing left out.</summary>
         public Func<Size>? TextSize { get; set; }
@@ -423,7 +427,7 @@ namespace Wv2Overlay.Ui
         // The rest is about the piece being edited, which stands for all when they look the same.
 
         /// <summary>One line that is as wide as its readings, and shrinks to the screen instead of running off it.</summary>
-        public bool FitsScreen => Usual.ShowAs == ShowAs.Bar || (Usual.ShowAs == ShowAs.Text && Usual.Shape == LayoutShape.Row);
+        public bool FitsScreen => Usual.ShowAs == ShowAs.Bar || (Usual.ShowAs == ShowAs.Text && (Usual.Shape == LayoutShape.Row || IsArranged(0)));
 
         /// <summary>True when the readings are shown as a one-line bar.</summary>
         public bool Bar
@@ -625,8 +629,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Grid columns the panel lays out on: 12, the sum of a Row, or a Column's width.</summary>
         public int Columns => ShapeLayout.Columns(Usual.Shape, Spans());
         public int RowCount => ShapeLayout.Rows(Usual.Shape, Spans());
-        public double DesignWidth => Usual.IsFree ? FreeLayout.Framed(CanvasSize).Width : Usual.ShowAs == ShowAs.Bar && BarWidth != null ? BarWidth() : Usual.ShowAs == ShowAs.Text && TextSize != null ? TextSize().Width : ShapeLayout.DesignWidth(Usual.Shape, Spans());
-        public double DesignHeight => Usual.IsFree ? FreeLayout.Framed(CanvasSize).Height : Usual.ShowAs == ShowAs.Bar ? BarLayout.DesignHeight : Usual.ShowAs == ShowAs.Text && TextSize != null ? TextSize().Height : ShapeLayout.DesignHeight(Usual.Shape, Spans(), Usual.Roomy);
+        public double DesignWidth => Usual.IsFree ? FreeLayout.Framed(CanvasSize).Width : Usual.ShowAs == ShowAs.Bar && BarSize != null ? BarSize().Width : Usual.ShowAs == ShowAs.Text && TextSize != null ? TextSize().Width : ShapeLayout.DesignWidth(Usual.Shape, Spans());
+        public double DesignHeight => Usual.IsFree ? FreeLayout.Framed(CanvasSize).Height : Usual.ShowAs == ShowAs.Bar ? BarSize?.Invoke().Height ?? BarLayout.DesignHeight : Usual.ShowAs == ShowAs.Text && TextSize != null ? TextSize().Height : ShapeLayout.DesignHeight(Usual.Shape, Spans(), Usual.Roomy);
 
         /// <summary>
         /// The design size with everything the layout has, also what is left out for now: the WireView tiles without a WireView, and a bar's FPS readings
@@ -637,7 +641,7 @@ namespace Wv2Overlay.Ui
             get
             {
                 if (Usual.IsFree) return new Size(DesignWidth, DesignHeight);
-                if (Usual.ShowAs == ShowAs.Bar && FullBarWidth != null) return new Size(FullBarWidth(), DesignHeight);
+                if (Usual.ShowAs == ShowAs.Bar && FullBarSize != null) return FullBarSize();
                 var tiles = AllTiles();
                 var spans = tiles.Select(t => t.Span).ToList();
                 if (Usual.ShowAs == ShowAs.Text && FullTextSize != null) return FullTextSize();
@@ -758,7 +762,9 @@ namespace Wv2Overlay.Ui
         {
             var clean = BarOrder.Clean(order);
             if (clean.SequenceEqual(_barOrder)) return;
+            var arranged = Enumerable.Range(0, PieceCount).Select(p => StripRows(p, all: true)).ToList();
             _barOrder = clean;
+            for (int p = 0; p < arranged.Count; p++) if (arranged[p] is { } rows) Refill(p, rows);
             Touched();
         }
 
@@ -776,6 +782,82 @@ namespace Wv2Overlay.Ui
             var groups = BarGroups.Where(g => g != group).ToList();
             groups.Insert(at < others.Count ? groups.IndexOf(others[at]) : groups.IndexOf(others[^1]) + 1, group);
             SetBarOrder(groups.SelectMany(BarReadings));
+        }
+
+        // ---- A bar or text arranged by hand -------------------------------------------------------------
+
+        /// <summary>The user arranged this piece; otherwise a bar or text runs across or stands by itself.</summary>
+        public bool IsArranged(int piece) => AllTiles().Any(t => t.Piece == piece && t.Row != null);
+
+        /// <summary>That of the piece being edited, or of any when they look the same.</summary>
+        public bool IsEditedArranged => Enumerable.Range(0, PieceCount).Any(p => (!_ownFormats || p == EditedPiece) && IsArranged(p));
+
+        /// <summary>The groups of a piece in the rows the user put them; null when it arranges itself. A group that came later is in the last row, and a reading on the last line of its group.</summary>
+        /// <param name="all">Also what is left out for now.</param>
+        public IReadOnlyList<IReadOnlyList<StripBlock>>? StripRows(int piece, bool all = false)
+        {
+            if (!IsArranged(piece)) return null;
+            var every = AllTiles().Where(t => t.Piece == piece).ToList();
+            int last = every.Max(t => t.Row ?? 0);
+            return _barOrder.Join(all ? every : TilesOf(piece), id => id, t => t.Id, (_, t) => t).GroupBy(t => BarOrder.GroupOf(t.Id)).Select(group =>
+            {
+                int end = group.Where(t => t.Row != null).Select(t => t.Line).DefaultIfEmpty().Max();
+                var lines = group.GroupBy(t => t.Row == null ? end : t.Line).OrderBy(l => l.Key).Select(l => (IReadOnlyList<string>)l.Select(t => t.Id).ToList()).ToList();
+                return (Row: group.Min(t => t.Row) ?? last, Block: new StripBlock(group.Key, lines, lines.Count == 1 && group.Min(t => t.Line) > 0));
+            }).GroupBy(g => g.Row).OrderBy(r => r.Key).Select(r => (IReadOnlyList<StripBlock>)r.Select(g => g.Block).ToList()).ToList();
+        }
+
+        /// <summary>The user let go of a group or reading. While only the order changed, a bar that arranges itself still does.</summary>
+        /// <param name="was">The rows as they were drawn.</param>
+        public void Arrange(int piece, IReadOnlyList<IReadOnlyList<StripBlock>> rows, IReadOnlyList<IReadOnlyList<StripBlock>> was)
+        {
+            bool flat = FormatOf(piece) is { ShowAs: ShowAs.Text, Shape: LayoutShape.Row };      // that has the order of the tiles, and no groups
+            bool plain = was.Count == 1 || was.All(r => r.Count == 1);      // text in columns runs down each of them, so its rows are not its order
+            if (IsArranged(piece) || flat || !plain || !StripArrange.SameShape(rows, was)) Put(piece, rows);
+            var blocks = rows.SelectMany(r => r).ToList();
+            var groups = Slots(BarGroups, blocks.Select(b => b.Group).ToList());
+            _barOrder = BarOrder.Clean(groups.SelectMany(g => blocks.FirstOrDefault(b => b.Group == g) is { } block ? Slots(BarReadings(g), block.Lines.SelectMany(l => l).ToList()) : BarReadings(g)));
+            Touched();
+        }
+
+        /// <summary>Puts some of a list in another order; the rest keep their places.</summary>
+        private static IReadOnlyList<string> Slots(IReadOnlyList<string> list, IReadOnlyList<string> order)
+        {
+            int next = 0;
+            return list.Select(x => order.Contains(x) ? order[next++] : x).ToList();
+        }
+
+        private void Put(int piece, IReadOnlyList<IReadOnlyList<StripBlock>> rows)
+        {
+            var own = AllTiles().Where(t => t.Piece == piece).ToList();
+            for (int r = 0; r < rows.Count; r++)
+                foreach (var block in rows[r])
+                    foreach (var tile in own.Where(t => BarOrder.GroupOf(t.Id) == block.Group))
+                    {
+                        tile.Row = r;
+                        int line = block.Lines.ToList().FindIndex(l => l.Contains(tile.Id));
+                        if (line >= 0) tile.Line = line + (block.Loose ? 1 : 0);
+                    }
+        }
+
+        /// <summary>The order changed in Settings: the rows and lines stay as long as they were, and are filled in the new order.</summary>
+        private void Refill(int piece, IReadOnlyList<IReadOnlyList<StripBlock>> was)
+        {
+            var groups = new Queue<StripBlock>(was.SelectMany(r => r).OrderBy(b => Array.FindIndex(_barOrder, id => BarOrder.GroupOf(id) == b.Group)).Select(b =>
+            {
+                var ids = new Queue<string>(b.Lines.SelectMany(l => l).OrderBy(id => Array.IndexOf(_barOrder, id)));
+                return b with { Lines = b.Lines.Select(l => (IReadOnlyList<string>)l.Select(_ => ids.Dequeue()).ToList()).ToList() };
+            }));
+            Put(piece, was.Select(r => (IReadOnlyList<StripBlock>)r.Select(_ => groups.Dequeue()).ToList()).ToList());
+        }
+
+        /// <summary>The bar or text being edited arranges itself again.</summary>
+        public void ResetArrangement()
+        {
+            if (!IsEditedArranged) return;
+            foreach (var tile in AllTiles().Where(IsHere)) (tile.Row, tile.Line) = (null, 0);
+            for (int i = 0; i < _barOff.Count; i++) if (!_ownFormats || _barOff[i].Piece == EditedPiece) _barOff[i] = _barOff[i] with { Row = null, Line = 0 };
+            Touched();
         }
 
         private string? _markedGroup;
@@ -848,7 +930,8 @@ namespace Wv2Overlay.Ui
             var area = Stacked();
             var tile = FromItem(had, area.Size);
             tile.Piece = Math.Min(tile.Piece, PieceCount - 1);
-            if (_ownFormats && tile.Piece != EditedPiece) (tile.Piece, tile.Free) = (EditedPiece, null);
+            if (_ownFormats && tile.Piece != EditedPiece) (tile.Piece, tile.Free, tile.Row) = (EditedPiece, null, null);
+            if (!IsArranged(tile.Piece)) (tile.Row, tile.Line) = (null, 0);
             if (tile.Free is Rect at) tile.Free = Rect.Offset(at, -area.Offsets[tile.Piece]);
             if (tile.Free is Rect box && (box.Width < FreeLayout.MinWidth || box.Height < FreeLayout.MinHeight || AllTiles().Any(t => t.Piece == tile.Piece && t.Free is Rect b && FreeLayout.Overlaps(b, box))))
                 tile.Free = null;
@@ -940,13 +1023,14 @@ namespace Wv2Overlay.Ui
                 PieceCount > 1 ? SavedPlaces() : Usual.IsFree ? new[] { new LayoutPiece(0, 0) } : null, Usual.FreeTiles);
         }
 
-        private LayoutItem ToItem(CustomItemViewModel t, (Size Size, Vector[] Offsets) area) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t, area), t.Swapped, t.Fade, t.Piece);
+        private LayoutItem ToItem(CustomItemViewModel t, (Size Size, Vector[] Offsets) area) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t, area), t.Swapped, t.Fade, t.Piece, t.Row, t.Line);
 
         private CustomItemViewModel FromItem(LayoutItem item, Size area)
         {
             var tile = NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen, item.Swapped);
             tile.Fade = item.Fade;
             tile.Piece = item.Piece;
+            (tile.Row, tile.Line) = (item.Row, item.Line);
             if (item.Box is FreeBox b && area.Width > 0 && area.Height > 0) tile.Free = new Rect(b.X * area.Width, b.Y * area.Height, b.W * area.Width, b.H * area.Height);
             return tile;
         }

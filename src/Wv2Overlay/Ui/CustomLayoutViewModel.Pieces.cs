@@ -71,6 +71,7 @@ namespace Wv2Overlay.Ui
             }
             if (_ownFormats) _formats.Add(FormatOf(tile.Piece));      // it starts like the one it comes from
             tile.Piece = count;
+            (tile.Row, tile.Line) = (null, 0);
             _spots.Add(new Spot(place, null));
             if (_tileSpots.Count > 0) _tileSpots.Add(null);
             Arranged();
@@ -89,6 +90,7 @@ namespace Wv2Overlay.Ui
             bool stays = free && box != null && tile.Piece == piece;      // the order does not show there
             if (free && !FormatOf(tile.Piece).IsFree) tile.Free = new Rect(SizeInFree(id, piece));
             else if (_ownFormats && tile.Piece != piece) tile.Free = null;      // its place was among other tiles
+            if (tile.Piece != piece) (tile.Row, tile.Line) = (null, 0);      // it goes to the end there
             tile.Piece = piece;
             if (others.Count > 0)
             {
@@ -131,7 +133,7 @@ namespace Wv2Overlay.Ui
             }
             var order = Tiles.OrderBy(t => t.Piece).ToList();
             for (int i = 0; i < order.Count; i++) Tiles.Move(Tiles.IndexOf(order[i]), i);
-            foreach (var tile in all) tile.Piece = 0;
+            foreach (var tile in all.Where(t => t.Piece > 0)) (tile.Piece, tile.Row, tile.Line) = (0, null, 0);
             for (int i = 0; i < _barOff.Count; i++) _barOff[i] = _barOff[i] with { Piece = 0 };
             Renumber();
             Arranged();
@@ -171,7 +173,7 @@ namespace Wv2Overlay.Ui
                 int at = before ? Tiles.IndexOf(others[0]) : Tiles.IndexOf(others[^1]) + 1;
                 foreach (var tile in own) Tiles.Insert(at++, tile);
             }
-            foreach (var tile in moved) tile.Piece = into;
+            foreach (var tile in moved) (tile.Piece, tile.Row, tile.Line) = (into, null, 0);
             for (int i = 0; i < _barOff.Count; i++) if (_barOff[i].Piece == piece) _barOff[i] = _barOff[i] with { Piece = into };
             _activePiece = _edited = into;
             Renumber();
