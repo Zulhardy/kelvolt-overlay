@@ -35,7 +35,7 @@ namespace Wv2Overlay.Ui
         private bool _locked;
         private bool? _hideHeader;       // null until the user chooses
         private double _wakeSeconds;
-        private bool HidesHeader => _hideHeader ?? _vm.OnlyBars;
+        private bool HidesHeader => _hideHeader ?? true;
         private bool _passing;           // clicks go through because the top row is hidden
         private LockWhenDone _lockWhenDone;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
@@ -96,12 +96,19 @@ namespace Wv2Overlay.Ui
                 ShowAs: ShowLayoutAs,
                 Combine: Combine,
                 HideOverlay: HideOverlay,
-                RemoveOverlay: RemoveOverlay));
+                RemoveOverlay: RemoveOverlay,
+                Readings: () => OpenReadings()));
 
-            _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, KeepPlace = _window.KeepPlace,
+            _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, KeepPlace = _window.KeepPlace, ChooseHotSpot = SetHotSpot, SetUpFps = SetUpFps, UndoFpsSetup = UndoFpsSetup,
                 RemoveReading = id => { _window.Pieces.RemoveReading(id, _window.Pointer()); SaveNow(); } };
             _menus.Ended += () => { if (_editor == null) LetGo(); };
             _window.Pieces.MenuWanted += OpenOverlaySettings;
+            _window.Pieces.ReadingsWanted += piece =>
+            {
+                _vm.Custom.ActivePiece = _vm.Custom.NewPiece = piece;      // where a new reading goes
+                OpenReadings();
+            };
+            _window.AddReadingRequested += () => OpenReadings();
             _vm.SettingWanted += setting =>
             {
                 if (_editor != null) return;      // which goes there by itself
@@ -135,13 +142,6 @@ namespace Wv2Overlay.Ui
             _vm.AlarmStarted += _alarmTimer.Start;
             _window.PlaceChanged += ScheduleSave;
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
-            bool wasBar = _vm.OnlyBars;      // a bar hides the top row by default, so Settings has to show that switch afresh
-            _vm.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName != nameof(OverlayViewModel.OnlyBars) || _vm.OnlyBars == wasBar) return;
-                wasBar = _vm.OnlyBars;
-                OptionsChanged?.Invoke();
-            };
             _vm.StylesChanged += ScheduleSave;   // colours and limits are saved shortly after the last change
             if (_fps != null)
             {
@@ -156,7 +156,7 @@ namespace Wv2Overlay.Ui
             _window.EditRequested += OpenEditor;
             _window.ReadingClicked += OpenReading;
             _window.PlaceChanged += () => { if (_menus.Current != null) _menus.KeepClear(WindowPlace); };
-            _window.SetUpFpsRequested += () => OpenSettings(SettingsPage.Boxes);
+            _window.SetUpFpsRequested += () => OpenReadings(setUpFps: true);
             _window.Closed += (_, __) => _ended = true;
             _window.CloseRequested += Quit;
             _window.HideRequested += () => Choose(AlertVisibility.Toggle(true, _vm.AlertActive, _vm.AlertShowing));
@@ -395,7 +395,7 @@ namespace Wv2Overlay.Ui
             {
                 _reveal.Wake = TimeSpan.FromSeconds(_wakeSeconds);
                 bool held = _vm.IsEditing || _window.Pieces.IsDragging || _menu.Strip.Visible;
-                bool keep = held || _countdown.Active;   // the countdown is in the top row
+                bool keep = held || _countdown.Active || KeepsTitle(now);   // the countdown is in the top row
                 bool was = _reveal.Shown;
                 bool resting = _window.Pieces.IsUnder(pt);
                 if (!was && !keep)
@@ -412,7 +412,7 @@ namespace Wv2Overlay.Ui
                 if (!_reveal.Shown)
                 {
                     if (was || !_passing) { _passing = true; _hoverInteractive = false; _window.Pieces.SetClickThrough(true); }   // nothing is caught until the row is back
-                    TakeClicks(pointerShowing && _window.Pieces.IsOnSetUpFps(pt));      // but a button in plain sight must work
+                    TakeClicks(pointerShowing && _window.Pieces.IsOnButton(pt));      // but a button in plain sight must work
                     return;
                 }
                 if (_passing && !held && now - _shownAt < FadeInGrace) return;   // nothing is clicked while it is still appearing
@@ -472,7 +472,7 @@ namespace Wv2Overlay.Ui
         private void OpenEditor() => OpenSettings(SettingsPage.Layout);
 
         /// <summary>
-        /// Opens the settings window on a page. Layout and Readings start editing, Help and About leave the overlay as it is, and the others only keep it in
+        /// Opens the settings window on a page. Layout starts editing, Help and About leave the overlay as it is, and the others only keep it in
         /// sight. A window that is already open keeps its page when asked for Layout, which is what the gear and the menu do.
         /// </summary>
         private void OpenSettings(SettingsPage page)
@@ -488,11 +488,11 @@ namespace Wv2Overlay.Ui
             }
             if (!LayoutEditorWindow.OnlyRead(page)) KeepShown();
             if (LayoutEditorWindow.Edits(page)) BeginEditing();
-            if (_vm.FpsChange == FpsChange.Failed) _vm.FpsChange = FpsChange.None;   // old news by now
             _savedChoices = Choices(Snapshot());
-            var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this, page, _menus);
+            var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, this, page, _menus);
             editor.OverlayWanted += KeepShown;
             editor.OverlayMenuWanted += OpenOverlaySettings;
+            editor.ReadingsWanted += () => OpenReadings();
             editor.EditingBegan += BeginEditing;
             PlaceEditor();
             _editor.Closed += (_, __) =>
@@ -518,7 +518,7 @@ namespace Wv2Overlay.Ui
         }
 
         private System.Windows.Rect WindowPlace => PlaceOf(_vm.Custom.ChosenReading is { } id ? _window.Pieces.WindowOf(id) ?? _window.Pieces.Lead
-            : _vm.Custom.MarkedPiece is { } piece && piece < _window.Pieces.Windows.Count ? _window.Pieces.Windows[piece] : _window.Pieces.Lead);
+            : _vm.Custom.MarkedPiece is { } piece && piece < _window.Pieces.Windows.Count ? _window.Pieces.Windows[piece] : _menus.Readings != null ? NewReadingsGoTo : _window.Pieces.Lead);
 
         /// <summary>The menu open beside the overlay, for tests.</summary>
         public SideMenus Menus => _menus;
@@ -542,6 +542,15 @@ namespace Wv2Overlay.Ui
             piece = Math.Min(piece, _window.Pieces.Windows.Count - 1);
             _menus.ShowOverlay(piece, PlaceOf(_window.Pieces.Windows[piece]));
         });
+
+        /// <summary>The Readings menu, beside the overlay a new reading goes to.</summary>
+        private void OpenReadings(bool setUpFps = false) => OpenMenu(() =>
+        {
+            if (_menus.Readings == null && _vm.FpsChange == FpsChange.Failed) _vm.FpsChange = FpsChange.None;   // old news by now
+            _menus.ShowReadings(PlaceOf(NewReadingsGoTo), setUpFps);
+        });
+
+        private MainWindow NewReadingsGoTo => _window.Pieces.Windows[Math.Min(_vm.Custom.NewPiece, _window.Pieces.Windows.Count - 1)];
 
         private void OpenMenu(Action show)
         {
@@ -847,6 +856,17 @@ namespace Wv2Overlay.Ui
             if (_editor is not { Asking: true }) return false;
             _editor.Activate();
             return true;
+        }
+
+        private TimeSpan? _keepTitleFor, _keepTitleUntil;
+
+        /// <summary>Holds the title bar up for a while, so that someone new sees there is one; after that it hides as usual.</summary>
+        public void KeepTitleBar(TimeSpan time) => _keepTitleFor = time;
+
+        private bool KeepsTitle(TimeSpan now)
+        {
+            if (_keepTitleFor is { } time) (_keepTitleUntil, _keepTitleFor) = (now + time, null);
+            return now < _keepTitleUntil;
         }
 
         private Action? _endFirstStart;

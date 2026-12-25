@@ -78,11 +78,14 @@ namespace Wv2Overlay.Ui
             all.Children.Add(head);
             all.Children.Add(foot);
             // not focusable: a focusable one keeps every press for itself, and the window could not be dragged
-            all.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = settings });
+            all.Children.Add(Scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = settings });
             var edge = new Border { BorderThickness = new Thickness(1), Child = all };
             edge.SetResourceReference(Border.BorderBrushProperty, "Accent");
             Content = edge;
         }
+
+        /// <summary>What scrolls when the screen is too low for it.</summary>
+        public ScrollViewer? Scroll { get; private set; }
 
         private UndoPoint? _undo;
 

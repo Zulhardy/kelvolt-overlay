@@ -121,23 +121,6 @@ namespace Wv2Overlay.Settings
         /// <summary>The checks are with the pins on the bar, but only a WireView has them, so they are on its card.</summary>
         public static ComponentGroup CardOf(ComponentInfo reading) => reading.Id == "checks" ? ComponentGroup.WvpTemps : CardOf(reading.Group);
 
-        /// <summary>The short label on a card for where its readings come from; empty for none. Hot Spot has a drop-down of its own for its tool.</summary>
-        public static string SourceLabel(ComponentGroup g) => CardOf(g) switch
-        {
-            ComponentGroup.WvpPower or ComponentGroup.WvpTemps => "WireView Pro II",
-            ComponentGroup.Gpu => "NVIDIA driver",
-            ComponentGroup.Cpu or ComponentGroup.Performance => "Windows",
-            _ => "",
-        };
-
-        /// <summary>What a connector reading's row on the Readings page says about its source; empty for nothing to say.</summary>
-        public static string ConnectorNote(string id, bool pins, string tool)
-        {
-            if (Find(id) is not { Group: ComponentGroup.WvpPower } || id == "checks") return "";
-            bool backed = id is "totalCurrent" or "totalPower" or "avgVoltage";
-            return pins ? (backed ? $"+ {tool} backup" : "") : backed ? "from " + tool : "needs a pin source";
-        }
-
         /// <summary>Where a group's readings come from, shown as its header's tooltip.</summary>
         public static string? GroupNote(ComponentGroup g) => g switch
         {

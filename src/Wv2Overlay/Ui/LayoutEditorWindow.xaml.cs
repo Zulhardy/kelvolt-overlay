@@ -11,37 +11,15 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>The pages in the settings window's sidebar.</summary>
-    public enum SettingsPage { Layout, Boxes, Appearance, Alerts, Controls, Help, About }
+    public enum SettingsPage { Layout, Appearance, Alerts, Controls, Help, About }
 
-    /// <summary>The settings window: the layout being edited, its boxes, the overlay's own options, Help and About.</summary>
+    /// <summary>The settings window: the layout being edited, the overlay's own options, Help and About.</summary>
     public partial class LayoutEditorWindow : Window
     {
         private readonly CustomLayoutViewModel _vm;
-        private readonly Dictionary<string, CheckBox> _boxes = new Dictionary<string, CheckBox>();
         private bool _syncing;
-        private readonly Dictionary<ComponentGroup, Expander> _groups = new Dictionary<ComponentGroup, Expander>();
-        private readonly Dictionary<ComponentGroup, (TextBlock Count, List<string> Ids)> _counts = new Dictionary<ComponentGroup, (TextBlock, List<string>)>();
-
-        /// <summary>The collapsible cards, in the order shown.</summary>
-        public IReadOnlyDictionary<ComponentGroup, Expander> GroupPanels => _groups;
-
-        /// <summary>The "2 of 4" text on a card's header.</summary>
-        public string CountText(ComponentGroup group) => _counts[group].Count.Text;
-
-        private readonly Dictionary<ComponentGroup, (TextBlock Source, TextBlock Device)> _labels = new Dictionary<ComponentGroup, (TextBlock, TextBlock)>();
-
-        /// <summary>The coloured label on a card's header saying where its readings come from; empty for none.</summary>
-        public string SourceText(ComponentGroup group) => _labels[group].Source.Text;
-
-        /// <summary>The name of the device a card is about (the graphics card, the processor); empty for none.</summary>
-        public string DeviceText(ComponentGroup group) => _labels[group].Device.Text;
-        private readonly Dictionary<string, TextBlock> _notes = new Dictionary<string, TextBlock>();
-        /// <summary>Why the WireView card has no numbers, or some of them.</summary>
-        public TextBlock? BoardNote { get; private set; }
-
-        public string NoteText(string id) => _notes[id].Text;
         private readonly OverlayViewModel? _overlay;
-        private readonly Action<HotSpotProvider>? _chooseHotSpot;
+
 
         /// <summary>Asked before unsaved changes would be lost: true saves them, false drops them, null stops what was about to happen.</summary>
         public Func<string, bool?> AskSave { get; set; }
@@ -52,21 +30,13 @@ namespace Wv2Overlay.Ui
         /// <summary>Yes/No question asked by Done: lock the overlay, and do the same from now on?</summary>
         public Func<LockAnswer> AskLock { get; set; }
 
-        /// <summary>The last line of the Game performance card; null when the editor has no overlay.</summary>
-        public Border? FpsLine { get; private set; }
-        public TextBlock? FpsLineText { get; private set; }
-        public TextBlock? FpsLineNote { get; private set; }
-        public Button? FpsLineButton { get; private set; }
-
-        public LayoutEditorWindow(CustomLayoutViewModel vm, OverlayViewModel? overlay = null, Action<HotSpotProvider>? chooseHotSpot = null,
-            Action? setUpFps = null, Action? undoFpsSetup = null, IOverlayOptions? options = null,
+        public LayoutEditorWindow(CustomLayoutViewModel vm, OverlayViewModel? overlay = null, IOverlayOptions? options = null,
             SettingsPage page = SettingsPage.Layout, SideMenus? menus = null)
         {
             if (overlay != null) (Menus = menus ?? new SideMenus(overlay, options)).Settings = this;
             _options = options;
             _vm = vm;
             _overlay = overlay;
-            _chooseHotSpot = chooseHotSpot;
             AskSave = question => Ask(new QuestionWindow("Save layout", question, _saveNote));
             AskDelete = question => Ask(new QuestionWindow("Delete layout", question, "This can\u2019t be undone.", "Delete", no: null, danger: true)) == true;
             AskLock = () =>
@@ -81,49 +51,10 @@ namespace Wv2Overlay.Ui
             _savedTimer.Tick += (_, __) => HideSaved();
             Closed += (_, __) => _savedTimer.Stop();
             PageHelp.PageWanted += ShowPage;
-            if (_overlay != null)
-            {
-                GpuToolCard.Visibility = Visibility.Visible;
-                HotSpotBox.ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" };
-                ShowGpuTool();
-                PinPanel.Attach(_overlay);
-            }
-            foreach (var (group, items) in ComponentCatalog.Groups())
-            {
-                foreach (var info in items)
-                {
-                    // Hot Spot (another tool feeds it) joins the GPU's card.
-                    var card = ComponentCatalog.CardOf(info);
-                    if (!_groups.ContainsKey(card)) AddCard(card);
-                    ((StackPanel)_groups[card].Content).Children.Add(MakeRow(info));
-                    _counts[card].Ids.Add(info.Id);
-                }
-            }
-            if (_overlay != null && _groups.TryGetValue(ComponentGroup.Performance, out var performance))
-            {
-                FpsCard.SetUpClicked += () => setUpFps?.Invoke();
-                AddFpsLine((StackPanel)performance.Content, undoFpsSetup);
-                UpdateFpsSetup();
-            }
-            if (_overlay != null && _groups.TryGetValue(ComponentGroup.WvpPower, out var connector))
-                ((StackPanel)connector.Content).Children.Add(new TextBlock
-                {
-                    Text = "Without a pin source, the totals are read from the GPU tool above", FontSize = 11, Opacity = 0.65,
-                    TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0),
-                });
-            if (_overlay != null && _groups.TryGetValue(ComponentGroup.WvpTemps, out var board))
-            {
-                BoardNote = new TextBlock { FontSize = 11, Opacity = 0.65, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
-                ((StackPanel)board.Content).Children.Insert(0, BoardNote);
-            }
-            UpdateConnectorSources();
-            UpdateGpuSource();
+            PageHelp.ReadingsWanted += () => ReadingsWanted?.Invoke();
             if (_overlay != null) BarList.Attach(_overlay);
-            // Decided once: afterwards only a click on a header opens or closes a card.
-            foreach (var pair in _groups) pair.Value.IsExpanded = _counts[pair.Key].Ids.Exists(_vm.IsEnabled);
             Sync();
             _vm.Changed += Sync;
-            _vm.PropertyChanged += OnNewPiece;
             if (_overlay != null)
             {
                 NavAlerts.Visibility = Visibility.Visible;
@@ -151,14 +82,7 @@ namespace Wv2Overlay.Ui
                 Closed += (_, __) => _options.Changed -= SyncOptions;
             }
             Closing += (_, e) => { CommitNames(); Menus?.Close(); if (!SaveOrDiscard(leaving: true)) e.Cancel = true; };
-            Closed += (_, __) => { _vm.Changed -= Sync; _vm.PropertyChanged -= OnNewPiece; Menus?.LeaveSettings(); _vm.EndEdit(); _vm.MarkedGroup = null; foreach (var row in _rows.Values) row.Show(false); };
-            if (_overlay != null)
-            {
-                _overlay.PropertyChanged += OnOverlayChanged;
-                _overlay.StylesChanged += RefreshReadings;
-                _overlay.AlertSettingsChanged += RefreshReadings;
-                Closed += (_, __) => { _overlay.PropertyChanged -= OnOverlayChanged; _overlay.StylesChanged -= RefreshReadings; _overlay.AlertSettingsChanged -= RefreshReadings; };
-            }
+            Closed += (_, __) => { _vm.Changed -= Sync; Menus?.LeaveSettings(); _vm.EndEdit(); _vm.MarkedGroup = null; };
             ShowUsage();
             ShowPage(page);
         }
@@ -208,7 +132,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The page on show.</summary>
         public SettingsPage Page { get; private set; }
 
-        /// <summary>True once Layout or Readings was shown. The other pages leave the layout and the lock alone, so editing waits for this, and then lasts
+        /// <summary>True once Layout was shown or a menu beside the overlay opened. The other pages leave the layout and the lock alone, so editing waits for this, and then lasts
         /// until the window closes.</summary>
         public bool EditingStarted { get; private set; }
 
@@ -223,12 +147,11 @@ namespace Wv2Overlay.Ui
         /// <summary>Help and About: nothing to change there.</summary>
         public static bool OnlyRead(SettingsPage page) => page is SettingsPage.Help or SettingsPage.About;
 
-        /// <summary>The pages that change the layout itself.</summary>
-        public static bool Edits(SettingsPage page) => page is SettingsPage.Layout or SettingsPage.Boxes;
+        /// <summary>The page that changes the layout itself.</summary>
+        public static bool Edits(SettingsPage page) => page is SettingsPage.Layout;
 
         private RadioButton NavFor(SettingsPage page) => page switch
         {
-            SettingsPage.Boxes => NavBoxes,
             SettingsPage.Appearance => NavAppearance,
             SettingsPage.Alerts => NavAlerts,
             SettingsPage.Controls => NavControls,
@@ -243,7 +166,7 @@ namespace Wv2Overlay.Ui
         {
             CommitNames();   // a name still being typed counts, as it does when the window closes
             foreach (var (page, body) in new (SettingsPage, FrameworkElement)[]
-                { (SettingsPage.Layout, PageLayout), (SettingsPage.Boxes, PageBoxes), (SettingsPage.Appearance, PageAppearance),
+                { (SettingsPage.Layout, PageLayout), (SettingsPage.Appearance, PageAppearance),
                   (SettingsPage.Alerts, PageAlerts), (SettingsPage.Controls, PageControls), (SettingsPage.Help, PageHelp), (SettingsPage.About, PageAbout) })
             {
                 bool shown = NavFor(page) == sender;
@@ -289,6 +212,11 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The wrench of an overlay in the list was clicked.</summary>
         public event Action<int>? OverlayMenuWanted;
+
+        /// <summary>Readings was clicked in the sidebar: that menu opens beside the overlay, and the page stays.</summary>
+        public event Action? ReadingsWanted;
+
+        private void OnReadings(object sender, RoutedEventArgs e) => ReadingsWanted?.Invoke();
 
         /// <summary>The page a global setting is on.</summary>
         public static SettingsPage PageOf(GlobalSetting setting) => setting switch
@@ -610,254 +538,12 @@ namespace Wv2Overlay.Ui
             if (IsInitialized && _overlay != null && seconds != _overlay.Alerts.StaySeconds) _overlay.Alerts = _overlay.Alerts with { StaySeconds = seconds };
         }
 
-        public static readonly Brush FailedColour = Frozen("#FFB4A8");
-
-        /// <summary>The last line of the Game performance card: the way back out of the setup, or the way up to the setup card.</summary>
-        private void AddFpsLine(StackPanel rows, Action? undoFpsSetup)
-        {
-            FpsLineText = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            FpsLineNote = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
-            FpsLineButton = new Button { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
-            FpsLineButton.Click += (_, __) => { if (_overlay!.FpsStatus == SetupStatus.Ready) undoFpsSetup?.Invoke(); else PageScroll.ScrollToTop(); };
-            DockPanel.SetDock(FpsLineButton, Dock.Right);
-            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            words.Children.Add(FpsLineText);
-            words.Children.Add(FpsLineNote);
-            var line = new DockPanel();
-            line.Children.Add(FpsLineButton);
-            line.Children.Add(words);
-            FpsLine = new Border { Child = line, Style = (Style)FindResource("Line"), Margin = new Thickness(0, 4, 0, 0) };
-            rows.Children.Add(FpsLine);
-        }
-
-        private void UpdateFpsSetup()
-        {
-            if (FpsLine == null || _overlay == null) return;
-            var status = _overlay.FpsStatus;
-            bool failed = _overlay.FpsChange == FpsChange.Failed;
-
-            double before = FpsCard.IsVisible ? FpsCard.ActualHeight : 0, offset = PageScroll.VerticalOffset;
-            FpsCard.Show(status, failed);
-            if (offset > 0 && FpsCard.IsVisible != before > 0)   // the switch that was just clicked, further down, stays under the pointer
-            {
-                PageScroll.UpdateLayout();
-                PageScroll.ScrollToVerticalOffset(offset + (FpsCard.IsVisible ? FpsCard.ActualHeight : 0) - before);
-            }
-
-            bool allowed = _overlay.FpsSetupRequested || _overlay.FpsInGroup;
-            var (text, note, button) = status switch
-            {
-                SetupStatus.NeedsSetup or SetupStatus.NeedsSignOut => ("FPS is not set up yet", "The steps are at the top of this menu", "Go to setup"),
-                SetupStatus.Ready when _overlay.FpsChange == FpsChange.Undone => ("FPS permission removed", "FPS stops working after you sign out of Windows", ""),
-                SetupStatus.Ready when allowed && failed => ("FPS permission is on", "That didn't go through. Try again and choose Yes. Already undone? Sign out of Windows and back in.", "Try again"),
-                SetupStatus.Ready when allowed => ("FPS permission is on", $"Your account is in {FpsSetup.GroupName()}. Other FPS tools may use this too.", "Undo FPS setup"),
-                _ => ("", "", ""),
-            };
-            FpsLine.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            FpsLineText!.Text = text;
-            FpsLineNote!.Text = note;
-            FpsLineNote.Foreground = failed && status == SetupStatus.Ready ? FailedColour : (Brush)FindResource("Secondary");
-            FpsLineButton!.Content = button;
-            FpsLineButton.Visibility = button.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        private void AddCard(ComponentGroup group)
-        {
-            var count = new TextBlock { Margin = new Thickness(8, 0, 0, 0), Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center };
-            var header = new DockPanel { Background = Brushes.Transparent, ToolTip = ComponentCatalog.GroupNote(group) };
-            DockPanel.SetDock(count, Dock.Right);
-            header.Children.Add(count);
-            var source = new TextBlock { Text = ComponentCatalog.SourceLabel(group), FontSize = 10.5, FontWeight = FontWeights.SemiBold };
-            if (source.Text.Length > 0)
-            {
-                var (back, front) = SourceColors(source.Text);
-                source.Foreground = front;
-                var pill = new Border { Child = source, Background = back, CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 1, 8, 2), VerticalAlignment = VerticalAlignment.Center };
-                DockPanel.SetDock(pill, Dock.Right);
-                header.Children.Add(pill);
-            }
-            header.Children.Add(new TextBlock { Text = ComponentCatalog.GroupTitle(group), FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-            var device = new TextBlock
-            {
-                Margin = new Thickness(8, 0, 8, 0), Opacity = 0.65, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap,
-            };
-            header.Children.Add(device);
-            _labels[group] = (source, device);
-            UpdateDeviceNames();
-            var card = new Expander { Header = header, Content = new StackPanel(), Foreground = Foreground, Margin = new Thickness(0, 0, 0, 8) };
-            _groups[group] = card;
-            _counts[group] = (count, new List<string>());
-            Host.Children.Add(card);
-        }
-
-        private static (Brush Back, Brush Front) SourceColors(string source) => source switch
-        {
-            "WireView Pro II" => (Frozen("#4A2F12"), Frozen("#FFB45E")),
-            "NVIDIA driver" => (Frozen("#16401F"), Frozen("#7BE08F")),
-            "AMD driver" => (Frozen("#4A1D1D"), Frozen("#FF9C8A")),
-            "none" => (Frozen("#2C3B4A"), Frozen("#B6C3CF")),
-            "card" => (Frozen("#4A1B22"), Frozen("#FF9AA5")),
-            _ => (Frozen("#16324F"), Frozen("#7CC0FF")),
-        };
-
-        private static Brush Frozen(string color)
-        {
-            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
-            brush.Freeze();
-            return brush;
-        }
-
-        /// <summary>The GPU and CPU cards carry the names of those chips.</summary>
-        private void UpdateDeviceNames()
-        {
-            if (_labels.TryGetValue(ComponentGroup.Gpu, out var gpu)) gpu.Device.Text = _overlay?.GpuName ?? "";
-            if (_labels.TryGetValue(ComponentGroup.Cpu, out var cpu)) cpu.Device.Text = _overlay?.CpuName ?? "";
-        }
-
-        private UIElement MakeRow(ComponentInfo info)
-        {
-            var box = new SwitchBox { Style = (Style)FindResource("Switch"), Tag = info.Id };
-            box.Checked += OnToggle; box.Unchecked += OnToggle;
-            _boxes[info.Id] = box;
-            if (_overlay == null) { box.Content = new TextBlock { Text = info.Title }; return box; }
-
-            var row = new ReadingRow(_overlay, info, box, ComponentCatalog.CardOf(info) == ComponentGroup.WvpPower ? MakeNote(info.Id) : null);
-            if (row.OpenButton != null) row.OpenButton.Click += (_, __) => OpenReading(row);
-            _rows[info.Id] = row;
-            return row;
-        }
-
-        private readonly Dictionary<string, ReadingRow> _rows = new Dictionary<string, ReadingRow>();
-
-        public ReadingRow Reading(string id) => _rows[id];
-
-        /// <summary>Opens a reading's options and closes the ones that were open; closes them when they are its own.</summary>
-        private void OpenReading(ReadingRow row)
-        {
-            bool open = row.Options == null;
-            foreach (var other in _rows.Values) other.Show(false);
-            if (!open) return;
-            row.Show(true);
-            row.UpdateLayout();
-            row.BringIntoView();
-        }
-
-        private void RefreshReadings() { foreach (var row in _rows.Values) row.Refresh(); }
-
-        /// <summary>A small outlined label after a connector reading's name, saying where its value comes from.</summary>
-        private UIElement MakeNote(string id)
-        {
-            var text = new TextBlock { FontSize = 11, Opacity = 0.75 };
-            _notes[id] = text;
-            return new Border
-            {
-                Child = text, BorderBrush = Frozen("#3C5266"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9),
-                Padding = new Thickness(8, 0, 8, 1), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-            };
-        }
-
-        private static void ShowSource(TextBlock label, string text, string colours)
-        {
-            label.Text = text;
-            var (back, front) = SourceColors(colours);
-            label.Foreground = front;
-            if (label.Parent is Border pill) pill.Background = back;
-        }
-
-        /// <summary>The GPU card names the driver its readings come from, or Windows.</summary>
-        private void UpdateGpuSource()
-        {
-            if (_overlay != null && _labels.TryGetValue(ComponentGroup.Gpu, out var card)) ShowSource(card.Source, _overlay.GpuSource, _overlay.GpuSource);
-        }
-
-        /// <summary>The model, without the name of its edition.</summary>
-        private string WireViewLabel => _overlay!.WireViewModel?.StartsWith("WireView II") == true ? "WireView II" : ComponentCatalog.SourceLabel(ComponentGroup.WvpPower);
-
-        /// <summary>The connector card says where the pins come from, and each of its rows where the value comes from.</summary>
-        private void UpdateConnectorSources()
-        {
-            if (_overlay == null) return;
-            if (_labels.TryGetValue(ComponentGroup.WvpPower, out var card))
-            {
-                if (_overlay.PinsFrom == PinsFrom.WireView) ShowSource(card.Source, WireViewLabel, "WireView Pro II");
-                else if (_overlay.PinsFrom == PinsFrom.Card) ShowSource(card.Source, _overlay.PinCard!.Short, "card");
-                else ShowSource(card.Source, _overlay.StatusText.Split(" (")[0], "none");      // without the lock message's long explanation
-            }
-            if (_labels.TryGetValue(ComponentGroup.WvpTemps, out var board))
-            {
-                if (_overlay.WireViewConnected) ShowSource(board.Source, WireViewLabel, "WireView Pro II");
-                else ShowSource(board.Source, "No WireView", "none");
-                BoardNote!.Text = !_overlay.WireViewConnected ? "These come only from a WireView connected over USB" : WireViewLabel == "WireView II" ? "A WireView II has no probes" : "";
-                BoardNote.Visibility = BoardNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            }
-            foreach (var pair in _notes)
-            {
-                pair.Value.Text = ComponentCatalog.ConnectorNote(pair.Key, _overlay.PinsFrom != PinsFrom.None, _overlay.ToolName);
-                ((Border)pair.Value.Parent).Visibility = pair.Value.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            }
-        }
-
-        private void OnOverlayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(OverlayViewModel.FpsStatus) || e.PropertyName == nameof(OverlayViewModel.FpsSetupRequested)
-                || e.PropertyName == nameof(OverlayViewModel.FpsChange)) UpdateFpsSetup();
-            PinPanel.OnOverlayChanged(e);
-            if (e.PropertyName == nameof(OverlayViewModel.PinsFrom) || e.PropertyName == nameof(OverlayViewModel.WireViewConnected) || e.PropertyName == nameof(OverlayViewModel.StatusText) || e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) UpdateConnectorSources();
-            if (e.PropertyName == nameof(OverlayViewModel.GpuSource)) UpdateGpuSource();
-            if (e.PropertyName == nameof(OverlayViewModel.GpuName) || e.PropertyName == nameof(OverlayViewModel.CpuName)) UpdateDeviceNames();
-            if (e.PropertyName == nameof(OverlayViewModel.HotSpotProvider)) ShowGpuTool();
-        }
-
-        private void ShowGpuTool()
-        {
-            _syncing = true;
-            HotSpotBox.SelectedIndex = (int)_overlay!.HotSpotProvider;
-            _syncing = false;
-        }
-
-        private void OnGpuTool(object sender, SelectionChangedEventArgs e)
-        {
-            if (!_syncing && HotSpotBox.SelectedIndex >= 0) _chooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex);
-        }
-
-        private void OnToggle(object sender, RoutedEventArgs e)
-        {
-            if (_syncing) return;
-            var box = (CheckBox)sender;
-            _vm.SetEnabled((string)box.Tag, box.IsChecked == true);
-        }
-
-        private void OnNewPiece(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(CustomLayoutViewModel.NewPiece)) Sync();
-        }
-
         private void OnShowAsReset(object sender, RoutedEventArgs e) => _vm.ClearOwnShowAs();
         private void OnArrangeReset(object sender, RoutedEventArgs e) => _vm.ClearOwnShapes();
-
-        private readonly List<Button> _newGoesTo = new();
-
-        /// <summary>The numbers to pick the overlay for readings that are switched on.</summary>
-        public IReadOnlyList<Button> NewGoesTo => _newGoesTo;
-
-        private void SyncNewPiece()
-        {
-            NewPieceLine.Visibility = _vm.PieceCount > 1 ? Visibility.Visible : Visibility.Collapsed;
-            if (_newGoesTo.Count != _vm.PieceCount)
-            {
-                _newGoesTo.Clear();
-                NewPieceTrack.Child = Ui.SideMenu.NumberRow(_vm.PieceCount, piece => _vm.NewPiece = piece, _newGoesTo);
-            }
-            for (int i = 0; i < _newGoesTo.Count; i++) Choose(_newGoesTo[i], i == _vm.NewPiece);
-        }
 
         private void Sync()
         {
             _syncing = true;
-            foreach (var pair in _boxes) pair.Value.IsChecked = _vm.IsEnabled(pair.Key);
-            RefreshReadings();   // a probe's name belongs to the layout
-            foreach (var (count, ids) in _counts.Values) count.Text = $"{ids.FindAll(_vm.IsEnabled).Count} of {ids.Count}";
             LayoutBox.ItemsSource = _vm.LayoutNames;
             LayoutBox.SelectedIndex = _vm.ActiveIndex;
             bool preset = _vm.Preset != null;
@@ -870,7 +556,6 @@ namespace Wv2Overlay.Ui
                 Choose(button, _vm.Shape == shape && !(_vm.TextLine && _vm.IsAnyArranged));
             foreach (var (button, on) in new[] { (ShowTiles, !_vm.TextLine && !_vm.Bar), (ShowBar, _vm.Bar), (ShowText, _vm.TextLine) })
                 button.Style = (Style)FindResource(on ? "PictureOn" : "Picture");
-            SyncNewPiece();
             SyncOpacities();
             CompactBox.IsChecked = !_vm.Roomy;
             CompactText.Text = _vm.TextLine ? "Compact lines" : "Compact tiles";
@@ -1000,7 +685,6 @@ namespace Wv2Overlay.Ui
         /// <summary>Takes every name and number still being typed. A name box only commits when it loses focus, which Enter and the title-bar close button do not cause.</summary>
         private void CommitNames()
         {
-            foreach (var row in _rows.Values) row.Options?.Commit();
             WatchList.Commit();
             BarList.Commit();
             SideMenu?.Commit();

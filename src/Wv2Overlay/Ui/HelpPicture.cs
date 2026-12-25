@@ -239,10 +239,9 @@ namespace Wv2Overlay.Ui
             var power = _tiles["gpuPower"];
             Fade(power.Holder, frame == 0 ? 0 : 1);
             Turn(_rows[2].Switch, frame > 0);
-            if (frame == 0) { Point(60, Top + 18, true); return "Open a group"; }
             if (frame == 1) { Point(177, Top + 126, true); return "On"; }
-            Point(330, SceneHeight - 16, true);
-            return "✓ Saved";
+            Point(frame == 0 ? 60 : 330, frame == 0 ? Top + 18 : SceneHeight - 16, false);
+            return frame == 0 ? "The Readings menu" : "On the overlay at once";
         }
 
         private string Colours(int frame)
@@ -254,7 +253,7 @@ namespace Wv2Overlay.Ui
             var usual = BoxStyles.Default("gpuCore");
             _sample.SetStyle("gpuCore", frame == 0 ? usual : usual with { Normal = "#7E4BC9", Warning = usual.Warning with { On = true, Limit = frame == 2 ? 60 : 200 } });
             Set(core, AlertShape.Medium);
-            if (frame == 0) { Point(80, Top + 18, true); return "Click the name"; }
+            if (frame == 0) { Point(80, Top + 18, true); return "The menu of a reading"; }
             if (frame == 1) { Point(114, Top + 62, true); return "New colour"; }
             Point(152, Top + 100, true);
             return "Yellow from this number";
@@ -401,7 +400,7 @@ namespace Wv2Overlay.Ui
             {
                 case HelpScene.Readings:
                     _side.Height = PanelHeight;
-                    Say("▾ GPU", 10, 10, true);
+                    Say("On the overlay", 10, 10, true);
                     Row("GPU Core Temp", "#E5483B", 44); Row("GPU Load", "#109FDA", 78); Row("GPU Power", "#7E4BC9", 112);
                     break;
                 case HelpScene.Colours:

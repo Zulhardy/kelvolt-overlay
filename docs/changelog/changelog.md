@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-26 — The Readings menu is on its own
+
+### Added
+- A **Readings** menu that opens beside the overlay, without Settings. What is on the overlay is at the top, and everything else is below it in five categories that open with a click. **Done** keeps the changes and **Undo** puts back everything changed since the menu opened.
+- Ways to open it: the list icon below the wrench, which comes and goes with the title bar; **Readings…** in the right-click menu and that of the tray icon; and **Readings…** in the sidebar of Settings, which leaves the open page as it is.
+- With every reading off, the overlay says **Add a reading**. Clicking that opens the menu, also while the overlay is locked.
+- Click the name of a reading in the list for its own menu, the same one its tile has. **‹ Back** goes back to the list.
+
+### Changed
+- A new reading joins the overlay whose list icon was clicked.
+- **Set up FPS** on the overlay opens the Readings menu instead of Settings. The pin source, the GPU tool and **Undo FPS setup** are at its bottom, under **Where readings come from**.
+
+### Removed
+- The Readings page in Settings, with **New readings go to** and the source and device names on its groups. The driver the GPU readings come from is under **Where readings come from**.
+
+## 2026-12-26 — Small overlays keep their size and place
+
+### Fixed
+- An overlay made much taller or wider by dragging a side keeps that size after a restart. Before, it came back at no more than four times its own size.
+- A small bar at the bottom of the screen no longer reaches a few pixels below it while its title bar shows.
+
+## 2026-12-25 — The title bar hides from the start
+
+### Changed
+- **Hide it until I point at the overlay** is now on by default for every overlay, whether it shows tiles, a bar or text. Before, only a bar started that way. While the title bar is hidden, clicks go to the game. It is one setting for all overlays, and anyone who has set it keeps their choice; for everyone else the title bar now fades away.
+- The first time KelVolt starts, the title bar stays up for about 10 seconds, so its buttons are seen.
+
 ## 2026-12-25 — Several overlays in one layout
 
 ### Added

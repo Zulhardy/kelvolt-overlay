@@ -57,7 +57,7 @@ namespace Wv2Overlay.Settings
     public static class LayoutPieces
     {
         public const int Max = 4;
-        private const double Farthest = 100000, LeastStretch = 0.25, MostStretch = 4, LeastScale = 0.5, MostScale = 20;
+        private const double Farthest = 100000, LeastStretch = 0.25, MostStretch = 1000 /* only keeps nonsense out: a small overlay can be made as large as the screen */, LeastScale = 0.5, MostScale = 20;
 
         /// <summary>
         /// Numbers the pieces 0, 1, 2... without gaps and gives each a place. Pieces past the fourth join the fourth. A switched-off reading whose piece is

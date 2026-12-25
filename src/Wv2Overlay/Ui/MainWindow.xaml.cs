@@ -54,6 +54,7 @@ namespace Wv2Overlay.Ui
                 MenuRequested += id => first.MenuRequested?.Invoke(id);
                 ReadingClicked += id => first.ReadingClicked?.Invoke(id);
                 SetUpFpsRequested += () => first.SetUpFpsRequested?.Invoke();
+                AddReadingRequested += () => first.AddReadingRequested?.Invoke();
                 return;
             }
             viewModel.Custom.OverlayPlace = () => new LayoutPiece(double.IsNaN(Left) ? 0 : Left, (double.IsNaN(Top) ? 0 : Top) + (_headerHidden ? 0 : ShapeLayout.HiddenHeaderSaves * Scale), Scale: Scale);      // a piece starts below the top row, so its tiles stay
@@ -261,6 +262,15 @@ namespace Wv2Overlay.Ui
         public event Action? CloseRequested;
         public event Action? SetUpFpsRequested;
 
+        /// <summary>"Add a reading" was clicked, on an overlay with nothing on it.</summary>
+        public event Action? AddReadingRequested;
+
+        private void OnAddReading(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            Dispatcher.BeginInvoke(() => AddReadingRequested?.Invoke());      // once the press has been let go of
+        }
+
         /// <summary>How long the close button waits for its second click before it goes back to blue.</summary>
         public TimeSpan CloseWait { get; set; } = TimeSpan.FromSeconds(Settings.OverlaySettings.DefaultCloseWait);
 
@@ -331,7 +341,8 @@ namespace Wv2Overlay.Ui
                 double scale = Scale, saves = ShapeLayout.HiddenHeaderSaves * scale;
                 var shown = ShownBounds;
                 var area = PlacementMath.PickArea(shown, WorkAreasDip());
-                bool onBottom = Math.Abs(shown.Bottom - area.Bottom) < 2;   // an overlay on the bottom edge stays on it
+                double bottom = shown.Top + Math.Max(shown.Height, FullMinHeight);
+                bool onBottom = Math.Abs(bottom - area.Bottom) < 2;   // an overlay on the bottom edge stays on it
                 _headerHidden = value;
                 _enforcing = true;       // the height and the place are set one at a time
                 try
@@ -342,7 +353,7 @@ namespace Wv2Overlay.Ui
                     {
                         MinHeight = 14;
                         Height = shown.Height - saves;
-                        if (onBottom) Top = shown.Top + saves;
+                        if (onBottom) Top = bottom - Height;
                     }
                     else
                     {
@@ -393,9 +404,17 @@ namespace Wv2Overlay.Ui
         {
             var list = new List<Rect>();
             if (PresentationSource.FromVisual(this)?.CompositionTarget == null) return list;
-            foreach (var w in Pieces.Windows) if (w.SetUpFpsOnScreen() is { } button) list.Add(button);
+            foreach (var w in Pieces.Windows) list.AddRange(w.ButtonsInSight());
             if (!_inPieces) list.AddRange(HeaderContent.ButtonsOnScreen()); else if (Pieces.TitleShown) list.AddRange(Pieces.Title!.Row.ButtonsOnScreen());
             return list;
+        }
+
+        /// <summary>The buttons that are part of the overlay itself, in device pixels: they work while it is locked and while the title bar is hidden.</summary>
+        internal IEnumerable<Rect> ButtonsInSight()
+        {
+            if (SetUpFpsOnScreen() is { } fps) yield return fps;
+            if (AddReading.IsVisible && PresentationSource.FromVisual(AddReading) != null)
+                yield return new Rect(AddReading.PointToScreen(new Point()), AddReading.PointToScreen(new Point(AddReading.ActualWidth, AddReading.ActualHeight)));
         }
 
         /// <summary>The bar's "Set up FPS" button in device pixels; null when it is not there.</summary>
