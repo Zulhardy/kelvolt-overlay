@@ -185,9 +185,10 @@ namespace Wv2Overlay.Ui
 
         private void PutWhole(Point at, double scale, double stretchX = 1, double stretchY = 1)
         {
-            StayHere();
             _beforeFit = null;
-            PutAt(new Rect(at, new Size(scale * _designWidth * stretchX, scale * _designHeight * stretchY)), scale);
+            var to = new Rect(at, new Size(scale * _designWidth * stretchX, scale * _designHeight * stretchY));
+            WaitFor(to, scale);
+            PutAt(to, scale);
             EnforceOnScreen();
         }
 
@@ -222,13 +223,17 @@ namespace Wv2Overlay.Ui
             if (_inPieces) { Pieces.Show(scale); return; }
             var start = WithRoom(saved, (_designWidth - _fullDesign.Width) * scale, (_designHeight - _fullDesign.Height) * scale);
             Left = start.Left; Top = start.Top; Width = start.Width; Height = start.Height;
+            WaitFor(start, scale);
         }
 
         /// <summary>What gets saved: the window with the top row showing and with room for everything the layout has.
         /// With several pieces it is what the layout would be in one, so an older version of the app opens it at a sensible size.</summary>
         public Rect SavedBounds => _inPieces && Custom.PieceCount == 1
-            ? new Rect(new Point(Left - Custom.LeftOut(0).X * FreeLayout.DrawnX * Scale, Top - (Custom.LeftOut(0).Y + ShapeLayout.HiddenHeaderSaves) * Scale), new Size(Custom.FullDesignSize.Width * Scale, Custom.FullDesignSize.Height * Scale))
-            : _inPieces ? new Rect(ShownBounds.TopLeft, new Size(Custom.FullDesignSize.Width * Scale, Custom.FullDesignSize.Height * Scale)) : WithRoom(ShownBounds, (_fullDesign.Width - _designWidth) * Scale, (_fullDesign.Height - _designHeight) * Scale);
+            ? new Rect(new Point(SavedAt.Left - Custom.LeftOut(0).X * FreeLayout.DrawnX * Scale, SavedAt.Top - (Custom.LeftOut(0).Y + ShapeLayout.HiddenHeaderSaves) * Scale), new Size(Custom.FullDesignSize.Width * Scale, Custom.FullDesignSize.Height * Scale))
+            : _inPieces ? new Rect(ShownBounds.TopLeft, new Size(Custom.FullDesignSize.Width * Scale, Custom.FullDesignSize.Height * Scale)) : WithRoom(SavedAt, (_fullDesign.Width - _designWidth) * Scale, (_fullDesign.Height - _designHeight) * Scale);
+
+        /// <summary>Its own monitor while that is off, so it opens there next time.</summary>
+        private Rect SavedAt => WaitsForMonitor ? new Rect(_home!.At.TopLeft, ShownBounds.Size) : ShownBounds;
 
         /// <summary>Text and tile sizes scale with the smaller of width/height versus the layout's own size.</summary>
         public double Scale
@@ -421,7 +426,7 @@ namespace Wv2Overlay.Ui
             Dispatcher.BeginInvoke(new Action(ScreensChanged));
 
         /// <summary>A monitor was plugged in, switched off, or has another resolution or taskbar.</summary>
-        public void ScreensChanged() { _monitors = Monitors(); WatchScreens(); EnforceOnScreen(); }
+        public void ScreensChanged() { _monitors = Monitors(); (_holdUntil, _putBacks) = (Environment.TickCount64 + HoldMs, 0); WatchScreens(); EnforceOnScreen(); }
 
         private (int, System.Drawing.Rectangle)? _monitors;
 
@@ -429,7 +434,46 @@ namespace Wv2Overlay.Ui
         private static (int, System.Drawing.Rectangle) Monitors() => (System.Windows.Forms.SystemInformation.MonitorCount, System.Windows.Forms.SystemInformation.VirtualScreen);
 
         private IReadOnlyList<Rect>? _screens;      // as they were last time
-        private (Rect At, double Scale)? _settled, _home;      // where the window is, and where it was before its monitor went
+        private Spot? _settled, _home;      // where the window is, and where it belongs while its monitor is not there
+
+        /// <param name="Design">The size of its layout then, which can change before it goes back.</param>
+        private sealed record Spot(Rect At, double Scale, Size Design)
+        {
+            public bool IsOn(Rect screen) => screen.Contains(new Point(At.X + At.Width / 2, At.Y + At.Height / 2));
+        }
+
+        private const long HoldMs = 5000;
+        private long _holdUntil;      // see HoldPlace
+        private int _putBacks;
+
+        /// <summary>
+        /// Windows arranges the windows again shortly after a monitor came or went, and can take this one off the monitor it was just put on. For a few
+        /// seconds a move that was not made here is undone.
+        /// </summary>
+        /// <returns>Whether Windows moved it.</returns>
+        private bool HoldPlace()
+        {
+            if (Environment.TickCount64 >= _holdUntil || _enforcing || _dragEdge != ResizeEdge.None || _putBacks >= 10) return false;
+            if (_settled is not { } spot || (ShownBounds.TopLeft - spot.At.TopLeft).Length <= 1) return false;
+            _putBacks++;
+            Dispatcher.BeginInvoke(() =>      // Windows is still busy moving it
+            {
+                if (Environment.TickCount64 < _holdUntil + 1000 && _settled is { } place) PutAt(new Rect(place.At.TopLeft, ShownBounds.Size), Scale);
+            });
+            return true;
+        }
+
+        private Spot SpotAt(Rect at, double scale) => new Spot(at, scale, new Size(_designWidth, _designHeight));
+
+        /// <summary>It was put on a monitor that is off now, maybe before the app was started; it goes there once that is on.</summary>
+        internal bool WaitsForMonitor => _home is { } home && !WorkAreasDip().Any(home.IsOn);
+
+        /// <summary>A new place for the window. When no monitor shows that, it is kept for later.</summary>
+        private void WaitFor(Rect at, double scale)
+        {
+            var spot = SpotAt(at, scale);
+            _home = WorkAreasDip().Any(spot.IsOn) ? null : spot;
+        }
 
         /// <summary>
         /// When its monitor goes (some do when they are switched off) the window comes to one that is left. It goes back once the monitor is there again,
@@ -444,19 +488,36 @@ namespace Wv2Overlay.Ui
             {
                 _home ??= _settled;
                 _screens = now;
-                if (_home is { } home && now.Any(a => Rect.Inflate(a, 1, 1).Contains(home.At)))
+                if (_home is { } home && now.Any(home.IsOn))
                 {
-                    _home = null;
-                    if (home.At != ShownBounds || home.Scale != Scale) PutAt(home.At, home.Scale);
-                    if (_inPieces) SetPlace(Custom.PlaceOf(Piece) with { Left = home.At.Left, Top = home.At.Top }, byUser: false);
+                    if (_inPieces)
+                    {
+                        SetPlace(Custom.PlaceOf(Piece) with { Left = home.At.Left, Top = home.At.Top }, byUser: false);
+                        _shownPlace = null;
+                        double own = Custom.PlaceOf(Piece).Scale;
+                        ShowPiece(own > 0 ? own : home.Scale);
+                    }
+                    else
+                    {
+                        var size = new Size(Math.Max(1, home.At.Width + (_designWidth - home.Design.Width) * home.Scale), Math.Max(1, home.At.Height + (_designHeight - home.Design.Height) * home.Scale));
+                        var to = new Rect(home.At.TopLeft, size);
+                        if (to != ShownBounds || home.Scale != Scale) PutAt(to, home.Scale);
+                    }
+                    _home = now.Any(a => Rect.Inflate(a, 1, 1).Contains(home.At)) ? null : home;      // on a smaller screen it is still not as it was
                 }
             }
+            else if (HoldPlace()) return;
             _screens = now;
-            _settled = (ShownBounds, Scale);
+            _settled = SpotAt(ShownBounds, Scale);
         }
 
         /// <summary>The user put the window where it is now.</summary>
-        public void StayHere() => _home = null;
+        public void StayHere()
+        {
+            _home = null;
+            _holdUntil = long.MinValue / 2;
+            if (ActualWidth > 0) _settled = SpotAt(ShownBounds, Scale);
+        }
 
         /// <summary>Pulls the window fully back inside a monitor's working area (never maximized, never off-screen).</summary>
         public void EnforceOnScreen()
@@ -494,7 +555,7 @@ namespace Wv2Overlay.Ui
                 .ToList();
         }
 
-        private static double SystemScale()
+        internal static double SystemScale()
         {
             using var g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero);
             return g.DpiX / 96.0;

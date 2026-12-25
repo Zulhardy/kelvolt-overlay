@@ -394,6 +394,7 @@ namespace Wv2Overlay.Ui
             {
                 var place = _custom.PlaceOf(w.Piece);
                 var at = w.ShownBounds;
+                if (w.WaitsForMonitor && place.Scale > 0 && _custom.HasPlace(w.Piece)) continue;      // it keeps its place there
                 if (Math.Abs(place.Left - at.Left) > 1 || Math.Abs(place.Top - at.Top) > 1 || place.Scale <= 0 || !_custom.HasPlace(w.Piece))
                     w.SetPlace(place with { Left = at.Left, Top = at.Top, Scale = place.Scale > 0 ? place.Scale : w.Scale }, byUser: false);
             }

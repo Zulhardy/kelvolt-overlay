@@ -40,11 +40,7 @@ namespace Wv2Overlay
             }
 
             var store = new SettingsStore(SettingsStore.DefaultPath);
-            var settings = store.Load(new[]
-            {
-                new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-                         SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight)
-            });
+            var settings = store.Load();
 
             var vm = new OverlayViewModel(settings.Library(), settings.ActiveCustom, settings.BoxStyles, settings.GpuRamGB, settings.GroupColours)
             {

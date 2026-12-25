@@ -120,6 +120,30 @@ namespace Wv2Overlay.Ui
         /// <summary>The user put the window somewhere else.</summary>
         public event Action? Moved;
 
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct Edges { public int Left, Top, Right, Bottom; }
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            ((System.Windows.Interop.HwndSource)PresentationSource.FromVisual(this)).AddHook(StopAtEdge);
+        }
+
+        /// <summary>While Windows drags the menu it asks where it may go: not past the edge of a monitor, as for the overlays.</summary>
+        private static IntPtr StopAtEdge(IntPtr window, int message, IntPtr w, IntPtr at, ref bool handled)
+        {
+            const int moving = 0x0216;      // WM_MOVING
+            if (message != moving) return IntPtr.Zero;
+            var px = System.Runtime.InteropServices.Marshal.PtrToStructure<Edges>(at);
+            double scale = MainWindow.SystemScale();
+            var wanted = new Rect(px.Left / scale, px.Top / scale, (px.Right - px.Left) / scale, (px.Bottom - px.Top) / scale);
+            var kept = PlacementMath.Clamp(wanted, MainWindow.WorkAreasDip(), 0, 0);
+            int right = (int)Math.Round((kept.Left - wanted.Left) * scale), down = (int)Math.Round((kept.Top - wanted.Top) * scale);
+            System.Runtime.InteropServices.Marshal.StructureToPtr(new Edges { Left = px.Left + right, Top = px.Top + down, Right = px.Right + right, Bottom = px.Bottom + down }, at, false);
+            handled = true;
+            return 1;
+        }
+
         private void Drag()
         {
             var from = new Point(Left, Top);

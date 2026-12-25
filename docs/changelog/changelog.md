@@ -58,6 +58,9 @@
 - A Freeform layout from an earlier version opens with its tiles where they were, without the empty panel around them. Tiles with a gap between them stay apart until you change the layout; then they close up.
 
 ### Fixed
+- An overlay stays on a second monitor that was just switched on. Windows could move it to the main screen a moment after KelVolt had put it back.
+- The menu of an overlay or a reading stops at the edge of the screen while you drag it, as the overlays do. It used to go past the edge and be pulled back when you let go.
+- Overlays on a second monitor go there when that monitor is switched on after KelVolt was started. They used to stay on the screen that was left, and changing the layout meanwhile made KelVolt forget their place.
 - An overlay as tall as the screen, or a very small one at the bottom, stays on the screen when its title bar comes back.
 - Resizing an overlay with more tiles than fit the screen no longer pushes it past the edge.
 
