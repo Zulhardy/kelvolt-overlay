@@ -458,6 +458,9 @@
                             </StackPanel>
                         </Border>
                         <Grid>
+                        <!-- on top of the header, not in it: a click there would fold the lines -->
+                        <ui:ResetButton x:Name="TimingReset" x:FieldModifier="public" AutomationProperties.Name="Reset Timing" Click="OnTimingReset" ToolTip="Reset to the usual times"
+                                        Panel.ZIndex="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,14,0"/>
                         <Expander x:Name="AlertTiming" x:FieldModifier="public">
                             <Expander.Header>
                                 <StackPanel Orientation="Horizontal">
@@ -510,9 +513,6 @@
                                 </Border>
                             </StackPanel>
                         </Expander>
-                        <!-- on top of the header, not in it: a click there would fold the lines -->
-                        <ui:ResetButton x:Name="TimingReset" x:FieldModifier="public" AutomationProperties.Name="Reset Timing" Click="OnTimingReset" ToolTip="Reset to the usual times"
-                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,14,0"/>
                         </Grid>
                     </StackPanel>
                 </StackPanel>

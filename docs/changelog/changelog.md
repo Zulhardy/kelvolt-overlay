@@ -18,6 +18,9 @@
 - The same thing has the same name everywhere: **Background opacity** and **Tile opacity** on the **Appearance** page, as in a tile's own settings; **Remove from layout** in both places; and **Fade all tiles' text and bars** for the whole overlay, so it is not mistaken for the tile's own **Fade text and bars too**.
 - A tile's own settings window is slightly wider.
 
+### Fixed
+- The page no longer jumps when a reset is clicked.
+
 ## 2026-12-25 — Tiles no longer flicker between see-through and solid
 
 ### Changed

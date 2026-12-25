@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
@@ -35,6 +36,16 @@ namespace Wv2Overlay.Ui
         {
             ToolTip = tip;
             AutomationProperties.SetName(this, name);
+        }
+
+        /// <summary>
+        /// With nothing left to put back it is switched off. Windows would then give the cursor to the whole card around it and scroll that into view,
+        /// so the page would jump. The control beside it gets the cursor instead.
+        /// </summary>
+        protected override void OnClick()
+        {
+            base.OnClick();
+            if (IsKeyboardFocused && !IsEnabled) MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
         }
 
         /// <summary>What it puts back, when that is more than the value beside it.</summary>
