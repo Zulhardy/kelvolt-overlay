@@ -10,7 +10,7 @@
     <StackPanel Margin="18,16">
         <TextBlock Text="Do you want to lock the overlay?" FontSize="15" FontWeight="SemiBold"/>
         <TextBlock Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,14"
-                   Text="Locked, you can't click or drag it by accident while gaming. To unlock, click the lock icon or use the hotkey."/>
+                   Text="Locked, you can't click or drag it by accident while gaming. To unlock, click the padlock or use the hotkey."/>
         <CheckBox x:Name="DontAskBox" x:FieldModifier="public" Foreground="{StaticResource Text}" VerticalContentAlignment="Center">
             <TextBlock Text="Do not ask again" Margin="4,0,0,0"/>
         </CheckBox>

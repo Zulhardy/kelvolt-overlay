@@ -1,0 +1,18 @@
+<Window x:Class="Wv2Overlay.Ui.CombinedWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Overlays combined" Width="360" SizeToContent="Height"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize" WindowStartupLocation="Manual"
+        Background="#161F29" Foreground="#DFE7EF">
+    <Window.Resources>
+        <ResourceDictionary Source="DarkTheme.xaml"/>
+    </Window.Resources>
+    <StackPanel Margin="18,16">
+        <TextBlock x:Name="TitleLine" x:FieldModifier="public" Text="The overlays are combined" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="NoteLine" x:FieldModifier="public" Foreground="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0" Text="Undo separates them again and puts them back where they were."/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button x:Name="KeepButton" x:FieldModifier="public" Content="Keep" MinWidth="76" Margin="0,0,8,0" Style="{StaticResource PrimaryButton}" Click="OnKeep"/>
+            <Button x:Name="UndoButton" x:FieldModifier="public" Content="Undo" MinWidth="76" Click="OnUndo"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

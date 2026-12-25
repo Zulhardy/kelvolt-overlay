@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 
 namespace Wv2Overlay.Ui
@@ -10,6 +11,30 @@ namespace Wv2Overlay.Ui
     /// <summary>Pure geometry for moving, resizing and keeping the overlay on a monitor (all values in DIPs).</summary>
     public static class PlacementMath
     {
+        /// <summary>Where the title bar of a piece stands: above it whenever it can, if need be a little to the side of another piece there. Below only when there is no room above.</summary>
+        /// <param name="held">While the piece is moved by its bar: whether the bar is below now. Then it changes sides as little as it can, since the pointer has to go along. Null at rest.</param>
+        public static Point TitleSpot(Rect piece, Size bar, Rect area, IReadOnlyList<Rect> others, bool? held = null)
+        {
+            const double gap = 4, away = 8;
+            double x = Math.Max(area.Left, Math.Min(piece.Left, area.Right - bar.Width));
+            var above = new Rect(new Point(x, piece.Top - gap - bar.Height), bar);
+            var below = new Rect(new Point(x, piece.Bottom + gap), bar);
+            bool fitsAbove = above.Top >= area.Top, fitsBelow = below.Bottom <= area.Bottom;
+            if (!fitsAbove && !fitsBelow) return new Point(x, area.Top);      // the piece is as tall as the screen
+            if (!fitsAbove) return below.TopLeft;
+            if (!fitsBelow) return (Clear(above) ?? above).TopLeft;
+            if (held == false) return above.TopLeft;
+            if (held == true) return above.Top >= area.Top + away && !others.Any(above.IntersectsWith) ? above.TopLeft : below.TopLeft;
+            return (Clear(above) ?? Clear(below) ?? above).TopLeft;
+
+            // the nearest place at this height that covers no other piece, with at least half of the bar still beside its own
+            Rect? Clear(Rect at) => others.SelectMany(o => new[] { o.Left - gap - bar.Width, o.Right + gap }).Append(x)
+                .Where(left => Math.Abs(left - x) <= bar.Width / 2 && left >= area.Left && left + bar.Width <= area.Right)
+                .OrderBy(left => Math.Abs(left - x))
+                .Select(left => (Rect?)new Rect(new Point(left, at.Y), bar))
+                .FirstOrDefault(r => !others.Any(r!.Value.IntersectsWith));
+        }
+
         /// <summary>
         /// Keeps the whole window inside one monitor's working area: the monitor it overlaps most
         /// (or the nearest one if it overlaps none). A window bigger than that area is shrunk to fit.
@@ -26,23 +51,36 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>
-        /// Where to open the layout editor so all of it is on screen: beside the overlay (right, then left), else below it, else above it,
-        /// else tucked into the corner of the overlay's monitor. A Row can span the whole screen, leaving no room beside it.
+        /// Where Settings opens: as near to the pointer as it can be without covering the pointer or anything of the overlay, all of it on the overlay's
+        /// screen. With no such spot (a Row can span the whole screen) it covers as little as possible.
         /// </summary>
-        public static Point EditorSpot(Rect overlay, Size editor, IReadOnlyList<Rect> workAreas)
+        /// <param name="overlay">The windows of the overlay, the one to edit first.</param>
+        /// <param name="pointer">Null, or on another screen or the taskbar: then it opens beside the overlay.</param>
+        public static Point EditorSpot(IReadOnlyList<Rect> overlay, Size editor, IReadOnlyList<Rect> workAreas, Point? pointer = null)
         {
-            const double gap = 12;
-            if (workAreas.Count == 0) return new Point(overlay.Right + gap, overlay.Top);
-            Rect area = PickArea(overlay, workAreas);
-            double h = Math.Min(editor.Height, area.Height), w = Math.Min(editor.Width, area.Width);
-            double SlideY(double top) => Math.Max(area.Top, Math.Min(top, area.Bottom - h));
-            double SlideX(double left) => Math.Max(area.Left, Math.Min(left, area.Right - w));
+            const double gap = 12, reach = 16, growing = 300;
+            if (workAreas.Count == 0) return new Point(overlay[0].Right + gap, overlay[0].Top);
+            Rect area = PickArea(overlay[0], workAreas);
+            var size = new Size(Math.Min(editor.Width, area.Width), Math.Min(editor.Height, area.Height));
+            bool pointed = pointer is { } p && area.Contains(p);
+            var near = pointed ? pointer!.Value : overlay[0].TopRight;
+            var hand = new Rect(near.X - reach, near.Y - reach, 2 * reach, 2 * reach);
+            var clear = pointed ? overlay.Append(hand).ToList() : overlay;
 
-            if (overlay.Right + gap + w <= area.Right) return new Point(overlay.Right + gap, SlideY(overlay.Top));
-            if (overlay.Left - gap - w >= area.Left) return new Point(overlay.Left - gap - w, SlideY(overlay.Top));
-            if (overlay.Bottom + gap + h <= area.Bottom) return new Point(SlideX(overlay.Left), overlay.Bottom + gap);
-            if (overlay.Top - gap - h >= area.Top) return new Point(SlideX(overlay.Left), overlay.Top - gap - h);
-            return new Point(area.Right - w, area.Top);
+            var lefts = clear.SelectMany(r => new[] { r.Right + gap, r.Left - gap - size.Width }).Append(near.X - size.Width / 2).Append(area.Left).Append(area.Right - size.Width);
+            var tops = clear.SelectMany(r => new[] { r.Bottom + gap, r.Top - gap - size.Height }).Append(near.Y).Append(area.Top).Append(area.Bottom - size.Height).ToList();
+            // an overlay grows downward while it is edited: beside it is better than below, unless that is far away
+            var under = new Rect(overlay[0].Left, overlay[0].Bottom, overlay[0].Width, Math.Max(0, area.Bottom - overlay[0].Bottom));
+            double Covered(Rect spot, Rect what) { what.Intersect(spot); return what.IsEmpty ? 0 : what.Width * what.Height; }
+            double Way(Rect spot) => new Vector(Math.Max(0, Math.Max(spot.Left - near.X, near.X - spot.Right)), Math.Max(0, Math.Max(spot.Top - near.Y, near.Y - spot.Bottom))).Length;
+            return lefts.SelectMany(x => tops.Select(y => new Rect(new Point(
+                    Math.Max(area.Left, Math.Min(x, area.Right - size.Width)), Math.Max(area.Top, Math.Min(y, area.Bottom - size.Height))), size)))
+                .OrderBy(r => pointed && r.IntersectsWith(hand))
+                .ThenBy(r => Math.Round(overlay.Sum(o => Covered(r, o))))
+                .ThenBy(r => Math.Round(overlay.Sum(o => Covered(r, Rect.Inflate(o, gap - 2, gap - 2)))))      // not right up against it either
+                .ThenBy(r => Math.Round(Way(r) + (r.IntersectsWith(under) ? growing : 0)))
+                .ThenBy(r => Math.Abs(r.Top - near.Y) + Math.Abs(r.Left + r.Width / 2 - near.X))
+                .First().TopLeft;
         }
 
         /// <summary>
@@ -82,6 +120,15 @@ namespace Wv2Overlay.Ui
             };
         }
 
+        /// <summary>The middle of the side of the screen a starting layout is for; null where it stays.</summary>
+        public static Point? StartPlace(Settings.StartSpot spot, Size window, Rect area) => spot switch
+        {
+            Settings.StartSpot.Top => ShapeSpot(FreeStart.TopRow, window, area),
+            Settings.StartSpot.Left => ShapeSpot(FreeStart.LeftColumn, window, area),
+            Settings.StartSpot.Right => ShapeSpot(FreeStart.RightColumn, window, area),
+            _ => null,
+        };
+
         /// <summary>Where the eye or bell goes: the top left corner of the monitor that has most of the overlay.</summary>
         public static Point CornerSpot(Rect overlay, IReadOnlyList<Rect> workAreas) => PickArea(overlay, workAreas).TopLeft + new Vector(8, 8);
 
@@ -101,6 +148,48 @@ namespace Wv2Overlay.Ui
                 }
             }
             return area;
+        }
+
+        /// <summary>
+        /// A piece that changes size by itself: it stays at the edges of the screen it touches. One at the top or bottom, away from the corners, grows to both
+        /// sides, and so does one at the left or right.
+        /// </summary>
+        public static Rect Resized(Rect piece, Size size, Rect area)
+        {
+            bool left = Math.Abs(piece.Left - area.Left) < 2, right = Math.Abs(piece.Right - area.Right) < 2;
+            bool top = Math.Abs(piece.Top - area.Top) < 2, bottom = Math.Abs(piece.Bottom - area.Bottom) < 2;
+            double x = left ? piece.Left : right ? piece.Right - size.Width : top || bottom ? piece.Left + (piece.Width - size.Width) / 2 : piece.Left;
+            double y = top ? piece.Top : bottom ? piece.Bottom - size.Height : left || right ? piece.Top + (piece.Height - size.Height) / 2 : piece.Top;
+            return new Rect(new Point(x, y), size);
+        }
+
+        /// <summary>At the left or right side of the screen, away from the corners. One as wide as the screen is at neither.</summary>
+        public static bool IsAtSide(Rect piece, Rect area)
+        {
+            var (left, right, top, bottom) = Touches(piece, area);
+            return left != right && top == bottom;
+        }
+
+        /// <summary>At the top or bottom of the screen, away from the corners.</summary>
+        public static bool IsAtTopOrBottom(Rect piece, Rect area)
+        {
+            var (left, right, top, bottom) = Touches(piece, area);
+            return top != bottom && left == right;
+        }
+
+        /// <summary>One that was put at a side of the screen is right against it, also when it now has another size than it was put there with.</summary>
+        /// <param name="was">Where it was before it got its size; that says which side.</param>
+        public static Rect AgainstSide(Rect piece, Rect was, Settings.LayoutPiece place, Rect area)
+        {
+            if (place.Stands) piece.X = area.Right - was.Right < was.Left - area.Left ? area.Right - piece.Width : area.Left;
+            else if (place.Lies) piece.Y = area.Bottom - was.Bottom < was.Top - area.Top ? area.Bottom - piece.Height : area.Top;
+            return piece;
+        }
+
+        private static (bool Left, bool Right, bool Top, bool Bottom) Touches(Rect piece, Rect area)
+        {
+            const double near = 8;
+            return (piece.Left - area.Left < near, area.Right - piece.Right < near, piece.Top - area.Top < near, area.Bottom - piece.Bottom < near);
         }
 
         /// <summary>New rectangle after dragging an edge/corner (or the whole window) by <paramref name="delta"/> from <paramref name="start"/>.</summary>

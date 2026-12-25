@@ -14,7 +14,17 @@ namespace Wv2Overlay.Ui
         public static Geometry Help { get; } = Make("M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 16.5h0.01 M12 13a2 2 0 0 0 0.914 -3.782a1.98 1.98 0 0 0 -2.414 0.483");
         public static Geometry Info { get; } = Make("M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0 M12 9h0.01 M11 12h1v4h1");
 
+        /// <summary>The settings of one overlay.</summary>
+        public static Geometry Wrench { get; } = Make("M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5");
         public static Geometry Reset { get; } = Make("M3.06 13a9 9 0 1 0 0.49 -4.087 M3 4v5h5");
+
+        /// <summary>An icon in the colour of the words around it.</summary>
+        public static System.Windows.FrameworkElement Icon(Geometry icon, double size)
+        {
+            var line = new System.Windows.Shapes.Path { Data = icon, StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+            line.SetBinding(System.Windows.Shapes.Shape.StrokeProperty, new System.Windows.Data.Binding { Path = new System.Windows.PropertyPath(System.Windows.Documents.TextElement.ForegroundProperty), RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.Self) });
+            return new System.Windows.Controls.Viewbox { Width = size, Height = size, Child = new System.Windows.Controls.Canvas { Width = 24, Height = 24, Children = { line } } };
+        }
 
         private static Geometry Make(string path)
         {

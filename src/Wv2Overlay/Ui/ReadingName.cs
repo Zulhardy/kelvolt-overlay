@@ -23,7 +23,7 @@ namespace Wv2Overlay.Ui
             Box.LostFocus += (_, __) => Commit();
             Box.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
             ResetButton = new ResetButton("Reset name", "Reset to the usual name") { Margin = new Thickness(0, 0, 8, 0) };
-            ResetButton.Click += (_, __) => { Box.Text = ""; Commit(); };
+            ResetButton.Click += (_, __) => ResetName();
             Note.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
 
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -53,6 +53,8 @@ namespace Wv2Overlay.Ui
             Box.Text = _layout.NameOf(_id);
         }
 
+        public void ResetName() { Box.Text = ""; Commit(); }
+
         /// <summary>No longer on the page.</summary>
         public void Detach()
         {
@@ -71,7 +73,7 @@ namespace Wv2Overlay.Ui
         private void Refresh()
         {
             ResetButton.IsEnabled = _layout.IsRenamed(_id);
-            Note.Text = _layout.Bar && _id is not ("external1" or "external2") ? "The bar keeps its short names"
+            Note.Text = _layout.FormatOf(_id).ShowAs == ShowAs.Bar && _id is not ("external1" or "external2") ? "The bar keeps its short names"
                 : _id == "pins" ? $"Shown as {_layout.NameOf(_id)} 1 to 6" : "";
             Note.Visibility = Note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }

@@ -157,7 +157,7 @@ namespace Wv2Overlay.Ui
             PictureHost.Child = Picture;
             PlayRow.Visibility = Picture == null ? Visibility.Collapsed : Visibility.Visible;
             PageButton.Visibility = topic.Page == null ? Visibility.Collapsed : Visibility.Visible;
-            if (topic.Page is { } page) PageButton.Content = $"Open the {PageName(page)} page";
+            if (topic.Page is { } page) PageButton.Content = $"Open the {PageName(page)} menu";
             (StartPage.Visibility, TopicPage.Visibility) = (Visibility.Collapsed, Visibility.Visible);
             WriteSteps();
             Picture?.Show(topic.FrameOf(0), false);

@@ -6,7 +6,7 @@
         Title="KelVolt Overlay" Width="520" Height="150" MinWidth="180" MinHeight="60"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize"
-        x:Name="Root" AllowDrop="True" Drop="OnWindowDrop">
+        x:Name="Root">
 
     <Window.Resources>
         <ResourceDictionary>
@@ -17,7 +17,7 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <Grid>
+    <Grid x:Name="Whole">
     <Border x:Name="Panel" CornerRadius="10" BorderBrush="#14FFFFFF" BorderThickness="1" Cursor="SizeAll"
             MouseLeftButtonDown="OnPanelMouseDown" MouseRightButtonUp="OnPanelRightUp">
         <Border.Background>
@@ -29,205 +29,54 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
+            <!-- Freeform: the panel follows the readings, and clicks go through where there is none -->
+            <Path x:Name="Hug" Grid.RowSpan="2" Visibility="Collapsed">
+                <Path.Style>
+                    <Style TargetType="Path">
+                        <Setter Property="Stroke" Value="#14FFFFFF"/>
+                        <Setter Property="StrokeThickness" Value="1"/>
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsEdited, ElementName=Root}" Value="True"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Stroke" Value="#17A9E1"/>
+                                <Setter Property="StrokeThickness" Value="2.5"/>
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Path.Style>
+            </Path>
+            <TextBlock x:Name="EmptyText" x:FieldModifier="public" Grid.Row="1" Visibility="Collapsed" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                       Foreground="#E8EEF4" FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=15}"
+                       Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0,6,6'}"><Run Text="Add a reading"/><LineBreak/><Run Text="in Settings, under Readings" Foreground="#9FB0C3" FontSize="11"/></TextBlock>
+
             <Border x:Name="Header" Grid.Row="0" CornerRadius="8">
-            <DockPanel x:Name="HeaderContent" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='10,6'}">
-                <!-- never wider than the header: in a narrow layout the buttons shrink rather than fall off the edge -->
-                <Viewbox x:Name="HeaderButtons" DockPanel.Dock="Right" StretchDirection="DownOnly" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='2,0'}">
-                    <ui:IconButton x:Name="CloseIcon" AutomationProperties.Name="Close KelVolt Overlay" Margin="0,0,10,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1"
-                            Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
-                            Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
-                            MouseLeftButtonDown="OnCloseIconDown">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="BorderBrush" Value="#17A9E1"/>
-                                <Setter Property="Background" Value="#1475AD"/>
-                                <Setter Property="ToolTip" Value="Close KelVolt Overlay (click twice)"/>
-                                <Style.Triggers>
-                                    <Trigger Property="Tag" Value="Ready">
-                                        <Setter Property="BorderBrush" Value="#E5483B"/>
-                                        <Setter Property="Background" Value="#C0392B"/>
-                                        <Setter Property="ToolTip" Value="Click again to close KelVolt Overlay"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=11}"/>
-                    </ui:IconButton>
-                    <Ellipse x:Name="Dot" VerticalAlignment="Center" ToolTip="{Binding StatusText}"
-                             Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=9}"
-                             Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=9}">
-                        <Ellipse.Style>
-                            <Style TargetType="Ellipse">
-                                <Setter Property="Fill" Value="#E5483B"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding StatusOk}" Value="True">
-                                        <Setter Property="Fill" Value="#2ECC71"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Ellipse.Style>
-                    </Ellipse>
-                    <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" Foreground="#9FB0C3" Margin="6,0,0,0" TextWrapping="NoWrap" VerticalAlignment="Center"
-                               FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}"/>
-                    <ui:IconButton x:Name="EditIcon" AutomationProperties.Name="Settings" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#7F93A8"
-                            Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
-                            Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
-                            MouseLeftButtonDown="OnEditIconDown" ToolTip="Edit layout">
-                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}"/>
-                    </ui:IconButton>
-                    <ui:IconButton x:Name="AlertIcon" AutomationProperties.Name="Alert mode" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
-                            Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
-                            Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
-                            MouseLeftButtonDown="OnAlertIconDown">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="BorderBrush" Value="#5F7085"/>
-                                <Setter Property="ToolTip" Value="Alert mode is off. Click to hide the overlay until something needs attention."/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding AlertsOn}" Value="True">
-                                        <Setter Property="BorderBrush" Value="#F2C200"/>
-                                        <Setter Property="ToolTip" Value="Alert mode is on. Click to turn it off."/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding HidingSoon}" Value="True">
-                                        <Setter Property="ToolTip" Value="The overlay hides when this reaches zero. Click to turn alert mode off and keep it up."/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <Viewbox>
-                            <Viewbox.Style>
-                                <!-- The bell grows and fills while it counts down, so the number in it can be read. -->
-                                <Style TargetType="Viewbox">
-                                    <Setter Property="Width" Value="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=15}"/>
-                                    <Setter Property="Height" Value="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=15}"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HidingSoon}" Value="True">
-                                            <Setter Property="Width" Value="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=20}"/>
-                                            <Setter Property="Height" Value="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=20}"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Viewbox.Style>
-                            <Canvas Width="24" Height="24">
-                                <Path x:Name="AlertGlyph" Data="{x:Static ui:IconArt.Bell}" StrokeThickness="2"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round">
-                                    <Path.Style>
-                                        <Style TargetType="Path">
-                                            <Setter Property="Stroke" Value="#7F93A8"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding AlertsOn}" Value="True">
-                                                    <Setter Property="Stroke" Value="#F2C200"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding HidingSoon}" Value="True">
-                                                    <Setter Property="Fill" Value="#F2C200"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Path.Style>
-                                </Path>
-                                <TextBlock x:Name="AlertCount" Text="{Binding HideIn}" Width="24" TextAlignment="Center" FontWeight="Bold" Foreground="#0B131B">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                            <Setter Property="FontSize" Value="12"/>
-                                            <Setter Property="Canvas.Top" Value="2.5"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Text.Length, RelativeSource={RelativeSource Self}}" Value="2">
-                                                    <Setter Property="FontSize" Value="9.5"/>
-                                                    <Setter Property="Canvas.Top" Value="5"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding HidingSoon}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </Canvas>
-                        </Viewbox>
-                    </ui:IconButton>
-                    <ui:IconButton x:Name="HideIcon" AutomationProperties.Name="Hide the overlay" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
-                            Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
-                            Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
-                            MouseLeftButtonDown="OnHideIconDown">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="BorderBrush" Value="#7F93A8"/>
-                                <Setter Property="ToolTip" Value="Hide the overlay (it becomes a small eye at the top-left of the screen)"/>
-                            </Style>
-                        </Border.Style>
-                        <TextBlock Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=13}"/>
-                    </ui:IconButton>
-                    <ui:IconButton x:Name="LockIcon" AutomationProperties.Name="Lock or unlock the overlay" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
-                            Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
-                            Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
-                            MouseLeftButtonDown="OnLockIconDown">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="BorderBrush" Value="#4AA3FF"/>
-                                <Setter Property="ToolTip" Value="Lock the overlay so you don't click or drag it by accident while gaming. Unlock: click this icon again, or use the hotkey."/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
-                                        <Setter Property="BorderBrush" Value="#E0A93B"/>
-                                        <Setter Property="ToolTip" Value="Overlay locked (click-through). Click to unlock."/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <TextBlock FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=12}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Text" Value="&#xE785;"/>
-                                    <Setter Property="Foreground" Value="#4AA3FF"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
-                                        <Setter Property="Text" Value="&#xE72E;"/>
-                                        <Setter Property="Foreground" Value="#E0A93B"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </ui:IconButton>
-                </StackPanel>
-                </Viewbox>
-                <!-- the app icon, from Assets/AppMark.xaml -->
-                <Image x:Name="AppIcon" Source="{StaticResource AppMark}" DockPanel.Dock="Left" VerticalAlignment="Center" HorizontalAlignment="Left" AutomationProperties.Name="KelVolt Overlay"
-                       Width="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"
-                       Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=22}"/>
-                <TextBlock x:Name="NameLabel" Text="{Binding HeaderName}" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='7,0'}" Foreground="#CFD8E3" FontWeight="SemiBold"
-                           FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"
-                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"
-                           Visibility="{Binding PcHeaderVisible, Converter={StaticResource BoolToVis}}"/>
-            </DockPanel>
+            <ui:TitleRow x:Name="HeaderContent" x:FieldModifier="public" Scale="{Binding Scale, ElementName=Root}"/>
             </Border>
 
             <!-- a layout set to "Text line" shows the readings as plain text instead of boxes -->
-            <ui:TextLineArt x:Name="CustomText" Grid.Row="1" Visibility="{Binding ShowCustomText, Converter={StaticResource BoolToVis}}"
+            <ui:TextLineArt x:Name="CustomText" Grid.Row="1"
                             Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}"
                             Overlay="{Binding}" Revision="{Binding Revision}"/>
-            <ui:BarArt x:Name="CustomBar" Grid.Row="1" Visibility="{Binding ShowCustomBar, Converter={StaticResource BoolToVis}}" VerticalAlignment="Top"
+            <ui:BarArt x:Name="CustomBar" Grid.Row="1" VerticalAlignment="Top"
                        Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=30}"
                        Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}"
                        Overlay="{Binding}" Revision="{Binding Revision}"/>
             <ItemsControl x:Name="CustomItems" Grid.Row="1" ItemsSource="{Binding Custom.Tiles}"
-                          Visibility="{Binding ShowCustomTiles, Converter={StaticResource BoolToVis}}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
                 <ItemsControl.Style>
                     <Style TargetType="ItemsControl">
                         <Setter Property="ItemsPanel">
                             <Setter.Value>
-                                <ItemsPanelTemplate><ui:SpanPanel Columns="{Binding DataContext.Custom.Columns, ElementName=Root}"/></ItemsPanelTemplate>
+                                <ItemsPanelTemplate><ui:SpanPanel Columns="{Binding Columns, ElementName=Root}"/></ItemsPanelTemplate>
                             </Setter.Value>
                         </Setter>
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding Custom.IsFree}" Value="True">
+                            <DataTrigger Binding="{Binding IsFree, ElementName=Root}" Value="True">
                                 <Setter Property="ItemsPanel">
                                     <Setter.Value>
-                                        <ItemsPanelTemplate><ui:FreePanel CanvasSize="{Binding DataContext.Custom.CanvasSize, ElementName=Root}"/></ItemsPanelTemplate>
+                                        <ItemsPanelTemplate><ui:FreePanel Area="{Binding Canvas, ElementName=Root}"/></ItemsPanelTemplate>
                                     </Setter.Value>
                                 </Setter>
                             </DataTrigger>
@@ -249,8 +98,6 @@
                             <Grid x:Name="EditLayer" IsHitTestVisible="True" Background="#01000000"
                                   Visibility="{Binding DataContext.IsEditing, ElementName=Root, Converter={StaticResource BoolToVis}}">
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
-                                <!-- its options are open beside the overlay -->
-                                <Rectangle Stroke="#FFFFFF" StrokeThickness="2" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="1" Visibility="{Binding IsChosen, Converter={StaticResource BoolToVis}}"/>
                                 <!-- Free layout: drag the right side, the bottom or the corner to resize the box -->
                                 <Grid x:Name="Grips" Visibility="Collapsed">
                                     <Rectangle Tag="BoxR" Fill="#01000000" Width="7" HorizontalAlignment="Right" Margin="0,24,0,24" Cursor="SizeWE"/>
@@ -276,12 +123,14 @@
                                         Foreground="#FFE06060" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0"/>
                                 </Grid>
                             </Grid>
+                            <!-- its options are open beside the overlay -->
+                            <Rectangle Stroke="#FFFFFF" StrokeThickness="2" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="1" Visibility="{Binding IsChosen, Converter={StaticResource BoolToVis}}"/>
                         </Grid>
                         <DataTemplate.Triggers>
                             <Trigger SourceName="EditLayer" Property="IsMouseOver" Value="True">
                                 <Setter TargetName="EditButtons" Property="Visibility" Value="Visible"/>
                             </Trigger>
-                            <DataTrigger Binding="{Binding DataContext.Custom.IsFree, ElementName=Root}" Value="True">
+                            <DataTrigger Binding="{Binding IsFree, ElementName=Root}" Value="True">
                                 <Setter TargetName="Grips" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding CanSwap}" Value="True">
@@ -297,6 +146,25 @@
         </Grid>
     </Border>
 
+    <!-- One the user hid, which shows faintly while the layout is edited -->
+    <Rectangle x:Name="HiddenMark" x:FieldModifier="public" Visibility="Collapsed" RadiusX="10" RadiusY="10" Stroke="#8CA0B3" StrokeThickness="1.5" StrokeDashArray="4 3" IsHitTestVisible="False"/>
+    <!-- Its menu is open -->
+    <Rectangle x:Name="EditedMark" x:FieldModifier="public" RadiusX="10" RadiusY="10" Stroke="#17A9E1" StrokeThickness="2.5" IsHitTestVisible="False">
+        <Rectangle.Style>
+            <Style TargetType="Rectangle">
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Style.Triggers>
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding IsEdited, ElementName=Root}" Value="True"/>
+                            <Condition Binding="{Binding IsFree, ElementName=Root}" Value="False"/>
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Visibility" Value="Visible"/>
+                    </MultiDataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Rectangle.Style>
+    </Rectangle>
     <!-- While the top row is hidden: how far the pointer is into the wake delay, and a red dot if the WireView is lost. -->
     <Rectangle x:Name="WakeLine" Height="2" Width="0" Margin="10,0,0,1" Fill="#17A9E1" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
     <Ellipse x:Name="LostDot" x:FieldModifier="public" Width="7" Height="7" Margin="4" Fill="#E5483B" HorizontalAlignment="Right" VerticalAlignment="Top"
@@ -315,5 +183,7 @@
         <Rectangle Tag="BL" Fill="#01000000" Width="12" Height="12" HorizontalAlignment="Left"  VerticalAlignment="Bottom" Cursor="SizeNESW" MouseLeftButtonDown="OnHandleDown"/>
         <Rectangle Tag="BR" Fill="#01000000" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" MouseLeftButtonDown="OnHandleDown"/>
     </Grid>
+    <!-- In Freeform: one on every corner of the panel, whatever its shape -->
+    <Grid x:Name="HugHandles" Visibility="Collapsed"/>
     </Grid>
 </Window>

@@ -56,7 +56,7 @@ namespace Wv2Overlay.Ui
         private void ShowWhy(bool open)
         {
             WhyText.Visibility = When(open);
-            WhyButton.Content = (open ? "\u25BE" : "\u25B8") + " Why is this required?";
+            WhyMark.IsOpen = open;
         }
     }
 }

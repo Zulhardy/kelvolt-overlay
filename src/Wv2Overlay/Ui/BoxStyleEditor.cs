@@ -103,8 +103,8 @@ namespace Wv2Overlay.Ui
         private BoxStyle Styled(StylePreset preset, BoxStyle s)
         {
             var styled = BoxStyles.Apply(preset, s, _id);
-            if (_overlay.View == ReadingView.Tiles) return styled;
-            if (preset == StylePreset.Default) return styled with { Normal = BoxStyles.In(_overlay.View, _id, _overlay.DefaultStyle(_id)).Normal };
+            if (_overlay.ViewOf(_id) == ReadingView.Tiles) return styled;
+            if (preset == StylePreset.Default) return styled with { Normal = BoxStyles.In(_overlay.ViewOf(_id), _id, _overlay.DefaultStyle(_id)).Normal };
             return preset == StylePreset.ColourBlindSafe ? styled with { Normal = "#56B4E9" } : styled;      // the tile's dark blue is hard to read as text
         }
 
@@ -131,7 +131,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The colours, limits, tile alarm and watching as they came with the app.</summary>
         public void Reset()
         {
-            Change(_ => BoxStyles.In(_overlay.View, _id, _overlay.DefaultStyle(_id)));
+            Change(_ => BoxStyles.In(_overlay.ViewOf(_id), _id, _overlay.DefaultStyle(_id)));
             _overlay.Alerts = _overlay.Alerts.WithAlarm(_id, new TileAlarm());
             if (_overlay.IsWatched(_id) != AlertSettings.DefaultWatched.Contains(_id)) _overlay.SetWatched(_id, !_overlay.IsWatched(_id));
         }
@@ -140,7 +140,7 @@ namespace Wv2Overlay.Ui
 
         private void Change(string id, System.Func<BoxStyle, BoxStyle> edit)
         {
-            _overlay.SetStyle(id, BoxStyles.Change(_overlay.View, id, _overlay.StyleOf(id), edit(_overlay.ShownStyleOf(id))));
+            _overlay.SetStyle(id, BoxStyles.Change(_overlay.ViewOf(id), id, _overlay.StyleOf(id), edit(_overlay.ShownStyleOf(id))));
         }
     }
 }

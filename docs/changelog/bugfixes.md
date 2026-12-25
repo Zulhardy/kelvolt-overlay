@@ -1,5 +1,45 @@
 # Bug fixes
 
+## 2026-12-25 — Undo put a resized overlay back at another height
+
+- Problem: with several overlays, undoing a resize could leave the overlay higher or lower than it was. Only in this unreleased version. Found by the random-click test.
+- Root cause: `MainWindow.ShowPiece` took a restored place for new only when its left or top differed. Dragging the right or bottom side changes neither, so the window shrank around its old bottom or middle.
+- Fix: a different size or stretch counts as a new place too.
+- Tests: `SideMenusTests.Undo_puts_a_resized_overlay_back_where_it_was` (local only), as tiles, bar and text.
+- Regression risk: low. A size set by dragging is already in the saved place before the window follows.
+
+## 2026-12-25 — Resizing a very full overlay pushed it off the screen
+
+- Problem: an overlay with more tiles than fit the screen grew past the edge as soon as a corner was dragged. Only in this unreleased version. Found by the random-click test.
+- Root cause: `PieceSet.SizeTo` worked out the largest size from the window, which had been squeezed onto the screen, not from the size its tiles need.
+- Fix: `PieceSet.MostTimes` uses the larger of the two, and the text may get smaller than usual when nothing else fits.
+- Tests: `SideMenusTests.Resizing_a_very_full_Freeform_overlay_keeps_it_on_the_screen` (local only), failing before the fix.
+- Regression risk: low. For an overlay that fits the screen both sizes are the same.
+
+## 2026-12-25 — Dropping changes to a Freeform layout could end the app
+
+- Problem: with Settings open and separate Freeform overlays, dropping changes that had added another overlay ended the app with an error. Only in this unreleased version. Found by the random-click test.
+- Root cause: `CustomLayoutViewModel.Load` announces the overlay being edited before the windows follow the new layout. `PieceSet.PlaceNumbers` then looked for the tiles of an overlay that was already gone.
+- Fix: a number without tiles to stand beside uses the place of its window until the windows have followed.
+- Tests: `HiddenOverlayTests.Dropping_changes_in_Freeform_takes_the_numbers_along` (local only), failing before the fix.
+- Regression risk: low. Only the place of the number tabs is involved.
+
+## 2026-12-25 — The title bar pushed an overlay past the edge of the screen
+
+- Problem: when the title bar came back in an overlay that was already as tall as the screen, or a very small one just above the bottom, up to 40 pixels of it were off the screen until it was moved. Found by the random-click test.
+- Root cause: `MainWindow.HeaderHidden` switches the check that keeps the window on the screen off while it sets height and place, and never ran it afterwards.
+- Fix: `EnforceOnScreen` runs once both are set.
+- Tests: `TallLayoutTests` (local only).
+- Regression risk: low. An overlay with room for its title bar is not touched.
+
+## 2026-12-25 — Overlays did not go back to their monitor
+
+- Problem: when a monitor was switched off, unplugged or changed to a lower resolution, an overlay on it moved to a screen that was left (or shrank) and stayed there after the monitor came back. With several overlays they could all end up on one screen. Found while checking the code for several monitors.
+- Root cause: `EnforceOnScreen` only pulled the window onto a screen that was there, and nothing kept the place from before.
+- Fix: `MainWindow.WatchScreens` keeps the last place and size from before the screens changed and puts the window back once a screen covers that place again, unless the user moved it meanwhile.
+- Tests: `MonitorTests` (local only), with three pretended monitors, one with places below zero. Not tested on real second monitors.
+- Regression risk: low. Nothing changes while the screens stay the same.
+
 ## 2026-12-25 — The page jumped after a reset
 
 - Problem: clicking the round arrow beside **Colour** scrolled the **Readings** page to the end of the card. Other resets could do the same.

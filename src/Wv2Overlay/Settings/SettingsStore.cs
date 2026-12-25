@@ -24,6 +24,9 @@ namespace Wv2Overlay.Settings
         }
 
         public static string DefaultPath =>
+#if DEBUG
+            Environment.GetEnvironmentVariable("KELVOLT_SETTINGS") is { Length: > 0 } own ? own :      // to try something without touching one's own settings
+#endif
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "wv2-overlay", "settings.json");
 
         /// <summary>The last <see cref="Load"/> found no settings it could use, as on the first start.</summary>

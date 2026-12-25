@@ -1,5 +1,69 @@
 # Changelog
 
+## 2026-12-25 — Several overlays in one layout
+
+### Added
+- A layout can be in up to four separate overlays, each anywhere on the screen. With Settings open, drag a tile well away from the overlay and it becomes an overlay of its own; drag it onto another one and it joins that. A Grid overlay at the left or right side of the screen stacks its tiles.
+- A dragged tile follows the pointer over the whole screen. A line shows where it will land; with a panel around it, it will become an overlay of its own. **Esc** puts it back.
+- The title bar shows beside the overlay you point at, so no reading moves, and its buttons work on all of them. It stands above whenever there is room, moves a little to the side for another overlay there, and is only below while neither works.
+- While you edit, a **Move** handle in the title bar moves the overlay, or the one it stands beside; the pointer stays on it when the title bar changes sides at the edge of the screen. Dragging a reading still moves only that reading.
+- Settings opens close to the pointer, and clear of the pointer, the overlays and the title bar when the screen has room for that.
+- All overlays hide, lock and fade together. Each has its own size, and one at the edge of the screen stays there. The layout remembers where they are and how large.
+- **Freeform** has a panel that follows its tiles, whatever shape they make, and clicks go through the gaps. Drag a tile anywhere: a blue frame shows where it will land against the others, and far away it becomes an overlay of its own. Drag its right side, bottom or corner to any size the screen has room for; the tiles beside it make room or come along. With **Snap to grid** a side also lines up with other tiles.
+- Right-click menu: **Show as** switches between **Tiles**, **Bar** and **Text line**; a Freeform layout is Freeform again when it goes back to tiles, also in Settings. **Combine into one overlay** is there while the overlay is split.
+- With **Bar** or **Text line**, every overlay is a bar or text of its own, with only its own readings. At the top or bottom of the screen it runs across; at the left or right side it stands up, with its groups below each other. It changes when you let go of it. In a corner or in the middle it follows the shape its tiles have. Text in a **Row** is always one line, and in a **Column** always a stack. Any side or corner of it resizes it, and it shrinks to stay on the screen. Back in **Tiles**, overlays you did not move are where they were.
+- Each overlay can have its own **Show as** and **Arrange**: one a bar, another text and another tiles in a Grid, Row, Column or Freeform. Until you change one it uses the global setting in the **Layout** menu, which says which overlays have their own; the round arrow there makes them all follow again. A tile can be dragged from any format to any other, a new overlay starts like the one it came from, and combined overlays look like the one you dropped them on.
+- A wrench beside the overlay you point at opens its menu, and with several overlays its number is above it. All of them show while Settings or a menu is open. With one overlay there is just the wrench.
+- The menu of an overlay and that of a reading open on their own, without Settings. Changes show at once; **Done** keeps them, and **Undo** puts back everything changed since the menu opened. The overlay or tile you are changing has a blue outline.
+- **Readings** in the menu of an overlay: tick a reading to add it, or to move it here from another overlay, and untick it to take it out.
+- A link to a setting puts a bright yellow frame around it for a few seconds, instead of a faint blue tint.
+- **Use for all** in the menu of an overlay gives every overlay its opacity, **Show as** and **Arrange**. In the menu of a tile it gives every tile the same opacity.
+- Move a reading to another overlay with the numbers in its menu, or beside it in the **Readings** menu in Settings. **New readings go to**, at the top there, picks the overlay for readings you switch on.
+- A reading removed from its own menu can be brought back with **Undo** in a small box.
+- **Start from a ready-made layout** in the **Layout** menu: **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**. Clicking one makes a new layout and puts it in its place on the monitor the overlay is on; the other layouts stay as they are. It remembers where it belongs, so switching between them moves the overlay.
+- Arrange a **Bar** or **Text line** by hand, with Settings open. Drag a group by its name to put it left or right of another, or in a row of its own above or below, so a standing bar can be made to run across. Drag a reading to do the same inside its own group; it never leaves the group. A blue line shows where it will go, and **Esc** cancels. A bar or text you arranged keeps its shape wherever you put it; **Reset arrangement** in the **Layout** menu lets it arrange itself again.
+- Text at the top or bottom has the name of each group in front of its readings.
+- Every corner of a Freeform overlay resizes it, also the inner corners of an L or a gap.
+- Drop one overlay on another and KelVolt asks **Do you want to combine both overlays?** A blue frame shows which one it would join. **Yes** puts them together, in Freeform with both arrangements kept; **No** leaves them separate. After combining, also from the menu, a small box offers **Undo**, with Settings open or closed; it puts them back where they were. It goes away after 15 seconds or with the next change.
+- Help has **Split into several overlays, or combine them**.
+- An empty Freeform layout says **Add a reading**.
+- Each overlay can have its own **Background opacity**. The slider in the **Appearance** menu moves every overlay that has none of its own. An overlay's own is kept with the layout.
+- Right-click an overlay and choose **Overlay 2 settings…** (or **Overlay settings…** when there is one) for its background opacity, **Show as**, **Arrange**, its readings, and a **Reset** of its place and size.
+- Hide one of several overlays: right-click it and choose **Hide overlay 2**, or use **Hide** in its settings or its switch under **Separate overlays** in the **Layout** menu. It keeps its place, size and number, also after a restart, and each layout remembers its own. **Show overlay 2** is in the right-click menu and in that of the tray icon. While you edit the layout, a hidden overlay shows faintly with **Hidden** beside its number. The last one on screen stays on.
+- An alert that shows the whole overlay also brings up a hidden overlay while one of its readings is the cause.
+- Remove one of several overlays with its readings: right-click it and choose **Remove overlay 2…**, or use **Remove** in its settings. A question beside the overlay names the readings first, and **Undo** in the box that follows puts it back. The other overlays stay where they are, and other layouts do not change.
+- **Separate overlays** in the **Layout** menu lists each overlay with its readings, what it has of its own, and a wrench that opens its menu.
+- In the **Appearance** menu, round arrows beside **Background opacity** and **Tile opacity** make every overlay or tile of the layout use the global setting again, and a line says which ones have their own.
+- **Separate overlays** in the **Layout** menu shows with two pictures how to split and combine, and how many overlays are on screen now, such as "2 overlays on screen". **Show me how** opens the steps in Help.
+- While you drag, a label says what letting go will do: **Let go to make a new overlay** or **Let go to combine**. In a **Grid** or **Column** it also says whether the tiles go first or last, which depends on whether you hold the overlay higher or lower than the other one; in a **Row**, on left or right. A thick blue line is on that side, and the question says it too.
+
+### Changed
+- With several overlays, the menu says **Hide all overlays** and **Show all overlays**. Showing them again leaves out the ones you hid one by one.
+- While Settings keeps the overlay on screen, that line in the menu is grey and says **(close Settings first)**. Before, clicking it seemed to do nothing.
+- The menu of a tile has three tabs, **Look**, **See-through** and **Alarm**, and stays the same height. **Remove**, **Reset to default** and **Done** are at the bottom, as in Settings. **Reset to default** now also puts back the name and the global opacity. What is used less is under **More** on the **Alarm** tab.
+- **Whole overlay** is gone from that menu: **See-through** has the background of the overlay the tile is in, and **Fade all tiles' text and bars** is in the **Appearance** menu.
+- Settings that follow another one say **Global setting in Appearance menu**, and the link opens it there. Once you change one it says **Individual setting**, and the round arrow beside it uses the global setting again. This replaces **Follows Appearance** and **Auto**.
+- **Show as** in the right-click menu changes the global setting, or only the overlay you clicked when that has its own; it then says **Show this overlay as**.
+- The parts of Settings are called menus everywhere, no longer pages.
+- The questions whether to save or delete a layout are dark, like the rest of KelVolt, and say what each answer does. **Delete** is in red.
+- The question about unsaved changes has a **Cancel** button. It keeps KelVolt, Settings and your changes as they are, also when you were quitting, switching layouts or making a new one.
+- **Freeform** is marked **(advanced)** in Settings.
+- A group dragged on the bar moves when you let go, not while you drag; a blue line shows where.
+- **New**, **Duplicate** and **Delete** in the **Layout** menu are always in sight, and so is **Restore preset** for a preset. The **⋯** button is gone.
+- The look of an alert, in the **Alerts** menu, says **Small**, **Medium** and **Large** instead of S, M and L. Times in Settings are in seconds, not s, and **Avg Voltage** is now **Average Voltage**; a name you gave it yourself stays.
+- The title bar no longer says **WVP2 connected**. A glowing green dot means pin readings are coming in; point at it, or open the menu, to see from which WireView or graphics card. Without one the dot is red and says why.
+- Everything in Settings that opens has the same blue arrow button in front of it, and its line lights up when you point at it: groups and readings in the **Readings** menu, **More**, **Timing** and **Attributions**.
+- **Top row of the overlay** in the **Controls** menu is now **Title bar**, as it can stand above or below an overlay. Help and Settings say title bar everywhere, and **Position** there is now **Position and size**.
+- The title bar of a Freeform layout stands beside it, so no tile moves when it shows or hides.
+- A Freeform layout from an earlier version opens with its tiles where they were, without the empty panel around them. Tiles with a gap between them stay apart until you change the layout; then they close up.
+
+### Fixed
+- An overlay as tall as the screen, or a very small one at the bottom, stays on the screen when its title bar comes back.
+- Resizing an overlay with more tiles than fit the screen no longer pushes it past the edge.
+
+### Removed
+- Dragging the edge of a Freeform layout no longer adds empty room; the panel follows the tiles. Its corners still change its size.
+
 ## 2026-12-25 — Tile alarms
 
 ### Added
@@ -19,6 +83,7 @@
 - A tile's own settings window is slightly wider.
 
 ### Fixed
+- An overlay on a monitor that is switched off or unplugged goes back to its place when the monitor returns. The same after a game used a lower screen resolution. It used to stay where Windows had moved it.
 - The page no longer jumps when a reset is clicked.
 
 ## 2026-12-25 — Tiles no longer flicker between see-through and solid

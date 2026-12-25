@@ -3,16 +3,20 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
     public sealed record MenuState(bool Visible, bool Locked, IReadOnlyList<string> CustomNames, int PresetCount, int ActiveCustom,
-        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false);
+        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs ShowAs = ShowAs.Tiles, bool CanCombine = false, bool OwnShowAs = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false);
+
+    /// <summary>One of several overlays in the menu. The last one on the screen can be neither hidden nor removed.</summary>
+    public sealed record OverlayState(bool Hidden, bool CanHide);
 
     /// <summary>What the right-click menu does.</summary>
     public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible, Action ToggleLock, Action ToggleAlerts,
-        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null);
+        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null, Action<int>? OverlaySettings = null, Action<ShowAs>? ShowAs = null, Action? Combine = null, Action<int, bool>? HideOverlay = null, Action<int>? RemoveOverlay = null);
 
     /// <summary>A menu item that also shows its current value on the right.</summary>
     public sealed class ValueMenuItem : ToolStripMenuItem
@@ -76,15 +80,49 @@ namespace Wv2Overlay.Ui
                 Close();
                 if (id != null) _actions.ReadingSettings?.Invoke(id);
             };
-            var readingLine = new ToolStripSeparator();
-            _updates.Add(_ =>
+            var own = new ToolStripMenuItem { Name = "overlay" };
+            own.Click += (_, __) =>
             {
+                int? piece = _overlay;
+                Close();
+                if (piece is { } on) _actions.OverlaySettings?.Invoke(on);
+            };
+            var readingLine = new ToolStripSeparator();
+            _updates.Add(s =>
+            {
+                own.Text = s.CanCombine ? $"Overlay {_overlay + 1} settings…" : "Overlay settings…";
+                own.Available = _overlay != null;
                 reading.Text = _reading is { } on ? Plain($"{on.Name} settings…") : "";
-                reading.Available = readingLine.Available = _reading != null;
+                reading.Available = _reading != null;
+                readingLine.Available = _reading != null || _overlay != null || s.Overlays?.Any(o => o.Hidden) == true;
             });
             Strip.Items.Add(reading);
+            Strip.Items.Add(own);
+            void ForOverlay(string name, string text, Func<OverlayState, bool> when, Action<int> action)
+            {
+                var item = new ToolStripMenuItem { Name = name };
+                item.Click += (_, __) => { int? piece = _overlay; Close(); if (piece is { } on) action(on); };
+                _updates.Add(s =>
+                {
+                    item.Available = _overlay is { } on && s.Overlays is { } all && on < all.Count && when(all[on]);
+                    item.Text = string.Format(text, _overlay + 1);
+                });
+                Strip.Items.Add(item);
+            }
+            ForOverlay("hideOverlay", "Hide overlay {0}", o => o.CanHide, piece => _actions.HideOverlay?.Invoke(piece, true));
+            ForOverlay("removeOverlay", "Remove overlay {0}…", o => o.CanHide || o.Hidden, piece => _actions.RemoveOverlay?.Invoke(piece));
+            var hiddenLine = new ToolStripSeparator();
+            _updates.Add(s => hiddenLine.Available = (_reading != null || _overlay != null) && s.Overlays?.Any(o => o.Hidden) == true);
+            Strip.Items.Add(hiddenLine);
+            for (int i = 0; i < LayoutPieces.Max; i++)
+            {
+                int piece = i;
+                var show = Command("showOverlay." + piece, $"Show overlay {piece + 1}", () => _actions.HideOverlay?.Invoke(piece, false));
+                _updates.Add(s => show.Available = s.Overlays is { } all && piece < all.Count && all[piece].Hidden);
+                Strip.Items.Add(show);
+            }
             Strip.Items.Add(readingLine);
-            Strip.Closed += (_, __) => _reading = null;
+            Strip.Closed += (_, __) => (_reading, _overlay) = (null, null);
 
             var status = new ToolStripMenuItem { Name = "status" };
             _updates.Add(s => { status.Text = Plain(s.StatusText); status.Image = s.StatusOk ? _okDot : _offDot; });
@@ -95,13 +133,28 @@ namespace Wv2Overlay.Ui
             Prepare(layouts.DropDown);
             _updates.Add(s => UpdateLayouts(layouts, s));
             Strip.Items.Add(layouts);
+
+            var showAs = new ValueMenuItem("Show as") { Name = "showAs" };
+            Prepare(showAs.DropDown);
+            _updates.Add(s => showAs.Text = s.OwnShowAs ? "Show this overlay as" : "Show as");
+            foreach (var (what, text) in new[] { (ShowAs.Tiles, "Tiles"), (ShowAs.Bar, "Bar"), (ShowAs.Text, "Text line") })
+            {
+                var item = Command("showAs." + what, text, () => _actions.ShowAs?.Invoke(what));
+                _updates.Add(s => { item.Checked = s.ShowAs == what; if (item.Checked) showAs.Value = text; });
+                showAs.DropDownItems.Add(item);
+            }
+            Strip.Items.Add(showAs);
+            var combine = Command("combine", "Combine into one overlay", () => _actions.Combine?.Invoke());
+            _updates.Add(s => combine.Available = s.CanCombine);
+            Strip.Items.Add(combine);
             Strip.Items.Add(new ToolStripSeparator());
 
             var showHide = Command("showHide", "Hide overlay", _actions.ToggleVisible);
             var locked = Command("lock", "Lock overlay", _actions.ToggleLock);
             _updates.Add(s =>
             {
-                showHide.Text = s.Visible ? "Hide overlay" : "Show overlay";
+                showHide.Text = (s.Visible ? "Hide " : "Show ") + (s.Overlays is { Count: > 1 } ? "all overlays" : "overlay") + (s.HeldBySettings ? " (close Settings first)" : "");
+                showHide.Enabled = !s.HeldBySettings;      // Settings keeps the overlay on screen to show what it changes
                 showHide.ShortcutKeyDisplayString = string.IsNullOrEmpty(s.VisibleHotkey) ? null : s.VisibleHotkey;
                 locked.ShortcutKeyDisplayString = string.IsNullOrEmpty(s.LockHotkey) ? null : s.LockHotkey;
                 locked.Checked = s.Locked;
@@ -132,11 +185,12 @@ namespace Wv2Overlay.Ui
         }
 
         private (string Id, string Name)? _reading;
+        private int? _overlay;
 
-        /// <summary>Opens the menu for a click on the overlay. Its first line is for the reading under the pointer; null for none, as from the tray icon.</summary>
-        public void ShowAt(Point at, (string Id, string Name)? reading)
+        /// <summary>Opens the menu for a click on the overlay. Its first lines are for the reading under the pointer and the overlay it is in; null for none, as from the tray icon.</summary>
+        public void ShowAt(Point at, (string Id, string Name)? reading, int? overlay = null)
         {
-            _reading = reading;
+            (_reading, _overlay) = (reading, overlay);
             Strip.Show(at);
         }
 

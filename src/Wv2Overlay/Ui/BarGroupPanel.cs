@@ -143,7 +143,7 @@ namespace Wv2Overlay.Ui
         {
             if (!_picked.Remove(id)) _picked.Add(id);
             _vm.OrderReadings(_group, _picked.ToList());
-            if (_picked.Count < Cells.Count) { Refresh(); return; }
+            if (_picked.Count < Cells.Count(c => c.Visibility == Visibility.Visible)) { Refresh(); return; }
             OrderButton.Focus();      // before the reading clicked stops being a button
             SetOrdering(false);
         }
@@ -152,6 +152,7 @@ namespace Wv2Overlay.Ui
         {
             var order = _vm.BarReadings(_group).ToList();
             if (!order.Take(_picked.Count).SequenceEqual(_picked)) { _picked.Clear(); _ordering = false; }      // Undo, or another layout
+            foreach (var cell in Cells) cell.Visibility = _vm.IsElsewhere(cell.Id) ? Visibility.Collapsed : Visibility.Visible;
             foreach (var cell in Cells) cell.Set(_vm.TitleOf(cell.Id), (_ordering ? _picked : order).IndexOf(cell.Id) + 1, _vm.IsEnabled(cell.Id), _ordering);
             HowText.Text = !_ordering ? "Use the switches to show or hide a reading."
                 : _picked.Count == 0 ? "Click the reading you want first." : "Now click the next one. Click a number again to take it away.";
@@ -161,11 +162,12 @@ namespace Wv2Overlay.Ui
             ResetButton.Visibility = _ordering ? Visibility.Hidden : Visibility.Visible;
             ResetButton.IsEnabled = !_vm.HasStartingOrder(_group);
 
-            bool shown = _vm.Bar && _vm.IsGroupOn(_group);
+            bool shown = _vm.AnyShows(ShowAs.Bar) && _vm.IsGroupOn(_group);
             _well.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
             NothingText.Visibility = shown ? Visibility.Collapsed : Visibility.Visible;
             if (!shown) return;
             const double Zoom = 1.3;
+            Preview.Piece = _vm.BarPiece;      // only what is on the bar
             Preview.Height = BarLayout.Height * Zoom;
             Preview.Width = Math.Min(410, Preview.NaturalWidth * Zoom);
             Preview.InvalidateVisual();

@@ -5,9 +5,9 @@ using System.Linq;
 namespace Wv2Overlay.Settings
 {
     /// <summary>One component in the Custom layout: its catalogue id and how many of the 12 columns it spans.</summary>
-    /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity. Fade says whether its text and bars fade along; null follows the global switch.</summary>
+    /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity. Fade says whether its text and bars fade along; null follows the global switch. Piece is the number of the separate piece it is in (see <see cref="LayoutPieces"/>).</summary>
     /// <summary>Alt is the second design of a box (kept so older settings files and versions still read); Variant is the design's position when a box offers three (0 = first).</summary>
-    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null, bool Swapped = false, bool? Fade = null)
+    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null, bool Swapped = false, bool? Fade = null, int Piece = 0, int? Row = null, int Line = 0)
     {
         /// <summary>The design position this item asks for: Variant, or 1 when only the older Alt flag is set.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -23,6 +23,9 @@ namespace Wv2Overlay.Settings
     /// <summary>How a saved layout arranges its boxes: Grid is the 12-column layout, Row one line, Column one stack, Free anywhere.</summary>
     public enum LayoutShape { Grid = 0, Row = 1, Column = 2, Free = 3 }
 
+    /// <summary>What a layout is drawn as.</summary>
+    public enum ShowAs { Tiles, Bar, Text }
+
     /// <summary>Order of <see cref="Items"/> is the on-screen order; presence means ticked. Ids no longer in the catalogue (such as the old info lines) are dropped on load.</summary>
     /// <summary>Shape is how the boxes are arranged; Roomy picks the taller box size over the compact one; TextLine shows every reading as plain text instead of boxes, and Bar as a one-line bar. A file from before these existed opens as a roomy grid of boxes.</summary>
     public sealed record CustomLayoutSettings(LayoutItem[] Items, string External1Name, string External2Name, LayoutShape Shape = LayoutShape.Grid, bool Roomy = true, bool TextLine = false,
@@ -30,7 +33,15 @@ namespace Wv2Overlay.Settings
         bool SnapToGrid = true, bool Bar = false,
         string[]? BarOrder = null,     // every reading in the order of the bar, group after group (see the BarOrder class); null when there is nothing to save
         LayoutItem[]? BarOff = null,   // the readings of the groups switched off on the bar, to bring back with them
-        IReadOnlyDictionary<string, string>? Names = null);  // the readings the user renamed, by id; the probes keep the two fields older versions read
+        IReadOnlyDictionary<string, string>? Names = null,  // the readings the user renamed, by id; the probes keep the two fields older versions read
+        LayoutPiece[]? Pieces = null,   // where the pieces are; null for a layout in one piece, which opens where the overlay is
+        bool FreeTiles = false,   // a bar or text whose tiles were in Free, which they go back to
+        LayoutPiece? Place = null)   // where a layout in one piece belongs, when it began as a ready-made one; null for one that opens where the overlay is
+    {
+        /// <summary>What the layout looks like; what the pieces without a format of their own follow.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public PieceFormat Format => new PieceFormat(Shape, Bar ? ShowAs.Bar : TextLine ? ShowAs.Text : ShowAs.Tiles, Roomy, FreeTiles).Clean();
+    }
 
     /// <summary>One saved layout: a display name plus its arrangement, and for a preset which one it is (see <see cref="Presets"/>).</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null);
@@ -54,7 +65,7 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("pins", "Pins", ComponentGroup.WvpPower, Small, "The current through each of the six pins"),
             new ComponentInfo("totalCurrent", "Total Current", ComponentGroup.WvpPower, Small),
             new ComponentInfo("totalPower", "Total Power", ComponentGroup.WvpPower, Small),
-            new ComponentInfo("avgVoltage", "Avg Voltage", ComponentGroup.WvpPower, Small, "Average voltage of the pins"),
+            new ComponentInfo("avgVoltage", "Average Voltage", ComponentGroup.WvpPower, Small, "Average voltage of the pins"),
             new ComponentInfo("pinMax", "Pin Max", ComponentGroup.WvpPower, Small, "The highest pin"),
             new ComponentInfo("pinImbalance", "Imbalance", ComponentGroup.WvpPower, Small, "The highest pin minus the lowest"),
             new ComponentInfo("checks", "WireView checks", ComponentGroup.WvpPower, Small, "The WireView's own five checks: sensor temperature, current, wire current, power and imbalance"),
@@ -130,7 +141,7 @@ namespace Wv2Overlay.Settings
         /// <summary>Where a group's readings come from, shown as its header's tooltip.</summary>
         public static string? GroupNote(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower => "Read from a WireView over USB, or from the pin sensors of some graphics cards. Without either, Total Power, Total Current and Avg Voltage come from the GPU tool.",
+            ComponentGroup.WvpPower => "Read from a WireView over USB, or from the pin sensors of some graphics cards. Without either, Total Power, Total Current and Average Voltage come from the GPU tool.",
             ComponentGroup.WvpTemps => "Read from a WireView over USB. Nothing else has them.",
             ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Read from the graphics card's own driver, or from Windows. Hot Spot may need GPU-Z, HWiNFO64 or AIDA64.",
             ComponentGroup.Cpu => "CPU load and clock, and system RAM, are read from Windows. No extra software needed.",
@@ -160,8 +171,12 @@ namespace Wv2Overlay.Settings
             bool bar = s.Bar && shape != LayoutShape.Free;
             var shown = items.Select(i => BarOrder.GroupOf(i.Id)).ToHashSet();
             var off = CleanItems(s.BarOff ?? Array.Empty<LayoutItem>()).Where(i => !shown.Contains(BarOrder.GroupOf(i.Id))).ToArray();
-            return new CustomLayoutSettings(items.ToArray(), CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid, bar,
-                s.BarOrder == null ? null : BarOrder.ToSave(BarOrder.Clean(s.BarOrder), bar, items), off.Length > 0 ? off : null, CleanNames(s.Names));
+            var (numbered, numberedOff, pieces) = LayoutPieces.Repair(items, off, s.Pieces, s.Format);
+            return new CustomLayoutSettings(numbered, CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid, bar,
+                s.BarOrder == null ? null : BarOrder.ToSave(BarOrder.Clean(s.BarOrder), bar, items), numberedOff!.Length > 0 ? numberedOff : null, CleanNames(s.Names),
+                pieces ?? (shape == LayoutShape.Free && s.Pieces is { Length: > 0 } ? new[] { new LayoutPiece(0, 0) } : null),
+                s.FreeTiles && shape == LayoutShape.Grid && (bar || s.TextLine),
+                pieces == null && shape != LayoutShape.Free && s.Place != null ? LayoutPieces.Clean(s.Place) with { Format = null } : null);
         }
 
         /// <summary>The usual text of a reading's name box: for the pins the word before their number, for any other reading its name.</summary>
@@ -185,7 +200,7 @@ namespace Wv2Overlay.Settings
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
-                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box), item.Swapped, item.Fade));
+                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box), item.Swapped, item.Fade, item.Piece, item.Row is { } row ? Math.Clamp(row, 0, 99) : null, Math.Clamp(item.Line, 0, 99)));
             }
             return items;
         }

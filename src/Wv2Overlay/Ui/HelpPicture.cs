@@ -12,7 +12,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>The moving pictures of the Help page.</summary>
-    public enum HelpScene { None, Tiles, Lock, Alerts, Readings, Colours, Bar, Start, Buttons }
+    public enum HelpScene { None, Tiles, Lock, Alerts, Readings, Colours, Bar, Start, Buttons, Separate }
 
     /// <summary>
     /// A small screen with an overlay on it, and a mouse pointer that shows a step. The tiles and the bar are the app's own drawings with made-up numbers, so they
@@ -42,6 +42,7 @@ namespace Wv2Overlay.Ui
         private readonly Canvas _lines = new Canvas();
         private readonly List<(Canvas Line, Border Switch, Border Square)> _rows = new();
         private BarArt? _bar;
+        private readonly Border _other = new Border { Width = TileWidth + 16, CornerRadius = new CornerRadius(8), Background = FaultViewModel.Frozen("#D0000000"), Opacity = 0 };      // a second overlay, under the tiles that go to it
         private readonly Dictionary<(FrameworkElement, DependencyProperty), double> _goals = new();      // where everything belongs in this frame
         private bool _glides;
 
@@ -62,6 +63,7 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < 3; i++) _sample.ApplyFps(GpuSensorReading.Unavailable with { Fps = 144, FrameTimeMs = 7 });
 
             _panel = new Border { Width = PanelWidth, Height = PanelHeight, CornerRadius = new CornerRadius(8), Background = FaultViewModel.Frozen("#D0000000"), Child = _inside };
+            _stage.Children.Add(_other);
             _stage.Children.Add(_panel);
             var name = new TextBlock { Text = "Gaming PC", FontSize = 11, Foreground = FaultViewModel.Frozen("#9FB0C3") };
             Place(name, 10, 7);
@@ -96,7 +98,7 @@ namespace Wv2Overlay.Ui
         /// <summary>How many frames each picture has.</summary>
         public static int FramesOf(HelpScene scene) => scene switch
         {
-            HelpScene.None => 0, HelpScene.Tiles or HelpScene.Bar => 5, HelpScene.Alerts or HelpScene.Buttons => 4, _ => 3,
+            HelpScene.None => 0, HelpScene.Tiles or HelpScene.Bar or HelpScene.Separate => 5, HelpScene.Alerts or HelpScene.Buttons => 4, _ => 3,
         };
 
         public int Frame { get; private set; }
@@ -120,6 +122,7 @@ namespace Wv2Overlay.Ui
                 HelpScene.Bar => Bar(frame),
                 HelpScene.Start => Start(frame),
                 HelpScene.Buttons => Buttons(frame),
+                HelpScene.Separate => Separate(frame),
                 _ => "",
             };
             foreach (var ((element, what), to) in _goals) Animate(element, what, to);
@@ -176,6 +179,32 @@ namespace Wv2Overlay.Ui
             if (frame == 4) { Point(330, SceneHeight - 16, true); return "✓ Saved"; }
             Point(Left + SlotA.X + 80, Top + SlotA.Y + 30, false);
             return "Buttons appear";
+        }
+
+        private string Separate(int frame)
+        {
+            const double panel = 14, tall = TileHeight + 16;
+            var (core, load, power) = (_tiles["gpuCore"], _tiles["gpuLoad"], _tiles["gpuPower"]);
+            Move(_panel, panel, Top);
+            _panel.Height = frame == 0 ? PanelHeight : PanelHeight - 54;
+            double x = frame < 3 ? 338 : 352, y = frame < 3 ? 52 : 12;
+            Move(_other, x, y);
+            Fade(_other, frame == 0 ? 0 : 1);
+            _other.Height = frame < 2 ? tall : tall + 54;
+            if (frame >= 1) Move(power.Holder, x - panel + 8, y - Top + 8);
+            if (frame >= 2)
+            {
+                Move(load.Holder, x - panel + 8, y - Top + 8 + 54);
+                Widen(core, PanelWidth - 16);
+            }
+            switch (frame)
+            {
+                case 0: Point(panel + SlotC.X + 80, Top + SlotC.Y + 30, false); return "Tiles";
+                case 1: Point(x + 90, y + 38, true); return "A new overlay";
+                case 2: Point(x + 90, y + 92, true); return "Joined";
+                case 3: Point(x + 30, y + 3, true); return "Moved";
+                default: Point(330, SceneHeight - 16, true); return "✓ Saved";
+            }
         }
 
         private string Lock(int frame)

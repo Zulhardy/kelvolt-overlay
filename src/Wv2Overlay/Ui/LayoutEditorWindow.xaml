@@ -79,8 +79,6 @@
                             <Border Style="{StaticResource FirstLine}">
                                 <Grid>
                                     <DockPanel x:Name="PickLine">
-                                        <Button x:Name="MoreButton" DockPanel.Dock="Right" Content="&#x22EF;" Click="OnMore" Margin="6,0,0,0" ToolTip="New, duplicate, delete, restore preset"
-                                                AutomationProperties.Name="More layout actions"/>
                                         <Button x:Name="RenameButton" DockPanel.Dock="Right" Content="Rename" Click="OnRename" Margin="8,0,0,0" ToolTipService.ShowOnDisabled="True"/>
                                         <ComboBox x:Name="LayoutBox" DockPanel.Dock="Right" Width="230" SelectionChanged="OnLayoutSelected" AutomationProperties.Name="Layout"/>
                                         <TextBlock Text="Layout" VerticalAlignment="Center"/>
@@ -93,7 +91,7 @@
                                     </DockPanel>
                                 </Grid>
                             </Border>
-                            <Border x:Name="MoreTools" Style="{StaticResource Line}" Visibility="Collapsed">
+                            <Border Style="{StaticResource Line}">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                     <Button x:Name="NewButton" Content="New" Click="OnNew"/>
                                     <Button x:Name="DuplicateButton" Content="Duplicate" Click="OnDuplicate" Margin="6,0,0,0"/>
@@ -101,71 +99,98 @@
                                     <ui:ResetButton x:Name="RestoreButton" Words="Restore preset" Click="OnRestore" Margin="6,0,0,0" ToolTip="Put this preset back as it came with the app"/>
                                 </StackPanel>
                             </Border>
+                            <Border Style="{StaticResource Line}">
+                                <StackPanel>
+                                    <TextBlock Text="Start from a ready-made layout"/>
+                                    <TextBlock Text="Makes a new layout and puts it in place. Your other layouts stay as they are" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
+                                    <UniformGrid x:Name="StartButtons" x:FieldModifier="public" Rows="1" Margin="-3,8,-3,4"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
                     <TextBlock Text="Show as" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
-                            <UniformGrid Columns="3" Margin="-4,8,-4,8">
-                                <Button x:Name="ShowTiles" x:FieldModifier="public" Tag="Tiles" Click="OnShowAs" AutomationProperties.Name="Tiles">
-                                    <StackPanel>
-                                        <Canvas Width="128" Height="44">
-                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#0FA0D8" Canvas.Left="2" Canvas.Top="3"/>
-                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="45" Canvas.Top="3"/>
-                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="88" Canvas.Top="3"/>
-                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="2" Canvas.Top="25"/>
-                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#2ECC71" Canvas.Left="45" Canvas.Top="25"/>
-                                            <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#5C9DED" Canvas.Left="88" Canvas.Top="25"/>
-                                        </Canvas>
-                                        <TextBlock Text="Tiles" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                                    </StackPanel>
-                                </Button>
-                                <Button x:Name="ShowBar" x:FieldModifier="public" Tag="Bar" Click="OnShowAs" AutomationProperties.Name="Bar">
-                                    <StackPanel>
-                                        <Canvas Width="128" Height="44">
-                                            <Rectangle Width="124" Height="16" RadiusX="3" RadiusY="3" Fill="#33445A" Canvas.Left="2" Canvas.Top="15"/>
-                                            <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#2ECC71" Canvas.Left="8" Canvas.Top="20"/>
-                                            <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="38" Canvas.Top="20"/>
-                                            <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="68" Canvas.Top="20"/>
-                                            <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="98" Canvas.Top="20"/>
-                                        </Canvas>
-                                        <TextBlock Text="Bar" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                                    </StackPanel>
-                                </Button>
-                                <Button x:Name="ShowText" x:FieldModifier="public" Tag="Text" Click="OnShowAs" AutomationProperties.Name="Text line">
-                                    <StackPanel>
-                                        <Canvas Width="128" Height="44">
-                                            <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="8"/>
-                                            <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="8"/>
-                                            <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="21"/>
-                                            <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="21"/>
-                                            <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="34"/>
-                                            <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="34"/>
-                                        </Canvas>
-                                        <TextBlock Text="Text line" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                                    </StackPanel>
-                                </Button>
-                            </UniformGrid>
+                            <StackPanel x:Name="ShowAsPart" x:FieldModifier="public">
+                                <Border x:Name="ShowAsLine" x:FieldModifier="public" Style="{StaticResource FirstLine}">
+                                    <DockPanel>
+                                        <ui:ResetButton x:Name="ShowAsReset" x:FieldModifier="public" DockPanel.Dock="Right" Click="OnShowAsReset"
+                                                        AutomationProperties.Name="Reset Show as" ToolTip="Use this for every overlay again"/>
+                                        <TextBlock x:Name="ShowAsNote" x:FieldModifier="public" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource Secondary}"/>
+                                    </DockPanel>
+                                </Border>
+                                <UniformGrid Columns="3" Margin="-4,8,-4,8">
+                                    <Button x:Name="ShowTiles" x:FieldModifier="public" Tag="Tiles" Click="OnShowAs" AutomationProperties.Name="Tiles">
+                                        <StackPanel>
+                                            <Canvas Width="128" Height="44">
+                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#0FA0D8" Canvas.Left="2" Canvas.Top="3"/>
+                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="45" Canvas.Top="3"/>
+                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="88" Canvas.Top="3"/>
+                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="2" Canvas.Top="25"/>
+                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#2ECC71" Canvas.Left="45" Canvas.Top="25"/>
+                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#5C9DED" Canvas.Left="88" Canvas.Top="25"/>
+                                            </Canvas>
+                                            <TextBlock Text="Tiles" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="ShowBar" x:FieldModifier="public" Tag="Bar" Click="OnShowAs" AutomationProperties.Name="Bar">
+                                        <StackPanel>
+                                            <Canvas Width="128" Height="44">
+                                                <Rectangle Width="124" Height="16" RadiusX="3" RadiusY="3" Fill="#33445A" Canvas.Left="2" Canvas.Top="15"/>
+                                                <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#2ECC71" Canvas.Left="8" Canvas.Top="20"/>
+                                                <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="38" Canvas.Top="20"/>
+                                                <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="68" Canvas.Top="20"/>
+                                                <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="98" Canvas.Top="20"/>
+                                            </Canvas>
+                                            <TextBlock Text="Bar" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="ShowText" x:FieldModifier="public" Tag="Text" Click="OnShowAs" AutomationProperties.Name="Text line">
+                                        <StackPanel>
+                                            <Canvas Width="128" Height="44">
+                                                <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="8"/>
+                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="8"/>
+                                                <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="21"/>
+                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="21"/>
+                                                <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="34"/>
+                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="34"/>
+                                            </Canvas>
+                                            <TextBlock Text="Text line" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                </UniformGrid>
+                            </StackPanel>
                             <Border x:Name="BarNote" x:FieldModifier="public" Style="{StaticResource Line}">
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Everything on one line, in groups"/>
-                                    <TextBlock Text="Drag a group on the overlay, or in the list below, to move it. Size and shape do not apply here, so they are not shown."
+                                    <TextBlock x:Name="BarNoteTitle" Text="Everything on one line, in groups"/>
+                                    <TextBlock Text="Drag a group on the overlay by its name: left or right of another, or above or below. Drag a reading to move it inside its group. Size does not apply here, so it is not shown."
                                                TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                 </StackPanel>
+                            </Border>
+                            <Border x:Name="OwnArrangement" x:FieldModifier="public" Style="{StaticResource Line}">
+                                <DockPanel>
+                                    <ui:ResetButton x:Name="ResetArrangement" x:FieldModifier="public" DockPanel.Dock="Right" Words="Reset arrangement" Click="OnResetArrangement" VerticalAlignment="Center" ToolTip="The bar or text arranges itself again: across at the top or bottom of the screen, standing at a side"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Arranged by you"/>
+                                        <TextBlock Text="It keeps this shape wherever you put it" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </DockPanel>
                             </Border>
                             <Border x:Name="ArrangeLine" x:FieldModifier="public" Style="{StaticResource Line}">
                                 <DockPanel>
                                     <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
-                                        <UniformGrid Rows="1">
-                                            <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Width="70" Click="OnShape"/>
-                                            <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Width="70" Click="OnShape"/>
-                                            <Button x:Name="ShapeRow" Content="Row" Tag="Row" Width="70" Click="OnShape"/>
-                                            <Button x:Name="ShapeFree" Content="Freeform" Tag="Free" Width="70" Click="OnShape"/>
-                                        </UniformGrid>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Width="60" Click="OnShape"/>
+                                            <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Width="66" Click="OnShape"/>
+                                            <Button x:Name="ShapeRow" Content="Row" Tag="Row" Width="60" Click="OnShape"/>
+                                            <Button x:Name="ShapeFree" Content="Freeform (advanced)" Tag="Free" Width="140" Click="OnShape"/>
+                                        </StackPanel>
                                     </Border>
+                                    <ui:ResetButton x:Name="ArrangeReset" x:FieldModifier="public" DockPanel.Dock="Right" Margin="8,0,8,0" Click="OnArrangeReset"
+                                                    AutomationProperties.Name="Reset Arrange" ToolTip="Use this for every overlay again"/>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="Arrange"/>
-                                        <TextBlock x:Name="ArrangeNote" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                        <TextBlock x:Name="ArrangeNote" x:FieldModifier="public" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -174,7 +199,7 @@
                                     <ui:SwitchBox x:Name="SnapBox" Style="{StaticResource Switch}" Click="OnSnap" AutomationProperties.Name="Snap to grid">
                                         <StackPanel>
                                             <TextBlock Text="Snap to grid"/>
-                                            <TextBlock Text="Tiles line up with each other as you move them" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                            <TextBlock Text="Tiles line up as you move or resize them" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                         </StackPanel>
                                     </ui:SwitchBox>
                                 </Border>
@@ -200,8 +225,55 @@
                             </Border>
                         </StackPanel>
                     </Border>
+                    <TextBlock Text="Separate overlays" Style="{StaticResource CardTitle}"/>
+                    <Border x:Name="PiecesLine" Style="{StaticResource CardBox}">
+                        <StackPanel>
+                            <DockPanel Margin="0,8,0,8">
+                                <Button x:Name="PiecesHelp" x:FieldModifier="public" DockPanel.Dock="Right" Content="Show me how" Click="OnPiecesHelp" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="PiecesCount" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                                <StackPanel>
+                                    <TextBlock Text="Split your readings into up to 4 overlays" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="PiecesNote" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <StackPanel x:Name="PiecesList" Margin="0,0,0,8"/>
+                            <UniformGrid Columns="2" Margin="0,0,0,8">
+                                <Border Background="{StaticResource Input}" CornerRadius="4" Padding="10,8" Margin="0,0,4,0">
+                                    <StackPanel>
+                                        <Canvas Width="150" Height="54">
+                                            <Rectangle Width="56" Height="37" RadiusX="4" RadiusY="4" Fill="#0B131B" Stroke="#3A4859" StrokeThickness="1" Canvas.Left="6" Canvas.Top="8"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#0FA0D8" Canvas.Left="10" Canvas.Top="12"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="36" Canvas.Top="12"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="10" Canvas.Top="28"/>
+                                            <Path Data="M0,5 H26 M20,0 L26,5 L20,10" Stroke="#DFE7EF" StrokeThickness="1.5" Canvas.Left="74" Canvas.Top="22"/>
+                                            <Rectangle Width="32" Height="21" RadiusX="4" RadiusY="4" Fill="#0B131B" Stroke="#17A9E1" StrokeThickness="1.5" Canvas.Left="112" Canvas.Top="16"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="117" Canvas.Top="20"/>
+                                        </Canvas>
+                                        <TextBlock Text="Split" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Drag a tile far away from the others and let go." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{StaticResource Input}" CornerRadius="4" Padding="10,8" Margin="4,0,0,0">
+                                    <StackPanel>
+                                        <Canvas Width="150" Height="54">
+                                            <Rectangle Width="32" Height="21" RadiusX="4" RadiusY="4" Fill="#0B131B" Stroke="#3A4859" StrokeThickness="1" Canvas.Left="6" Canvas.Top="16"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="11" Canvas.Top="20"/>
+                                            <Path Data="M0,5 H26 M20,0 L26,5 L20,10" Stroke="#DFE7EF" StrokeThickness="1.5" Canvas.Left="50" Canvas.Top="22"/>
+                                            <Rectangle Width="56" Height="37" RadiusX="4" RadiusY="4" Fill="#0B131B" Stroke="#17A9E1" StrokeThickness="1.5" Canvas.Left="88" Canvas.Top="8"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#0FA0D8" Canvas.Left="92" Canvas.Top="12"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="118" Canvas.Top="12"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="92" Canvas.Top="28"/>
+                                            <Rectangle Width="22" Height="13" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="118" Canvas.Top="28"/>
+                                        </Canvas>
+                                        <TextBlock Text="Combine" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Drag an overlay by its Move handle and drop it on another." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
                     <StackPanel x:Name="BarGroupsPart" Visibility="Collapsed">
-                        <TextBlock Text="Groups on the bar" Style="{StaticResource CardTitle}" Margin="2,4,0,0"/>
+                        <TextBlock x:Name="BarGroupsTitle" Text="Groups on the bar" Style="{StaticResource CardTitle}" Margin="2,4,0,0"/>
                         <TextBlock Text="The top one is first on the left. Drag to move a group. Click its square to change its colour, which is the same in every layout." Style="{StaticResource PageNote}" Margin="2,1,0,6"/>
                         <Border Style="{StaticResource CardBox}">
                             <ui:BarGroupList x:Name="BarList" x:FieldModifier="public"/>
@@ -211,7 +283,7 @@
 
                 <StackPanel x:Name="PageBoxes" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Readings" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="Switch a reading on to show it. Click its name for its colour, limits and alert. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Switch a reading on to show it. Click its name for its colour, limits and alert. Limits are global: the same in every layout. Tiles, the bar and the text line each have their own colours." Style="{StaticResource PageNote}"/>
                     <ui:FpsSetupCard x:Name="FpsCard" x:FieldModifier="public" Visibility="Collapsed"/>
                     <Border x:Name="GpuToolCard" Style="{StaticResource CardBox}" Visibility="Collapsed">
                         <StackPanel>
@@ -231,43 +303,65 @@
                         </Border>
                         </StackPanel>
                     </Border>
+                    <Border x:Name="NewPieceLine" x:FieldModifier="public" Style="{StaticResource CardBox}">
+                        <DockPanel Margin="0,8,0,8">
+                            <Border x:Name="NewPieceTrack" DockPanel.Dock="Right" Style="{StaticResource Segments}"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="New readings go to"/>
+                                <TextBlock Text="The overlay a reading joins when you switch it on" FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
                     <StackPanel x:Name="Host"/>
                 </StackPanel>
 
                 <StackPanel x:Name="PageAppearance" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Appearance" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="For every layout, saved straight away." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Global settings: for every layout, saved straight away." Style="{StaticResource PageNote}"/>
                     <TextBlock Text="See-through" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
-                            <Border Style="{StaticResource FirstLine}">
+                            <Border x:Name="PanelLine" Style="{StaticResource FirstLine}">
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=PanelSlider, StringFormat={}{0:0%}}"/>
-                                    <Slider x:Name="PanelSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.2" Maximum="1"
+                                    <Slider x:Name="PanelSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.2" Maximum="1" AutomationProperties.Name="Background opacity"
                                             TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="OnPanelOpacity" ToolTip="How solid the panel behind the tiles is"/>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Background opacity"/>
-                                        <ui:InfoTip Of="{Binding ElementName=PanelSlider}"/>
+                                    <ui:ResetButton x:Name="PanelReset" x:FieldModifier="public" DockPanel.Dock="Right" Margin="0,0,10,0" Click="OnPanelReset"
+                                                    AutomationProperties.Name="Reset Background opacity" ToolTip="Use this for every overlay again"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Background opacity"/>
+                                            <ui:InfoTip Of="{Binding ElementName=PanelSlider}"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="PanelNote" x:FieldModifier="public" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border Style="{StaticResource Line}">
+                            <Border x:Name="BoxLine" Style="{StaticResource Line}">
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=BoxSlider, StringFormat={}{0:0%}}"/>
-                                    <Slider x:Name="BoxSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.25" Maximum="1"
+                                    <Slider x:Name="BoxSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.25" Maximum="1" AutomationProperties.Name="Tile opacity"
                                             TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="OnBoxOpacity" ToolTip="How solid the tile backgrounds are"/>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Tile opacity"/>
-                                        <ui:InfoTip Of="{Binding ElementName=BoxSlider}"/>
+                                    <ui:ResetButton x:Name="BoxReset" x:FieldModifier="public" DockPanel.Dock="Right" Margin="0,0,10,0" Click="OnBoxReset"
+                                                    AutomationProperties.Name="Reset Tile opacity" ToolTip="Use this for every tile again"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Tile opacity"/>
+                                            <ui:InfoTip Of="{Binding ElementName=BoxSlider}"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="BoxNote" x:FieldModifier="public" FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border Style="{StaticResource Line}">
+                            <Border x:Name="FadeLine" Style="{StaticResource Line}">
                                 <ui:SwitchBox x:Name="FadeBox" x:FieldModifier="public" AutomationProperties.Name="Fade all tiles' text and bars" Style="{StaticResource Switch}" Click="OnFade"
                                           ToolTip="The text and bars fade together with the tile">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Fade all tiles' text and bars"/>
-                                        <ui:InfoTip Of="{Binding ElementName=FadeBox}"/>
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Fade all tiles' text and bars"/>
+                                            <ui:InfoTip Of="{Binding ElementName=FadeBox}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Global. A tile alarm always shows in full" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                     </StackPanel>
                                 </ui:SwitchBox>
                             </Border>
@@ -348,9 +442,9 @@
                             <Border Style="{StaticResource Line}">
                                 <DockPanel>
                                     <ui:SwitchBox x:Name="PcNameBox" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="OnPcName" Margin="10,0,0,0"
-                                                  VerticalAlignment="Center" ToolTip="Shows the name at the top left of the overlay" AutomationProperties.Name="Show overlay name"/>
+                                                  VerticalAlignment="Center" ToolTip="Shows the name in the title bar" AutomationProperties.Name="Show overlay name"/>
                                     <TextBox x:Name="OverlayNameBox" x:FieldModifier="public" DockPanel.Dock="Right" Width="200" MaxLength="32" LostFocus="OnOverlayName" KeyDown="OnOverlayNameKey"
-                                             AutomationProperties.Name="Overlay name" ToolTip="Shown at the top left of the overlay (Enter to apply). Clear it to use the PC name."/>
+                                             AutomationProperties.Name="Overlay name" ToolTip="Shown in the title bar (Enter to apply). Clear it to use the PC name."/>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="Overlay name"/>
                                         <ui:InfoTip Of="{Binding ElementName=OverlayNameBox}"/>
@@ -363,7 +457,7 @@
 
                 <StackPanel x:Name="PageAlerts" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Alerts" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="Keep the overlay out of the way until it matters." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Get told when a reading passes its limits." Style="{StaticResource PageNote}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <Border Style="{StaticResource FirstLine}">
@@ -471,7 +565,7 @@
                             <StackPanel Margin="4,0">
                                 <Border Style="{StaticResource FirstLine}">
                                     <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=DelaySlider, StringFormat={}{0:0} s}"/>
+                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Width="78" Text="{Binding Value, ElementName=DelaySlider, Converter={StaticResource Seconds}}"/>
                                         <Slider x:Name="DelaySlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0" Maximum="60" Value="0"
                                                 TickFrequency="1" SmallChange="1" LargeChange="5" IsSnapToTickEnabled="True" ValueChanged="OnAlertDelay" ToolTip="How long a reading must stay past its Warning number before the alert appears. 0 shows it right away."/>
                                         <StackPanel VerticalAlignment="Center">
@@ -485,7 +579,7 @@
                                 </Border>
                                 <Border Style="{StaticResource Line}">
                                     <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=StaySlider, StringFormat={}{0:0} s}"/>
+                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Width="78" Text="{Binding Value, ElementName=StaySlider, Converter={StaticResource Seconds}}"/>
                                         <Slider x:Name="StaySlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="1" Maximum="60" Value="5"
                                                 TickFrequency="1" SmallChange="1" LargeChange="5" IsSnapToTickEnabled="True" ValueChanged="OnAlertStay" ToolTip="How long the alert stays on screen once its reading is back to normal"/>
                                         <StackPanel VerticalAlignment="Center">
@@ -499,7 +593,7 @@
                                 </Border>
                                 <Border Style="{StaticResource Line}">
                                     <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=PeekSlider, StringFormat={}{0:0} s}"/>
+                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Width="78" Text="{Binding Value, ElementName=PeekSlider, Converter={StaticResource Seconds}}"/>
                                         <Slider x:Name="PeekSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="3" Maximum="60" Value="5"
                                                 TickFrequency="1" SmallChange="1" LargeChange="5" IsSnapToTickEnabled="True" ValueChanged="OnPeek" ToolTip="How long the overlay stays up after you click the bell in the corner of the screen"/>
                                         <StackPanel VerticalAlignment="Center">
@@ -519,7 +613,7 @@
 
                 <StackPanel x:Name="PageControls" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Controls" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="Hotkeys, locking, and the buttons on the overlay." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Hotkeys, locking, the title bar, and the overlay's position." Style="{StaticResource PageNote}"/>
                     <TextBlock Text="Hotkeys" Style="{StaticResource CardTitle}"/>
                     <ui:HotkeysCard x:Name="Hotkeys" x:FieldModifier="public"/>
                     <TextBlock Text="Lock" Style="{StaticResource CardTitle}"/>
@@ -546,12 +640,12 @@
                             </Border>
                         </StackPanel>
                     </Border>
-                    <TextBlock Text="Top row of the overlay" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Title bar" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <Border Style="{StaticResource FirstLine}">
                                 <ui:SwitchBox x:Name="HideHeaderBox" x:FieldModifier="public" AutomationProperties.Name="Hide it until I point at the overlay" Style="{StaticResource Switch}" Click="OnHideHeader"
-                                              ToolTip="The top row (name, close, settings, lock) fades away and the overlay takes less room. Rest the pointer on the overlay to bring it back; until then clicks go to the game.">
+                                              ToolTip="The title bar (name, close, settings, lock) fades away and takes no room. Rest the pointer on the overlay to bring it back; until then clicks go to the game.">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="Hide it until I point at the overlay"/>
@@ -563,9 +657,9 @@
                             </Border>
                             <Border x:Name="WakeLine" x:FieldModifier="public" Style="{StaticResource Line}">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=WakeSlider, StringFormat={}{0:0.0} s}"/>
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Width="78" Text="{Binding Value, ElementName=WakeSlider, Converter={StaticResource Seconds}}"/>
                                     <Slider x:Name="WakeSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.5" Maximum="3" Value="1"
-                                            TickFrequency="0.5" SmallChange="0.5" LargeChange="0.5" IsSnapToTickEnabled="True" ValueChanged="OnWake" ToolTip="How long the pointer rests on the overlay before the top row comes back."/>
+                                            TickFrequency="0.5" SmallChange="0.5" LargeChange="0.5" IsSnapToTickEnabled="True" ValueChanged="OnWake" ToolTip="How long the pointer rests on the overlay before the title bar comes back."/>
                                     <StackPanel VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="Bring it back after"/>
@@ -576,7 +670,7 @@
                             </Border>
                             <Border Style="{StaticResource Line}">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=CloseWaitSlider, StringFormat={}{0:0} s}"/>
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Width="78" Text="{Binding Value, ElementName=CloseWaitSlider, Converter={StaticResource Seconds}}"/>
                                     <Slider x:Name="CloseWaitSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="1" Maximum="10" Value="2"
                                             TickFrequency="1" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" ValueChanged="OnCloseWait" ToolTip="After the first click the X turns red. Click it again within this time to close the app."/>
                                     <StackPanel VerticalAlignment="Center">
@@ -584,18 +678,18 @@
                                             <TextBlock Text="Second click on X within"/>
                                             <ui:InfoTip Of="{Binding ElementName=CloseWaitSlider}"/>
                                         </StackPanel>
-                                        <TextBlock Text="The first click turns it red, the second closes the app" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                        <TextBlock Text="Closing the app takes two clicks" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
                         </StackPanel>
                     </Border>
-                    <TextBlock Text="Position" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Position and size" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <Border Style="{StaticResource FirstLine}">
                             <DockPanel>
                                 <ui:ResetButton x:Name="ResetPositionButton" x:FieldModifier="public" DockPanel.Dock="Right" Words="Reset position and size" Click="OnResetPosition"/>
-                                <TextBlock Text="Overlay in the wrong place?" VerticalAlignment="Center"/>
+                                <TextBlock Text="Overlay in the wrong place or too big?" VerticalAlignment="Center"/>
                             </DockPanel>
                         </Border>
                     </Border>

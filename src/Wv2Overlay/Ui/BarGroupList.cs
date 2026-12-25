@@ -109,6 +109,7 @@ namespace Wv2Overlay.Ui
 
         public void Refresh()
         {
+            Visibility = _vm.IsGroupElsewhere(Group) ? Visibility.Collapsed : Visibility.Visible;
             bool on = _vm.IsGroupOn(Group);
             ReadingsText.Text = string.Join(", ", _vm.GroupList(Group).Select(_vm.TitleOf));
             ReadingsText.SetResourceReference(TextBlock.ForegroundProperty, on ? "Text" : "Secondary");
@@ -152,6 +153,7 @@ namespace Wv2Overlay.Ui
         }
 
         public IReadOnlyList<BarGroupRow> Rows => Children.Cast<BarGroupRow>().ToList();
+        private IReadOnlyList<BarGroupRow> Seen => Rows.Where(r => r.Visibility == Visibility.Visible).ToList();      // a group in another overlay has no line
         public BarGroupRow Row(string group) => Rows.First(r => r.Group == group);
 
         /// <summary>The group whose options are open; null for none.</summary>
@@ -195,16 +197,17 @@ namespace Wv2Overlay.Ui
         /// <summary>Outlines the group held, or the one with its options open, here and on the overlay.</summary>
         private void Mark()
         {
-            foreach (var row in Rows) row.Mark(first: Children.IndexOf(row) == 0, held: row.Group == _held);
+            foreach (var row in Rows) row.Mark(first: row == Seen.FirstOrDefault(), held: row.Group == _held);
             _vm!.MarkedGroup = IsVisible ? _held ?? Open : null;
         }
 
         private void Step(string group, int by)
         {
-            var others = _vm!.BarGroups.Where(g => g != group).ToList();
-            int at = _vm.BarGroups.ToList().IndexOf(group) + by;
+            var groups = Seen.Select(r => r.Group).ToList();
+            var others = groups.Where(g => g != group).ToList();
+            int at = groups.IndexOf(group) + by;
             if (at < 0 || at > others.Count) return;
-            _vm.PlaceGroup(group, others, at);
+            _vm!.PlaceGroup(group, others, at);
             Row(group).Grip.Focus();                // moving the line in the list takes the focus away
             Row(group).BringIntoView();
         }
@@ -227,7 +230,7 @@ namespace Wv2Overlay.Ui
         public void DragTo(double y)
         {
             if (_held == null) return;
-            var others = Rows.Where(r => r.Group != _held).ToList();
+            var others = Seen.Where(r => r.Group != _held).ToList();
             int at = others.Count(r => r.TranslatePoint(new Point(0, r.ActualHeight / 2), this).Y < y);
             _vm!.PlaceGroup(_held, others.Select(r => r.Group).ToList(), at);
             Row(_held).BringIntoView();
