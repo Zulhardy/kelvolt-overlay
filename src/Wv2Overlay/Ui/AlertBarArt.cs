@@ -49,12 +49,12 @@ namespace Wv2Overlay.Ui
         {
             if (Box is not { } box || Overlay is not { } vm || ActualWidth <= 0 || box.Box.Width <= 0) return;
             double width = box.Box.Width, s = ActualWidth / width;
-            var tile = box.Tile ?? vm.Tiles[0];      // the pin block follows the pins' opacity
+            var fade = vm.FadeOf(box.Tile);
             dc.PushTransform(new ScaleTransform(s, s));
-            dc.PushOpacity(tile.BoxOpacity);
+            dc.PushOpacity(fade.Box);
             dc.DrawRoundedRectangle(Panel, null, new Rect(1, 1, width - 2, BarLayout.Height - 2), 6, 6);
             dc.Pop();
-            dc.PushOpacity(tile.ContentOpacity);
+            dc.PushOpacity(fade.Content);
             double left = Pad + BarLayout.Measure(NameOf(vm, box.Id), BarLayout.NameSize);
             Write(dc, NameOf(vm, box.Id), Pad, BarLayout.NameSize, TextLineArt.LabelBrush);
             if (box.Id == "pins") BarArt.DrawPins(dc, vm, left + Gap, vm.Look);

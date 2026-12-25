@@ -85,6 +85,7 @@ namespace Wv2Overlay.Ui
                     var (g, area, pin) = (gauges[i], areas[i], Overlay!.Tiles[i]);
                     double amps = _glide!.At(i, Step), fill = double.IsNaN(amps) ? 0 : Math.Clamp(amps / FullPin, 0, 1) * CanvasHeight;
                     var filled = new Rect(area.X, CanvasHeight - fill, area.Width, fill);
+                    dc.PushOpacity(pin.ContentOpacity);
                     dc.PushClip(new RectangleGeometry(area, Corner, Corner));
                     Flood(dc, Look, g.Colour, filled);
                     // white on the dark tile; where the fill has risen behind the text, the colour that reads on it
@@ -97,6 +98,7 @@ namespace Wv2Overlay.Ui
                         Text(dc, pin.ValueText, middle, 84, BoxText.Value, ink, room);
                         dc.Pop();
                     }
+                    dc.Pop();
                     dc.Pop();
                 }
             });

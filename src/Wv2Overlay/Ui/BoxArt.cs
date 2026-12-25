@@ -84,7 +84,7 @@ namespace Wv2Overlay.Ui
         {
             using var dc = layer.RenderOpen();
             if (parts.Count == 0 || Box == null || Overlay == null || ActualHeight <= 0) return;
-            double scale = ActualHeight / CanvasHeight, opacity = (Box.Tile ?? Overlay.Tiles[0]).ContentOpacity;
+            double scale = ActualHeight / CanvasHeight, opacity = PinsApart ? 1 : Overlay.FadeOf(Box.Tile).Content;
             dc.PushTransform(new ScaleTransform(scale, scale));      // no rounded corners to cut here: every line keeps inside its graph
             if (opacity < 1) dc.PushOpacity(opacity);
             foreach (var part in parts) part(dc);
@@ -156,18 +156,33 @@ namespace Wv2Overlay.Ui
             DrawGraphs();
         }
 
+        /// <summary>True when each pin is a tile of its own, faded by itself.</summary>
+        private bool PinsApart => Design == BoxDesign.PinTiles && Box!.Tile == null;
+
         private void Paint(DrawingContext dc)
         {
             if (Box == null || Overlay == null || ActualWidth <= 0 || ActualHeight <= 0) return;
-            var tile = Box.Tile ?? Overlay.Tiles[0];                 // the pin block follows the pin boxes' opacity
+            var fade = Overlay.FadeOf(Box.Tile);
             double width = Begin(dc);
-            bool pinTiles = Design == BoxDesign.PinTiles && Box.Tile == null;
-            if (pinTiles) dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width, CanvasHeight));      // the gaps show the panel, but still take the mouse
-            dc.PushOpacity(tile.BoxOpacity);
-            foreach (var area in pinTiles ? PinTileAreas(width) : new[] { new Rect(0, 0, width, CanvasHeight) })
-                dc.DrawRoundedRectangle(Look == BoxLook.Flat ? BoxBrush : ShadedBox, null, area, pinTiles ? Corner : 0, pinTiles ? Corner : 0);
-            dc.Pop();
-            dc.PushOpacity(tile.ContentOpacity);
+            bool pinTiles = PinsApart;
+            var back = Look == BoxLook.Flat ? BoxBrush : ShadedBox;
+            if (pinTiles)
+            {
+                dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width, CanvasHeight));      // the gaps show the panel, but still take the mouse
+                foreach (var (area, pin) in PinTileAreas(width).Zip(Overlay.Tiles))
+                {
+                    dc.PushOpacity(pin.BoxOpacity);
+                    dc.DrawRoundedRectangle(back, null, area, Corner, Corner);
+                    dc.Pop();
+                }
+            }
+            else
+            {
+                dc.PushOpacity(fade.Box);
+                dc.DrawRectangle(back, null, new Rect(0, 0, width, CanvasHeight));
+                dc.Pop();
+            }
+            dc.PushOpacity(pinTiles ? 1 : fade.Content);
             if (Box.Id == "checks") Checks(dc, width);
             else if (pinTiles) PaintPinTiles(width);
             else if (Design >= BoxDesign.LLevel) PaintLarge(dc, width);

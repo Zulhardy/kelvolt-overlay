@@ -550,6 +550,7 @@ namespace Wv2Overlay.Ui
                 }
                 if (ResolveTile(info.Id) is { } tile) Paint(info.Id, tile, style, tile.Trend?.Value ?? double.NaN);
             }
+            FadeTiles();
         }
 
         private void NamePins()
@@ -580,22 +581,32 @@ namespace Wv2Overlay.Ui
             set { if (Set(ref _tileOpacity, Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, value)))) ApplyBoxOpacity(); }
         }
 
-        /// <summary>Global value for every tile, then each of the layout's own values on top.</summary>
         private void ApplyBoxOpacity()
         {
-            foreach (var t in AllTiles()) t.BoxOpacity = _tileOpacity;
-            foreach (var item in Custom.Tiles)
-            {
-                if (item.Opacity is not double o) continue;
-                if (item.Id == "pins") { foreach (var t in Tiles) t.BoxOpacity = o; }
-                else if (ResolveTile(item.Id) is { } tile) tile.BoxOpacity = o;
-            }
-            foreach (var t in AllTiles()) t.ContentOpacity = _fadeContent ? t.BoxOpacity : 1.0;
+            FadeTiles();
             Repaint();
         }
 
-        private System.Collections.Generic.IEnumerable<TileViewModel> AllTiles() =>
-            Tiles.Concat(Metrics).Concat(Temps).Concat(GpuTemps).Concat(Clocks).Concat(Performance).Concat(Fps).Append(GpuPower).Append(CpuClock).Append(RamUsed).Append(RamClock).Append(PinMax).Append(PinImbalance).Append(Checks);
+        /// <summary>Global value for every tile, or the layout's own value for it; solid while it warns, so a warning can always be seen.</summary>
+        private void FadeTiles()
+        {
+            foreach (var info in ComponentCatalog.All)
+            {
+                double faded = Custom.Tiles.FirstOrDefault(t => t.Id == info.Id)?.Opacity ?? _tileOpacity;
+                foreach (var tile in info.Id == "pins" ? Tiles : ResolveTile(info.Id) is { } one ? new[] { one } : Array.Empty<TileViewModel>())
+                {
+                    tile.BoxOpacity = ShowsWarning(info.Id, tile) ? 1.0 : faded;
+                    tile.ContentOpacity = _fadeContent ? tile.BoxOpacity : 1.0;
+                }
+            }
+        }
+
+        /// <summary>A clock's limits are zones on its dial, not a warning, unless the user asked for an alert on it.</summary>
+        public bool ShowsWarning(string id, TileViewModel tile) => tile.Level != BoxLevel.Normal && (tile.ColourByLevel || AlertsOn && IsWatched(id));
+
+        /// <summary>How solid a tile's background and its text and bars are drawn; null for the pins as one tile, which is as solid as the most solid of them.</summary>
+        public (double Box, double Content) FadeOf(TileViewModel? tile) =>
+            tile != null ? (tile.BoxOpacity, tile.ContentOpacity) : (Tiles.Max(t => t.BoxOpacity), Tiles.Max(t => t.ContentOpacity));
 
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Tiles { get; }
         public System.Collections.Generic.IReadOnlyList<TileViewModel> Metrics { get; }
