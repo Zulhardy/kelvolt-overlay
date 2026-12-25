@@ -26,7 +26,7 @@ namespace Wv2Overlay.Ui
         private static int PiecesOf(IEnumerable<CustomItemViewModel> tiles) => tiles.Select(t => t.Piece).DefaultIfEmpty().Max() + 1;
 
         /// <summary>Every piece has its own window, also the only one in Free: its panel follows the readings and has no place for a top row. As a bar or as text every piece is one of its own.</summary>
-        public bool ShowsPieces => PieceCount > 1 || IsFree;
+        public bool ShowsPieces => PieceCount > 1 || Usual.IsFree;
 
         public bool CanSplit => PieceCount < LayoutPieces.Max;
 
@@ -43,10 +43,10 @@ namespace Wv2Overlay.Ui
         public void SetPlace(int piece, LayoutPiece place, bool byUser = true)
         {
             int count = PieceCount;
-            if ((count < 2 && !IsFree) || piece < 0 || piece >= count || (HasPlace(piece) && PlaceOf(piece) == place)) return;
+            if ((count < 2 && !Usual.IsFree) || piece < 0 || piece >= count || (HasPlace(piece) && PlaceOf(piece) == place)) return;
             if (byUser && piece < _tileSpots.Count) _tileSpots[piece] = null;
             bool clean = _baseline != null && !HasUnsavedChanges;
-            var spot = new Spot(place, IsFree && TilesOf(piece).Count > 0 ? AreaOfPiece(piece).TopLeft : null);
+            var spot = new Spot(place, FormatOf(piece).IsFree && TilesOf(piece).Count > 0 ? AreaOfPiece(piece).TopLeft : null);
             if (HasPlace(piece)) _spots[piece] = spot; else _spots.Add(spot);
             if (clean) Rebase();      // moving the overlay is not an edit
             Touched();
@@ -64,13 +64,15 @@ namespace Wv2Overlay.Ui
             int count = PiecesOf(all);
             if (all.Count(t => t.Piece == tile.Piece) == 1) { SetPlace(tile.Piece, place); return tile.Piece; }
             if (count >= LayoutPieces.Max) return -1;
-            if (count == 1 && !(IsFree && HasPlace(0)))
+            if (count == 1 && !(Usual.IsFree && HasPlace(0)))
             {
                 _spots.Clear();
-                _spots.Add(new Spot(OverlayPlace?.Invoke() ?? new LayoutPiece(0, 0), IsFree ? AreaOfPiece(0).TopLeft : null));
+                _spots.Add(new Spot(OverlayPlace?.Invoke() ?? new LayoutPiece(0, 0), Usual.IsFree ? AreaOfPiece(0).TopLeft : null));
             }
+            if (_ownFormats) _formats.Add(FormatOf(tile.Piece));      // it starts like the one it comes from
             tile.Piece = count;
             _spots.Add(new Spot(place, null));
+            if (_tileSpots.Count > 0) _tileSpots.Add(null);
             Arranged();
             Touched();
             return count;
@@ -83,7 +85,10 @@ namespace Wv2Overlay.Ui
             var tile = Tiles.FirstOrDefault(t => t.Id == id);
             if (tile == null || piece < 0 || piece >= PieceCount) return;
             var others = TilesOf(piece).Where(t => t != tile).ToList();
-            bool stays = IsFree && box != null && tile.Piece == piece;      // the order does not show there
+            bool free = FormatOf(piece).IsFree;
+            bool stays = free && box != null && tile.Piece == piece;      // the order does not show there
+            if (free && !FormatOf(tile.Piece).IsFree) tile.Free = new Rect(SizeInFree(id, piece));
+            else if (_ownFormats && tile.Piece != piece) tile.Free = null;      // its place was among other tiles
             tile.Piece = piece;
             if (others.Count > 0)
             {
@@ -92,7 +97,7 @@ namespace Wv2Overlay.Ui
                     Tiles.Remove(tile);
                     Tiles.Insert(at < others.Count ? Tiles.IndexOf(others[Math.Max(0, at)]) : Tiles.IndexOf(others[^1]) + 1, tile);
                 }
-                if (IsFree && tile.Free is Rect own)
+                if (free && tile.Free is Rect own)
                 {
                     var around = Bounds(others);
                     tile.Free = Landing(id, piece, box ?? new Rect(new Point(around.X, around.Bottom), own.Size));
@@ -103,11 +108,12 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
-        /// <summary>Puts all readings in one piece, where the first one is. In Free each piece keeps its arrangement and goes below or beside the others.</summary>
+        /// <summary>Puts all readings in one piece, where the first one is and looking like that one. In Free each piece keeps its arrangement and goes below or beside the others.</summary>
         public void Combine()
         {
             if (PieceCount < 2) return;
             var all = AllTiles();
+            for (int p = 1; p < PieceCount; p++) ReadyForFree(p, 0);
             var whole = Rect.Empty;
             foreach (var piece in all.Where(t => t.Free != null).GroupBy(t => t.Piece).OrderBy(g => g.Key))
             {
@@ -132,13 +138,20 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
-        /// <summary>Puts the readings of one piece into another, which keeps its place and size.</summary>
+        /// <summary>A piece that goes into one with places in Free brings the places its tiles have now, if it has none.</summary>
+        private void ReadyForFree(int piece, int into)
+        {
+            if (FormatOf(into).HasFreeTiles && !FormatOf(piece).HasFreeTiles) FreeFromCurrent(piece, FormatOf(piece).Shape, shown: true);
+        }
+
+        /// <summary>Puts the readings of one piece into another, which keeps its place, size and format.</summary>
         /// <param name="corner">In Free: where its corner is among the boxes of the other. Its readings keep their arrangement and go to the nearest place that covers nothing.</param>
         /// <param name="before">In the other shapes: its readings come first.</param>
         public void Combine(int piece, int into, Point? corner = null, bool before = false)
         {
             int count = PieceCount;
             if (piece == into || piece < 0 || into < 0 || piece >= count || into >= count) return;
+            ReadyForFree(piece, into);
             var all = AllTiles();
             var moved = all.Where(t => t.Piece == piece).ToList();
             var free = moved.Where(t => t.Free != null).ToList();
@@ -160,7 +173,7 @@ namespace Wv2Overlay.Ui
             }
             foreach (var tile in moved) tile.Piece = into;
             for (int i = 0; i < _barOff.Count; i++) if (_barOff[i].Piece == piece) _barOff[i] = _barOff[i] with { Piece = into };
-            _activePiece = into;
+            _activePiece = _edited = into;
             Renumber();
             Arranged();
             Touched();
@@ -174,13 +187,15 @@ namespace Wv2Overlay.Ui
         public Rect AreaOfPiece(int piece) => Bounds(TilesOf(piece));
 
         /// <summary>The design size of a piece's tiles, without a title bar or the space around them.</summary>
-        public Size PieceSize(int piece)
+        public Size PieceSize(int piece) => PieceSize(piece, FormatOf(piece).Shape);
+
+        private Size PieceSize(int piece, LayoutShape shape)
         {
             var tiles = TilesOf(piece);
             if (tiles.Count == 0) return new Size();
-            if (IsFree) return Bounds(tiles).Size;
+            if (shape == LayoutShape.Free) return Bounds(tiles).Size;
             var spans = tiles.Select(t => t.Span).ToList();
-            return new Size(ColumnsOf(piece) * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.Rows(ShapeOf(piece), spans) * (_roomy ? ShapeLayout.RoomyRow : ShapeLayout.CompactRow));
+            return new Size(ColumnsOf(piece, shape) * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.Rows(ShapeOf(piece, shape), spans) * (FormatOf(piece).Roomy ? ShapeLayout.RoomyRow : ShapeLayout.CompactRow));
         }
 
         /// <summary>The design size of the window of a piece shown as a bar or as text, which the view model knows how to measure.</summary>
@@ -192,30 +207,37 @@ namespace Wv2Overlay.Ui
         /// </summary>
         public bool StripStands(int piece)
         {
-            if (_textLine && _shape != LayoutShape.Grid) return _shape == LayoutShape.Column;
+            var format = FormatOf(piece);
+            if (format.ShowAs == ShowAs.Text && format.Shape != LayoutShape.Grid) return format.Shape == LayoutShape.Column;
             if (PieceCount < 2) return false;
             var place = PlaceOf(piece);
             if (place.Stands || place.Lies) return place.Stands;
-            var tiles = _freeTiles ? AreaOfPiece(piece).Size : PieceSize(piece);
+            var tiles = format.FreeTiles ? AreaOfPiece(piece).Size : PieceSize(piece);
             return tiles.Height > tiles.Width;
         }
 
         private readonly List<Spot?> _tileSpots = new();      // where the pieces were as tiles, while they show as something else; null for one moved since
 
-        private void KeepTileSpots() { _tileSpots.Clear(); _tileSpots.AddRange(_spots.Select(s => (Spot?)s)); }
-
-        private void BackToTileSpots()
+        private void KeepTileSpot(int piece)
         {
-            if (_tileSpots.Count == _spots.Count && PieceCount == _spots.Count)
-                for (int p = 0; p < _spots.Count; p++) _spots[p] = _tileSpots[p] ?? _spots[p];
-            _tileSpots.Clear();
+            while (_tileSpots.Count < _spots.Count) _tileSpots.Add(null);
+            if (piece < _spots.Count) _tileSpots[piece] = _spots[piece];
+        }
+
+        private void BackToTileSpot(int piece)
+        {
+            if (piece >= _tileSpots.Count || piece >= _spots.Count) return;
+            _spots[piece] = _tileSpots[piece] ?? _spots[piece];
+            _tileSpots[piece] = null;
         }
 
         /// <summary>Grid columns a piece is laid out on. One of several Grid pieces is only as wide as its widest row; its rows break where they would in a full grid.</summary>
-        public int ColumnsOf(int piece)
+        public int ColumnsOf(int piece) => ColumnsOf(piece, FormatOf(piece).Shape);
+
+        private int ColumnsOf(int piece, LayoutShape own)
         {
             var spans = TilesOf(piece).Select(t => t.Span).ToList();
-            var shape = ShapeOf(piece);
+            var shape = ShapeOf(piece, own);
             int full = ShapeLayout.Columns(shape, spans);
             if (shape != LayoutShape.Grid || PieceCount < 2 || spans.Count == 0) return full;
             int widest = 0, row = 0;
@@ -228,7 +250,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>A Grid piece at the left or right side of the screen has its tiles one above the other.</summary>
-        private LayoutShape ShapeOf(int piece) => _shape == LayoutShape.Grid && PieceCount > 1 && PlaceOf(piece).Stands ? LayoutShape.Column : _shape;
+        private LayoutShape ShapeOf(int piece, LayoutShape own) => own == LayoutShape.Grid && PieceCount > 1 && PlaceOf(piece).Stands ? LayoutShape.Column : own;
 
         private static List<Rect> FreeBoxes(IEnumerable<CustomItemViewModel> tiles) => tiles.Where(t => t.Free != null).Select(t => t.Box).ToList();
 
@@ -244,18 +266,30 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < all.Count; i++) all[i].Piece = items[i].Piece;
             _barOff.Clear();
             _barOff.AddRange(off!);
-            if (used.Count > 0 && used[^1] >= used.Count) _tileSpots.Clear();      // the numbers change
+            var remembered = used.Where(p => p < _tileSpots.Count).Select(p => _tileSpots[p]).ToList();
+            _tileSpots.Clear();
+            _tileSpots.AddRange(remembered);
+            if (_ownFormats)
+            {
+                _edited = Math.Max(0, used.IndexOf(EditedPieceOf(used)));
+                var formats = used.Where(p => p < _formats.Count).Select(p => _formats[p]).ToList();
+                if (formats.Count == 0) formats.Add(Usual);
+                _formats.Clear();
+                _formats.AddRange(formats);
+                _ownFormats = formats.Count > 1;
+            }
             var kept = used.Where(p => p < _spots.Count).Select(p => _spots[p]).ToList();
             _spots.Clear();
             _spots.AddRange(kept);
             _activePiece = Math.Max(0, used.IndexOf(_activePiece));
         }
 
+        private int EditedPieceOf(IReadOnlyList<int> used) => used.Contains(_edited) ? _edited : used.DefaultIfEmpty().First();
+
         /// <summary>In Free: makes every piece one shape. What comes loose goes to the biggest part, or to the reading that was just put somewhere.</summary>
         private void Arranged(CustomItemViewModel? stays = null)
         {
-            if (!IsFree) return;
-            foreach (var piece in AllTiles().Where(t => t.Free != null).GroupBy(t => t.Piece))
+            foreach (var piece in AllTiles().Where(t => t.Free != null && FormatOf(t.Piece).IsFree).GroupBy(t => t.Piece))
             {
                 var tiles = piece.ToList();
                 int first = stays != null && tiles.Contains(stays) ? tiles.IndexOf(stays) : PieceLayout.InBiggest(tiles.Select(t => t.Box).ToList());
@@ -279,18 +313,18 @@ namespace Wv2Overlay.Ui
                 widest = Math.Max(widest, bounds.Width);
             }
             // rounded, as going to the file and back can change the last digit
-            return (top > 0 ? new Size(Math.Round(widest, 3), Math.Round(top, 3)) : IsFree ? FreeLayout.Empty : new Size(), offsets);
+            return (top > 0 ? new Size(Math.Round(widest, 3), Math.Round(top, 3)) : AnyFree ? FreeLayout.Empty : new Size(), offsets);
         }
 
         /// <summary>From the corner of all readings of a piece, in design units, to the corner of those showing.</summary>
         internal Vector LeftOut(int piece)
         {
-            if (!IsFree || TilesOf(piece).Count == 0) return new Vector();
+            if (!FormatOf(piece).IsFree || TilesOf(piece).Count == 0) return new Vector();
             return AreaOfPiece(piece).TopLeft - Bounds(AllTiles().Where(t => t.Piece == piece)).TopLeft;
         }
 
         /// <summary>The file has the places the pieces have with nothing left out.</summary>
-        private LayoutPiece[] SavedPlaces() => _spots.Select((s, p) => Moved(s.Place, -LeftOut(p))).ToArray();
+        private LayoutPiece[] SavedPlaces() => _spots.Select((s, p) => Moved(s.Place, -LeftOut(p)) with { Format = _ownFormats ? FormatOf(p) : null }).ToArray();
 
         private LayoutPiece Moved(LayoutPiece place, Vector by)
         {
@@ -304,12 +338,13 @@ namespace Wv2Overlay.Ui
         {
             for (int p = 0; p < _spots.Count; p++)
             {
-                if (TilesOf(p).Count == 0) { _spots[p] = _spots[p] with { Corner = null }; continue; }
+                if (TilesOf(p).Count == 0 || !FormatOf(p).IsFree) { _spots[p] = _spots[p] with { Corner = null }; continue; }
                 var corner = AreaOfPiece(p).TopLeft;
                 _spots[p] = new Spot(_spots[p].Corner is { } was ? Moved(_spots[p].Place, corner - was) : _spots[p].Place, corner);
             }
         }
 
-        private void ForgetCorners() { for (int p = 0; p < _spots.Count; p++) _spots[p] = _spots[p] with { Corner = null }; }
+        private void ForgetCorners() { for (int p = 0; p < _spots.Count; p++) ForgetCorner(p); }
+        private void ForgetCorner(int p) { if (p < _spots.Count) _spots[p] = _spots[p] with { Corner = null }; }
     }
 }

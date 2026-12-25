@@ -22,6 +22,30 @@ namespace Wv2Overlay.Ui
         public static readonly DependencyProperty ColumnsProperty = DependencyProperty.Register(nameof(Columns), typeof(int), typeof(MainWindow), new PropertyMetadata(ComponentCatalog.Columns));
         public static readonly DependencyProperty CanvasProperty = DependencyProperty.Register(nameof(Canvas), typeof(Rect), typeof(MainWindow), new PropertyMetadata(new Rect(0, 0, 520, 102)));
 
+        public static readonly DependencyProperty IsFreeProperty = DependencyProperty.Register(nameof(IsFree), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+        public static readonly DependencyProperty IsEditedProperty = DependencyProperty.Register(nameof(IsEdited), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
+        /// <summary>Its tiles are placed freely.</summary>
+        public bool IsFree { get => (bool)GetValue(IsFreeProperty); private set => SetValue(IsFreeProperty, value); }
+
+        /// <summary>Every piece has its own format, and this is the one Settings changes; outlined while Settings is open.</summary>
+        public bool IsEdited { get => (bool)GetValue(IsEditedProperty); private set => SetValue(IsEditedProperty, value); }
+
+        internal PieceFormat Format => Custom.FormatOf(Piece);
+        internal bool ShowsTiles => Format.ShowAs == ShowAs.Tiles;
+
+        /// <summary>Shows the tiles, the bar or the text, as the layout has it for this piece.</summary>
+        internal void ShowFormat()
+        {
+            var format = Format;
+            IsFree = format.IsFree;
+            IsEdited = Custom.OwnFormats && Custom.EditedPiece == Piece;
+            static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+            CustomItems.Visibility = When(format.ShowAs == ShowAs.Tiles);
+            CustomBar.Visibility = When(format.ShowAs == ShowAs.Bar);
+            CustomText.Visibility = When(format.ShowAs == ShowAs.Text);
+        }
+
         private readonly MainWindow? _first;      // null for the first window itself
         private readonly ObservableCollection<CustomItemViewModel> _own = new();
         private LayoutPiece? _shownPlace;         // where the layout last had this piece
@@ -61,12 +85,13 @@ namespace Wv2Overlay.Ui
                 CustomItems.ItemsSource = _own;
             }
             TakeOwnTiles();
-            ShowHug(Custom.IsFree);
+            ShowFormat();
+            ShowHug(IsFree);
             if (_dragEdge != ResizeEdge.None || _tileDrag != null) return;   // where it ends is only settled when it is let go
             var size = Custom.PieceSize(Piece);
             ShowStrip(Piece);
-            if (!Custom.ShowsTiles) size = Custom.StripSize!(Piece);
-            else if (Custom.IsFree)
+            if (!ShowsTiles) size = Custom.StripSize!(Piece);
+            else if (IsFree)
             {
                 Canvas = size.Width > 0 ? Custom.AreaOfPiece(Piece) : new Rect(FreeLayout.Empty);
                 size = FreeLayout.Framed(Canvas.Size);
@@ -79,15 +104,15 @@ namespace Wv2Overlay.Ui
             bool moved = _shownPlace is not { } last || last.Left != place.Left || last.Top != place.Top;
             _shownPlace = place;
             var areas = WorkAreasDip();
-            if (!Custom.ShowsTiles)      // a bar or text is never cut off: it shrinks to its screen
+            if (!ShowsTiles)      // a bar or text is never cut off: it shrinks to its screen
             {
                 var area = PlacementMath.PickArea(moved ? new Rect(new Point(place.Left, place.Top), SizeAt(scale)) : ShownBounds, areas);
                 scale = Math.Min(scale, Math.Min(area.Width / SizeAt(1).Width, area.Height / SizeAt(1).Height));
             }
             var to = moved ? new Rect(new Point(place.Left, place.Top), SizeAt(scale)) : PlacementMath.Resized(ShownBounds, SizeAt(scale), PlacementMath.PickArea(ShownBounds, areas));
-            if (!Custom.ShowsTiles) to = PlacementMath.AgainstSide(to, moved ? to : ShownBounds, place, PlacementMath.PickArea(to, areas));
+            if (!ShowsTiles) to = PlacementMath.AgainstSide(to, moved ? to : ShownBounds, place, PlacementMath.PickArea(to, areas));
             PutAt(PlacementMath.Clamp(to, areas, MinWidth, MinHeight), scale);
-            if (Custom.IsFree) DrawHug();
+            if (IsFree) DrawHug();
         }
 
         /// <summary>Which readings the bar and the text show: those of a piece, or all of them.</summary>
@@ -95,7 +120,7 @@ namespace Wv2Overlay.Ui
         {
             CustomBar.Piece = CustomText.Piece = piece;
             CustomBar.SetBinding(HeightProperty, new Binding(nameof(Scale)) { Source = this, Converter = (IValueConverter)FindResource("Px"),
-                ConverterParameter = (piece == null || !Custom.Bar ? BarLayout.Height : CustomBar.NaturalSize.Height).ToString(System.Globalization.CultureInfo.InvariantCulture) });
+                ConverterParameter = (piece == null || Format.ShowAs != ShowAs.Bar ? BarLayout.Height : CustomBar.NaturalSize.Height).ToString(System.Globalization.CultureInfo.InvariantCulture) });
         }
 
         // ---- The panel of Free, which follows the readings ----------------------------------------------
@@ -167,7 +192,7 @@ namespace Wv2Overlay.Ui
             Canvas.X + ((at.X - Left) / Scale - FreeLayout.Pad) / FreeLayout.DrawnX, Canvas.Y + (at.Y - Top) / Scale - FreeLayout.Pad);
 
         /// <summary>The area its tiles have now, in the units of Free; null when it shows something else.</summary>
-        internal Size? ShownArea => ActualWidth > 0 && ((OverlayViewModel)DataContext).ShowCustomTiles && !Custom.IsFree ? FreeLayout.FromWhole(new Size(Width, Height), Scale, _headerHidden ? ShapeLayout.HiddenHeaderPad : 34) : null;
+        internal Size? ShownArea => ActualWidth > 0 && ShowsTiles && !Format.IsFree ? FreeLayout.FromWhole(new Size(Width, Height), Scale, _headerHidden ? ShapeLayout.HiddenHeaderPad : 34) : null;
 
         /// <summary>The whole layout goes into this window again, at the size and the place of the piece that is left.</summary>
         private void ShowWholeAgain()
@@ -219,7 +244,7 @@ namespace Wv2Overlay.Ui
         internal Size SizeAt(double scale, bool stretched = true)
         {
             var place = Custom.PlaceOf(Piece);
-            bool stretch = stretched && Custom.ShowsTiles && !Custom.IsFree;
+            bool stretch = stretched && ShowsTiles && !Format.IsFree;
             return new Size(scale * _designWidth * (stretch ? place.StretchX : 1), scale * (_designHeight - ShapeLayout.HiddenHeaderSaves) * (stretch ? place.StretchY : 1));
         }
 

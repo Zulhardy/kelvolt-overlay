@@ -10,11 +10,12 @@ namespace Wv2Overlay.Ui
         private readonly Action _combine;
 
         /// <param name="first">Whether the tiles that were dropped come before the others; null when their order does not show.</param>
-        public CombinePromptWindow(Action combine, bool? first = null)
+        public CombinePromptWindow(Action combine, bool? first = null, bool sameFormat = true)
         {
             _combine = combine;
             InitializeComponent();
-            Note.Text = (first is { } f ? $"Yes puts the tiles you dropped {(f ? "before" : "after")} the others. " : "") + "No leaves them separate.";
+            Note.Text = (first is { } f ? $"Yes puts the tiles you dropped {(f ? "before" : "after")} the others. " : "")
+                + (sameFormat ? "" : "They take the format of the overlay you dropped them on. ") + "No leaves them separate.";
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         }
 

@@ -319,7 +319,7 @@ namespace Wv2Overlay.Ui
             _title.Text = _layout.TitleOf(Id);
             Title = _title.Text;
             var tile = _layout.Tiles.FirstOrDefault(t => t.Id == Id);
-            bool tiles = tile != null && !_layout.Bar && !_layout.TextLine;
+            bool tiles = tile != null && _layout.FormatOf(Id).ShowAs == ShowAs.Tiles;
             _heading.Text = tiles ? "This tile" : "This reading";
             _tileLines.Visibility = _fadeLine.Visibility = tiles ? Visibility.Visible : Visibility.Collapsed;
             _showing = true;

@@ -41,7 +41,7 @@ namespace Wv2Overlay.Ui
         public static Size PieceSize(TextPlan plan) => new Size(SidePadding + plan.Size.Width, ShapeLayout.HiddenHeaderSaves + 2 * ShapeLayout.HiddenHeaderPad + plan.Size.Height);
 
         /// <summary>The readings to write, the pins as one with six values. A Grid and a Column have them in the bar's order.</summary>
-        public static IReadOnlyList<TextItem> Items(OverlayViewModel vm, IEnumerable<CustomItemViewModel> tiles) => Ordered(vm.Custom, tiles).Where(tile => tile.Id == "pins" || tile.Tile != null).Select(tile =>
+        public static IReadOnlyList<TextItem> Items(OverlayViewModel vm, IEnumerable<CustomItemViewModel> tiles, LayoutShape? shape = null) => Ordered(vm.Custom, tiles, shape ?? vm.Custom.Shape).Where(tile => tile.Id == "pins" || tile.Tile != null).Select(tile =>
         {
             var readings = TextReadings.Of(vm, tile).ToList();
             var (widest, unit) = BarModel.Widest(tile.Id, vm.Decimals);
@@ -52,14 +52,14 @@ namespace Wv2Overlay.Ui
                 var values = readings.Select(r => (Split(tile.Id, r.Value), r.Ink)).ToList();
                 return new TextItem(tile.Id, label, values.Select(v => (v.Item1.Value, v.Ink)).ToList(), values.Select(v => v.Item1.Unit).FirstOrDefault(u => u.Length > 0) ?? "", usual, widest, unit);
             }
-            bool grouped = vm.Custom.Shape != LayoutShape.Row;
+            bool grouped = (shape ?? vm.Custom.Shape) != LayoutShape.Row;
             if (tile.Id == "pins") return Item(grouped ? "" : "Pins");
             string tool = TextReadings.Tool(tile.Id, tile.Tile);
             return Item(grouped && !vm.Custom.IsRenamed(tile.Id) && ShortNames.TryGetValue(tile.Id, out var name) ? tool.Length > 0 ? $"{name} ({tool})" : name : readings[0].Label);
         }).ToList();
 
-        private static IEnumerable<CustomItemViewModel> Ordered(CustomLayoutViewModel layout, IEnumerable<CustomItemViewModel> tiles) =>
-            layout.Shape != LayoutShape.Row ? layout.AllOnBar.Join(tiles, id => id, t => t.Id, (_, t) => t) : tiles;
+        private static IEnumerable<CustomItemViewModel> Ordered(CustomLayoutViewModel layout, IEnumerable<CustomItemViewModel> tiles, LayoutShape shape) =>
+            shape != LayoutShape.Row ? layout.AllOnBar.Join(tiles, id => id, t => t.Id, (_, t) => t) : tiles;
 
         /// <summary>What a reading is called below its group's name. One the user renamed keeps that name.</summary>
         private static readonly Dictionary<string, string> ShortNames = new Dictionary<string, string>
@@ -88,9 +88,10 @@ namespace Wv2Overlay.Ui
         {
             var custom = vm.Custom;
             if (piece is not { } p) return Plan(custom.Shape, Items(vm, custom.Tiles), custom.Roomy);
-            var items = Items(vm, custom.TilesOf(p));
-            if (items.Count > 0 && custom.StripStands(p)) return Blocks(items, custom.Roomy, 1, 0);
-            return Line(items, LineHeight(custom.Roomy), named: custom.Shape != LayoutShape.Row, 0);
+            var format = custom.FormatOf(p);
+            var items = Items(vm, custom.TilesOf(p), format.Shape);
+            if (items.Count > 0 && custom.StripStands(p)) return Blocks(items, format.Roomy, 1, 0);
+            return Line(items, LineHeight(format.Roomy), named: format.Shape != LayoutShape.Row, 0);
         }
 
         public static TextPlan Plan(LayoutShape shape, IReadOnlyList<TextItem> items, bool roomy)

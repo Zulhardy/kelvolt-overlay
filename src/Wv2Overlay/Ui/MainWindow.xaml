@@ -30,7 +30,24 @@
             </Grid.RowDefinitions>
 
             <!-- Freeform: the panel follows the readings, and clicks go through where there is none -->
-            <Path x:Name="Hug" Grid.RowSpan="2" Visibility="Collapsed" Stroke="#14FFFFFF" StrokeThickness="1"/>
+            <Path x:Name="Hug" Grid.RowSpan="2" Visibility="Collapsed">
+                <Path.Style>
+                    <Style TargetType="Path">
+                        <Setter Property="Stroke" Value="#14FFFFFF"/>
+                        <Setter Property="StrokeThickness" Value="1"/>
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsEditing}" Value="True"/>
+                                    <Condition Binding="{Binding IsEdited, ElementName=Root}" Value="True"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Stroke" Value="#17A9E1"/>
+                                <Setter Property="StrokeThickness" Value="2.5"/>
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Path.Style>
+            </Path>
             <TextBlock x:Name="EmptyText" x:FieldModifier="public" Grid.Row="1" Visibility="Collapsed" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
                        Foreground="#E8EEF4" FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=15}"
                        Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0,6,6'}"><Run Text="Add a reading"/><LineBreak/><Run Text="in Settings, under Readings" Foreground="#9FB0C3" FontSize="11"/></TextBlock>
@@ -40,15 +57,14 @@
             </Border>
 
             <!-- a layout set to "Text line" shows the readings as plain text instead of boxes -->
-            <ui:TextLineArt x:Name="CustomText" Grid.Row="1" Visibility="{Binding ShowCustomText, Converter={StaticResource BoolToVis}}"
+            <ui:TextLineArt x:Name="CustomText" Grid.Row="1"
                             Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}"
                             Overlay="{Binding}" Revision="{Binding Revision}"/>
-            <ui:BarArt x:Name="CustomBar" Grid.Row="1" Visibility="{Binding ShowCustomBar, Converter={StaticResource BoolToVis}}" VerticalAlignment="Top"
+            <ui:BarArt x:Name="CustomBar" Grid.Row="1" VerticalAlignment="Top"
                        Height="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=30}"
                        Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}"
                        Overlay="{Binding}" Revision="{Binding Revision}"/>
             <ItemsControl x:Name="CustomItems" Grid.Row="1" ItemsSource="{Binding Custom.Tiles}"
-                          Visibility="{Binding ShowCustomTiles, Converter={StaticResource BoolToVis}}"
                           Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0'}">
                 <ItemsControl.Style>
                     <Style TargetType="ItemsControl">
@@ -58,7 +74,7 @@
                             </Setter.Value>
                         </Setter>
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding Custom.IsFree}" Value="True">
+                            <DataTrigger Binding="{Binding IsFree, ElementName=Root}" Value="True">
                                 <Setter Property="ItemsPanel">
                                     <Setter.Value>
                                         <ItemsPanelTemplate><ui:FreePanel Area="{Binding Canvas, ElementName=Root}"/></ItemsPanelTemplate>
@@ -115,7 +131,7 @@
                             <Trigger SourceName="EditLayer" Property="IsMouseOver" Value="True">
                                 <Setter TargetName="EditButtons" Property="Visibility" Value="Visible"/>
                             </Trigger>
-                            <DataTrigger Binding="{Binding DataContext.Custom.IsFree, ElementName=Root}" Value="True">
+                            <DataTrigger Binding="{Binding IsFree, ElementName=Root}" Value="True">
                                 <Setter TargetName="Grips" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding CanSwap}" Value="True">
@@ -131,6 +147,24 @@
         </Grid>
     </Border>
 
+    <!-- Each overlay has its own format: the one Settings is changing -->
+    <Rectangle x:Name="EditedMark" x:FieldModifier="public" RadiusX="10" RadiusY="10" Stroke="#17A9E1" StrokeThickness="2.5" IsHitTestVisible="False">
+        <Rectangle.Style>
+            <Style TargetType="Rectangle">
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Style.Triggers>
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding IsEditing}" Value="True"/>
+                            <Condition Binding="{Binding IsEdited, ElementName=Root}" Value="True"/>
+                            <Condition Binding="{Binding IsFree, ElementName=Root}" Value="False"/>
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Visibility" Value="Visible"/>
+                    </MultiDataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Rectangle.Style>
+    </Rectangle>
     <!-- While the top row is hidden: how far the pointer is into the wake delay, and a red dot if the WireView is lost. -->
     <Rectangle x:Name="WakeLine" Height="2" Width="0" Margin="10,0,0,1" Fill="#17A9E1" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
     <Ellipse x:Name="LostDot" x:FieldModifier="public" Width="7" Height="7" Margin="4" Fill="#E5483B" HorizontalAlignment="Right" VerticalAlignment="Top"

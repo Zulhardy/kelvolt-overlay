@@ -50,7 +50,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Every cell of the text line with its reading, in this element's own units.</summary>
         private IEnumerable<(string Id, Rect Place)> Cells()
         {
-            if (Overlay is not { ShowCustomText: true } vm || Box != null || ActualWidth <= 0) yield break;
+            if (Overlay is not { } vm || !(_piece is { } p ? vm.Custom.FormatOf(p).ShowAs == Wv2Overlay.Settings.ShowAs.Text : vm.ShowCustomText) || Box != null || ActualWidth <= 0) yield break;
             var (plan, k) = Placed(vm);
             foreach (var (item, cell) in plan.Items.Zip(plan.Cells)) yield return (item.Id, new Rect(cell.X * k, cell.Y * k, cell.Width * k, cell.Height * k));
         }

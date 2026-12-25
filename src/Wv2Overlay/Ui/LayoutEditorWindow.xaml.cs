@@ -121,6 +121,7 @@ namespace Wv2Overlay.Ui
             foreach (var pair in _groups) pair.Value.IsExpanded = _counts[pair.Key].Ids.Exists(_vm.IsEnabled);
             Sync();
             _vm.Changed += Sync;
+            _vm.PropertyChanged += OnEditedPiece;
             if (_overlay != null)
             {
                 NavAlerts.Visibility = Visibility.Visible;
@@ -146,7 +147,7 @@ namespace Wv2Overlay.Ui
                 Closed += (_, __) => _options.Changed -= SyncOptions;
             }
             Closing += (_, __) => { CommitNames(); Panel?.Close(); SaveOrDiscard("Do you want to save your layout?"); };
-            Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); _vm.MarkedGroup = null; foreach (var row in _rows.Values) row.Show(false); };
+            Closed += (_, __) => { _vm.Changed -= Sync; _vm.PropertyChanged -= OnEditedPiece; _vm.EndEdit(); _vm.MarkedGroup = null; foreach (var row in _rows.Values) row.Show(false); };
             if (_overlay != null)
             {
                 _overlay.PropertyChanged += OnOverlayChanged;
@@ -420,8 +421,8 @@ namespace Wv2Overlay.Ui
             AlertBox.IsChecked = alerts.On;
             AlertOptions.Visibility = alerts.On ? Visibility.Visible : Visibility.Collapsed;
             TileAlarms.Visibility = alerts.On ? Visibility.Collapsed : Visibility.Visible;      // alert mode takes over, so only one of them is ever in use
-            var alarms = _overlay.BoxesOnScreen().Where(Settings.AlertSettings.CanAlarm).ToList();
-            AlarmCount.Text = _overlay.View != ReadingView.Tiles ? "This layout has no tiles: it is a bar or text"
+            var alarms = _overlay.BoxesOnScreen().Where(id => Settings.AlertSettings.CanAlarm(id) && _overlay.ViewOf(id) == ReadingView.Tiles).ToList();
+            AlarmCount.Text = !_overlay.ShowCustomTiles ? "This layout has no tiles: it is a bar or text"
                 : $"On for {alarms.Count(alerts.AlarmOn)} of {alarms.Count} tiles. Click a reading to switch only its own";
             SharedTiming.Refresh();
             foreach (var button in new[] { AlertEverything, AlertTripped, AlertChosen })
@@ -750,6 +751,38 @@ namespace Wv2Overlay.Ui
             _vm.SetEnabled((string)box.Tag, box.IsChecked == true);
         }
 
+        private void OnEditedPiece(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(CustomLayoutViewModel.EditedPiece)) Sync();
+        }
+
+        private void OnFormatsSame(object sender, RoutedEventArgs e) => _vm.OwnFormats = false;
+        private void OnFormatsOwn(object sender, RoutedEventArgs e) => _vm.OwnFormats = true;
+
+        /// <summary>The choice between one format and one for each overlay, which only makes sense with more than one.</summary>
+        private void SyncFormats()
+        {
+            bool own = _vm.OwnFormats;
+            FormatsPart.Visibility = _vm.PieceCount > 1 ? Visibility.Visible : Visibility.Collapsed;
+            Choose(FormatsSame, !own);
+            Choose(FormatsOwn, own);
+            FormatsNote.Text = own ? "Each can be tiles, a bar or text" : "A change is for all overlays";
+            EditedLine.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
+            ShowAsTitle.Text = own ? $"Show overlay {_vm.EditedPiece + 1} as" : "Show as";
+            BarGroupsTitle.Text = own ? $"Groups on the bar of overlay {_vm.EditedPiece + 1}" : "Groups on the bar";
+            if (!own) return;
+            while (EditedButtons.Children.Count > _vm.PieceCount) EditedButtons.Children.RemoveAt(EditedButtons.Children.Count - 1);
+            while (EditedButtons.Children.Count < _vm.PieceCount)
+            {
+                int piece = EditedButtons.Children.Count;
+                var button = new Button { Content = (piece + 1).ToString(), Width = 44 };
+                System.Windows.Automation.AutomationProperties.SetName(button, $"Overlay {piece + 1}");
+                button.Click += (_, __) => _vm.EditedPiece = piece;
+                EditedButtons.Children.Add(button);
+            }
+            for (int i = 0; i < EditedButtons.Children.Count; i++) Choose((Button)EditedButtons.Children[i], i == _vm.EditedPiece);
+        }
+
         private void Sync()
         {
             _syncing = true;
@@ -768,6 +801,7 @@ namespace Wv2Overlay.Ui
                 Choose(button, _vm.Shape == shape);
             foreach (var (button, on) in new[] { (ShowTiles, !_vm.TextLine && !_vm.Bar), (ShowBar, _vm.Bar), (ShowText, _vm.TextLine) })
                 button.Style = (Style)FindResource(on ? "PictureOn" : "Picture");
+            SyncFormats();
             CompactBox.IsChecked = !_vm.Roomy;
             CompactText.Text = _vm.TextLine ? "Compact lines" : "Compact tiles";
             SnapBox.IsChecked = _vm.SnapToGrid;
@@ -780,10 +814,10 @@ namespace Wv2Overlay.Ui
             ShapeFree.Visibility = When(!_vm.TextLine);
             FreeTools.Visibility = When(_vm.IsFree);
             PiecesCount.Text = $"{_vm.PieceCount} of {LayoutPieces.Max}";
-            bool several = _vm.PieceCount > 1;
+            bool several = _vm.PieceCount > 1, own = _vm.OwnFormats;
             string each = _vm.Bar ? "a bar" : "a text line";
-            BarNoteTitle.Text = several ? "A bar for each overlay, in groups" : "Everything on one line, in groups";
-            PiecesNote.Text = !_vm.ShowsTiles ? several ? $"Each is {each} of its own. Pick Tiles to move a reading to another" : "Pick Tiles to drag a reading into an overlay of its own"
+            BarNoteTitle.Text = own ? "This overlay on one line, in groups" : several ? "A bar for each overlay, in groups" : "Everything on one line, in groups";
+            PiecesNote.Text = !_vm.ShowsTiles ? own ? $"Overlay {_vm.EditedPiece + 1} is {each}. Pick Tiles to move its readings to another" : several ? $"Each is {each} of its own. Pick Tiles to move a reading to another" : "Pick Tiles to drag a reading into an overlay of its own"
                 : _vm.CanSplit ? "Drag a tile far away to make a new overlay" : "That is the most: a tile dragged away joins the nearest one";
             CompactLine.Visibility = When(!_vm.Bar && !_vm.IsFree);
             ArrangeNote.Text = _vm.Shape switch

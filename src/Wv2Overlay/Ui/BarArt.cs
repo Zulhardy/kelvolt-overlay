@@ -48,7 +48,10 @@ namespace Wv2Overlay.Ui
         /// <summary>The piece of the layout whose readings to show; null for all of them.</summary>
         public int? Piece { get => _piece; set { if (_piece == value) return; _piece = value; InvalidateVisual(); } }
 
-        private bool Stands => _piece is { } p && Overlay!.Custom.StripStands(p);
+        /// <summary>What it draws is shown as a bar; the other pieces may be something else.</summary>
+        private bool IsBar => Overlay is { } vm && (_piece is { } p ? vm.Custom.FormatOf(p).ShowAs == Settings.ShowAs.Bar : vm.ShowCustomBar);
+
+        private bool Stands => Only == null && _piece is { } p && Overlay!.Custom.StripStands(p);
 
         private string? _grabbed, _hover;      // group names
         private IReadOnlyList<string> _before = Array.Empty<string>();      // the order to go back to when a drag is cut short
@@ -63,7 +66,7 @@ namespace Wv2Overlay.Ui
             return pen;
         }
 
-        private IReadOnlyList<BarGroup> Drawn() => Only == null ? BarModel.Build(Overlay!, _piece) : BarModel.Build(Overlay!).Where(g => g.Name == Only).ToList();
+        private IReadOnlyList<BarGroup> Drawn() => Only == null ? BarModel.Build(Overlay!, _piece) : BarModel.Build(Overlay!, _piece).Where(g => g.Name == Only).ToList();
 
         /// <summary>The size of what is drawn, in the bar's own units.</summary>
         public Size NaturalSize => BarLayout.Extent(BarLayout.Place(Drawn(), Stands));
@@ -101,7 +104,7 @@ namespace Wv2Overlay.Ui
         {
             get
             {
-                if (Overlay is not { IsEditing: false, ShowCustomBar: true } || ActualWidth <= 0) return null;
+                if (Overlay is not { IsEditing: false } || !IsBar || ActualWidth <= 0) return null;
                 var (placed, s) = Where();
                 return placed.SelectMany(g => g.Blocks).FirstOrDefault(b => b.Button != null) is { } button
                     ? Scaled(new Rect(button.X, button.Top, button.Width, button.Tall), s) : null;
@@ -131,7 +134,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The reading at a point; null for a group's name, the "Set up FPS" button and empty space.</summary>
         public string? ReadingAt(Point at)
         {
-            if (Overlay is not { ShowCustomBar: true } || ActualWidth <= 0) return null;
+            if (!IsBar || ActualWidth <= 0) return null;
             var (placed, s) = Where();
             return Readings(placed, Stands).FirstOrDefault(r => r.Place.Contains(new Point(at.X / s, at.Y / s))).Id;
         }
@@ -139,7 +142,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Where a reading is, in this element's own units; null when it is not on the bar.</summary>
         public Rect? AreaOf(string id)
         {
-            if (Overlay is not { ShowCustomBar: true } || ActualWidth <= 0) return null;
+            if (!IsBar || ActualWidth <= 0) return null;
             var (placed, s) = Where();
             var found = Readings(placed, Stands).Where(r => r.Id == id).Select(r => r.Place).ToList();
             if (found.Count == 0) return null;
@@ -147,7 +150,7 @@ namespace Wv2Overlay.Ui
             return Scaled(all, s);
         }
 
-        private bool CanArrange => Overlay is { IsEditing: true, ShowCustomBar: true };
+        private bool CanArrange => Overlay is { IsEditing: true } && IsBar;
 
         private string? GroupAt(Point at)
         {
@@ -227,7 +230,7 @@ namespace Wv2Overlay.Ui
         protected override void OnRender(DrawingContext dc)
         {
             var vm = Overlay;
-            if (vm == null || ActualWidth <= 0 || !vm.ShowCustomBar) return;
+            if (vm == null || ActualWidth <= 0 || !IsBar) return;
             bool stands = Stands;
             var (placed, s) = Where();
             bool editing = vm.IsEditing && Only == null;

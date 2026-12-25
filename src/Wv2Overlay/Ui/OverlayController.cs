@@ -34,7 +34,7 @@ namespace Wv2Overlay.Ui
         private bool _locked;
         private bool? _hideHeader;       // null until the user chooses
         private double _wakeSeconds;
-        private bool HidesHeader => _hideHeader ?? _vm.ShowCustomBar;
+        private bool HidesHeader => _hideHeader ?? _vm.OnlyBars;
         private bool _passing;           // clicks go through because the top row is hidden
         private LockWhenDone _lockWhenDone;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
@@ -118,11 +118,11 @@ namespace Wv2Overlay.Ui
             _vm.AlarmStarted += _alarmTimer.Start;
             _window.PlaceChanged += ScheduleSave;
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
-            bool wasBar = _vm.ShowCustomBar;      // a bar hides the top row by default, so Settings has to show that switch afresh
+            bool wasBar = _vm.OnlyBars;      // a bar hides the top row by default, so Settings has to show that switch afresh
             _vm.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName != nameof(OverlayViewModel.ShowCustomBar) || _vm.ShowCustomBar == wasBar) return;
-                wasBar = _vm.ShowCustomBar;
+                if (e.PropertyName != nameof(OverlayViewModel.OnlyBars) || _vm.OnlyBars == wasBar) return;
+                wasBar = _vm.OnlyBars;
                 OptionsChanged?.Invoke();
             };
             _vm.StylesChanged += ScheduleSave;   // colours and limits are saved shortly after the last change
@@ -763,7 +763,7 @@ namespace Wv2Overlay.Ui
         }
 
         private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
-            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShowAs, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1);
+            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShowAs, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1, _vm.Custom.OwnFormats ? _vm.Custom.EditedPiece + 1 : 0);
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
         private bool WaitsForAnswer()

@@ -9,7 +9,7 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
     public sealed record MenuState(bool Visible, bool Locked, IReadOnlyList<string> CustomNames, int PresetCount, int ActiveCustom,
-        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs ShowAs = ShowAs.Tiles, bool CanCombine = false);
+        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs ShowAs = ShowAs.Tiles, bool CanCombine = false, int OwnFormat = 0);      // the number of the overlay Show as changes, or 0 for all
 
     /// <summary>What the right-click menu does.</summary>
     public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible, Action ToggleLock, Action ToggleAlerts,
@@ -99,6 +99,7 @@ namespace Wv2Overlay.Ui
 
             var showAs = new ValueMenuItem("Show as") { Name = "showAs" };
             Prepare(showAs.DropDown);
+            _updates.Add(s => showAs.Text = s.OwnFormat > 0 ? $"Show overlay {s.OwnFormat} as" : "Show as");
             foreach (var (what, text) in new[] { (ShowAs.Tiles, "Tiles"), (ShowAs.Bar, "Bar"), (ShowAs.Text, "Text line") })
             {
                 var item = Command("showAs." + what, text, () => _actions.ShowAs?.Invoke(what));

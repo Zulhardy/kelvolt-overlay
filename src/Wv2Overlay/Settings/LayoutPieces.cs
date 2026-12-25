@@ -4,12 +4,31 @@ using System.Linq;
 
 namespace Wv2Overlay.Settings
 {
+    /// <summary>What one overlay looks like: tiles in a shape, a bar or lines of text. FreeTiles: a bar or text whose tiles were in Free, which they go back to.</summary>
+    public sealed record PieceFormat(LayoutShape Shape = LayoutShape.Grid, ShowAs ShowAs = ShowAs.Tiles, bool Roomy = true, bool FreeTiles = false)
+    {
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool IsFree => Shape == LayoutShape.Free;
+
+        /// <summary>Its tiles have places in Free, also while they show as something else.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool HasFreeTiles => IsFree || FreeTiles;
+
+        /// <summary>Only what goes together: a bar and text cannot be placed freely.</summary>
+        public PieceFormat Clean()
+        {
+            var shape = Enum.IsDefined(Shape) ? Shape : LayoutShape.Grid;
+            var shows = Enum.IsDefined(ShowAs) && shape != LayoutShape.Free ? ShowAs : ShowAs.Tiles;
+            return new PieceFormat(shape, shows, Roomy, FreeTiles && shape == LayoutShape.Grid && shows != ShowAs.Tiles);
+        }
+    }
+
     /// <summary>
     /// One separate piece of a layout: where it is on the screen, whether it was put at the left or right side (a Grid piece stacks its tiles there) or at the
     /// top or bottom, both away from the corners, and how far the user stretched it out of proportion. Scale is the size of its text and tiles; 0 is the size
-    /// the overlay has.
+    /// the overlay has. Format is only there when every piece has its own; without, they all look as the layout says, which is what the first piece looks like.
     /// </summary>
-    public sealed record LayoutPiece(double Left, double Top, bool Stands = false, double StretchX = 1, double StretchY = 1, double Scale = 0, bool Lies = false);
+    public sealed record LayoutPiece(double Left, double Top, bool Stands = false, double StretchX = 1, double StretchY = 1, double Scale = 0, bool Lies = false, PieceFormat? Format = null);
 
     /// <summary>The rules for the pieces of a saved layout. Every reading has the number of its piece; a layout with one piece saves no places, it opens where the overlay is.
     /// A Freeform layout in one piece has one without a place, which says that its area is no more than its readings cover. Up to version 1.11 there could be room around them.</summary>
@@ -22,20 +41,24 @@ namespace Wv2Overlay.Settings
         /// Numbers the pieces 0, 1, 2... without gaps and gives each a place. Pieces past the fourth join the fourth. A switched-off reading whose piece is
         /// gone belongs to the first.
         /// </summary>
-        public static (LayoutItem[] Items, LayoutItem[]? Off, LayoutPiece[]? Pieces) Repair(IReadOnlyList<LayoutItem> items, IReadOnlyList<LayoutItem>? off, IReadOnlyList<LayoutPiece?>? pieces)
+        /// <param name="usual">What a piece without a format looks like when others have one.</param>
+        public static (LayoutItem[] Items, LayoutItem[]? Off, LayoutPiece[]? Pieces) Repair(IReadOnlyList<LayoutItem> items, IReadOnlyList<LayoutItem>? off, IReadOnlyList<LayoutPiece?>? pieces, PieceFormat? usual = null)
         {
             var used = items.Select(i => Math.Max(0, i.Piece)).Distinct().OrderBy(p => p).ToList();
             int Number(int piece) => Math.Min(Max - 1, used.IndexOf(Math.Max(0, piece)));
             int count = Math.Min(Max, used.Count);
+            var places = count < 2 ? null : used.Take(count).Select(p => Clean(pieces != null && p < pieces.Count ? pieces[p] : null)).ToArray();
+            if (places != null && places.Any(p => p.Format != null))      // for all or for none
+                places = places.Select(p => p with { Format = p.Format ?? usual ?? new PieceFormat() }).ToArray();
             return (items.Select(i => i with { Piece = Number(i.Piece) }).ToArray(),
                 off?.Select(i => i with { Piece = Math.Max(0, Number(i.Piece)) }).ToArray(),
-                count < 2 ? null : used.Take(count).Select(p => Clean(pieces != null && p < pieces.Count ? pieces[p] : null)).ToArray());
+                places);
         }
 
         private static LayoutPiece Clean(LayoutPiece? p) => p == null ? new LayoutPiece(0, 0) : p with
         {
             Left = Place(p.Left), Top = Place(p.Top), StretchX = Stretch(p.StretchX), StretchY = Stretch(p.StretchY),
-            Scale = double.IsFinite(p.Scale) && p.Scale > 0 ? Math.Clamp(p.Scale, LeastScale, MostScale) : 0,
+            Scale = double.IsFinite(p.Scale) && p.Scale > 0 ? Math.Clamp(p.Scale, LeastScale, MostScale) : 0, Format = p.Format?.Clean(),
         };
 
         private static double Place(double v) => double.IsFinite(v) ? Math.Clamp(v, -Farthest, Farthest) : 0;

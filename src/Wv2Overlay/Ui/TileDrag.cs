@@ -63,8 +63,8 @@ namespace Wv2Overlay.Ui
         /// <summary>The line that shows where it would land, in the target's own coordinates.</summary>
         public Rect Line => _line?.Place ?? Rect.Empty;
 
-        /// <summary>In Free: where it would land, on the screen, and the frame that shows it.</summary>
-        public Rect Landing => Target == null ? Rect.Empty : Target.ToScreen(_landing);
+        /// <summary>In Free: where it would land, on the screen; the whole of a bar or text. And the frame that shows it.</summary>
+        public Rect Landing => Target == null ? Rect.Empty : Target.Format.IsFree ? Target.ToScreen(_landing) : Target.Bounds;
         public Window? Mark { get; private set; }
 
         /// <summary>Says that letting go makes another overlay.</summary>
@@ -76,59 +76,47 @@ namespace Wv2Overlay.Ui
         public void Move(Point pointer)
         {
             _pointer = pointer;
-            if (_custom.IsFree) DecideFree(); else Decide();
+            Decide();
             _picture.Left = Box.X - Pad; _picture.Top = Box.Y - Pad;
             _picture.ShowPanel(Splits);
-            if (_custom.IsFree) ShowMark(); else ShowLine();
+            ShowLine();
+            ShowMark();
             bool alone = _custom.PieceCount > 1 && _custom.AllTiles().Count(t => t.Piece == _from.Piece) == 1;      // that one only moves
             Hint.Say(Splits && !alone ? "Let go to make a new overlay" : null, Rect.Inflate(Box, Pad, Pad));
         }
 
         private void Decide()
         {
-            Target = null; Splits = false;
+            Target = null; Splits = false; _landing = Rect.Empty;
             var windows = _from.Pieces.Windows.Where(w => w.IsVisible).ToList();
-            Target = windows.FirstOrDefault(w => w.Bounds.Contains(_pointer));
-            if (Target == null)
-            {
-                if (IsOverOtherWindow()) return;
-                double scale = _from.Scale;
-                Rect Design(Rect r) => new Rect(r.X / scale, r.Y / scale, r.Width / scale, r.Height / scale);
-                bool alone = _custom.AllTiles().Count(t => t.Piece == _from.Piece) == 1 && _custom.PieceCount > 1;
-                var drop = PieceLayout.Decide(Design(Box), windows.Select((w, i) => (i, (IReadOnlyList<Rect>)new[] { Design(w.Bounds) })).ToList(), _custom.CanSplit || alone);
-                Target = drop.Piece is int i ? windows[i] : null;
-                Splits = Target == null;
-            }
-            if (Target != null) _at = DropPosition.InsertIndex(Target.OtherTileBounds(Id, out _), _pointer - new Vector(Target.Left, Target.Top));
-        }
-
-        private void DecideFree()
-        {
-            Target = null; Splits = false;
-            var windows = _from.Pieces.Windows.Where(w => w.IsVisible).ToList();
-            var boxes = windows.Select((w, i) => (Piece: i, Boxes: (IReadOnlyList<Rect>)_custom.TilesOf(w.Piece).Where(t => t.Id != Id).Select(t => w.ToScreen(t.Box)).ToList())).ToList();
+            // the panel of Free has gaps, so only its tiles count there, and not the one in the hand
+            var boxes = windows.Select((w, i) => (Piece: i, Boxes: !w.Format.IsFree ? new[] { w.Bounds }
+                : (IReadOnlyList<Rect>)_custom.TilesOf(w.Piece).Where(t => t.Id != Id).Select(t => w.ToScreen(t.Box)).ToList())).ToList();
             int over = boxes.FindIndex(b => b.Boxes.Any(r => r.Contains(_pointer)));
             if (over < 0)
             {
                 if (IsOverOtherWindow()) return;
                 double scale = _from.Scale;
                 Rect Design(Rect r) => new Rect(r.X / scale, r.Y / scale, r.Width / scale, r.Height / scale);
-                bool alone = boxes.Any(b => windows[b.Piece] == _from && b.Boxes.Count == 0);
+                bool alone = _custom.AllTiles().Count(t => t.Piece == _from.Piece) == 1 && (_custom.PieceCount > 1 || _from.Format.IsFree);
                 over = PieceLayout.Decide(Design(Box), boxes.Select(b => (b.Piece, (IReadOnlyList<Rect>)b.Boxes.Select(Design).ToList())).ToList(), _custom.CanSplit || alone).Piece ?? -1;
                 if (over < 0) { Splits = true; return; }
             }
             Target = windows[over];
-            _landing = _custom.Landing(Id, Target.Piece, new Rect(Target.FromScreen(Box.TopLeft), _custom.Tiles.First(t => t.Id == Id).Box.Size));
+            if (Target.Format.IsFree) _landing = _custom.Landing(Id, Target.Piece, new Rect(Target.FromScreen(Box.TopLeft), _custom.SizeInFree(Id, Target.Piece)));
+            else if (Target.ShowsTiles) _at = DropPosition.InsertIndex(Target.OtherTileBounds(Id, out _), _pointer - new Vector(Target.Left, Target.Top));
         }
 
+        /// <summary>The frame: in Free where it would land, and around a bar or text that would take it.</summary>
         private void ShowMark()
         {
-            if (Target != null)
+            bool marks = Target != null && (Target.Format.IsFree || !Target.ShowsTiles);
+            if (marks)
             {
                 if (Mark == null) { Mark = new LandingMark(); Place(); Mark.Show(); ClickThrough.Set(Mark, true); if (_picture.IsVisible) { _picture.Hide(); _picture.Show(); } }      // the picture stays on top
                 Place();
             }
-            if (Mark != null) Mark.Opacity = Target != null ? 1 : 0;
+            if (Mark != null) Mark.Opacity = marks ? 1 : 0;
 
             void Place() { var at = Landing; Mark!.Left = at.X; Mark.Top = at.Y; Mark.Width = at.Width; Mark.Height = at.Height; }
         }
@@ -139,12 +127,13 @@ namespace Wv2Overlay.Ui
 
         private void ShowLine()
         {
-            if (_lineOn != Target)
+            var on = Target is { Format.IsFree: false, ShowsTiles: true } ? Target : null;
+            if (_lineOn != on)
             {
                 RemoveLine();
-                if (Target?.Content is FrameworkElement root && AdornerLayer.GetAdornerLayer(root) is { } layer) { layer.Add(_line = new DropLine(root)); _lineOn = Target; }
+                if (on?.Content is FrameworkElement root && AdornerLayer.GetAdornerLayer(root) is { } layer) { layer.Add(_line = new DropLine(root)); _lineOn = on; }
             }
-            if (Target != null) _line?.Put(DropPosition.IndicatorRect(Target.OtherTileBounds(Id, out _), _at, _pointer - new Vector(Target.Left, Target.Top)));
+            if (on != null) _line?.Put(DropPosition.IndicatorRect(on.OtherTileBounds(Id, out _), _at, _pointer - new Vector(on.Left, on.Top)));
         }
 
         private void RemoveLine()
@@ -158,17 +147,23 @@ namespace Wv2Overlay.Ui
         {
             if (_ended) return;
             End();
-            if (Target is { } to && _custom.IsFree) { _custom.Join(Id, to.Piece, int.MaxValue, _landing); _custom.ActivePiece = _custom.Tiles.First(t => t.Id == Id).Piece; }
-            else if (Target is { } target) target.TakeIn(Id, _at);
+            if (Target is { } target)
+            {
+                if (target.Format.IsFree) _custom.Join(Id, target.Piece, int.MaxValue, _landing);
+                else target.TakeIn(Id, target.ShowsTiles ? _at : int.MaxValue);
+                Follow(_custom.Tiles.First(t => t.Id == Id).Piece);
+            }
             else if (Splits)
             {
                 var panel = Rect.Inflate(Box, Pad, Pad);
                 var areas = MainWindow.WorkAreasDip();
                 var kept = PlacementMath.Clamp(panel, areas, 0, 0);
                 int made = _custom.Split(Id, new LayoutPiece(kept.Left, kept.Top, Scale: _from.Scale).At(kept, PlacementMath.PickArea(kept, areas)));
-                if (made >= 0) _custom.ActivePiece = made;
+                if (made >= 0) Follow(made);
             }
         }
+
+        private void Follow(int piece) => _custom.ActivePiece = _custom.EditedPiece = piece;
 
         /// <summary>The tile stays where it was.</summary>
         public void Cancel() { if (!_ended) End(); }

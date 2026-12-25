@@ -138,7 +138,7 @@ namespace Wv2Overlay.Ui
             return others.Select(w => (Window: w, Covered: Covered(own, Shape(w)))).Where(o => o.Covered >= 1.0 / 3).OrderByDescending(o => o.Covered).FirstOrDefault().Window;
 
             // the panel of Free has gaps: only its tiles count
-            IReadOnlyList<Rect> Shape(MainWindow w) => _custom.IsFree ? _custom.TilesOf(w.Piece).Select(t => w.ToScreen(t.Box)).ToList() : new[] { w.Bounds };
+            IReadOnlyList<Rect> Shape(MainWindow w) => w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => w.ToScreen(t.Box)).ToList() : new[] { w.Bounds };
             static double Area(Rect r) => r.IsEmpty ? 0 : r.Width * r.Height;
             static double Covered(IReadOnlyList<Rect> a, IReadOnlyList<Rect> b)
             {
@@ -148,19 +148,23 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Whether the tiles of the moved piece would come before those of the other: it is higher, or in a Row further left.</summary>
-        private bool GoesFirst(MainWindow moved, MainWindow onto) => _custom.Shape == LayoutShape.Row
+        private bool GoesFirst(MainWindow moved, MainWindow onto) => onto.Format.Shape == LayoutShape.Row
             ? moved.Left + moved.ActualWidth / 2 < onto.Left + onto.ActualWidth / 2 : moved.Top + moved.ActualHeight / 2 < onto.Top + onto.ActualHeight / 2;
 
         /// <summary>In Free the tiles go where they are dropped, and the bar and grouped text have an order of their own.</summary>
-        private bool OrderShows => _custom.ShowsTiles ? !_custom.IsFree : _custom.TextLine && _custom.Shape == LayoutShape.Row;
+        private static bool OrderShows(MainWindow onto) => onto.Format switch
+        {
+            { ShowAs: ShowAs.Tiles } f => !f.IsFree,
+            var f => f.ShowAs == ShowAs.Text && f.Shape == LayoutShape.Row,
+        };
 
         /// <summary>While a piece is moved: a frame around the one it would be combined with, thick on the side its tiles go to.</summary>
         internal void ShowMeeting(MainWindow moved, Point pointer)
         {
             if (Meeting(moved, pointer) is not { } onto) { _mark?.Hide(); Hint?.Say(null, Rect.Empty); return; }
             var mark = _mark ??= new TileDrag.LandingMark();
-            bool? first = OrderShows ? GoesFirst(moved, onto) : null;
-            mark.Thicken(first is not { } f ? null : _custom.Shape == LayoutShape.Row ? f ? ResizeEdge.Left : ResizeEdge.Right : f ? ResizeEdge.Top : ResizeEdge.Bottom);
+            bool? first = OrderShows(onto) ? GoesFirst(moved, onto) : null;
+            mark.Thicken(first is not { } f ? null : onto.Format.Shape == LayoutShape.Row ? f ? ResizeEdge.Left : ResizeEdge.Right : f ? ResizeEdge.Top : ResizeEdge.Bottom);
             var at = Rect.Inflate(onto.Bounds, 2, 2);
             _mark.Left = at.X; _mark.Top = at.Y; _mark.Width = at.Width; _mark.Height = at.Height;
             if (!_mark.IsVisible) { _mark.Show(); ClickThrough.Set(_mark, true); }
@@ -185,10 +189,10 @@ namespace Wv2Overlay.Ui
             var question = new CombinePromptWindow(() =>
             {
                 _custom.Combine(moved.Piece, onto.Piece,
-                    _custom.IsFree ? onto.FromScreen(moved.ToScreen(_custom.AreaOfPiece(moved.Piece)).TopLeft) : null,
+                    !onto.Format.IsFree ? null : onto.FromScreen(moved.Format.IsFree ? moved.ToScreen(_custom.AreaOfPiece(moved.Piece)).TopLeft : moved.ShownBounds.TopLeft),
                     before: GoesFirst(moved, onto));
                 OfferUndo(before, pointer);
-            }, OrderShows ? GoesFirst(moved, onto) : null);
+            }, OrderShows(onto) ? GoesFirst(moved, onto) : null, sameFormat: moved.Format == onto.Format);
             void Changed() => question.Close();
             question.Closed += (_, __) => { _custom.Changed -= Changed; if (Question == question) Question = null; };
             Question = question;
@@ -222,7 +226,7 @@ namespace Wv2Overlay.Ui
         {
             Undo?.Close();
             if (!_first.IsVisible) return;
-            string Now() => $"{_custom.ActiveIndex} {_custom.Shape} {_custom.ShowAs} {string.Join(" ", _custom.AllTiles().Select(t => t.Id + t.Piece))}";
+            string Now() => $"{_custom.ActiveIndex} {_custom.Shape} {_custom.ShowAs} {string.Join(" ", Windows.Select(w => w.Format))} {string.Join(" ", _custom.AllTiles().Select(t => t.Id + t.Piece))}";
             string combined = Now();
             var offer = new CombinedWindow(() => _custom.Restore(before));
             void Changed() { if (Now() != combined) offer.Close(); }
@@ -328,7 +332,7 @@ namespace Wv2Overlay.Ui
                 double scale = Math.Max(MainWindow.MinScale, _startScale * Math.Min(times, most));
                 dragged.PutAt(Opposite(_start, edge, dragged.SizeAt(scale)), scale);
             }
-            else if (!_custom.ShowsTiles)      // a bar or text has no room to give, so a side sizes it too
+            else if (!dragged.ShowsTiles)      // a bar or text has no room to give, so a side sizes it too
             {
                 bool across = (edge & (ResizeEdge.Left | ResizeEdge.Right)) != 0;
                 var area = PlacementMath.PickArea(_start, MainWindow.WorkAreasDip());
@@ -336,7 +340,7 @@ namespace Wv2Overlay.Ui
                 double scale = Math.Max(MainWindow.MinScale, _startScale * Math.Min(across ? wanted.Width / _start.Width : wanted.Height / _start.Height, most));
                 dragged.PutAt(Opposite(_start, edge, dragged.SizeAt(scale)), scale);
             }
-            else if (!_custom.IsFree)      // there the panel follows the readings
+            else if (!dragged.Format.IsFree)      // there the panel follows the readings
             {
                 var least = dragged.SizeAt(_startScale, stretched: false);
                 dragged.PutAt(Opposite(_start, edge, new Size(Math.Max(least.Width, wanted.Width), Math.Max(least.Height, wanted.Height))), _startScale);
@@ -353,7 +357,7 @@ namespace Wv2Overlay.Ui
             double scale = dragged.Scale;
             var least = dragged.SizeAt(scale, stretched: false);
             var place = _custom.PlaceOf(dragged.Piece) with { Left = at.Left, Top = at.Top, Scale = scale };
-            if (_custom.ShowsTiles && !_custom.IsFree) place = place with { StretchX = Math.Max(1, at.Width / least.Width), StretchY = Math.Max(1, at.Height / least.Height) };
+            if (dragged.ShowsTiles && !dragged.Format.IsFree) place = place with { StretchX = Math.Max(1, at.Width / least.Width), StretchY = Math.Max(1, at.Height / least.Height) };
             dragged.SetPlace(place);
         }
     }

@@ -101,7 +101,39 @@
                             </Border>
                         </StackPanel>
                     </Border>
-                    <TextBlock Text="Show as" Style="{StaticResource CardTitle}"/>
+                    <StackPanel x:Name="FormatsPart" x:FieldModifier="public">
+                        <TextBlock Text="Overlay formats" Style="{StaticResource CardTitle}"/>
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <Border Style="{StaticResource FirstLine}">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                            <UniformGrid Rows="1">
+                                                <Button x:Name="FormatsSame" x:FieldModifier="public" Content="All the same" Width="105" Click="OnFormatsSame"/>
+                                                <Button x:Name="FormatsOwn" x:FieldModifier="public" Content="Each its own" Width="105" Click="OnFormatsOwn"/>
+                                            </UniformGrid>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Format"/>
+                                            <TextBlock x:Name="FormatsNote" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border x:Name="EditedLine" x:FieldModifier="public" Style="{StaticResource Line}">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                            <UniformGrid x:Name="EditedButtons" x:FieldModifier="public" Rows="1"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Overlay to change"/>
+                                            <TextBlock Text="Pick a number, or click an overlay. It gets a blue outline" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock x:Name="ShowAsTitle" Text="Show as" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <UniformGrid Columns="3" Margin="-4,8,-4,8">
@@ -245,7 +277,7 @@
                         </StackPanel>
                     </Border>
                     <StackPanel x:Name="BarGroupsPart" Visibility="Collapsed">
-                        <TextBlock Text="Groups on the bar" Style="{StaticResource CardTitle}" Margin="2,4,0,0"/>
+                        <TextBlock x:Name="BarGroupsTitle" Text="Groups on the bar" Style="{StaticResource CardTitle}" Margin="2,4,0,0"/>
                         <TextBlock Text="The top one is first on the left. Drag to move a group. Click its square to change its colour, which is the same in every layout." Style="{StaticResource PageNote}" Margin="2,1,0,6"/>
                         <Border Style="{StaticResource CardBox}">
                             <ui:BarGroupList x:Name="BarList" x:FieldModifier="public"/>

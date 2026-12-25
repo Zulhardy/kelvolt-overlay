@@ -303,14 +303,14 @@ namespace Wv2Overlay.Ui
         /// <summary>The colours follow a switch between tiles, bar and text line. Any other change must leave what is being typed alone.</summary>
         private void OnLayout()
         {
-            if (_view != _overlay.View) Refresh(); else { ShowExtras(); ShowAlarm(); }
+            if (_view != _overlay.ViewOf(_editor.Id)) Refresh(); else { ShowExtras(); ShowAlarm(); }
         }
 
         /// <summary>The switch, and its times only while they do something. The bar and the text line have no tiles to pulse.</summary>
         private void ShowAlarm()
         {
             var alerts = _overlay.Alerts;
-            bool tiles = _overlay.View == ReadingView.Tiles, on = alerts.AlarmOn(_editor.Id), limit = _overlay.HasLimit(_editor.Id);
+            bool tiles = _overlay.ViewOf(_editor.Id) == ReadingView.Tiles, on = alerts.AlarmOn(_editor.Id), limit = _overlay.HasLimit(_editor.Id);
             AlarmTick.IsChecked = on;
             AlarmNote.Text = alerts.On ? "Not used while alert mode is on" : on && !limit ? "Switch on Warning or Critical to use it" : "Pulses while it is past its limits";
             if (!alerts.On && on && !limit) AlarmNote.Foreground = FaultViewModel.Frozen("#F2C200"); else AlarmNote.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
@@ -324,7 +324,7 @@ namespace Wv2Overlay.Ui
         {
             if (_extrasLine == null) return;
             var layout = _overlay.Custom;
-            var tile = layout.Bar || layout.TextLine ? null : layout.Tiles.FirstOrDefault(t => t.Id == _editor.Id);
+            var tile = layout.FormatOf(_editor.Id).ShowAs != ShowAs.Tiles ? null : layout.Tiles.FirstOrDefault(t => t.Id == _editor.Id);
             var (lines, others) = tile == null ? (false, false) : BoxArt.ExtrasOf(tile);
             lines &= _editor.Style.Warning.On || _editor.Style.Critical.On;      // nothing to draw without a limit
             static Visibility Seen(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
@@ -341,7 +341,7 @@ namespace Wv2Overlay.Ui
 
         private void Refresh()
         {
-            _view = _overlay.View;
+            _view = _overlay.ViewOf(_editor.Id);
             var style = _editor.Style;
             bool watched = _overlay.IsWatched(_editor.Id);
             ColourReset.IsEnabled = !_editor.ColoursAreDefault;

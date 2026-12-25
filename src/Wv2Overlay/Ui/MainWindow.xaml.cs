@@ -60,7 +60,8 @@ namespace Wv2Overlay.Ui
             viewModel.Custom.ShownArea = piece => Pieces.Windows is var all && piece < all.Count ? all[piece].ShownArea : null;
             ShowLayout(resize: false);
             viewModel.Custom.Changed += () => ShowLayout(resize: true);
-            viewModel.Custom.Started += GoToShapeSpot;
+            viewModel.Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.EditedPiece)) foreach (var w in Pieces.Windows) w.ShowFormat(); };
+            viewModel.Custom.Started += start => Pieces.Windows[Math.Min(viewModel.Custom.EditedPiece, Pieces.Windows.Count - 1)].GoToShapeSpot(start);
             IsVisibleChanged += (_, __) => viewModel.IsOverlayVisible = IsVisible;
             viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.StatusOk)) ShowLostDot(); };
             UpdateScale();
@@ -78,6 +79,7 @@ namespace Wv2Overlay.Ui
 
         private void ShowLayout(bool resize)
         {
+            ShowFormat();
             if (Custom.ShowsPieces) { Pieces.Show(); return; }
             if (_inPieces) { ShowWholeAgain(); return; }
             ShowWhole();
@@ -118,8 +120,6 @@ namespace Wv2Overlay.Ui
             else UpdateScale();
         }
 
-        private bool IsFreeLayout => ((OverlayViewModel)DataContext).Custom.IsFree;
-
         /// <summary>The layout at its own size, or as large as fits the screen it is on.</summary>
         public void ResetSize()
         {
@@ -132,11 +132,11 @@ namespace Wv2Overlay.Ui
         /// <summary>Puts a starting shape in its corner or on its edge of the current screen, shrunk in proportion if it is too big for it.</summary>
         private void GoToShapeSpot(FreeStart start)
         {
-            if (!IsFreeLayout) return;
+            if (!Format.IsFree) return;
             var area = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip());
             double scale = Math.Min(Scale, Math.Min(area.Width / SizeAt(1).Width, area.Height / SizeAt(1).Height));
             var spot = PlacementMath.ShapeSpot(start, SizeAt(scale), area);
-            Custom.SetPlace(0, new LayoutPiece(spot.X, spot.Y, Scale: scale));
+            Custom.SetPlace(Piece, new LayoutPiece(spot.X, spot.Y, Scale: scale));
         }
 
         private void MoveTo(Rect to)
@@ -161,7 +161,7 @@ namespace Wv2Overlay.Ui
             double? old = Custom.FitOldWindow(saved.Size);
             var full = Custom.FullDesignSize;
             double scale = Math.Max(MinScale, old ?? Math.Min(saved.Width / full.Width, saved.Height / full.Height));
-            if (Custom.IsFree && Custom.PieceCount == 1 && _inPieces)
+            if (Format.IsFree && Custom.PieceCount == 1 && _inPieces)
             {
                 var corner = old == null ? Custom.LeftOut(0) : (Vector)Custom.AreaOfPiece(0).TopLeft;      // an old one had room around its tiles
                 Custom.SetPlace(0, new LayoutPiece(saved.Left + corner.X * FreeLayout.DrawnX * scale, saved.Top + (ShapeLayout.HiddenHeaderSaves + corner.Y) * scale, Scale: scale));
@@ -217,7 +217,11 @@ namespace Wv2Overlay.Ui
             row.LockToggleRequested += () => LockToggleRequested?.Invoke();
         }
 
-        internal void OpenMenu() => MenuRequested?.Invoke(null);
+        internal void OpenMenu()
+        {
+            Custom.EditedPiece = Pieces.Pointed.Piece;      // the one the title bar stands beside
+            MenuRequested?.Invoke(null);
+        }
 
         // ---- The fading top row ------------------------------------------------------------------
 
@@ -339,7 +343,12 @@ namespace Wv2Overlay.Ui
         public Rect? SetUpFpsOnScreen() => CustomBar.IsVisible && PresentationSource.FromVisual(CustomBar) != null && CustomBar.SetUpFpsArea is { } area
             ? new Rect(CustomBar.PointToScreen(area.TopLeft), CustomBar.PointToScreen(area.BottomRight)) : null;
 
-        private void OnPanelRightUp(object sender, MouseButtonEventArgs e) => MenuRequested?.Invoke(ReadingAt(e));
+        private void OnPanelRightUp(object sender, MouseButtonEventArgs e)
+        {
+            Custom.EditedPiece = Piece;      // the menu is about this one
+            if (_inPieces) Custom.ActivePiece = Piece;
+            MenuRequested?.Invoke(ReadingAt(e));
+        }
 
         /// <summary>Below this design width the header has no room for the app icon or the status in words; the status dot stays.</summary>
         private const double NarrowHeader = 240;
@@ -349,7 +358,7 @@ namespace Wv2Overlay.Ui
             Scale = Math.Max(MinScale, Math.Min(ActualWidth / _designWidth, ActualHeight / ShownDesignHeight));
             if (_headerHidden) Header.Height = ShapeLayout.HiddenHeaderPad * Scale;
             bool tight = ActualWidth < _designWidth * Scale - 1;                       // the text has stopped shrinking (MinScale)
-            if (_inPieces && Custom.IsFree) DrawHug();
+            if (_inPieces && IsFree) DrawHug();
             HeaderContent.Fit(ActualWidth - 2, _designWidth < NarrowHeader, tight);   // less the panel's border
         }
 
@@ -494,7 +503,7 @@ namespace Wv2Overlay.Ui
             base.OnPreviewMouseLeftButtonDown(e);
             _pressedAt = OnScreen(e);
             _pressedReading = ReadingAt(e);
-            if (_inPieces) Custom.ActivePiece = Piece;      // where a new reading goes
+            if (_inPieces) Custom.ActivePiece = Custom.EditedPiece = Piece;      // where a new reading goes
         }
 
         protected override void OnPreviewMouseMove(MouseEventArgs e)
@@ -516,21 +525,22 @@ namespace Wv2Overlay.Ui
         {
             var on = e.OriginalSource as DependencyObject;
             if (IsInsideButton(on) || on is System.Windows.Shapes.Shape { Tag: string }) return null;      // the grips are shapes with a name
-            var vm = (OverlayViewModel)DataContext;
-            if (vm.ShowCustomBar) return CustomBar.ReadingAt(e.GetPosition(CustomBar));
-            if (vm.ShowCustomText) return CustomText.ReadingAt(e.GetPosition(CustomText));
-            return vm.ShowCustomTiles ? FindItem(on)?.Id : null;
+            return Format.ShowAs switch
+            {
+                ShowAs.Bar => CustomBar.ReadingAt(e.GetPosition(CustomBar)),
+                ShowAs.Text => CustomText.ReadingAt(e.GetPosition(CustomText)),
+                _ => FindItem(on)?.Id,
+            };
         }
 
         /// <summary>Where a reading is in this window; null when it is not shown.</summary>
         public Rect? AreaOf(string id)
         {
-            var vm = (OverlayViewModel)DataContext;
             FrameworkElement? of = null;
             Rect? area = null;
-            if (vm.ShowCustomBar) { of = CustomBar; area = CustomBar.AreaOf(id); }
-            else if (vm.ShowCustomText) { of = CustomText; area = CustomText.AreaOf(id); }
-            else if (vm.ShowCustomTiles && vm.Custom.Tiles.FirstOrDefault(t => t.Id == id) is { } item
+            if (Format.ShowAs == ShowAs.Bar) { of = CustomBar; area = CustomBar.AreaOf(id); }
+            else if (Format.ShowAs == ShowAs.Text) { of = CustomText; area = CustomText.AreaOf(id); }
+            else if (Custom.Tiles.FirstOrDefault(t => t.Id == id) is { } item
                 && CustomItems.ItemContainerGenerator.ContainerFromItem(item) is FrameworkElement tile) { of = tile; area = new Rect(0, 0, tile.ActualWidth, tile.ActualHeight); }
             return area is { } a ? of!.TransformToVisual(this).TransformBounds(a) : null;
         }
@@ -538,7 +548,7 @@ namespace Wv2Overlay.Ui
         private void OnItemMouseDown(object sender, MouseButtonEventArgs e)
         {
             _pressPoint = e.GetPosition(this);
-            var edge = ((OverlayViewModel)DataContext).IsEditing && Custom.IsFree ? (e.OriginalSource as FrameworkElement)?.Tag switch
+            var edge = ((OverlayViewModel)DataContext).IsEditing && IsFree ? (e.OriginalSource as FrameworkElement)?.Tag switch
             {
                 "BoxR" => ResizeEdge.Right, "BoxB" => ResizeEdge.Bottom, "BoxBR" => ResizeEdge.Right | ResizeEdge.Bottom, _ => ResizeEdge.None,
             } : ResizeEdge.None;
@@ -683,6 +693,7 @@ namespace Wv2Overlay.Ui
         internal void BeginMove(UIElement source, MouseButtonEventArgs e, HeaderWindow title)
         {
             _title = title;
+            Custom.EditedPiece = Piece;
             _hold = Pointer() - new Point(title.Left, title.Top);
             BeginDrag(ResizeEdge.Move, source, e);
         }

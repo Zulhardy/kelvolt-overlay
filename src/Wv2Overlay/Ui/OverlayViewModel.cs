@@ -142,13 +142,13 @@ namespace Wv2Overlay.Ui
             Custom = new CustomLayoutViewModel(customLayouts, activeCustom, ResolveTile) { WithoutWireView = true };
             Custom.BarWidth = () => BarLayout.Width(BarModel.Build(this));
             Custom.FullBarWidth = () => BarLayout.Width(BarModel.BuildFull(this));
-            Custom.StripSize = piece => Custom.Bar ? BarLayout.WindowSize(BarModel.Build(this, piece), Custom.StripStands(piece)) : TextLineLayout.PieceSize(TextLineLayout.Plan(this, piece));
+            Custom.StripSize = piece => Custom.FormatOf(piece).ShowAs == ShowAs.Bar ? BarLayout.WindowSize(BarModel.Build(this, piece), Custom.StripStands(piece)) : TextLineLayout.PieceSize(TextLineLayout.Plan(this, piece));
             Custom.TextSize = () => TextSizeOf(Custom.Tiles);
             Custom.FullTextSize = () => TextSizeOf(Custom.AllTiles());
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.Names)) NamePins(); };
             NamePins();
             Custom.Changed += ApplyBoxOpacity;
-            Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
+            Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Raise(nameof(OnlyBars)); Repaint(); };
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedGroup) or nameof(CustomLayoutViewModel.ChosenReading)) Repaint(); };
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
@@ -260,21 +260,22 @@ namespace Wv2Overlay.Ui
             var own = Custom.Tiles.FirstOrDefault(t => t.Id == id);
             int span = own?.Shown ?? info.DefaultSpan;
             var size = new System.Windows.Size(span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow);
-            if (own != null && Custom.IsFree && own.Free is System.Windows.Rect free) size = free.Size;
-            else if (own != null && !Custom.TextLine && !Custom.Bar) size.Height = (Custom.DesignHeight - ShapeLayout.HeaderAndPadding) / Math.Max(1, Custom.RowCount);
-            bool text = look == null ? ShowCustomText || ShowCustomBar : look.Shape == AlertShape.Text, bar = look?.Shape == AlertShape.Bar;
+            var format = Custom.FormatOf(own?.Piece ?? 0);
+            if (own != null && format.IsFree && own.Free is System.Windows.Rect free) size = free.Size;
+            else if (own != null && format.ShowAs == ShowAs.Tiles) size.Height = format.Roomy ? ShapeLayout.RoomyRow : ShapeLayout.CompactRow;
+            bool text = look == null ? format.ShowAs != ShowAs.Tiles : look.Shape == AlertShape.Text, bar = look?.Shape == AlertShape.Bar;
             int variant = own?.Variant ?? 0;
             if (look is { IsTile: true })
             {
                 (span, variant) = (look.Span, look.Variant(id));
                 size = new System.Windows.Size(span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.RoomyRow);
             }
-            else if (text) size = TextLineLayout.AlertSize(TextReadings.Count(new[] { id }), Custom.Roomy);
+            else if (text) size = TextLineLayout.AlertSize(TextReadings.Count(new[] { id }), format.Roomy);
             else if (bar) size = AlertBarArt.SizeOf(source, id);
             return new CustomItemViewModel(id, info.Title, span, source.ResolveTile(id), own?.Opacity, variant, look == null && (own?.Swapped ?? false))
             {
                 IsText = text, IsBar = bar, Free = new System.Windows.Rect(size),
-                Ink = bar || (look == null && ShowCustomBar) ? ReadingView.Bar : ReadingView.Text,
+                Ink = bar || (look == null && format.ShowAs == ShowAs.Bar) ? ReadingView.Bar : ReadingView.Text,
             };
         }
 
@@ -354,7 +355,7 @@ namespace Wv2Overlay.Ui
         public bool FlowingGraphs { get => _flowingGraphs; set { if (Set(ref _flowingGraphs, value)) Repaint(); } }
 
         /// <summary>True while a box on screen shows a graph that should glide, or a turning fan: in the Custom layout or in an alert.</summary>
-        public bool NeedsGlide => (_visible && ShowCustomTiles && Custom.Tiles.Any(t => Moves(t.Design)))
+        public bool NeedsGlide => (_visible && Custom.Tiles.Any(t => Custom.FormatOf(t.Piece).ShowAs == ShowAs.Tiles && Moves(t.Design)))
             || (_stripVisible && AlertBoxes.Any(t => !t.IsText && !t.IsBar && Moves(t.Design)));
 
         private bool Moves(BoxDesign design) => BoxDesigns.ShowsGraph(design) || (BoxDesigns.ShowsFans(design) && FanTrends.Any(f => f.Value > 0));
@@ -460,10 +461,11 @@ namespace Wv2Overlay.Ui
 
         public BoxStyle StyleOf(string id) => _styleOverrides.TryGetValue(id, out var s) ? s : DefaultStyle(id);
 
-        public ReadingView View => Custom.Bar ? ReadingView.Bar : Custom.TextLine ? ReadingView.Text : ReadingView.Tiles;
+        /// <summary>What the overlay with a reading shows it as.</summary>
+        public ReadingView ViewOf(string id) => Custom.FormatOf(id).ShowAs switch { ShowAs.Bar => ReadingView.Bar, ShowAs.Text => ReadingView.Text, _ => ReadingView.Tiles };
 
         /// <summary>The style with the colours of what the layout shows.</summary>
-        public BoxStyle ShownStyleOf(string id) => BoxStyles.In(View, id, StyleOf(id));
+        public BoxStyle ShownStyleOf(string id) => BoxStyles.In(ViewOf(id), id, StyleOf(id));
 
         /// <summary>The colour of a reading at a level, on the bar or in the text line.</summary>
         public Brush InkOf(ReadingView view, string id, BoxLevel level) => Solid(BoxStyles.ColorFor(BoxStyles.In(view, id, StyleOf(id)), level));
@@ -655,7 +657,7 @@ namespace Wv2Overlay.Ui
                     var tile = tiles[i];
                     tile.Solid = solid.Contains(SolidKey(info.Id, i, limit));
                     double goal = tile.Solid ? 1 : 0;
-                    bool seen = own != null && _visible && ShowCustomTiles || _stripVisible;
+                    bool seen = own != null && _visible && Custom.FormatOf(own.Piece).ShowAs == ShowAs.Tiles || _stripVisible;
                     if (!EasesFade || !seen || faded >= 1) tile.Solidness = goal;
                     else if (tile.Solidness != goal) easing = true;
                     double s = tile.Solidness;
@@ -752,7 +754,7 @@ namespace Wv2Overlay.Ui
         private SetupStatus _fpsStatus = SetupStatus.Ready;
 
         /// <summary>Why the FPS boxes are empty, if they are: shown as their small caption and in the editor.</summary>
-        public SetupStatus FpsStatus { get => _fpsStatus; set { if (!Set(ref _fpsStatus, value)) return; RenderFps(); if (Custom.Bar) Custom.Remeasure(); } }      // the bar has a button there instead
+        public SetupStatus FpsStatus { get => _fpsStatus; set { if (!Set(ref _fpsStatus, value)) return; RenderFps(); if (ShowCustomBar) Custom.Remeasure(); } }      // the bar has a button there instead
 
         private bool _fpsSetupRequested;
 
@@ -800,16 +802,20 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>The layout as boxes, as a text line or as a bar; never two of them.</summary>
-        public bool ShowCustomTiles => !Custom.TextLine && !Custom.Bar;
-        public bool ShowCustomText => Custom.TextLine;
-        public bool ShowCustomBar => Custom.Bar;
+        // whether any overlay of the layout is that
+        public bool ShowCustomTiles => Custom.AnyShows(ShowAs.Tiles);
+        public bool ShowCustomText => Custom.AnyShows(ShowAs.Text);
+        public bool ShowCustomBar => Custom.AnyShows(ShowAs.Bar);
+
+        /// <summary>There is nothing but bars, which go without a title bar unless the user wants it.</summary>
+        public bool OnlyBars => ShowCustomBar && !ShowCustomTiles && !ShowCustomText;
 
         /// <summary>True while the layout editor is open: tiles can be dragged and resized.</summary>
         /// <summary>True while the overlay is click-through; shown in the header so it is clear why clicks do nothing.</summary>
         public bool IsLocked { get => _isLocked; set => Set(ref _isLocked, value); }
         private bool _isLocked;
 
-        public bool IsEditing { get => _isEditing; set { if (Set(ref _isEditing, value)) { UpdateAlerts(); if (Custom.Bar) Repaint(); } } }
+        public bool IsEditing { get => _isEditing; set { if (Set(ref _isEditing, value)) { UpdateAlerts(); if (ShowCustomBar) Repaint(); } } }
 
         private bool _keepShown;
 
@@ -884,7 +890,7 @@ namespace Wv2Overlay.Ui
             {
                 if (!Set(ref _decimals, System.Math.Min(3, System.Math.Max(1, value)))) return;
                 Render(); Repaint();
-                if (Custom.Bar || Custom.TextLine) Custom.Remeasure();     // longer numbers take wider places
+                if (ShowCustomBar || ShowCustomText) Custom.Remeasure();     // longer numbers take wider places
             }
         }
 
@@ -1028,7 +1034,7 @@ namespace Wv2Overlay.Ui
         {
             if ((t.SubText ?? "") == source) return;
             t.SubText = source;
-            if (Custom.Bar || Custom.TextLine) Custom.Remeasure();
+            if (ShowCustomBar || ShowCustomText) Custom.Remeasure();
         }
 
         /// <summary>GPU temperatures arrive independently of the WireView link; NaN shows as a dash.</summary>
@@ -1103,7 +1109,7 @@ namespace Wv2Overlay.Ui
             foreach (var f in Fps) f.Trend!.UpdateScale(Now().TotalSeconds, FlowingGraphs);
             Restyle();
             UpdateAlerts();
-            if (_stripVisible || Custom.TextLine || Custom.Bar) Repaint();        // text lines are drawn as one
+            if (_stripVisible || ShowCustomText || ShowCustomBar) Repaint();        // text lines are drawn as one
             else if (_visible) FpsRevision++;
         }
 

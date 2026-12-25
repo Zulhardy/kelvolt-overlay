@@ -35,7 +35,12 @@ namespace Wv2Overlay.Settings
         LayoutItem[]? BarOff = null,   // the readings of the groups switched off on the bar, to bring back with them
         IReadOnlyDictionary<string, string>? Names = null,  // the readings the user renamed, by id; the probes keep the two fields older versions read
         LayoutPiece[]? Pieces = null,   // where the pieces are; null for a layout in one piece, which opens where the overlay is
-        bool FreeTiles = false);   // a bar or text whose tiles were in Free, which they go back to
+        bool FreeTiles = false)   // a bar or text whose tiles were in Free, which they go back to
+    {
+        /// <summary>What the layout looks like; with a format for each piece, what the first one does.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public PieceFormat Format => new PieceFormat(Shape, Bar ? ShowAs.Bar : TextLine ? ShowAs.Text : ShowAs.Tiles, Roomy, FreeTiles).Clean();
+    }
 
     /// <summary>One saved layout: a display name plus its arrangement, and for a preset which one it is (see <see cref="Presets"/>).</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null);
@@ -165,7 +170,7 @@ namespace Wv2Overlay.Settings
             bool bar = s.Bar && shape != LayoutShape.Free;
             var shown = items.Select(i => BarOrder.GroupOf(i.Id)).ToHashSet();
             var off = CleanItems(s.BarOff ?? Array.Empty<LayoutItem>()).Where(i => !shown.Contains(BarOrder.GroupOf(i.Id))).ToArray();
-            var (numbered, numberedOff, pieces) = LayoutPieces.Repair(items, off, s.Pieces);
+            var (numbered, numberedOff, pieces) = LayoutPieces.Repair(items, off, s.Pieces, s.Format);
             return new CustomLayoutSettings(numbered, CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid, bar,
                 s.BarOrder == null ? null : BarOrder.ToSave(BarOrder.Clean(s.BarOrder), bar, items), numberedOff!.Length > 0 ? numberedOff : null, CleanNames(s.Names),
                 pieces ?? (shape == LayoutShape.Free && s.Pieces is { Length: > 0 } ? new[] { new LayoutPiece(0, 0) } : null),

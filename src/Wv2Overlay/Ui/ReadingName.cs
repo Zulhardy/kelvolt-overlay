@@ -71,7 +71,7 @@ namespace Wv2Overlay.Ui
         private void Refresh()
         {
             ResetButton.IsEnabled = _layout.IsRenamed(_id);
-            Note.Text = _layout.Bar && _id is not ("external1" or "external2") ? "The bar keeps its short names"
+            Note.Text = _layout.FormatOf(_id).ShowAs == ShowAs.Bar && _id is not ("external1" or "external2") ? "The bar keeps its short names"
                 : _id == "pins" ? $"Shown as {_layout.NameOf(_id)} 1 to 6" : "";
             Note.Visibility = Note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
