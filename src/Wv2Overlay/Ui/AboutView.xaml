@@ -8,19 +8,37 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/KelVolt;component/Ui/DarkTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="AboutButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="Background" Value="{StaticResource Card}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+                <Setter Property="Padding" Value="6,8"/>
+                <Setter Property="Margin" Value="4,0"/>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="About" Style="{StaticResource PageTitle}"/>
-        <TextBlock Text="{x:Static ui:AboutInfo.About}" Style="{StaticResource PageNote}"/>
+        <TextBlock Text="About" Style="{StaticResource PageTitle}" Margin="0,0,0,8"/>
+        <Border Style="{StaticResource CardBox}" Padding="14,12">
+            <StackPanel>
+                <TextBlock Text="KelVolt Overlay" FontSize="16" FontWeight="SemiBold"/>
+                <TextBlock x:Name="VersionText" x:FieldModifier="public" Foreground="{StaticResource Secondary}" Margin="0,2,0,8" TextWrapping="Wrap"/>
+                <TextBlock Text="{x:Static ui:AboutInfo.About}" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+        <UniformGrid Rows="1" Margin="-4,0,-4,10">
+            <Button x:Name="IssuesButton" x:FieldModifier="public" Content="Report a problem" Style="{StaticResource AboutButton}" Click="OnIssuesClick"
+                    ToolTip="Or suggest something. Opens the project's Issues page on GitHub in your browser"/>
+            <Button x:Name="RepoButton" x:FieldModifier="public" Content="Source code" Style="{StaticResource AboutButton}" Click="OnRepoClick" ToolTip="Opens github.com/Zulhardy/kelvolt-overlay in your browser"/>
+            <Button x:Name="SupportButton" x:FieldModifier="public" Content="Leave a tip" Style="{StaticResource AboutButton}" Click="OnSupportClick" ToolTip="Opens ko-fi.com/zulhardy in your browser"/>
+        </UniformGrid>
         <Border Style="{StaticResource CardBox}">
             <StackPanel>
-                <Border Style="{StaticResource FirstLine}" Padding="0,12">
+                <Border Style="{StaticResource FirstLine}">
                     <DockPanel>
                         <Button x:Name="CheckButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Check for updates" Padding="14,5" VerticalAlignment="Center" Click="OnCheckClick"/>
-                        <StackPanel>
-                            <TextBlock Text="KelVolt Overlay" FontSize="16" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="VersionText" Foreground="{StaticResource Secondary}" Margin="0,2,0,0"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Updates"/>
+                            <TextBlock x:Name="HaveText" FontSize="11" Foreground="{StaticResource Secondary}"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -54,52 +72,16 @@
                         </StackPanel>
                     </ui:SwitchBox>
                 </Border>
-                <Border Style="{StaticResource Line}">
-                    <DockPanel>
-                        <TextBlock x:Name="AuthorText" DockPanel.Dock="Right" VerticalAlignment="Center"/>
-                        <TextBlock Text="Author" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
-                    </DockPanel>
-                </Border>
-                <Border Style="{StaticResource Line}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="MIT" VerticalAlignment="Center"/>
-                        <TextBlock Text="Licence" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
-                    </DockPanel>
-                </Border>
-                <Border Style="{StaticResource Line}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
-                            <Hyperlink x:Name="RtxLensLink" x:FieldModifier="public" Foreground="#5DADE2" ToolTip="Opens github.com/Codeh4ck/RTXLens in your browser" Click="OnRtxLensClick">RTXLens by Codeh4ck</Hyperlink>
-                        </TextBlock>
-                        <TextBlock Text="Pin sensors on graphics cards, thanks to" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
-                    </DockPanel>
-                </Border>
-                <Border Style="{StaticResource Line}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
-                            <Hyperlink x:Name="RepoLink" Foreground="#5DADE2" Click="OnRepoClick">github.com/Zulhardy/kelvolt-overlay</Hyperlink>
-                        </TextBlock>
-                        <TextBlock Text="Source" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
-                    </DockPanel>
-                </Border>
-                <Border Style="{StaticResource Line}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
-                            <Hyperlink x:Name="IssuesLink" x:FieldModifier="public" Foreground="#5DADE2" ToolTip="Opens the project's Issues page in your browser" Click="OnIssuesClick">Open GitHub</Hyperlink>
-                        </TextBlock>
-                        <TextBlock Text="Report a problem or suggest something" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
-                    </DockPanel>
-                </Border>
-                <Border Style="{StaticResource Line}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center">
-                            <Hyperlink x:Name="SupportLink" Foreground="#5DADE2" ToolTip="Opens ko-fi.com/zulhardy in your browser" Click="OnSupportClick">Leave a tip on Ko-fi</Hyperlink>
-                        </TextBlock>
-                        <TextBlock Text="Support the author" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
-                    </DockPanel>
-                </Border>
             </StackPanel>
         </Border>
-        <TextBlock Text="Only contacts GitHub to look for updates: at startup if this is on, or when you click the button." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
+        <Expander x:Name="Attributions" x:FieldModifier="public">
+            <Expander.Header>
+                <DockPanel Background="Transparent">
+                    <TextBlock x:Name="CreditCount" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                    <TextBlock Text="Attributions"/>
+                </DockPanel>
+            </Expander.Header>
+            <StackPanel x:Name="CreditList" x:FieldModifier="public" Margin="4,4,4,0"/>
+        </Expander>
     </StackPanel>
 </UserControl>

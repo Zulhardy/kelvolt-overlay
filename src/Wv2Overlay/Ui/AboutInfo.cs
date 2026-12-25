@@ -1,13 +1,24 @@
+using System.Collections.Generic;
 using System.Reflection;
 
 namespace Wv2Overlay.Ui
 {
+    /// <summary>A project this app owes something to. Author is empty for one made by many.</summary>
+    public sealed record Credit(string Project, string Author, string What, string Url);
+
     /// <summary>What the About dialog shows: version (from the assembly), author and licence.</summary>
     public static class AboutInfo
     {
         public const string Author = "Zulhardy Rahim";
         public const string IssuesPage = "https://github.com/Zulhardy/kelvolt-overlay/issues";
-        public const string RtxLensPage = "https://github.com/Codeh4ck/RTXLens";
+        /// <summary>Also in the README, under Credits.</summary>
+        public static IReadOnlyList<Credit> Credits { get; } = new[]
+        {
+            new Credit("RTXLens", "Codeh4ck", "Which graphics cards have pin sensors, and how to read them", "https://github.com/Codeh4ck/RTXLens"),
+            new Credit("LibreHardwareMonitor", "", "What the WireView models send", "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor"),
+            new Credit("wireview-linux", "emaspa", "What the WireView II models send", "https://github.com/emaspa/wireview-linux"),
+        };
+
         public const string SupportPage = "https://ko-fi.com/zulhardy";
 
         public static string Version

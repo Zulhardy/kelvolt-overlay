@@ -3,12 +3,13 @@
 ## 2026-12-25 — Pins from more cards and WireViews
 
 ### Added
-- The pins of graphics cards that have their own pin sensors: the ROG Astral RTX 5080 and 5090 models, the ROG Matrix Platinum RTX 5090 and the Cooler Master RTX 5090 OEM. KelVolt recognises the card by itself. Not tried on a real card yet. The list of cards and the way to read them are known from [RTXLens](https://github.com/Codeh4ck/RTXLens) by **Codeh4ck**, who is credited in the README and on the **About** page.
+- The pins of graphics cards that have their own pin sensors: the ROG Astral RTX 5080 and 5090 models, the ROG Matrix Platinum RTX 5090 and the Cooler Master RTX 5090 OEM. KelVolt recognises the card by itself. Not tried on a real card yet. The list of cards and the way to read them are known from [RTXLens](https://github.com/Codeh4ck/RTXLens) by **Codeh4ck**, who is credited in the README and on the **About** page, under **Attributions**.
 - WireView Pro II Noctua Edition, WireView II and WireView II Phanteks Edition. Not tried on a real one yet.
 - **Pin source** on the **Readings** page says what was found. With both a WireView and such a card there is a choice; **Automatic** uses the WireView, and the card while it is unplugged.
 - **Which cards work?**, **Copy details** and **Report on GitHub** beside it. The report holds the card, its driver, what the sensor answered and the WireView model, and nothing about you. You send it yourself.
 
 ### Changed
+- The **About** page is in clear parts: what the app is, buttons for **Report a problem**, **Source code** and **Leave a tip**, updates, and at the bottom **Attributions**, which opens with a click.
 - **WireView readings** is a group of its own on the **Readings** page: the checks, both onboard temperatures and both probes. On the bar the checks stay with the pins.
 - Without a WireView or a card with pin sensors, the status says **No pin source** instead of **WVP2 not detected**.
 
