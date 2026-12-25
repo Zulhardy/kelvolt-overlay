@@ -18,7 +18,7 @@ namespace Wv2Overlay.Ui
     {
         private readonly OverlayViewModel _overlay;
         private readonly BoxStyleEditor _editor;
-        private readonly Dictionary<BoxLevel, (SwitchBox On, TextBox Number, Button Square, ColourChoice Choice)> _levels = new();
+        private readonly Dictionary<BoxLevel, (SwitchBox On, TextBox Number, Button Square, ColourChoice Choice, Button Reset)> _levels = new();
         private readonly StackPanel _lines = new StackPanel(), _limits = new StackPanel();
         private readonly bool _inWindow;
         private StackPanel _into;
@@ -94,22 +94,27 @@ namespace Wv2Overlay.Ui
                 _extrasLine = AddLine(Text("On the graph"), chips);
             }
 
-            var row = new WrapPanel();
-            void Button(string text, string tip, Action action)
+            void Button(Panel into, string text, string tip, Action action)
             {
                 var b = new Button { Content = text, ToolTip = tip, FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 3, 6, 3) };
                 b.Click += (_, __) => { Commit(); action(); ShowNumbers(); Colour.ShowTyped(); foreach (var level in _levels.Values) level.Choice.ShowTyped(); };
                 _buttons.Add(b);
-                row.Children.Add(b);
+                into.Children.Add(b);
             }
-            Button("Default colours", "Back to this reading's own colours", () => _editor.ApplyPreset(StylePreset.Default));
-            Button("Colour-blind safe", "Blue, orange and magenta instead of green, yellow and red", () => _editor.ApplyPreset(StylePreset.ColourBlindSafe));
-            Button("One colour", "Every level in the normal colour; the limits stay as they are", () => _editor.ApplyPreset(StylePreset.SingleColour));
+            var row = new WrapPanel();
+            Button(row, "Default colours", "Back to this reading's own colours", () => _editor.ApplyPreset(StylePreset.Default));
+            Button(row, "Colour-blind safe", "Blue, orange and magenta instead of green, yellow and red", () => _editor.ApplyPreset(StylePreset.ColourBlindSafe));
+            Button(row, "One colour", "Every level in the normal colour; the limits stay as they are", () => _editor.ApplyPreset(StylePreset.SingleColour));
             if (_editor.IsTemperature)
-                Button("Copy limits to all temperatures", "Gives every other temperature these Warning and Critical levels. Each one keeps its own colour.", _editor.CopyToAllTemperatureBoxes);
-            Button("Reset colours and limits", "This reading's own colours and limits again", _editor.Reset);
+                Button(row, "Copy limits to all temperatures", "Gives every other temperature these Warning and Critical levels. Each one keeps its own colour.", _editor.CopyToAllTemperatureBoxes);
             if (inWindow) _into = _limits;
             AddLine(row);
+            _into = _lines;
+            var reset = new WrapPanel();      // outside the folded limits, so it can always be found
+            ResetButton = new ResetButton { Words = "Reset to default", ToolTip = "This reading's colours, limits, tile alarm and alert mode choice as they came with the app. Its name, size and opacity stay.", Margin = new Thickness(0, 3, 6, 3) };
+            ResetButton.Click += (_, __) => { Commit(); _editor.Reset(); ShowNumbers(); Colour.ShowTyped(); foreach (var level in _levels.Values) level.Choice.ShowTyped(); };
+            reset.Children.Add(ResetButton);
+            AddLine(reset);
 
             _overlay.StylesChanged += Refresh;
             _overlay.AlertSettingsChanged += Refresh;
@@ -129,6 +134,7 @@ namespace Wv2Overlay.Ui
         public ColourChoice Colour { get; }
         public SwitchBox AlertTick { get; }
         public TextBlock OrderNote { get; }
+        public Button ResetButton { get; }
 
         /// <summary>The tile pulses past its limits while alert mode is off.</summary>
         public SwitchBox AlarmTick { get; }
@@ -144,6 +150,7 @@ namespace Wv2Overlay.Ui
         public IReadOnlyList<Button> Buttons => _buttons;
         public SwitchBox LevelSwitch(BoxLevel level) => _levels[level].On;
         public TextBox LimitBox(BoxLevel level) => _levels[level].Number;
+        public Button LimitReset(BoxLevel level) => _levels[level].Reset;
         public Button LevelColour(BoxLevel level) => _levels[level].Square;
         public ColourChoice LevelChoice(BoxLevel level) => _levels[level].Choice;
 
@@ -260,13 +267,23 @@ namespace Wv2Overlay.Ui
                 foreach (var other in _levels.Values)
                     other.Choice.Visibility = other.Choice == choice && !choice.IsVisible ? Visibility.Visible : Visibility.Collapsed;
             };
-            _levels[level] = (on, number, square, choice);
+            var reset = new ResetButton($"Reset {name} number", $"Reset to this reading's usual {name} number") { Margin = new Thickness(0, 0, 6, 0) };
+            reset.Click += (_, __) =>
+            {
+                bool focused = reset.IsKeyboardFocused;
+                Commit();
+                _editor.ResetLimit(level);
+                number.Text = _editor.LimitText(level);
+                if (focused) number.Focus();      // the button is switched off now
+            };
+            _levels[level] = (on, number, square, choice, reset);
 
             var line = new DockPanel { LastChildFill = false };
             void Put(UIElement e, Dock side) { DockPanel.SetDock(e, side); line.Children.Add(e); }
             Put(square, Dock.Left);
             Put(Text(name), Dock.Left);
             Put(on, Dock.Right);
+            Put(reset, Dock.Right);
             Put(new TextBlock { Text = _editor.Unit, Width = 34, Margin = new Thickness(6, 0, 0, 0), Foreground = grey, VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
             Put(number, Dock.Right);
             Put(new TextBlock { Text = _editor.HigherIsWorse ? "above" : "below", Margin = new Thickness(0, 0, 8, 0), Foreground = grey, VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
@@ -322,6 +339,7 @@ namespace Wv2Overlay.Ui
                 if (!line.Number.IsKeyboardFocused) line.Number.Text = _editor.LimitText(level);
                 line.Number.IsEnabled = rule.On || (level == BoxLevel.Warning && watched);   // an alert uses the Warning number either way
                 line.On.IsChecked = rule.On;
+                line.Reset.IsEnabled = !_editor.LimitIsDefault(level);
                 line.Square.Background = FaultViewModel.Frozen(rule.Color);
                 line.Choice.Refresh();
             }

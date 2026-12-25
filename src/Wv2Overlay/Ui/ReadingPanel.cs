@@ -84,14 +84,14 @@ namespace Wv2Overlay.Ui
             _tileLines.Children.Add(_designLine = Line("Design", designs));
 
             TileOpacity = Slide("Tile opacity", OverlaySettings.MinBoxOpacity, value => _layout.SetOpacity(id, value));
-            AutoButton = Auto("Tile opacity", "Follow Tiles on the Appearance page again", () => _layout.SetOpacity(id, null));
+            AutoButton = Auto("Tile opacity", "Reset: follow Tiles on the Appearance page again", () => _layout.SetOpacity(id, null));
             _tileLines.Children.Add(Line("Tile opacity", SliderRow(TileOpacity, AutoButton), _tileOpacityNote));
 
             TileFade = new SwitchBox { VerticalAlignment = VerticalAlignment.Center };
             TileFade.SetResourceReference(StyleProperty, "Switch");
             AutomationProperties.SetName(TileFade, "Fade this tile's text and bars too");
             TileFade.Click += (_, __) => _layout.SetFade(id, TileFade.IsChecked == true);
-            FadeAutoButton = Auto("Fade text and bars too", "Follow Fade text and bars too on the Appearance page again", () => _layout.SetFade(id, null));
+            FadeAutoButton = Auto("Fade text and bars too", "Reset: follow Fade text and bars too on the Appearance page again", () => _layout.SetFade(id, null));
             var fadeRow = new StackPanel { Orientation = Orientation.Horizontal };
             fadeRow.Children.Add(FadeAutoButton);
             fadeRow.Children.Add(TileFade);
@@ -289,8 +289,7 @@ namespace Wv2Overlay.Ui
 
         private static Button Auto(string setting, string tip, Action follow)
         {
-            var button = new Button { ToolTip = tip, FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(button, setting + ": Auto");
+            var button = new ResetButton("Reset " + setting, tip) { Margin = new Thickness(0, 0, 10, 0) };
             button.Click += (_, __) => follow();
             return button;
         }
@@ -298,7 +297,6 @@ namespace Wv2Overlay.Ui
         private void ShowAuto(Button button, TextBlock note, bool auto)
         {
             button.IsEnabled = !auto;
-            button.Content = auto ? "Auto" : "\u21BA Auto";
             note.Text = auto ? "Follows Appearance" : Id == "pins" ? "Only the pins" : "Only this tile";
         }
 

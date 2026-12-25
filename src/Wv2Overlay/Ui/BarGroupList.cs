@@ -37,7 +37,7 @@ namespace Wv2Overlay.Ui
             Square.SetResourceReference(StyleProperty, "Swatch");
             AutomationProperties.SetName(Square, group + " colour");
             Colour = new ColourChoice(group + " colour", () => _overlay.GroupColourOf(group), text => { _overlay.SetGroupColour(group, text); Refresh(); });
-            DefaultColour = new Button { Content = "Default", ToolTip = "The colour this group started with", Padding = new Thickness(8, 1, 8, 1), Margin = new Thickness(4, 0, 0, 0) };
+            DefaultColour = new ResetButton($"Reset the colour of {group}", "Reset to the colour this group started with") { Margin = new Thickness(4, 0, 0, 0) };
             DefaultColour.Click += (_, __) => { _overlay.SetGroupColour(group, BarModel.DefaultColourOf(group)); Refresh(); Colour.ShowTyped(); };
             Colour.Children.Add(DefaultColour);
             Colour.Margin = new Thickness(24, 0, 0, 8);

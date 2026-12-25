@@ -124,7 +124,7 @@ namespace Wv2Overlay.Ui
         public TextBlock NothingText { get; } = new TextBlock { Text = "Nothing shown", VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         public TextBlock HowText { get; } = new TextBlock { TextWrapping = TextWrapping.Wrap };
         public Button OrderButton { get; } = new Button { Margin = new Thickness(0, 0, 8, 0) };
-        public Button ResetButton { get; } = new Button { Content = "Reset to default" };
+        public Button ResetButton { get; } = new ResetButton { Words = "Reset to default" };
 
         private void OnOverlay(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
@@ -158,7 +158,8 @@ namespace Wv2Overlay.Ui
             HowText.SetResourceReference(TextBlock.ForegroundProperty, _ordering ? "Accent" : "Text");
             OrderButton.Content = _ordering ? "Finish" : "Set order";
             AutomationProperties.SetName(OrderButton, _ordering ? $"Finish the order of {_group}" : $"Set the order of {_group}");
-            ResetButton.Visibility = _ordering || _vm.HasStartingOrder(_group) ? Visibility.Hidden : Visibility.Visible;
+            ResetButton.Visibility = _ordering ? Visibility.Hidden : Visibility.Visible;
+            ResetButton.IsEnabled = !_vm.HasStartingOrder(_group);
 
             bool shown = _vm.Bar && _vm.IsGroupOn(_group);
             _well.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;

@@ -120,7 +120,7 @@ namespace Wv2Overlay.Ui
                 AutomationProperties.SetName(row.Stop, "Stop watching " + row.Name.Text);
                 if (row.ResetOne != null)
                 {
-                    row.ResetOne.IsEnabled = !row.Editor.WarningLimitIsDefault;
+                    row.ResetOne.IsEnabled = !row.Editor.LimitIsDefault(BoxLevel.Warning);
                     AutomationProperties.SetName(row.ResetOne, $"Reset {row.Name.Text} warning number");
                 }
                 if (row.Number != null) AutomationProperties.SetName(row.Number, row.Name.Text + " warning number");
@@ -191,14 +191,12 @@ namespace Wv2Overlay.Ui
             if (id == "checks")
             {
                 square.Visibility = Visibility.Hidden;   // its words have fixed colours
-                Put(new TextBlock { Text = "when one fails", Width = 112, TextAlignment = TextAlignment.Right, Foreground = grey, Margin = new Thickness(0, 0, 40 + ResetWidth + ResetGap, 0), VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
+                Put(new TextBlock { Text = "when one fails", Width = 112, TextAlignment = TextAlignment.Right, Foreground = grey, Margin = new Thickness(0, 0, 40 + ResetButton.IconWidth + ResetGap, 0), VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
             }
             else
             {
                 number = new TextBox { Width = 64, MaxLength = 8, ToolTip = "The number where the alert starts", VerticalAlignment = VerticalAlignment.Center };
-                resetOne = new Button { Content = ResetIcon(), Width = ResetWidth, Padding = new Thickness(0, 5, 0, 5), Margin = new Thickness(0, 0, ResetGap, 0), VerticalAlignment = VerticalAlignment.Center,
-                    ToolTip = "Reset to this reading's usual warning number" };
-                ToolTipService.SetShowOnDisabled(resetOne, true);
+                resetOne = new ResetButton { Margin = new Thickness(0, 0, ResetGap, 0), ToolTip = "Reset to this reading's usual warning number" };
                 resetOne.Click += (_, __) => ResetNumber(id);
                 Put(resetOne, Dock.Right);
                 number.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
@@ -215,14 +213,7 @@ namespace Wv2Overlay.Ui
             return new Row(new Border { Child = stack }, editor, name, square, number, note, stop, resetOne, look, stack);
         }
 
-        private const double ResetWidth = 27, ResetGap = 6;
-
-        private static UIElement ResetIcon()
-        {
-            var icon = new Path { Data = IconArt.Reset, StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
-            icon.SetBinding(Shape.StrokeProperty, new Binding(nameof(Control.Foreground)) { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(Button), 1) });
-            return new Viewbox { Width = 13, Height = 13, Child = new Canvas { Width = 24, Height = 24, Children = { icon } } };
-        }
+        private const double ResetGap = 6;
 
         /// <summary>One reading's usual warning number again. Its button is then switched off, so the keyboard focus goes to the number.</summary>
         private void ResetNumber(string id)
@@ -230,7 +221,7 @@ namespace Wv2Overlay.Ui
             var row = _rows[id];
             bool focused = row.ResetOne!.IsKeyboardFocused;
             Commit();
-            row.Editor.ResetWarningLimit();
+            row.Editor.ResetLimit(BoxLevel.Warning);
             row.Number!.Text = row.Editor.LimitText(BoxLevel.Warning);
             if (focused) row.Number.Focus();
         }

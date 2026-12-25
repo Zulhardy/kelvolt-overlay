@@ -40,9 +40,8 @@ namespace Wv2Overlay.Ui
             OpenButton.SetResourceReference(StyleProperty, "OpenLine");
             OpenButton.Click += (_, __) => Open(_body.Visibility != Visibility.Visible);
 
-            AutoButton = new Button { Content = "\u21BA Auto", ToolTip = "Follow the times on the Alerts page again", FontSize = 12, Padding = new Thickness(8, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(AutoButton, "Timing: Auto");
-            AutoButton.Click += (_, __) => Change(own => new TileAlarm(own.On), times => times);
+            AutoButton = new ResetButton("Reset Timing", id == null ? "Reset to the usual times" : "Reset: follow the times on the Alerts page again");
+            AutoButton.Click += (_, __) => Change(own => new TileAlarm(own.On), _ => new AlarmTimes());
 
             var head = new DockPanel();
             DockPanel.SetDock(AutoButton, Dock.Right);
@@ -95,7 +94,7 @@ namespace Wv2Overlay.Ui
             Summary.Text = $"{(times.Wait == 0 ? "right away" : $"wait {times.Wait} s")}, alarm {times.Pulse} s, {rest}";
             var own = _id == null ? new TileAlarm() : overlay.Alerts.AlarmOf(_id);
             bool auto = own with { On = null } == new TileAlarm();
-            AutoButton.Visibility = auto ? Visibility.Collapsed : Visibility.Visible;
+            AutoButton.IsEnabled = _id == null ? times != new AlarmTimes() : !auto;
             if (_id != null) Summary.Text += auto ? " \u00B7 as on the Alerts page" : " \u00B7 only this reading";
             AutomationProperties.SetName(OpenButton, "Timing: " + Summary.Text);
             Picture.Times = times;

@@ -98,7 +98,7 @@
                                     <Button x:Name="NewButton" Content="New" Click="OnNew"/>
                                     <Button x:Name="DuplicateButton" Content="Duplicate" Click="OnDuplicate" Margin="6,0,0,0"/>
                                     <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="6,0,0,0"/>
-                                    <Button x:Name="RestoreButton" Content="Restore preset" Click="OnRestore" Margin="6,0,0,0" ToolTip="Put this preset back as it came with the app"/>
+                                    <ui:ResetButton x:Name="RestoreButton" Words="Restore preset" Click="OnRestore" Margin="6,0,0,0" ToolTip="Put this preset back as it came with the app"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -589,7 +589,7 @@
                     <Border Style="{StaticResource CardBox}">
                         <Border Style="{StaticResource FirstLine}">
                             <DockPanel>
-                                <Button x:Name="ResetPositionButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Reset position and size" Click="OnResetPosition"/>
+                                <ui:ResetButton x:Name="ResetPositionButton" x:FieldModifier="public" DockPanel.Dock="Right" Words="Reset position and size" Click="OnResetPosition"/>
                                 <TextBlock Text="Overlay in the wrong place?" VerticalAlignment="Center"/>
                             </DockPanel>
                         </Border>

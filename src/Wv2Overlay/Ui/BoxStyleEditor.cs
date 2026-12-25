@@ -112,12 +112,24 @@ namespace Wv2Overlay.Ui
                 Change(info.Id, to => BoxStyles.CopyLevels(from, to));
         }
 
-        public bool WarningLimitIsDefault => Style.Warning.Limit == _overlay.DefaultStyle(_id).Warning.Limit;
+        public bool LimitIsDefault(BoxLevel level) => LimitOf(Style, level) == LimitOf(_overlay.DefaultStyle(_id), level);
 
-        /// <summary>Puts back only the Warning number; the colours, switches and Critical stay as they are.</summary>
-        public void ResetWarningLimit() => Change(s => s with { Warning = s.Warning with { Limit = _overlay.DefaultStyle(_id).Warning.Limit } });
+        /// <summary>Puts back only this level's number; the colours, switches and the other level stay as they are.</summary>
+        public void ResetLimit(BoxLevel level)
+        {
+            double usual = LimitOf(_overlay.DefaultStyle(_id), level);
+            Change(s => level == BoxLevel.Critical ? s with { Critical = s.Critical with { Limit = usual } } : s with { Warning = s.Warning with { Limit = usual } });
+        }
 
-        public void Reset() => Change(_ => BoxStyles.In(_overlay.View, _id, _overlay.DefaultStyle(_id)));
+        private static double LimitOf(BoxStyle style, BoxLevel level) => (level == BoxLevel.Critical ? style.Critical : style.Warning).Limit;
+
+        /// <summary>The colours, limits, tile alarm and watching as they came with the app.</summary>
+        public void Reset()
+        {
+            Change(_ => BoxStyles.In(_overlay.View, _id, _overlay.DefaultStyle(_id)));
+            _overlay.Alerts = _overlay.Alerts.WithAlarm(_id, new TileAlarm());
+            if (_overlay.IsWatched(_id) != AlertSettings.DefaultWatched.Contains(_id)) _overlay.SetWatched(_id, !_overlay.IsWatched(_id));
+        }
 
         private void Change(System.Func<BoxStyle, BoxStyle> edit) => Change(_id, edit);
 
