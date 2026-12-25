@@ -48,7 +48,7 @@
                 </Path.Style>
             </Path>
             <Border x:Name="AddReading" x:FieldModifier="public" Grid.Row="1" Panel.ZIndex="1" Visibility="Collapsed" Background="#01000000" Cursor="Hand" MouseLeftButtonDown="OnAddReading" AutomationProperties.Name="Add a reading"
-                    ToolTip="Opens the Readings menu" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0,6,6'}">
+                    ToolTip="Opens the list of readings" Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='6,0,6,6'}">
                 <Grid>
                     <Rectangle Stroke="#5B7083" StrokeDashArray="4 3" RadiusX="6" RadiusY="6"/>
                     <TextBlock Text="Add a reading" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#E8EEF4" FontSize="{Binding Scale, ElementName=Root, Converter={StaticResource Px}, ConverterParameter=14}"/>

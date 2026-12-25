@@ -20,7 +20,7 @@ namespace Wv2Overlay.Hardware
         private static IGpuSensorSource[] Nvidia() =>
             new IGpuSensorSource[] { new NvapiThermalSource(), new NvmlClockSource(), new NvmlUsageSource(), new NvmlPowerSource(), new NvmlFanSource() };
 
-        /// <summary>What the Readings menu names as the source until a driver has answered.</summary>
+        /// <summary>What Settings names as the source until a driver has answered.</summary>
         public static string FirstLabel(GpuCard? card) => card?.Brand is null or GpuBrand.Nvidia ? "NVIDIA driver" : "Windows";
 
         /// <summary>The note holds this app's version too, so a newer KelVolt also tries a driver again.</summary>

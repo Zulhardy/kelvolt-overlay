@@ -5,7 +5,7 @@ How to set up and change the overlay. New here? Start with the [README](../../RE
 - [Moving, locking and hiding](#moving-locking-and-hiding)
 - [Hotkeys](#hotkeys)
 - [Layouts](#layouts)
-- [The Readings menu](#the-readings-menu)
+- [Choosing readings](#choosing-readings)
 - [Changing a tile](#changing-a-tile)
 - [Bar and text line](#bar-and-text-line)
 - [Separate overlays](#separate-overlays)
@@ -102,25 +102,25 @@ Changes are saved at once. **Undo** puts back everything changed since the menu 
 - **Delete** takes effect at once, after asking.
 - Everything else, such as **Appearance** and **Controls**, is saved as you change it.
 
-## The Readings menu
+## Choosing readings
 
-This is where you choose what the overlay shows. Point at the overlay and click the list below the wrench, or right-click the
-overlay or the tray icon and choose **Readings…**.
+Point at the overlay, click the wrench beside it and then **Readings**. Or right-click the overlay or the tray icon and choose
+**Readings…**, which opens the same menu with the list already open.
 
-![The Readings menu beside the overlay: the readings that are on at the top, the others in categories below](../images/readings-menu.png)
+![The menu beside the overlay with Readings open: the readings that are on at the top, the others in categories below](../images/readings-menu.png)
 
-- **On the overlay**, at the top, has the readings that are on. The switch takes one off, the bell watches it in [alert mode](#alert-mode), and the name opens its own menu.
-- **More readings** has the rest in five categories. Click one to open it and switch a reading on.
-- **Where readings come from**, at the bottom, has the pin source, the GPU tool and **Undo FPS setup**.
+- **On this overlay**, at the top, has the readings it shows. The switch takes one off, the bell watches it in [alert mode](#alert-mode), and the small wrench, or the name, opens its own menu. Beside the name is its category: switch it off and that category opens, with the reading lit up in it. The last reading stays.
+- **More readings** has the rest in five categories. Click one to open it and switch a reading on. With several overlays, a reading that is in another one says so, and switching it on moves it here.
+- **Where readings come from**, at the bottom, is a link to the **Controls** menu in Settings, with the pin source, the GPU tool and **Undo FPS setup**.
 
-Changes show at once. **Done** keeps them, and **Undo** puts back everything changed since the menu opened. With every
-reading off, the overlay says **Add a reading**; click that to open the menu.
+Changes show at once. **Done** keeps them, and **Undo** puts back everything changed since the menu opened. An overlay
+without any reading says **Add a reading**; click that to open the list.
 
 What each reading is and where it comes from is in [Readings and supported cards](readings-and-cards.md).
 
 ## Changing a tile
 
-Click a reading while the menu of its overlay is open, right-click it at any time, or click its name in the Readings menu. Its menu has three tabs:
+Click a reading while the menu of its overlay is open, right-click it at any time, or click its name under **Readings** in the menu of its overlay. Its menu has three tabs:
 
 - **Look:** name, size, design and colour.
 - **See-through:** the opacity of the tile, and of the overlay it is in.
@@ -167,9 +167,9 @@ A layout can be split into up to four overlays, each in its own place and size, 
 
 - **Split:** open the menu of the overlay with the wrench beside it and drag a tile far away from the others. It becomes an overlay of its own.
 - **Combine:** drop one overlay on another by its **Move** handle and click **Yes**. It takes the look of the one it lands on. Or right-click and choose **Combine into one overlay**.
-- **Move a reading:** use the numbers in its menu or in the Readings menu. You can also tick it under **Readings** in the menu of an overlay. A reading you switch on joins the overlay whose list you clicked.
+- **Move a reading:** open the menu of the overlay you want it in, click **Readings** and switch it on there. Or use the numbers in the menu of the reading.
 - **Hide:** right-click an overlay and choose **Hide overlay 2**. It keeps its place. **Show overlay 2**, in the same menu or that of the tray icon, brings it back.
-- **Remove:** right-click and choose **Remove overlay 2**. Its readings leave the layout with it. KelVolt asks first, and **Undo** puts it back.
+- **Remove:** right-click and choose **Remove overlay 2**. Its readings leave the layout with it. **Hide** and **Remove** are also at the top of the menu of an overlay. KelVolt asks first, and **Undo** puts it back.
 - **Monitors:** when a monitor is switched off, its overlays come to one that is left, and go back when it returns.
 
 **Its own look:** click the wrench beside an overlay, or right-click it and choose **Overlay 2 settings**. There you change its
@@ -245,7 +245,7 @@ Alert mode keeps the overlay hidden until a watched reading reaches its Warning 
 
 ![The Alerts menu in Settings, with the watched readings and what appears](../images/settings-alerts.png)
 
-- **What to watch:** choose the readings and their numbers in the **Alerts** menu. The bell beside a reading in the Readings menu does the same. The round arrow puts back the usual number.
+- **What to watch:** choose the readings and their numbers in the **Alerts** menu. The bell beside a reading in the menu of its overlay does the same. The round arrow puts back the usual number.
 - **How it looks:** each reading can alert **As in layout** (the start), as a tile of size **S**, **M** or **L** in any design, as a short **Bar** strip, or as **Text**. **Use for all readings** copies one look to the others, and the preview shows them together. The looks are the same in every layout. With **Show** set to **Everything** they are not used.
 - **Where:** alerts appear at the top left of the screen, in the order they went off. **Where** moves them to the top center, the top right or a spot of your own.
 - **Wait before showing** (0 to 60 seconds, 0 at the start) is how long a reading must stay past its number first.

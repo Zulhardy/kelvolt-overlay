@@ -97,19 +97,14 @@ namespace Wv2Overlay.Ui
                 Combine: Combine,
                 HideOverlay: HideOverlay,
                 RemoveOverlay: RemoveOverlay,
-                Readings: () => OpenReadings()));
+                Readings: OpenReadings));
 
-            _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, KeepPlace = _window.KeepPlace, ChooseHotSpot = SetHotSpot, SetUpFps = SetUpFps, UndoFpsSetup = UndoFpsSetup,
+            _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, KeepPlace = _window.KeepPlace, SetUpFps = SetUpFps,
                 RemoveReading = id => { _window.Pieces.RemoveReading(id, _window.Pointer()); SaveNow(); } };
             _menus.Changed += FollowMenu;
             _menus.Ended += LetGo;
             _window.Pieces.MenuWanted += OpenOverlaySettings;
-            _window.Pieces.ReadingsWanted += piece =>
-            {
-                _vm.Custom.ActivePiece = _vm.Custom.NewPiece = piece;      // where a new reading goes
-                OpenReadings();
-            };
-            _window.AddReadingRequested += () => OpenReadings();
+            _window.AddReadingRequested += OpenReadings;
             _vm.SettingWanted += setting =>
             {
                 OpenSettings(LayoutEditorWindow.PageOf(setting));
@@ -158,7 +153,7 @@ namespace Wv2Overlay.Ui
             _window.EditRequested += OpenEditor;
             _window.ReadingClicked += OpenReading;
             _window.PlaceChanged += () => { if (_menus.Current != null) _menus.KeepClear(WindowPlace); };
-            _window.SetUpFpsRequested += () => OpenReadings(setUpFps: true);
+            _window.SetUpFpsRequested += OpenReadings;
             _window.Closed += (_, __) => _ended = true;
             _window.CloseRequested += Quit;
             _window.HideRequested += () => Choose(AlertVisibility.Toggle(true, _vm.AlertActive, _vm.AlertShowing));
@@ -504,10 +499,13 @@ namespace Wv2Overlay.Ui
             }
             _menus.Close();
             if (!LayoutEditorWindow.OnlyRead(page)) KeepShown();
+            ForgetFailedFps();
             _savedChoices = Choices(Snapshot());
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, this, page);
             editor.OverlayWanted += KeepShown;
-            editor.ReadingsWanted += () => OpenReadings();
+            editor.ReadingsWanted += OpenReadings;
+            editor.Sources.ChooseHotSpot = SetHotSpot;
+            editor.Sources.UndoFpsSetup = UndoFpsSetup;
             PlaceEditor();
             _editor.Closed += (_, __) =>
             {
@@ -531,7 +529,7 @@ namespace Wv2Overlay.Ui
         }
 
         private System.Windows.Rect WindowPlace => PlaceOf(_vm.Custom.ChosenReading is { } id ? _window.Pieces.WindowOf(id) ?? _window.Pieces.Lead
-            : _vm.Custom.MarkedPiece is { } piece && piece < _window.Pieces.Windows.Count ? _window.Pieces.Windows[piece] : _menus.Readings != null ? NewReadingsGoTo : _window.Pieces.Lead);
+            : _vm.Custom.MarkedPiece is { } piece && piece < _window.Pieces.Windows.Count ? _window.Pieces.Windows[piece] : _window.Pieces.Lead);
 
         /// <summary>The menu open beside the overlay, for tests.</summary>
         public SideMenus Menus => _menus;
@@ -550,20 +548,20 @@ namespace Wv2Overlay.Ui
         });
 
         /// <summary>The menu of one overlay: how it looks, what is in it and where it is.</summary>
-        private void OpenOverlaySettings(int piece) => OpenMenu(() =>
+        private void OpenOverlaySettings(int piece) => ShowOverlayMenu(piece, readings: false);
+
+        private void ShowOverlayMenu(int piece, bool readings) => OpenMenu(() =>
         {
             piece = Math.Min(piece, _window.Pieces.Windows.Count - 1);
-            _menus.ShowOverlay(piece, PlaceOf(_window.Pieces.Windows[piece]));
+            if (_menus.Current == null) ForgetFailedFps();
+            _menus.ShowOverlay(piece, PlaceOf(_window.Pieces.Windows[piece]), readings);
         });
 
-        /// <summary>The Readings menu, beside the overlay a new reading goes to.</summary>
-        private void OpenReadings(bool setUpFps = false) => OpenMenu(() =>
-        {
-            if (_menus.Readings == null && _vm.FpsChange == FpsChange.Failed) _vm.FpsChange = FpsChange.None;   // old news by now
-            _menus.ShowReadings(PlaceOf(NewReadingsGoTo), setUpFps);
-        });
+        /// <summary>That the FPS permission was refused is old news once a menu or Settings opens again.</summary>
+        private void ForgetFailedFps() { if (_vm.FpsChange == FpsChange.Failed) _vm.FpsChange = FpsChange.None; }
 
-        private MainWindow NewReadingsGoTo => _window.Pieces.Windows[Math.Min(_vm.Custom.NewPiece, _window.Pieces.Windows.Count - 1)];
+        /// <summary>The menu of the overlay a new reading goes to, with its readings open.</summary>
+        private void OpenReadings() => ShowOverlayMenu(_vm.Custom.NewPiece, readings: true);
 
         /// <summary>A menu takes the place of Settings, which asks about unsaved changes first; Cancel there leaves everything as it is.</summary>
         private void OpenMenu(Action show)
@@ -999,7 +997,7 @@ namespace Wv2Overlay.Ui
         {
             string names = readings.Count < 2 ? string.Concat(readings) : string.Join(", ", readings.Take(readings.Count - 1)) + " and " + readings[^1];
             string leave = readings.Count == 1 ? $"Its reading leaves this layout: {names}." : $"Its {readings.Count} readings leave this layout: {names}.";
-            return new QuestionWindow("Remove overlay", $"Remove overlay {number}?", leave + " Your other layouts stay as they are.", "Remove", no: null, danger: true);
+            return new QuestionWindow("Remove overlay", $"Remove Overlay {number}?", leave + " Your other layouts stay as they are.", "Yes", no: null, danger: true);
         }
 
         private void ChangeLayout(Action change)

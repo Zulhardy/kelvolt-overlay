@@ -133,9 +133,6 @@ namespace Wv2Overlay.Ui
         /// <summary>The wrench of an overlay was clicked.</summary>
         public event Action<int>? MenuWanted;
 
-        /// <summary>The list beside an overlay was clicked.</summary>
-        public event Action<int>? ReadingsWanted;
-
         /// <summary>The user is pointing at the overlay, and its title bar shows.</summary>
         public bool PointedAt
         {
@@ -160,7 +157,7 @@ namespace Wv2Overlay.Ui
             while (_numbers.Count < windows.Count)
             {
                 int piece = _numbers.Count;
-                var made = new NumberTab(piece + 1, () => _custom.ActivePiece = _custom.NewPiece = piece, () => MenuWanted?.Invoke(piece), () => ReadingsWanted?.Invoke(piece));
+                var made = new NumberTab(piece + 1, () => _custom.ActivePiece = _custom.NewPiece = piece, () => MenuWanted?.Invoke(piece));
                 made.SetBinding(UIElement.OpacityProperty, new Binding(nameof(Window.Opacity)) { Source = _first });
                 _numbers.Add(made);
             }

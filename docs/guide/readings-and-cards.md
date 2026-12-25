@@ -26,7 +26,7 @@ A reading that is not available shows "—".
 
 ## Which WireViews and cards work
 
-KelVolt finds the pin source by itself. **Pin source**, in the [Readings menu](user-guide.md#the-readings-menu) under **Where readings come from**, says what it found.
+KelVolt finds the pin source by itself. **Pin source**, in the **Controls** menu in Settings under **Where readings come from**, says what it found.
 
 **WireViews connected over USB**
 
@@ -88,7 +88,7 @@ The overlay finds the graphics card by itself. There is nothing extra to install
 ## Hot Spot Temp
 
 NVIDIA does not share the hot spot temperature of RTX 50 cards through its public driver interface, so the overlay reads it from another monitoring
-tool. Pick one beside **GPU tool**, in the [Readings menu](user-guide.md#the-readings-menu) under **Where readings come from**:
+tool. Pick one beside **GPU tool**, in the **Controls** menu in Settings under **Where readings come from**:
 
 | Tool | What to turn on |
 |---|---|

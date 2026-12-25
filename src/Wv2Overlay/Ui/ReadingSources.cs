@@ -1,0 +1,100 @@
+using System;
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using Wv2Overlay.Hardware;
+using Wv2Overlay.Settings;
+
+namespace Wv2Overlay.Ui
+{
+    /// <summary>Where the readings come from, in Settings: the pin source, the driver of the graphics card, the GPU tool, and the way back out of the FPS setup.</summary>
+    public sealed class ReadingSources : StackPanel
+    {
+        private OverlayViewModel? _overlay;
+        private bool _syncing;
+
+        public ReadingSources()
+        {
+            HotSpotBox = new ComboBox
+            {
+                Width = 130, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" },
+                ToolTip = "A program you run that reads more from the graphics card. GPU-Z: keep it running. HWiNFO64: switch on Shared Memory Support. AIDA64: switch on shared memory.",
+            };
+            AutomationProperties.SetName(HotSpotBox, "GPU tool");
+            HotSpotBox.SelectionChanged += (_, __) => { if (!_syncing && HotSpotBox.SelectedIndex >= 0) ChooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex); };
+            FpsUndoButton = new Button { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+            FpsUndoButton.Click += (_, __) => UndoFpsSetup?.Invoke();
+            var undo = new DockPanel();
+            DockPanel.SetDock(FpsUndoButton, Dock.Right);
+            undo.Children.Add(FpsUndoButton);
+            undo.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { FpsUndoText, FpsUndoNote } });
+            FpsUndoLine = new Border { Child = undo };
+            FpsUndoLine.SetResourceReference(StyleProperty, "Line");
+            Children.Add(PinPanel);
+            Children.Add(SideMenu.Line("GPU readings", GpuSourceText, SideMenu.Small("From the driver of your graphics card, or from Windows")));
+            Children.Add(SideMenu.Line("GPU tool", HotSpotBox, SideMenu.Small("For Hot Spot, and for power readings when there is no pin source")));
+            Children.Add(FpsUndoLine);
+        }
+
+        public void Attach(OverlayViewModel overlay)
+        {
+            _overlay = overlay;
+            PinPanel.Attach(overlay);
+            ShowSources();
+            ShowFps();
+            overlay.PropertyChanged += OnOverlayChanged;
+        }
+
+        /// <summary>Settings closed.</summary>
+        public void Stop() { if (_overlay != null) _overlay.PropertyChanged -= OnOverlayChanged; }
+
+        public Action<HotSpotProvider>? ChooseHotSpot { get; set; }
+        public Action? UndoFpsSetup { get; set; }
+
+        public PinSourcePanel PinPanel { get; } = new PinSourcePanel();
+        public ComboBox HotSpotBox { get; }
+
+        /// <summary>The driver the GPU readings come from, or Windows.</summary>
+        public TextBlock GpuSourceText { get; } = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+
+        /// <summary>The way back out of the FPS setup.</summary>
+        public Border FpsUndoLine { get; }
+        public TextBlock FpsUndoText { get; } = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        public TextBlock FpsUndoNote { get; } = SideMenu.Small();
+        public Button FpsUndoButton { get; }
+
+        private void OnOverlayChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            PinPanel.OnOverlayChanged(e);
+            if (e.PropertyName is nameof(OverlayViewModel.FpsStatus) or nameof(OverlayViewModel.FpsSetupRequested) or nameof(OverlayViewModel.FpsChange)) ShowFps();
+            if (e.PropertyName is nameof(OverlayViewModel.HotSpotProvider) or nameof(OverlayViewModel.GpuSource)) ShowSources();
+        }
+
+        private void ShowSources()
+        {
+            _syncing = true;
+            HotSpotBox.SelectedIndex = (int)_overlay!.HotSpotProvider;
+            _syncing = false;
+            GpuSourceText.Text = _overlay.GpuSource;
+        }
+
+        private void ShowFps()
+        {
+            var status = _overlay!.FpsStatus;
+            bool failed = _overlay.FpsChange == FpsChange.Failed;
+            bool allowed = _overlay.FpsSetupRequested || _overlay.FpsInGroup;
+            var (text, note, button) = status != SetupStatus.Ready ? ("", "", "")
+                : _overlay.FpsChange == FpsChange.Undone ? ("FPS permission removed", "FPS stops working after you sign out of Windows", "")
+                : !allowed ? ("", "", "")
+                : failed ? ("FPS permission is on", "That didn't go through. Try again and choose Yes. Already undone? Sign out of Windows and back in.", "Try again")
+                : ("FPS permission is on", $"Your account is in {FpsSetup.GroupName()}. Other FPS tools may use this too.", "Undo FPS setup");
+            FpsUndoLine.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            FpsUndoText.Text = text;
+            FpsUndoNote.Text = note;
+            if (failed && status == SetupStatus.Ready) FpsUndoNote.Foreground = FpsSetupCard.FailedColour; else FpsUndoNote.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
+            FpsUndoButton.Content = button;
+            FpsUndoButton.Visibility = button.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+}

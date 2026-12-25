@@ -241,7 +241,7 @@ namespace Wv2Overlay.Ui
             Turn(_rows[2].Switch, frame > 0);
             if (frame == 1) { Point(177, Top + 126, true); return "On"; }
             Point(frame == 0 ? 60 : 330, frame == 0 ? Top + 18 : SceneHeight - 16, false);
-            return frame == 0 ? "The Readings menu" : "On the overlay at once";
+            return frame == 0 ? "The readings" : "On the overlay at once";
         }
 
         private string Colours(int frame)
@@ -400,7 +400,7 @@ namespace Wv2Overlay.Ui
             {
                 case HelpScene.Readings:
                     _side.Height = PanelHeight;
-                    Say("On the overlay", 10, 10, true);
+                    Say("On this overlay", 10, 10, true);
                     Row("GPU Core Temp", "#E5483B", 44); Row("GPU Load", "#109FDA", 78); Row("GPU Power", "#7E4BC9", 112);
                     break;
                 case HelpScene.Colours:

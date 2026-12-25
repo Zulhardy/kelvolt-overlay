@@ -6,7 +6,7 @@ using Wv2Overlay.Hardware;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The one-time FPS permission, in two steps, at the top of the Readings menu. Gone once FPS works.</summary>
+    /// <summary>The one-time FPS permission, in two steps, above the readings in the menu of an overlay. Gone once FPS works.</summary>
     public partial class FpsSetupCard : UserControl
     {
         /// <summary>Also covers an account that is already in the group: Windows refuses to add it again, and signing in again is all that is missing.</summary>

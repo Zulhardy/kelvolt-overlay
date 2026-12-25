@@ -9,11 +9,11 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>
     /// A small tab at the side of an overlay, so it covers no reading: its number when there are several, and below that a wrench that opens the menu of that
-    /// overlay and a list that opens the Readings menu. The number is blue while the menu of the overlay is open.
+    /// overlay. The number is blue while the menu of the overlay is open.
     /// </summary>
     public sealed class NumberTab : Window
     {
-        public const double Side = 24, WideSide = 68, Gap = 3, Low = 2 * Side + Gap, Tall = 3 * Side + 2 * Gap;
+        public const double Side = 24, WideSide = 68, Gap = 3, Low = Side, Tall = 2 * Side + Gap;
         private static readonly Brush Blue = FaultViewModel.Frozen("#17A9E1"), Dark = FaultViewModel.Frozen("#1B2833"), Edge = FaultViewModel.Frozen("#5B7083"), Ink = FaultViewModel.Frozen("#0B131B");
         private readonly TextBlock _number = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         private readonly Border _tab;
@@ -21,8 +21,7 @@ namespace Wv2Overlay.Ui
 
         /// <param name="pick">New readings go to this overlay.</param>
         /// <param name="menu">Opens the menu of this overlay.</param>
-        /// <param name="readings">Opens the Readings menu.</param>
-        public NumberTab(int number, Action pick, Action menu, Action readings)
+        public NumberTab(int number, Action pick, Action menu)
         {
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
             Topmost = true; ShowInTaskbar = false; ShowActivated = false; Focusable = false;
@@ -32,13 +31,9 @@ namespace Wv2Overlay.Ui
             Cursor = Cursors.Hand;
             _number.Text = number.ToString();
             Wrench = IconButton(IconArt.Wrench, menu);
-            List = IconButton(IconArt.List, readings);
-            List.Margin = new Thickness(0, Gap, 0, 0);
-            List.ToolTip = "Readings";
-            AutomationProperties.SetName(List, "Readings");
             _tab = new Border { Height = Side, Margin = new Thickness(0, 0, 0, Gap), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Child = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { _number, _hidden } } };
             _tab.MouseLeftButtonDown += (_, e) => { pick(); e.Handled = true; };
-            Content = new StackPanel { Children = { _tab, Wrench, List } };
+            Content = new StackPanel { Children = { _tab, Wrench } };
             HasNumber = true;
         }
 
@@ -61,13 +56,10 @@ namespace Wv2Overlay.Ui
         /// <summary>Opens the menu of the overlay.</summary>
         public Border Wrench { get; }
 
-        /// <summary>Opens the Readings menu, for this overlay.</summary>
-        public Border List { get; }
+        /// <summary>The side of the tab the wrench stands at, when the word beside the number makes it wider.</summary>
+        public HorizontalAlignment IconSide { set => Wrench.HorizontalAlignment = value; }
 
-        /// <summary>The side of the tab the icons stand at, when the word beside the number makes it wider.</summary>
-        public HorizontalAlignment IconSide { set => Wrench.HorizontalAlignment = List.HorizontalAlignment = value; }
-
-        /// <summary>The only overlay has just the wrench and the list.</summary>
+        /// <summary>The only overlay has just the wrench.</summary>
         public bool HasNumber
         {
             get => _tab.Visibility == Visibility.Visible;
