@@ -13,5 +13,12 @@
         <TextBlock Text="Help" Style="{StaticResource PageTitle}"/>
         <TextBlock Text="Click a topic to see the steps." Style="{StaticResource PageNote}"/>
         <StackPanel x:Name="Host"/>
+        <Border Style="{StaticResource CardBox}" Margin="0,10,0,10">
+            <DockPanel MinHeight="44">
+                <Button x:Name="IssuesButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Open GitHub" Padding="12,3" VerticalAlignment="Center"
+                        ToolTip="Opens the project's Issues page in your browser" Click="OnIssuesClick"/>
+                <TextBlock Text="Report a problem or suggest something" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
     </StackPanel>
 </UserControl>

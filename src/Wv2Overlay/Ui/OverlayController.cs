@@ -89,7 +89,8 @@ namespace Wv2Overlay.Ui
                 Settings: OpenEditor,
                 ResetPlacement: ResetPosition,
                 Help: () => OpenSettings(SettingsPage.Help),
-                Quit: Quit));
+                Quit: Quit,
+                ReadingSettings: OpenReadingSettings));
 
             _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
@@ -100,7 +101,7 @@ namespace Wv2Overlay.Ui
             _window.CloseWait = TimeSpan.FromSeconds(initial.CloseWaitSeconds);
             _vm.HotSpotProvider = _hotSpot;
             ApplyClickThrough();
-            _window.MenuRequested += () => _menu.Strip.Show(Cursor.Position);
+            _window.MenuRequested += id => _menu.ShowAt(Cursor.Position, id == null ? null : (id, _vm.Custom.TitleOf(id)));
 
             _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
             _saveTimer.Tick += (_, __) => { _saveTimer.Stop(); SaveNow(); };
@@ -398,11 +399,23 @@ namespace Wv2Overlay.Ui
 
         public void SaveNow()
         {
-            try { _store.Save(Snapshot()); }
+            try
+            {
+                var now = Snapshot();
+                _store.Save(now);
+                if (_editor == null) return;
+                string choices = Choices(now);
+                if (choices != _savedChoices) _editor.ShowSaved();
+                _savedChoices = choices;
+            }
             catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { /* settings are best-effort */ }
         }
 
         private LayoutEditorWindow? _editor;
+        private string _savedChoices = "";
+
+        /// <summary>Everything the user can set, to tell a change from a save that writes the same again. The overlay's place is left out: it moves by itself while editing.</summary>
+        private static string Choices(OverlaySettings s) => System.Text.Json.JsonSerializer.Serialize(s with { Left = 0, Top = 0, Width = 0, Height = 0 });
 
         private void OpenEditor() => OpenSettings(SettingsPage.Layout);
 
@@ -423,6 +436,7 @@ namespace Wv2Overlay.Ui
             if (!LayoutEditorWindow.OnlyRead(page)) KeepShown();
             if (LayoutEditorWindow.Edits(page)) BeginEditing();
             if (_vm.FpsChange == FpsChange.Failed) _vm.FpsChange = FpsChange.None;   // old news by now
+            _savedChoices = Choices(Snapshot());
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this, page);
             editor.OverlayWanted += KeepShown;
             editor.EditingBegan += BeginEditing;
@@ -454,6 +468,13 @@ namespace Wv2Overlay.Ui
             if (_window.AreaOf(id) is not { } area) return;
             area.Offset(_window.Left, _window.Top);
             editor.ShowReading(id, area, WindowPlace);
+        }
+
+        /// <summary>The first line of the menu: Settings, which has the Save for it, and the reading's options.</summary>
+        private void OpenReadingSettings(string id)
+        {
+            OpenEditor();
+            OpenReading(id);
         }
 
         /// <summary>Shows all of the overlay, waiting for an alert, hidden or not, until Settings closes.</summary>

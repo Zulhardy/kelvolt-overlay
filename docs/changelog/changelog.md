@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-25 — Small menu and Settings improvements
+
+### Added
+- Right-clicking a reading on the overlay puts its own line first in the menu, such as **GPU Core Temp settings…**. It opens that reading's options, and Settings with them.
+- **✓ Saved** shows at the bottom of Settings for a few seconds after a change is saved.
+- The Settings window can be made taller by dragging its bottom edge. It opens at the same size as before.
+- **Report a problem or suggest something**, on the **About** page and at the end of **Help**, opens the project's Issues page on GitHub.
+
+### Changed
+- In the right-click menu, **Reset position and size** stands by itself below **Help**, away from **Settings…**.
+- The switch on the **Alerts** page is called **Alert mode**, as in the menu. Before, it was called **Hide until something needs attention**.
+
 ## 2026-12-25 — GPU Fan
 
 ### Added

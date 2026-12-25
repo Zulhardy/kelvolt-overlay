@@ -72,7 +72,9 @@ namespace Wv2Overlay.Ui
                 return prompt.Answer;
             };
             InitializeComponent();
-            Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
+            _shortest = Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
+            _savedTimer.Tick += (_, __) => HideSaved();
+            Closed += (_, __) => _savedTimer.Stop();
             PageHelp.PageWanted += ShowPage;
             if (_overlay != null)
             {
@@ -145,6 +147,32 @@ namespace Wv2Overlay.Ui
             }
             ShowUsage();
             ShowPage(page);
+        }
+
+        private readonly double _shortest;      // the height it opens at
+
+        /// <summary>The bottom edge follows the pointer, down to the bottom of the screen.</summary>
+        private void OnHeightDrag(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+        {
+            double room = PlacementMath.PickArea(Bounds(this), MainWindow.WorkAreasDip()).Bottom - Top;
+            Height = Math.Max(_shortest, Math.Min(Height + e.VerticalChange, room));
+        }
+
+        private readonly System.Windows.Threading.DispatcherTimer _savedTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+
+        /// <summary>Says for a few seconds that a change is saved. Changes that still wait for Save go first.</summary>
+        public void ShowSaved()
+        {
+            if (_vm.HasUnsavedChanges) return;
+            SavedNote.Visibility = Visibility.Visible;
+            _savedTimer.Stop();
+            _savedTimer.Start();
+        }
+
+        private void HideSaved()
+        {
+            _savedTimer.Stop();
+            SavedNote.Visibility = Visibility.Collapsed;
         }
 
         /// <summary>Keeps the sidebar's processor and memory numbers current while the window is open.</summary>
@@ -731,6 +759,7 @@ namespace Wv2Overlay.Ui
             bool unsaved = _vm.HasUnsavedChanges;
             UnsavedText.Text = $"\u201C{_vm.ActiveName}\u201D has unsaved changes";
             UnsavedTools.Visibility = unsaved ? Visibility.Visible : Visibility.Collapsed;
+            if (unsaved) HideSaved();
             _syncing = false;
         }
 

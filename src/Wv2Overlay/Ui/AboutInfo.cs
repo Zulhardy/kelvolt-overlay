@@ -6,6 +6,7 @@ namespace Wv2Overlay.Ui
     public static class AboutInfo
     {
         public const string Author = "Zulhardy Rahim";
+        public const string IssuesPage = "https://github.com/Zulhardy/kelvolt-overlay/issues";
         public const string SupportPage = "https://ko-fi.com/zulhardy";
 
         public static string Version

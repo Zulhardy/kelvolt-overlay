@@ -12,6 +12,7 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Window.Resources>
+    <Grid>
     <DockPanel>
         <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="18,10">
             <DockPanel LastChildFill="False">
@@ -23,6 +24,8 @@
                     <Button x:Name="UndoButton" x:FieldModifier="public" Content="Undo" Click="OnUndo" Margin="14,0,6,0" ToolTip="Undo the changes since you last saved"/>
                     <Button x:Name="SaveButton" x:FieldModifier="public" Content="Save" Padding="14,3" Click="OnSave" ToolTip="Save this layout and keep editing"/>
                 </StackPanel>
+                <TextBlock x:Name="SavedNote" x:FieldModifier="public" Text="&#x2713; Saved" FontSize="11.5" Foreground="#57D38C" VerticalAlignment="Center" Visibility="Collapsed"
+                           AutomationProperties.LiveSetting="Polite"/>
             </DockPanel>
         </Border>
 
@@ -361,10 +364,10 @@
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <Border Style="{StaticResource FirstLine}">
-                                <ui:SwitchBox x:Name="AlertBox" x:FieldModifier="public" AutomationProperties.Name="Hide until something needs attention" Style="{StaticResource Switch}" Click="OnAlertMode">
+                                <ui:SwitchBox x:Name="AlertBox" x:FieldModifier="public" AutomationProperties.Name="Alert mode" Style="{StaticResource Switch}" Click="OnAlertMode">
                                     <StackPanel>
-                                        <TextBlock Text="Hide until something needs attention"/>
-                                        <TextBlock Text="A small bell waits in the corner. Click it to see the overlay." FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                        <TextBlock Text="Alert mode"/>
+                                        <TextBlock Text="Hides the overlay until something needs attention. A small bell waits in the corner. Click it to see the overlay." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                     </StackPanel>
                                 </ui:SwitchBox>
                             </Border>
@@ -575,4 +578,15 @@
             </Grid>
         </ScrollViewer>
     </DockPanel>
+        <!-- Drags the bottom edge: a longer page shows more, and the width suits every page. -->
+        <Thumb x:Name="HeightGrip" x:FieldModifier="public" VerticalAlignment="Bottom" Height="8" Cursor="SizeNS" Focusable="False" ToolTip="Drag to make the window taller" DragDelta="OnHeightDrag">
+            <Thumb.Template>
+                <ControlTemplate TargetType="Thumb">
+                    <Border Background="Transparent">
+                        <Border Width="36" Height="3" CornerRadius="1.5" Background="{StaticResource Edge}"/>
+                    </Border>
+                </ControlTemplate>
+            </Thumb.Template>
+        </Thumb>
+    </Grid>
 </Window>

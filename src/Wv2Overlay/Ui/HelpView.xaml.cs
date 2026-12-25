@@ -59,6 +59,8 @@ namespace Wv2Overlay.Ui
             }
         }
 
+        private void OnIssuesClick(object sender, RoutedEventArgs e) => AboutView.Open(AboutInfo.IssuesPage);
+
         private Brush Secondary => (Brush)FindResource("Secondary");
 
         private UIElement Body(HelpTopic topic)
