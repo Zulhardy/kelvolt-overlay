@@ -38,8 +38,8 @@ namespace Wv2Overlay.Ui
             InitializeComponent();
             Connect(HeaderContent);
             CustomBar.SetUpFpsClicked += () => SetUpFpsRequested?.Invoke();
-            SizeChanged += (_, __) => { UpdateScale(); EnforceOnScreen(); };
-            LocationChanged += (_, __) => EnforceOnScreen();
+            SizeChanged += (_, __) => { UpdateScale(); WatchScreens(); EnforceOnScreen(); };
+            LocationChanged += (_, __) => { WatchScreens(); EnforceOnScreen(); };
             StateChanged += (_, __) => { if (WindowState != WindowState.Normal) WindowState = WindowState.Normal; };
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             Closed += (_, __) => SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
@@ -59,12 +59,16 @@ namespace Wv2Overlay.Ui
             viewModel.Custom.OverlayPlace = () => new LayoutPiece(double.IsNaN(Left) ? 0 : Left, (double.IsNaN(Top) ? 0 : Top) + (_headerHidden ? 0 : ShapeLayout.HiddenHeaderSaves * Scale), Scale: Scale);      // a piece starts below the top row, so its tiles stay
             viewModel.Custom.ShownArea = piece => Pieces.Windows is var all && piece < all.Count ? all[piece].ShownArea : null;
             ShowLayout(resize: false);
-            viewModel.Custom.Changed += () => ShowLayout(resize: true);
+            viewModel.Custom.Changed += () => { Pieces.ShowOpacity(); ShowLayout(resize: true); };
             viewModel.Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.EditedPiece)) { foreach (var w in Pieces.Windows) w.ShowFormat(); Pieces.PlaceNumbers(); } };
-            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.IsEditing)) Pieces.PlaceNumbers(); };
+            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.IsEditing)) Pieces.Follow(); };
+            viewModel.AlertStateChanged += () => { if (viewModel.Custom.HiddenCount > 0) Pieces.Follow(); };
             viewModel.Custom.Started += start => Pieces.Windows[Math.Min(viewModel.Custom.EditedPiece, Pieces.Windows.Count - 1)].GoToShapeSpot(start);
+            viewModel.Custom.OverlayHome = () => new LayoutPiece(ShownBounds.Left, ShownBounds.Top, Scale: Scale);
+            viewModel.Custom.StartPlaced += PlaceStart;
+            viewModel.Custom.StartUndone += home => { if (!_inPieces) PutWhole(new Point(home.Left, home.Top), home.Scale); };
             IsVisibleChanged += (_, __) => viewModel.IsOverlayVisible = IsVisible;
-            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.StatusOk)) ShowLostDot(); };
+            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.StatusOk)) foreach (var w in Pieces.Windows) w.ShowLostDot(); };
             UpdateScale();
         }
 
@@ -78,11 +82,29 @@ namespace Wv2Overlay.Ui
         private double? _beforeFit;     // the scale a bar or a row of text had to give up to fit the screen, while nobody has resized it
         private double _fitted;
 
+        private LayoutPiece? _shownHome;
+
         private void ShowLayout(bool resize)
         {
             ShowFormat();
-            if (Custom.ShowsPieces) { Pieces.Show(); return; }
-            if (_inPieces) { ShowWholeAgain(); return; }
+            if (Custom.ShowsPieces) { _shownHome = null; Pieces.Show(); return; }
+            if (_inPieces) ShowWholeAgain(); else ShowInOne(resize);
+            // a layout with a place of its own was picked; at the start the window is there already
+            if (Custom.Home is { } home && home != _shownHome && ActualWidth > 0) PutWhole(new Point(home.Left, home.Top), home.Scale > 0 ? home.Scale : Scale, home.StretchX, home.StretchY);
+            _shownHome = Custom.Home;
+        }
+
+        /// <summary>The user put or sized the window: a layout with a place of its own remembers that.</summary>
+        public void KeepHome(bool begin = false)
+        {
+            if (_inPieces || Custom.ShowsPieces || (Custom.Home == null && !begin)) return;
+            var at = ShownBounds;
+            _shownHome = new LayoutPiece(at.Left, at.Top, StretchX: at.Width / (Scale * _designWidth), StretchY: at.Height / (Scale * _designHeight), Scale: Scale);
+            Custom.SetHome(_shownHome);
+        }
+
+        private void ShowInOne(bool resize)
+        {
             ShowWhole();
             double keepScale = Scale; // switching layouts must not change the text size, only the height
             var vm = (OverlayViewModel)DataContext;
@@ -124,6 +146,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The layout at its own size, or as large as fits the screen it is on.</summary>
         public void ResetSize()
         {
+            StayHere();
             if (_inPieces) return;      // every piece has its own; see PieceSet.Reset
             double scale = Math.Min(1, PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / _designWidth);
             Width = scale * _designWidth;
@@ -138,6 +161,34 @@ namespace Wv2Overlay.Ui
             double scale = Math.Min(Scale, Math.Min(area.Width / SizeAt(1).Width, area.Height / SizeAt(1).Height));
             var spot = PlacementMath.ShapeSpot(start, SizeAt(scale), area);
             Custom.SetPlace(Piece, new LayoutPiece(spot.X, spot.Y, Scale: scale));
+        }
+
+        /// <summary>A ready-made layout goes to its side of the screen the overlay was on, as large as the overlay was if that fits.</summary>
+        private void PlaceStart(StartLayout start, LayoutPiece home)
+        {
+            var area = PlacementMath.PickArea(new Rect(home.Left, home.Top, 1, 1), WorkAreasDip());
+            if (!_inPieces)
+            {
+                double scale = Math.Min(home.Scale, Math.Min(area.Width / _designWidth, area.Height / _designHeight));
+                PutWhole(PlacementMath.StartPlace(start.Spots[0], new Size(scale * _designWidth, scale * _designHeight), area) ?? new Point(home.Left, home.Top), scale);
+                KeepHome(begin: true);
+                return;
+            }
+            foreach (var w in Pieces.Windows)
+            {
+                double scale = Math.Min(home.Scale, Math.Min(area.Width / w.SizeAt(1).Width, area.Height / w.SizeAt(1).Height));
+                var spot = PlacementMath.StartPlace(start.Spots[w.Piece], w.SizeAt(scale), area) ?? new Point(home.Left, home.Top);
+                w.StayHere();
+                Custom.SetPlace(w.Piece, Custom.PlaceOf(w.Piece) with { Left = spot.X, Top = spot.Y, Scale = scale });
+            }
+        }
+
+        private void PutWhole(Point at, double scale, double stretchX = 1, double stretchY = 1)
+        {
+            StayHere();
+            _beforeFit = null;
+            PutAt(new Rect(at, new Size(scale * _designWidth * stretchX, scale * _designHeight * stretchY)), scale);
+            EnforceOnScreen();
         }
 
         private void MoveTo(Rect to)
@@ -186,7 +237,8 @@ namespace Wv2Overlay.Ui
             private set => SetValue(ScaleProperty, value);
         }
 
-        public void SetPanelOpacity(double opacity) { foreach (var w in Pieces.Windows) w.PanelBrush.Opacity = opacity; Pieces.PlaceTitle(); }
+        /// <summary>The setting for every overlay without an opacity of its own.</summary>
+        public void SetPanelOpacity(double opacity) { Pieces.PanelOpacity = opacity; Pieces.ShowOpacity(); Pieces.PlaceTitle(); }
 
         /// <summary>Opacity of the box backgrounds only; the board behind them and the text are unaffected.</summary>
         public void SetTileOpacity(double opacity) => ((OverlayViewModel)DataContext).TileOpacity = opacity;
@@ -296,6 +348,7 @@ namespace Wv2Overlay.Ui
                     Scale = scale;
                 }
                 finally { _enforcing = false; }
+                EnforceOnScreen();       // with the row it can be taller than the screen, or reach past its edge
                 ShowLostDot();
             }
         }
@@ -328,7 +381,7 @@ namespace Wv2Overlay.Ui
         }
 
         internal void ShowLostDot() =>
-            LostDot.Visibility = (_inPieces ? !Pieces.TitleShown : _headerHidden) && _first == null && !((OverlayViewModel)DataContext).StatusOk ? Visibility.Visible : Visibility.Collapsed;
+            LostDot.Visibility = (_inPieces ? !Pieces.TitleShown : _headerHidden) && Pieces.Lead == this && !((OverlayViewModel)DataContext).StatusOk ? Visibility.Visible : Visibility.Collapsed;
 
         /// <summary>Screen rectangles (device pixels, slightly padded) of the header icons; used to make a locked overlay clickable only there.</summary>
         public IReadOnlyList<Rect> HotspotsOnScreen()
@@ -366,7 +419,45 @@ namespace Wv2Overlay.Ui
         // ---- Keeping the window on a monitor -------------------------------------------------
 
         private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
-            Dispatcher.BeginInvoke(new Action(EnforceOnScreen));
+            Dispatcher.BeginInvoke(new Action(ScreensChanged));
+
+        /// <summary>A monitor was plugged in, switched off, or has another resolution or taskbar.</summary>
+        public void ScreensChanged() { _monitors = Monitors(); WatchScreens(); EnforceOnScreen(); }
+
+        private (int, System.Drawing.Rectangle)? _monitors;
+
+        /// <summary>Asked from Windows each time, while the list of work areas is only read again once the change was announced.</summary>
+        private static (int, System.Drawing.Rectangle) Monitors() => (System.Windows.Forms.SystemInformation.MonitorCount, System.Windows.Forms.SystemInformation.VirtualScreen);
+
+        private IReadOnlyList<Rect>? _screens;      // as they were last time
+        private (Rect At, double Scale)? _settled, _home;      // where the window is, and where it was before its monitor went
+
+        /// <summary>
+        /// When its monitor goes (some do when they are switched off) the window comes to one that is left. It goes back once the monitor is there again,
+        /// unless the user moved it meanwhile. Windows may move it before or after it tells, so the place from before is always kept.
+        /// </summary>
+        private void WatchScreens()
+        {
+            if (ActualWidth <= 0 || double.IsNaN(Left) || double.IsNaN(Top)) return;
+            if ((_monitors ??= Monitors()) != Monitors()) return;      // Windows moved the window and will tell why in a moment
+            var now = WorkAreasDip();
+            if (_screens != null && !_screens.SequenceEqual(now))
+            {
+                _home ??= _settled;
+                _screens = now;
+                if (_home is { } home && now.Any(a => Rect.Inflate(a, 1, 1).Contains(home.At)))
+                {
+                    _home = null;
+                    if (home.At != ShownBounds || home.Scale != Scale) PutAt(home.At, home.Scale);
+                    if (_inPieces) SetPlace(Custom.PlaceOf(Piece) with { Left = home.At.Left, Top = home.At.Top }, byUser: false);
+                }
+            }
+            _screens = now;
+            _settled = (ShownBounds, Scale);
+        }
+
+        /// <summary>The user put the window where it is now.</summary>
+        public void StayHere() => _home = null;
 
         /// <summary>Pulls the window fully back inside a monitor's working area (never maximized, never off-screen).</summary>
         public void EnforceOnScreen()
@@ -391,9 +482,13 @@ namespace Wv2Overlay.Ui
             if (!(Math.Abs(r.Height - Height) <= 0.5)) Height = r.Height;
         }
 
+        /// <summary>For tests: other monitors than the PC has, for the windows of this thread.</summary>
+        [ThreadStatic] public static IReadOnlyList<Rect>? PretendScreens;
+
         /// <summary>Monitor working areas (taskbar excluded) in WPF DIPs.</summary>
         public static IReadOnlyList<Rect> WorkAreasDip()
         {
+            if (PretendScreens is { } pretend) return pretend;
             double scale = SystemScale();
             return System.Windows.Forms.Screen.AllScreens
                 .Select(s => new Rect(s.WorkingArea.X / scale, s.WorkingArea.Y / scale, s.WorkingArea.Width / scale, s.WorkingArea.Height / scale))
@@ -733,6 +828,7 @@ namespace Wv2Overlay.Ui
         {
             if (e.ChangedButton != MouseButton.Left || e.ButtonState != MouseButtonState.Pressed) return;
             Pieces.Question?.Close();
+            StayHere();
             BeforeDrag = Custom.ToSettings();
             _dragEdge = edge;
             _dragStartRect = new Rect(Left, Top, Width, Height);
@@ -805,6 +901,7 @@ namespace Wv2Overlay.Ui
             if (_title != null) EndTitleMove();
             else if (moved) EndMove();
             else if (_inPieces) Pieces.EndSizing(this);
+            KeepHome();
             if (onto != null) Pieces.AskToCombine(this, onto, Pointer());
         }
     }

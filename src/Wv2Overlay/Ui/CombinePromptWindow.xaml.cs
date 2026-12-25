@@ -14,6 +14,7 @@ namespace Wv2Overlay.Ui
         {
             _combine = combine;
             InitializeComponent();
+            DarkTitle.On(this);
             Note.Text = (first is { } f ? $"Yes puts the tiles you dropped {(f ? "before" : "after")} the others. " : "")
                 + (sameFormat ? "" : "They take the format of the overlay you dropped them on. ") + "No leaves them separate.";
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };

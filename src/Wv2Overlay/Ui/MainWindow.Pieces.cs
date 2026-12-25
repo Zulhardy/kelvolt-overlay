@@ -46,6 +46,24 @@ namespace Wv2Overlay.Ui
             CustomText.Visibility = When(format.ShowAs == ShowAs.Text);
         }
 
+        /// <summary>The user hid this piece and nothing brings it up now. The first window stays there with nothing in it, as the others follow it.</summary>
+        public bool IsAway { get; private set; }
+
+        /// <summary>Hidden, but there to be seen faintly while the layout is edited.</summary>
+        public bool IsFaint { get; private set; }
+
+        /// <summary>It can be seen: the overlay is up, and this piece is not hidden.</summary>
+        public bool IsShown => IsVisible && !IsAway;
+
+        internal void Stand(bool away, bool faint)
+        {
+            (IsAway, IsFaint) = (away, faint);
+            Whole.Visibility = away ? Visibility.Hidden : Visibility.Visible;
+            Panel.Opacity = faint ? 0.4 : 1;
+            HiddenMark.Visibility = faint ? Visibility.Visible : Visibility.Collapsed;
+            ShowLostDot();
+        }
+
         private readonly MainWindow? _first;      // null for the first window itself
         private readonly ObservableCollection<CustomItemViewModel> _own = new();
         private LayoutPiece? _shownPlace;         // where the layout last had this piece

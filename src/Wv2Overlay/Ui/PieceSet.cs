@@ -21,7 +21,7 @@ namespace Wv2Overlay.Ui
         public PieceSet(MainWindow first, CustomLayoutViewModel custom)
         {
             _first = first; _custom = custom;
-            first.IsVisibleChanged += (_, __) => FollowFirst();
+            first.IsVisibleChanged += (_, __) => Follow();
             first.Closed += (_, __) => { foreach (var w in _others.ToList()) w.Close(); Title?.Close(); Question?.Close(); Undo?.Close(); _mark?.Close(); Hint?.Close(); foreach (var n in _numbers) n.Close(); _numbers.Clear(); };
             first.PlaceChanged += PlaceTitle;
         }
@@ -29,21 +29,29 @@ namespace Wv2Overlay.Ui
         /// <summary>The windows by the number of their piece.</summary>
         public IReadOnlyList<MainWindow> Windows => _others.Prepend(_first).ToList();
 
+        /// <summary>The first one the user has not hidden.</summary>
+        public MainWindow Lead => Windows.FirstOrDefault(w => !w.IsAway) ?? _first;
+
         /// <summary>Everything of the overlay on the screen: the piece last pointed at, the others and the title bar.</summary>
         public IReadOnlyList<Rect> Bounds
         {
             get
             {
-                var all = Windows.Where(w => w.IsVisible && w != Pointed).Prepend(Pointed).Select(w => w.Bounds).ToList();
+                var all = Windows.Where(w => w.IsShown && w != Pointed).Prepend(Pointed).Select(w => w.Bounds).ToList();
                 if (TitleShown) all.Add(new Rect(Title!.Left, Title.Top, Title.ActualWidth, Title.ActualHeight));
                 return all;
             }
         }
 
+        /// <summary>How see-through every piece without an opacity of its own is; null until it is set.</summary>
+        internal double? PanelOpacity { get; set; }
+
+        internal void ShowOpacity() { foreach (var w in Windows) if ((_custom.OwnOpacityOf(w.Piece) ?? PanelOpacity) is { } opacity) w.PanelBrush.Opacity = opacity; }
+
         public bool IsDragging => Windows.Any(w => w.IsDragging);
 
         /// <summary>Whether a point in device pixels is on one of the pieces.</summary>
-        public bool IsUnder(Point px) => OnTitle(px) || Windows.Any(w => w.IsVisible && w.OnScreenPixels().Contains(px));
+        public bool IsUnder(Point px) => OnTitle(px) || Windows.Any(w => w.IsShown && w.OnScreenPixels().Contains(px));
 
         /// <summary>The window that shows a reading; null when none does.</summary>
         public MainWindow? WindowOf(string id) => Windows.FirstOrDefault(w => w.AreaOf(id) != null);
@@ -73,7 +81,7 @@ namespace Wv2Overlay.Ui
             {
                 var windows = Windows;
                 var at = windows[Math.Min(_custom.ActivePiece, windows.Count - 1)];
-                return at.IsVisible ? at : windows.FirstOrDefault(w => w.IsVisible) ?? at;
+                return at.IsShown ? at : windows.FirstOrDefault(w => w.IsShown) ?? Lead;
             }
         }
 
@@ -83,7 +91,7 @@ namespace Wv2Overlay.Ui
         public void PointAt(Point px)
         {
             if (!_custom.ShowsPieces || IsDragging) return;
-            if (!OnTitle(px) && Windows.FirstOrDefault(w => w.IsVisible && w.OnScreenPixels().Contains(px)) is { } under) _custom.ActivePiece = under.Piece;
+            if (!OnTitle(px) && Windows.FirstOrDefault(w => w.IsShown && w.OnScreenPixels().Contains(px)) is { } under) _custom.ActivePiece = under.Piece;
             PlaceTitle();
         }
 
@@ -92,11 +100,11 @@ namespace Wv2Overlay.Ui
         /// <summary>How far the pointer is into the wait for the title bar, shown on the piece it rests on.</summary>
         public void SetWake(double progress) { foreach (var w in Windows) w.WakeProgress = w == Pointed ? progress : 0; }
 
-        internal void PlaceTitle()
+        public void PlaceTitle()
         {
             if (_busy) return;
             PlaceNumbers();
-            bool on = _titleWanted && _first.IsVisible && _custom.ShowsPieces && Pointed.IsVisible;
+            bool on = _titleWanted && _first.IsVisible && _custom.ShowsPieces && Pointed.IsShown;
             bool was = TitleShown;
             if (on)
             {
@@ -106,11 +114,11 @@ namespace Wv2Overlay.Ui
                     Title.SetBinding(UIElement.OpacityProperty, new Binding(nameof(Window.Opacity)) { Source = _first });
                     Title.SourceInitialized += (_, __) => ClickThrough.Set(Title, _clickThrough);
                 }
-                Title.StandBeside(Pointed, _first.PanelBrush.Opacity);
+                Title.StandBeside(Pointed, Pointed.PanelBrush.Opacity);
                 if (!was) { Title.Show(); Title.FadeIn(TimeSpan.FromMilliseconds(150)); }
             }
             else if (was) Title!.Hide();
-            if (was != on) _first.ShowLostDot();
+            if (was != on) foreach (var w in Windows) w.ShowLostDot();
         }
 
         // ---- The numbers --------------------------------------------------------------------------------
@@ -118,16 +126,16 @@ namespace Wv2Overlay.Ui
         private readonly List<NumberTab> _numbers = new();
         private bool _menuOpen;
 
-        /// <summary>The number of each overlay, beside it; only while each has its own format and Settings or the menu is open.</summary>
+        /// <summary>The number of each overlay, beside it, while there are several and Settings or the menu is open: both name overlays by it.</summary>
         public IReadOnlyList<NumberTab> Numbers => _numbers.Where(n => n.IsVisible).ToList();
 
-        /// <summary>The menu changes one overlay, so the numbers show which one that is.</summary>
+        /// <summary>The menu has lines for single overlays, so the numbers show which one that is.</summary>
         public void SetMenuOpen(bool on) { _menuOpen = on; PlaceNumbers(); }
 
         internal void PlaceNumbers()
         {
             var windows = Windows;
-            bool on = _custom.OwnFormats && _custom.ShowsPieces && (_menuOpen || ((OverlayViewModel)_first.DataContext).IsEditing);
+            bool on = _custom.PieceCount > 1 && _custom.ShowsPieces && (_menuOpen || ((OverlayViewModel)_first.DataContext).IsEditing);
             while (_numbers.Count > (on ? windows.Count : 0)) { var last = _numbers[^1]; _numbers.RemoveAt(_numbers.Count - 1); last.Close(); }
             if (!on) return;
             while (_numbers.Count < windows.Count)
@@ -138,15 +146,17 @@ namespace Wv2Overlay.Ui
             foreach (var w in windows)
             {
                 var tab = _numbers[w.Piece];
-                if (!w.IsVisible) { tab.Hide(); continue; }
+                if (!w.IsShown) { tab.Hide(); continue; }
+                tab.SaysHidden = w.IsFaint;
                 // the panel of Free has gaps: beside the first and the last tile of its top
-                var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => w.ToScreen(Rect.Inflate(t.Box, FreeLayout.Pad, FreeLayout.Pad))).ToList() : new List<Rect> { w.Bounds };
+                var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => w.ToScreen(Rect.Inflate(t.Box, FreeLayout.Pad, FreeLayout.Pad))).ToList() : new List<Rect>();
+                if (boxes.Count == 0) boxes.Add(w.Bounds);      // also while a layout is being opened, and its windows are still those of the last one
                 double top = boxes.Min(b => b.Y) + 1;
                 var row = boxes.Where(b => b.Y <= top).ToList();
                 var spot = NumberTab.Spot(row.MinBy(b => b.X), row.MaxBy(b => b.Right), PlacementMath.PickArea(w.Bounds, MainWindow.WorkAreasDip()),
-                    at => windows.Any(o => o.IsVisible && o != w && o.Bounds.IntersectsWith(at)));
+                    at => windows.Any(o => o.IsShown && o != w && o.Bounds.IntersectsWith(at)), tab.Width);
                 tab.Left = spot.X; tab.Top = spot.Y;
-                tab.Pick(w.Piece == _custom.EditedPiece);
+                tab.Pick(_custom.OwnFormats && w.Piece == _custom.EditedPiece);
                 if (!tab.IsVisible) tab.Show();
             }
         }
@@ -172,7 +182,7 @@ namespace Wv2Overlay.Ui
         {
             if (!_custom.ShowsPieces) return null;
             var own = Shape(moved);
-            var others = Windows.Where(w => w != moved && w.IsVisible).ToList();
+            var others = Windows.Where(w => w != moved && w.IsShown).ToList();
             if (others.FirstOrDefault(w => Shape(w).Any(r => Rect.Inflate(r, FreeLayout.Pad * w.Scale, FreeLayout.Pad * w.Scale).Contains(pointer))) is { } under) return under;
             return others.Select(w => (Window: w, Covered: Covered(own, Shape(w)))).Where(o => o.Covered >= 1.0 / 3).OrderByDescending(o => o.Covered).FirstOrDefault().Window;
 
@@ -260,18 +270,28 @@ namespace Wv2Overlay.Ui
             OfferUndo(before, pointer);
         }
 
+        /// <summary>One piece goes, with its readings. The user has said yes to that.</summary>
+        internal void Remove(int piece, Point pointer)
+        {
+            if (!_custom.CanRemove(piece)) return;
+            var before = _custom.ToSettings();
+            _custom.RemovePiece(piece);
+            OfferUndo(before, pointer, removed: piece + 1);
+        }
+
         /// <summary>With Settings closed the layout is saved at once, so this is the only way back. It goes when the layout is changed further.</summary>
-        private void OfferUndo(CustomLayoutSettings before, Point pointer)
+        private void OfferUndo(CustomLayoutSettings before, Point pointer, int? removed = null)
         {
             Undo?.Close();
             if (!_first.IsVisible) return;
-            string Now() => $"{_custom.ActiveIndex} {_custom.Shape} {_custom.ShowAs} {string.Join(" ", Windows.Select(w => w.Format))} {string.Join(" ", _custom.AllTiles().Select(t => t.Id + t.Piece))}";
-            string combined = Now();
-            var offer = new CombinedWindow(() => _custom.Restore(before));
-            void Changed() { if (Now() != combined) offer.Close(); }
+            string Now() => $"{_custom.ActiveIndex} {_custom.Shape} {_custom.ShowAs} {string.Join(" ", Windows.Select(w => $"{w.Format} {_custom.IsHidden(w.Piece)}"))} {string.Join(" ", _custom.AllTiles().Select(t => t.Id + t.Piece))}";
+            string changed = Now();
+            void Back() => _custom.Restore(before);
+            var offer = removed is { } number ? new CombinedWindow(Back, "Overlay removed", $"Overlay {number} is removed", "Undo puts it back where it was, with its readings.", "OK") : new CombinedWindow(Back);
+            void Changed() { if (Now() != changed) offer.Close(); }
             offer.Closed += (_, __) => { _custom.Changed -= Changed; if (Undo == offer) Undo = null; };
             Undo = offer;
-            ShowNear(offer, Windows.Where(w => w.IsVisible).Select(w => w.Bounds).ToList(), pointer);
+            ShowNear(offer, Windows.Where(w => w.IsShown).Select(w => w.Bounds).ToList(), pointer);
             _custom.Changed += Changed;
         }
 
@@ -289,8 +309,9 @@ namespace Wv2Overlay.Ui
                 int count = _custom.PieceCount;
                 while (_others.Count > count - 1) CloseLast();
                 while (_others.Count < count - 1) _others.Add(Make(_others.Count + 1));
+                ShowOpacity();
                 foreach (var w in Windows) { double own = _custom.PlaceOf(w.Piece).Scale; w.ShowPiece(own > 0 ? own : usual); }
-                FollowFirst();
+                Follow();
                 KeepPlaces();
             }
             finally { _busy = false; }
@@ -298,7 +319,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>The layout is shown in one window again.</summary>
-        internal void Leave() { while (_others.Count > 0) CloseLast(); Title?.Hide(); }
+        internal void Leave() { while (_others.Count > 0) CloseLast(); _first.Stand(away: false, faint: false); Title?.Hide(); }
 
         private MainWindow Make(int piece)
         {
@@ -315,12 +336,19 @@ namespace Wv2Overlay.Ui
             last.Close();
         }
 
-        private void FollowFirst()
+        /// <summary>Shows what is there to be seen: every piece while the overlay is up, except those the user hid. Editing shows those faintly, and an alert brings up the one it is about.</summary>
+        internal void Follow()
         {
+            var overlay = (OverlayViewModel)_first.DataContext;
+            foreach (var w in Windows)
+            {
+                bool hidden = _custom.IsHidden(w.Piece);
+                w.Stand(away: hidden && !overlay.IsEditing && !overlay.AlertIn(w.Piece), faint: hidden && overlay.IsEditing);
+            }
             if (!_first.IsVisible) { Question?.Close(); Undo?.Close(); }
             foreach (var w in _others)
             {
-                bool wanted = _first.IsVisible && _custom.TilesOf(w.Piece).Count > 0;      // all its readings may be left out for now
+                bool wanted = _first.IsVisible && !w.IsAway && _custom.TilesOf(w.Piece).Count > 0;      // all its readings may be left out for now
                 if (wanted == w.IsVisible) continue;
                 if (wanted) w.Show(); else w.Hide();
             }
@@ -344,9 +372,22 @@ namespace Wv2Overlay.Ui
         {
             foreach (var w in Windows)
             {
+                w.StayHere();
                 _custom.SetPlace(w.Piece, new LayoutPiece(start.X, start.Y, Scale: 1));
                 start.Y += w.ShownBounds.Height + 46;      // the title bar fits between
             }
+        }
+
+        /// <summary>One piece at its starting size and place, or below the pieces that are there.</summary>
+        internal void ResetOne(int piece, Point start)
+        {
+            var window = Windows[piece];
+            window.StayHere();
+            _custom.SetPlace(piece, new LayoutPiece(start.X, start.Y, Scale: 1));
+            var others = Windows.Where(w => w != window && w.IsShown).Select(w => w.ShownBounds).OrderBy(b => b.Top).ToList();
+            var at = window.ShownBounds;
+            foreach (var other in others) if (at.IntersectsWith(other)) at.Y = other.Bottom + 46;
+            if (at.Top != window.ShownBounds.Top) _custom.SetPlace(piece, _custom.PlaceOf(piece) with { Top = at.Top });
         }
 
         // ---- Sizing -------------------------------------------------------------------------------------

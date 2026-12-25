@@ -88,7 +88,7 @@ namespace Wv2Overlay.Ui
         private void Decide()
         {
             Target = null; Splits = false; _landing = Rect.Empty;
-            var windows = _from.Pieces.Windows.Where(w => w.IsVisible).ToList();
+            var windows = _from.Pieces.Windows.Where(w => w.IsShown).ToList();
             // the panel of Free has gaps, so only its tiles count there, and not the one in the hand
             var boxes = windows.Select((w, i) => (Piece: i, Boxes: !w.Format.IsFree ? new[] { w.Bounds }
                 : (IReadOnlyList<Rect>)_custom.TilesOf(w.Piece).Where(t => t.Id != Id).Select(t => w.ToScreen(t.Box)).ToList())).ToList();

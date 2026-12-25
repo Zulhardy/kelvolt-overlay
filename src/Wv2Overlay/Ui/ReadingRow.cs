@@ -93,7 +93,7 @@ namespace Wv2Overlay.Ui
             WatchedButOff = watched && !_overlay.BoxesOnScreen().Contains(_id);
             Bell.IsChecked = watched;
             Bell.Tag = WatchedButOff ? "Off" : null;   // an outline instead of a full bell
-            Bell.ToolTip = WatchedButOff ? NeedsToBeOn : "Watch this reading in alert mode, which is on the Alerts page";
+            Bell.ToolTip = WatchedButOff ? NeedsToBeOn : "Watch this reading in alert mode, which is in the Alerts menu";
             Options?.ShowAlertNote(WatchedButOff);
             AutomationProperties.SetName(Switch, "Show " + _name.Text);
             AutomationProperties.SetName(Bell, $"Watch {_name.Text} in alert mode");

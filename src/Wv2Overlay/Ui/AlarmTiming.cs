@@ -12,7 +12,7 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>
     /// The times of the tile alarms in one line that opens: three sliders and a picture of one round. On the Alerts page they are everyone's; in a
-    /// reading's options they follow that page until one is moved.
+    /// reading's options they follow the global ones until one is moved.
     /// </summary>
     public sealed class AlarmTiming : StackPanel
     {
@@ -40,7 +40,7 @@ namespace Wv2Overlay.Ui
             OpenButton.SetResourceReference(StyleProperty, "OpenLine");
             OpenButton.Click += (_, __) => Open(_body.Visibility != Visibility.Visible);
 
-            AutoButton = new ResetButton("Reset Timing", id == null ? "Reset to the usual times" : "Reset: follow the times on the Alerts page again");
+            AutoButton = new ResetButton("Reset Timing", id == null ? "Reset to the usual times" : OpacityLine.Again);
             AutoButton.Click += (_, __) => Change(own => new TileAlarm(own.On), _ => new AlarmTimes());
 
             var head = new DockPanel();
@@ -48,6 +48,11 @@ namespace Wv2Overlay.Ui
             head.Children.Add(AutoButton);
             head.Children.Add(OpenButton);
             Children.Add(head);
+            if (id != null)      // under the line that opens, so a click on the link does not open it
+            {
+                Note = new SettingNote("this tile", () => _overlay?.OpenSetting(GlobalSetting.AlarmTiming), "Alerts menu") { Margin = new Thickness(OpenMark.Room, -3, 0, 7) };
+                Children.Add(Note);
+            }
             Children.Add(_body);
 
             WaitSlider = Add("Wait before alarm", "Skips short spikes", 0, AlarmTimes.Most, (own, v) => own with { Wait = v }, (times, v) => times with { Wait = v });
@@ -63,6 +68,8 @@ namespace Wv2Overlay.Ui
         public Button OpenButton { get; }
         public Button AutoButton { get; }
         public TextBlock Summary { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+        /// <summary>For one reading: whether it has times of its own.</summary>
+        public SettingNote? Note { get; }
         public Slider WaitSlider { get; }
         public Slider PulseSlider { get; }
         public Slider RestSlider { get; }
@@ -95,7 +102,7 @@ namespace Wv2Overlay.Ui
             var own = _id == null ? new TileAlarm() : overlay.Alerts.AlarmOf(_id);
             bool auto = own with { On = null } == new TileAlarm();
             AutoButton.IsEnabled = _id == null ? times != new AlarmTimes() : !auto;
-            if (_id != null) Summary.Text += auto ? " \u00B7 as on the Alerts page" : " \u00B7 only this reading";
+            Note?.Show(!auto);
             AutomationProperties.SetName(OpenButton, "Timing: " + Summary.Text);
             Picture.Times = times;
         }

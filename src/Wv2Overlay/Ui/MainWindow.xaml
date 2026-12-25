@@ -17,7 +17,7 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <Grid>
+    <Grid x:Name="Whole">
     <Border x:Name="Panel" CornerRadius="10" BorderBrush="#14FFFFFF" BorderThickness="1" Cursor="SizeAll"
             MouseLeftButtonDown="OnPanelMouseDown" MouseRightButtonUp="OnPanelRightUp">
         <Border.Background>
@@ -147,6 +147,8 @@
         </Grid>
     </Border>
 
+    <!-- One the user hid, which shows faintly while the layout is edited -->
+    <Rectangle x:Name="HiddenMark" x:FieldModifier="public" Visibility="Collapsed" RadiusX="10" RadiusY="10" Stroke="#8CA0B3" StrokeThickness="1.5" StrokeDashArray="4 3" IsHitTestVisible="False"/>
     <!-- Each overlay has its own format: the one Settings is changing -->
     <Rectangle x:Name="EditedMark" x:FieldModifier="public" RadiusX="10" RadiusY="10" Stroke="#17A9E1" StrokeThickness="2.5" IsHitTestVisible="False">
         <Rectangle.Style>

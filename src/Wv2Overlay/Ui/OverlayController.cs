@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows;
@@ -91,8 +92,11 @@ namespace Wv2Overlay.Ui
                 Help: () => OpenSettings(SettingsPage.Help),
                 Quit: Quit,
                 ReadingSettings: OpenReadingSettings,
+                OverlaySettings: OpenOverlaySettings,
                 ShowAs: ShowLayoutAs,
-                Combine: Combine));
+                Combine: Combine,
+                HideOverlay: HideOverlay,
+                RemoveOverlay: RemoveOverlay));
 
             _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
@@ -107,7 +111,7 @@ namespace Wv2Overlay.Ui
             ApplyClickThrough();
             _menu.Strip.Opened += (_, __) => _window.Pieces.SetMenuOpen(true);
             _menu.Strip.Closed += (_, __) => _window.Pieces.SetMenuOpen(false);
-            _window.MenuRequested += id => _menu.ShowAt(Cursor.Position, id == null ? null : (id, _vm.Custom.TitleOf(id)));
+            _window.MenuRequested += id => _menu.ShowAt(Cursor.Position, id == null ? null : (id, _vm.Custom.TitleOf(id)), _vm.Custom.ShowsPieces ? _vm.Custom.ActivePiece : 0);
 
             _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
             _saveTimer.Tick += (_, __) => { _saveTimer.Stop(); SaveNow(); };
@@ -217,8 +221,15 @@ namespace Wv2Overlay.Ui
         /// <summary>Ends the app; open settings close first and ask about unsaved changes.</summary>
         private void Quit()
         {
+            if (_question is { } question)      // Settings is closed, so nothing else waits for it
+            {
+                question.Close();
+                _window.Dispatcher.BeginInvoke(new Action(Quit));
+                return;
+            }
             if (WaitsForAnswer()) { _editor!.WhenAnswered(Quit); return; }
             _editor?.Close();   // asks about unsaved changes first; the windows it shows again must still be there
+            if (_editor != null) return;      // Cancel
             _vm.Custom.EndEdit();
             System.Windows.Application.Current.Shutdown();
         }
@@ -269,7 +280,7 @@ namespace Wv2Overlay.Ui
                 _eye.Hide();
                 ShowBell();   // still there to bring up the whole overlay
                 _fade.Hide(fade: true);
-                _strip.Place(_window.Scale, new System.Windows.Rect(_window.Left, _window.Top, _window.Width, _window.Height),
+                _strip.Place(_window.Pieces.Lead.Scale, LeadPlace,
                     new System.Windows.Rect(_alertMark.Left, _alertMark.Top, _alertMark.Width, _alertMark.Height), MainWindow.WorkAreasDip());
                 _stripFade.Show(fade: true);
                 return;
@@ -308,9 +319,12 @@ namespace Wv2Overlay.Ui
             ShowInCorner(_alertMark);
         }
 
+        /// <summary>Where the overlay is; with several, the first one that is not hidden by itself.</summary>
+        private System.Windows.Rect LeadPlace => _window.Pieces.Lead is var lead ? new System.Windows.Rect(lead.Left, lead.Top, lead.Width, lead.Height) : default;
+
         private void ShowInCorner(HiddenEyeWindow button)
         {
-            var spot = PlacementMath.CornerSpot(new System.Windows.Rect(_window.Left, _window.Top, _window.Width, _window.Height), MainWindow.WorkAreasDip());
+            var spot = PlacementMath.CornerSpot(LeadPlace, MainWindow.WorkAreasDip());
             button.Left = spot.X; button.Top = spot.Y;
             button.Show();
         }
@@ -438,6 +452,7 @@ namespace Wv2Overlay.Ui
         private void OpenSettings(SettingsPage page)
         {
             _endFirstStart?.Invoke();
+            if (_question != null) { _question.Activate(); return; }
             if (_editor != null)
             {
                 if (page != SettingsPage.Layout || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
@@ -451,6 +466,8 @@ namespace Wv2Overlay.Ui
             _savedChoices = Choices(Snapshot());
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, SetHotSpot, SetUpFps, UndoFpsSetup, this, page);
             editor.OverlayWanted += KeepShown;
+            editor.ResetOverlay = ResetOverlay;
+            editor.RemoveOverlay = RemoveOverlay;
             editor.EditingBegan += BeginEditing;
             PlaceEditor();
             _editor.Closed += (_, __) =>
@@ -469,7 +486,7 @@ namespace Wv2Overlay.Ui
             _editor.Show();
         }
 
-        private System.Windows.Rect WindowPlace => PlaceOf(_vm.Custom.ChosenReading is { } id ? _window.Pieces.WindowOf(id) ?? _window : _window);
+        private System.Windows.Rect WindowPlace => PlaceOf(_vm.Custom.ChosenReading is { } id ? _window.Pieces.WindowOf(id) ?? _window.Pieces.Lead : _window.Pieces.Lead);
 
         private static System.Windows.Rect PlaceOf(MainWindow w) => new System.Windows.Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);
 
@@ -489,6 +506,25 @@ namespace Wv2Overlay.Ui
         {
             OpenEditor();
             OpenReading(id);
+        }
+
+        /// <summary>The second line of the menu: how one overlay looks and where it is.</summary>
+        private void OpenOverlaySettings(int piece)
+        {
+            OpenEditor();
+            if (_editor is not { Asking: false } editor) return;
+            editor.StartEditing();
+            _window.UpdateLayout();
+            piece = Math.Min(piece, _window.Pieces.Windows.Count - 1);
+            editor.ShowOverlay(piece, PlaceOf(_window.Pieces.Windows[piece]));
+        }
+
+        private void ResetOverlay(int piece)
+        {
+            if (_vm.Custom.PieceCount < 2) { ResetPosition(); return; }
+            _window.Pieces.ResetOne(piece, new System.Windows.Point(OverlaySettings.Default.Left, OverlaySettings.Default.Top));
+            PlaceEditor(onlyIfCovering: true);
+            SaveNow();
         }
 
         /// <summary>Shows all of the overlay, waiting for an alert, hidden or not, until Settings closes.</summary>
@@ -760,16 +796,20 @@ namespace Wv2Overlay.Ui
             _window.Left = d.Left; _window.Top = d.Top;
             _window.ResetSize();
             if (_vm.Custom.ShowsPieces) _window.Pieces.Reset(new System.Windows.Point(d.Left, d.Top));
+            _window.KeepHome();
             PlaceEditor(onlyIfCovering: true);
             SaveNow();
         }
 
         private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
-            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShowAs, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1, _vm.Custom.OwnFormats);
+            _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShowAs, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1, _vm.Custom.OwnFormats,
+            _vm.Custom.PieceCount < 2 ? null : Enumerable.Range(0, _vm.Custom.PieceCount).Select(p => new OverlayState(_vm.Custom.IsHidden(p), _vm.Custom.CanHide(p))).ToList(),
+            HeldBySettings: _vm.IsEditing || _vm.KeepShown);
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
         private bool WaitsForAnswer()
         {
+            if (_question != null) { _question.Activate(); return true; }
             if (_editor is not { Asking: true }) return false;
             _editor.Activate();
             return true;
@@ -842,6 +882,54 @@ namespace Wv2Overlay.Ui
         public void ShowLayoutAs(ShowAs what) => ChangeLayout(() => _vm.Custom.ShowAs = what);
 
         public void Combine() => ChangeLayout(() => _window.Pieces.CombineAll(_window.Pointer()));
+
+        /// <summary>Hides one of several overlays, or shows it again. Shown from the menu while everything is hidden, it brings the others along.</summary>
+        public void HideOverlay(int piece, bool hide)
+        {
+            ChangeLayout(() => _vm.Custom.SetHidden(piece, hide));
+            if (!hide && !OnScreen) Choose(VisibleChoice.Shown);
+        }
+
+        private QuestionWindow? _question;      // on screen while Settings is closed
+
+        /// <summary>Asks first, as the readings of that overlay leave the layout.</summary>
+        public void RemoveOverlay(int piece)
+        {
+            _endFirstStart?.Invoke();
+            if (WaitsForAnswer() || !_vm.Custom.CanRemove(piece)) return;
+            var question = RemoveQuestion(piece + 1, _vm.Custom.ReadingsOf(piece).Select(_vm.Custom.TitleOf).ToList());
+            // beside the overlay it is about, also when Settings is somewhere else
+            question.WindowStartupLocation = System.Windows.WindowStartupLocation.Manual;
+            question.Left = question.Top = -32000;      // its height is only known once it is there
+            question.Loaded += (_, __) =>
+            {
+                var about = _window.Pieces.Windows[piece].Bounds;
+                var spot = PlacementMath.EditorSpot(_window.Pieces.Bounds.Where(b => b != about).Prepend(about).ToList(), new System.Windows.Size(question.ActualWidth, question.ActualHeight), MainWindow.WorkAreasDip(), _window.Pointer());
+                question.Left = spot.X; question.Top = spot.Y;
+            };
+            bool yes;
+            if (_editor != null)
+            {
+                bool fromMenu = _editor.OverlayPanel != null;      // which closes while something is asked
+                yes = _editor.AskAbout(question);
+                if (!yes && fromMenu) OpenOverlaySettings(piece);
+            }
+            else
+            {
+                _question = question;
+                try { question.ShowDialog(); }
+                finally { _question = null; }
+                yes = question.Answer == true;
+            }
+            if (yes) ChangeLayout(() => _window.Pieces.Remove(piece, _window.Pointer()));
+        }
+
+        private static QuestionWindow RemoveQuestion(int number, IReadOnlyList<string> readings)
+        {
+            string names = readings.Count < 2 ? string.Concat(readings) : string.Join(", ", readings.Take(readings.Count - 1)) + " and " + readings[^1];
+            string leave = readings.Count == 1 ? $"Its reading leaves this layout: {names}." : $"Its {readings.Count} readings leave this layout: {names}.";
+            return new QuestionWindow("Remove overlay", $"Remove overlay {number}?", leave + " Your other layouts stay as they are.", "Remove", no: null, danger: true);
+        }
 
         private void ChangeLayout(Action change)
         {

@@ -120,6 +120,15 @@ namespace Wv2Overlay.Ui
             };
         }
 
+        /// <summary>The middle of the side of the screen a starting layout is for; null where it stays.</summary>
+        public static Point? StartPlace(Settings.StartSpot spot, Size window, Rect area) => spot switch
+        {
+            Settings.StartSpot.Top => ShapeSpot(FreeStart.TopRow, window, area),
+            Settings.StartSpot.Left => ShapeSpot(FreeStart.LeftColumn, window, area),
+            Settings.StartSpot.Right => ShapeSpot(FreeStart.RightColumn, window, area),
+            _ => null,
+        };
+
         /// <summary>Where the eye or bell goes: the top left corner of the monitor that has most of the overlay.</summary>
         public static Point CornerSpot(Rect overlay, IReadOnlyList<Rect> workAreas) => PickArea(overlay, workAreas).TopLeft + new Vector(8, 8);
 

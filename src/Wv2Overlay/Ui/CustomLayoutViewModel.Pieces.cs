@@ -52,6 +52,100 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
+        /// <summary>Where a layout in one piece belongs, so it goes there when it is picked; null for one that opens where the overlay is.</summary>
+        public LayoutPiece? Home { get; private set; }
+
+        public void SetHome(LayoutPiece place)
+        {
+            if (ShowsPieces || Home == place) return;
+            bool clean = _baseline != null && !HasUnsavedChanges;
+            Home = place;
+            if (clean) Rebase();      // as for a piece
+            Touched();
+        }
+
+        // ---- How see-through each overlay is ---------------------------------------------------------------
+
+        private readonly List<double?> _opacities = new();      // one for each piece; empty while there is one, which has only the setting for all
+
+        /// <summary>The background opacity a piece has for itself; null while it follows the setting for all overlays, as the only piece always does.</summary>
+        public double? OwnOpacityOf(int piece) => piece >= 0 && piece < _opacities.Count ? _opacities[piece] : null;
+
+        public bool AnyOwnOpacity => _opacities.Any(o => o != null);
+
+        /// <param name="opacity">Null follows the setting for all overlays again.</param>
+        public void SetOwnOpacity(int piece, double? opacity)
+        {
+            int count = PieceCount;
+            if (count < 2 || piece < 0 || piece >= count) return;
+            while (_opacities.Count < count) _opacities.Add(null);
+            _opacities[piece] = opacity is double o ? Math.Clamp(o, OverlaySettings.MinOpacity, 1) : null;
+            Touched();
+        }
+
+        /// <summary>Every overlay follows the setting for all of them again.</summary>
+        public void ClearOwnOpacities()
+        {
+            if (!AnyOwnOpacity) return;
+            for (int i = 0; i < _opacities.Count; i++) _opacities[i] = null;
+            Touched();
+        }
+
+        // ---- Hidden overlays -------------------------------------------------------------------------------
+
+        private readonly List<bool> _put = new();      // whether each piece is put away; may be shorter than the number of pieces
+
+        /// <summary>The user hid this piece. It keeps its number, place and size; the only piece is never hidden.</summary>
+        public bool IsHidden(int piece) => piece >= 0 && piece < _put.Count && _put[piece] && PieceCount > 1;
+
+        public int HiddenCount => Enumerable.Range(0, PieceCount).Count(IsHidden);
+
+        /// <summary>One of several, with another one left on the screen.</summary>
+        public bool CanHide(int piece)
+        {
+            int count = PieceCount;
+            return count > 1 && piece >= 0 && piece < count && !IsHidden(piece) && Enumerable.Range(0, count).Any(p => p != piece && !IsHidden(p) && TilesOf(p).Count > 0);
+        }
+
+        /// <summary>A hidden one can always go: another is on the screen.</summary>
+        public bool CanRemove(int piece) => IsHidden(piece) || CanHide(piece);
+
+        public void SetHidden(int piece, bool hidden)
+        {
+            if (hidden ? !CanHide(piece) : !IsHidden(piece)) return;
+            while (_put.Count < PieceCount) _put.Add(false);
+            _put[piece] = hidden;
+            if (hidden) LeaveHidden();
+            Touched();
+        }
+
+        /// <summary>New readings and the menu's choices go to a piece that can be seen.</summary>
+        private void LeaveHidden()
+        {
+            int seen = Enumerable.Range(0, PieceCount).FirstOrDefault(p => !IsHidden(p));
+            if (IsHidden(_activePiece)) _activePiece = seen;
+            if (_ownFormats && IsHidden(EditedPiece)) EditedPiece = seen;
+        }
+
+        /// <summary>Takes a piece out of the layout, with all its readings. The others stay where they are, and their numbers close up.</summary>
+        public void RemovePiece(int piece)
+        {
+            if (!CanRemove(piece)) return;
+            foreach (var id in AllTiles().Where(t => t.Piece == piece).Select(t => t.Id).ToList()) TakeOut(id);
+            _barOff.RemoveAll(i => i.Piece == piece);
+            Renumber();
+            LeaveHidden();
+            Arranged();
+            HideOrShowTiles();
+            Touched();
+        }
+
+        /// <summary>The readings of a piece, also those left out for now.</summary>
+        public IReadOnlyList<string> ReadingsOf(int piece) => AllTiles().Where(t => t.Piece == piece).Select(t => t.Id).ToList();
+
+        /// <summary>The piece a reading is in, also while it is left out for now; -1 for one that is off.</summary>
+        public int PieceOf(string id) => AllTiles().FirstOrDefault(t => t.Id == id)?.Piece ?? -1;
+
         /// <summary>The piece last pointed at, where a new reading goes.</summary>
         public int ActivePiece { get => _activePiece; set => _activePiece = Math.Clamp(value, 0, PieceCount - 1); }
 
@@ -70,6 +164,11 @@ namespace Wv2Overlay.Ui
                 _spots.Add(new Spot(OverlayPlace?.Invoke() ?? new LayoutPiece(0, 0), Usual.IsFree ? AreaOfPiece(0).TopLeft : null));
             }
             if (_ownFormats) _formats.Add(FormatOf(tile.Piece));      // it starts like the one it comes from
+            var opacity = OwnOpacityOf(tile.Piece);
+            while (_opacities.Count < count) _opacities.Add(null);
+            _opacities.Add(opacity);
+            while (_put.Count < count) _put.Add(false);
+            _put.Add(false);      // taken out of a hidden one, it is there to be seen
             tile.Piece = count;
             (tile.Row, tile.Line) = (null, 0);
             _spots.Add(new Spot(place, null));
@@ -175,6 +274,7 @@ namespace Wv2Overlay.Ui
             }
             foreach (var tile in moved) (tile.Piece, tile.Row, tile.Line) = (into, null, 0);
             for (int i = 0; i < _barOff.Count; i++) if (_barOff[i].Piece == piece) _barOff[i] = _barOff[i] with { Piece = into };
+            if (!IsHidden(piece) && IsHidden(into)) _put[into] = false;
             _activePiece = _edited = into;
             Renumber();
             Arranged();
@@ -271,6 +371,13 @@ namespace Wv2Overlay.Ui
             var remembered = used.Where(p => p < _tileSpots.Count).Select(p => _tileSpots[p]).ToList();
             _tileSpots.Clear();
             _tileSpots.AddRange(remembered);
+            var opacities = used.Count < 2 ? new List<double?>() : used.Select(p => p < _opacities.Count ? _opacities[p] : null).ToList();
+            _opacities.Clear();
+            _opacities.AddRange(opacities);
+            var put = used.Count < 2 ? new List<bool>() : used.Select(p => p < _put.Count && _put[p]).ToList();
+            if (put.Count > 0 && put.All(p => p)) put[0] = false;      // the one that was on the screen is gone
+            _put.Clear();
+            _put.AddRange(put);
             if (_ownFormats)
             {
                 _edited = Math.Max(0, used.IndexOf(EditedPieceOf(used)));
@@ -326,7 +433,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>The file has the places the pieces have with nothing left out.</summary>
-        private LayoutPiece[] SavedPlaces() => _spots.Select((s, p) => Moved(s.Place, -LeftOut(p)) with { Format = _ownFormats ? FormatOf(p) : null }).ToArray();
+        private LayoutPiece[] SavedPlaces() => _spots.Select((s, p) => Moved(s.Place, -LeftOut(p)) with { Format = _ownFormats ? FormatOf(p) : null, Opacity = OwnOpacityOf(p), Hidden = IsHidden(p) }).ToArray();
 
         private LayoutPiece Moved(LayoutPiece place, Vector by)
         {

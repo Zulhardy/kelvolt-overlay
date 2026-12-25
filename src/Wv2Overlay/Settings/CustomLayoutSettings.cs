@@ -35,7 +35,8 @@ namespace Wv2Overlay.Settings
         LayoutItem[]? BarOff = null,   // the readings of the groups switched off on the bar, to bring back with them
         IReadOnlyDictionary<string, string>? Names = null,  // the readings the user renamed, by id; the probes keep the two fields older versions read
         LayoutPiece[]? Pieces = null,   // where the pieces are; null for a layout in one piece, which opens where the overlay is
-        bool FreeTiles = false)   // a bar or text whose tiles were in Free, which they go back to
+        bool FreeTiles = false,   // a bar or text whose tiles were in Free, which they go back to
+        LayoutPiece? Place = null)   // where a layout in one piece belongs, when it began as a ready-made one; null for one that opens where the overlay is
     {
         /// <summary>What the layout looks like; with a format for each piece, what the first one does.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -174,7 +175,8 @@ namespace Wv2Overlay.Settings
             return new CustomLayoutSettings(numbered, CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), s.SnapToGrid, bar,
                 s.BarOrder == null ? null : BarOrder.ToSave(BarOrder.Clean(s.BarOrder), bar, items), numberedOff!.Length > 0 ? numberedOff : null, CleanNames(s.Names),
                 pieces ?? (shape == LayoutShape.Free && s.Pieces is { Length: > 0 } ? new[] { new LayoutPiece(0, 0) } : null),
-                s.FreeTiles && shape == LayoutShape.Grid && (bar || s.TextLine));
+                s.FreeTiles && shape == LayoutShape.Grid && (bar || s.TextLine),
+                pieces == null && shape != LayoutShape.Free && s.Place != null ? LayoutPieces.Clean(s.Place) with { Format = null } : null);
         }
 
         /// <summary>The usual text of a reading's name box: for the pins the word before their number, for any other reading its name.</summary>

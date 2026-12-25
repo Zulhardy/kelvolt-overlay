@@ -19,14 +19,14 @@ namespace Wv2Overlay.Ui
         private readonly OverlayViewModel _overlay;
         private readonly BoxStyleEditor _editor;
         private readonly Dictionary<BoxLevel, (SwitchBox On, TextBox Number, Button Square, ColourChoice Choice, Button Reset)> _levels = new();
-        private readonly StackPanel _lines = new StackPanel(), _limits = new StackPanel();
+        private readonly StackPanel _lines = new StackPanel(), _more = new StackPanel { Visibility = Visibility.Collapsed };
         private readonly bool _inWindow;
         private StackPanel _into;
         private readonly List<SwitchBox> _extras = new List<SwitchBox>();
-        private readonly Border? _extrasLine;
+        private Border? _extrasLine, _firstLevel;
         private readonly List<Button> _buttons = new List<Button>();
 
-        /// <param name="inWindow">True in the reading's own window, which has the name itself and folds the limits into one line to stay short.</param>
+        /// <param name="inWindow">True in the reading's own menu, which has the name itself. This is its Alarm tab then, and <see cref="Look"/> goes on another.</param>
         public ReadingOptions(OverlayViewModel overlay, string id, bool inWindow = false)
         {
             _overlay = overlay;
@@ -46,79 +46,107 @@ namespace Wv2Overlay.Ui
             var colours = new DockPanel();      // not a row that grows, so the box for a typed colour still wraps
             colours.Children.Add(ColourReset);
             colours.Children.Add(Colour);
+            if (inWindow) _into = Look;
             AddLine(Text("Colour"), colours);
             OrderNote = new TextBlock { Foreground = FaultViewModel.Frozen("#F2C200"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) };
+            AlertTick = new SwitchBox { ToolTip = "Used by alert mode, where the overlay stays hidden until a watched reading needs attention" };
+            AlarmTick = new SwitchBox();
+            AlarmTiming = new AlarmTiming(id);
+            ResetButton = new ResetButton { Words = "Reset to default", ToolTip = "This reading's colours, limits, tile alarm and alert mode choice as they came with the app. Its name, size and opacity stay.", Margin = new Thickness(0, 3, 6, 3) };
+            ResetButton.Click += (_, __) => ResetAll();
             if (inWindow)
             {
-                AddLine(LimitsButton = FoldButton());
-                _lines.Children.Add(OrderNote);      // seen while they are folded too
-                _lines.Children.Add(_limits);
-                _limits.Visibility = Visibility.Collapsed;
-                _into = _limits;
+                AddExtras();
+                _into = _lines;
+                AddAlarm();
+                AddLevels();
+                AddLine(MoreButton = FoldButton());
+                _lines.Children.Add(_more);
+                _into = _more;
+                AddWatch();
+                AddPresets();
+                _into = _lines;
             }
-            AddLevel(BoxLevel.Warning, "Warning");
-            AddLevel(BoxLevel.Critical, "Critical");
-            if (!inWindow) _lines.Children.Add(OrderNote);
-
-            AlertTick = new SwitchBox { ToolTip = "Used by alert mode, where the overlay stays hidden until a watched reading needs attention" };
-            AlertTick.SetResourceReference(StyleProperty, "Switch");
-            AlertTick.Content = InfoTip.Beside(Text("Watch in alert mode"), AlertTick);
-            AutomationProperties.SetName(AlertTick, "Watch in alert mode");
-            AlertTick.Click += (_, __) => _overlay.SetWatched(id, AlertTick.IsChecked == true);
-            var alert = new StackPanel();
-            alert.Children.Add(AlertTick);
-            alert.Children.Add(AlertNote);
-            AddLine(alert);
-
-            _into = _lines;
-            AlarmTick = new SwitchBox();
-            AlarmTick.SetResourceReference(StyleProperty, "Switch");
-            var alarmWords = new StackPanel();
-            alarmWords.Children.Add(Text("Tile alarm"));
-            alarmWords.Children.Add(AlarmNote);
-            AlarmTick.Content = alarmWords;
-            AutomationProperties.SetName(AlarmTick, "Tile alarm");
-            AlarmTick.Click += (_, __) => _overlay.Alerts = _overlay.Alerts.WithAlarm(id, _overlay.Alerts.AlarmOf(id) with { On = AlarmTick.IsChecked == true });
-            _alarmLine = AddLine(AlarmTick);
-            AlarmTiming = new AlarmTiming(id);
-            AlarmTiming.Attach(overlay);
-            _into.Children.Add(AlarmTiming);
-            if (_editor.HasGraph)
+            else
             {
-                var chips = new WrapPanel();
-                void Add(string text, string tip, Action<bool> set)
+                AddLevels();
+                AddWatch();
+                AddAlarm();
+                AddExtras();
+                AddPresets();
+                var reset = new WrapPanel();
+                reset.Children.Add(ResetButton);
+                AddLine(reset);
+            }
+
+            void AddLevels()
+            {
+                AddLevel(BoxLevel.Warning, "Warning");
+                AddLevel(BoxLevel.Critical, "Critical");
+                _into.Children.Add(OrderNote);
+            }
+
+            void AddWatch()
+            {
+                AlertTick.SetResourceReference(StyleProperty, "Switch");
+                AlertTick.Content = InfoTip.Beside(Text("Watch in alert mode"), AlertTick);
+                AutomationProperties.SetName(AlertTick, "Watch in alert mode");
+                AlertTick.Click += (_, __) => _overlay.SetWatched(id, AlertTick.IsChecked == true);
+                var alert = new StackPanel();
+                alert.Children.Add(AlertTick);
+                alert.Children.Add(AlertNote);
+                AddLine(alert);
+            }
+
+            void AddAlarm()
+            {
+                AlarmTick.SetResourceReference(StyleProperty, "Switch");
+                var alarmWords = new StackPanel();
+                alarmWords.Children.Add(Text("Tile alarm"));
+                alarmWords.Children.Add(AlarmNote);
+                AlarmTick.Content = alarmWords;
+                AutomationProperties.SetName(AlarmTick, "Tile alarm");
+                AlarmTick.Click += (_, __) => _overlay.Alerts = _overlay.Alerts.WithAlarm(id, _overlay.Alerts.AlarmOf(id) with { On = AlarmTick.IsChecked == true });
+                AddLine(AlarmTick);
+                AlarmTiming.Attach(overlay);
+                _into.Children.Add(AlarmTiming);
+            }
+
+            void AddExtras()
+            {
+                if (_editor.HasGraph)
                 {
-                    var chip = Chip(text, tip);
-                    chip.Click += (_, __) => set(chip.IsChecked == true);
-                    _extras.Add(chip);
-                    chips.Children.Add(chip);
+                    var chips = new WrapPanel();
+                    void Add(string text, string tip, Action<bool> set)
+                    {
+                        var chip = Chip(text, tip);
+                        chip.Click += (_, __) => set(chip.IsChecked == true);
+                        _extras.Add(chip);
+                        chips.Children.Add(chip);
+                    }
+                    Add("Limit lines", "Draw the Warning and Critical numbers as lines on the graph", _editor.SetLimitLines);
+                    Add("Stats strip", "Now, average, highest, lowest and time over Warning under the graph", _editor.SetStatsStrip);
+                    Add("Status timeline", "A thin colour band showing Normal, Warning and Critical over the last minute", _editor.SetTimeline);
+                    _extrasLine = AddLine(Text("On the graph"), chips);
                 }
-                Add("Limit lines", "Draw the Warning and Critical numbers as lines on the graph", _editor.SetLimitLines);
-                Add("Stats strip", "Now, average, highest, lowest and time over Warning under the graph", _editor.SetStatsStrip);
-                Add("Status timeline", "A thin colour band showing Normal, Warning and Critical over the last minute", _editor.SetTimeline);
-                _extrasLine = AddLine(Text("On the graph"), chips);
             }
 
-            void Button(Panel into, string text, string tip, Action action)
+            void AddPresets()
             {
-                var b = new Button { Content = text, ToolTip = tip, FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 3, 6, 3) };
-                b.Click += (_, __) => { Commit(); action(); ShowNumbers(); ShowColours(); };
-                _buttons.Add(b);
-                into.Children.Add(b);
+                void Button(Panel into, string text, string tip, Action action)
+                {
+                    var b = new Button { Content = text, ToolTip = tip, FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 3, 6, 3) };
+                    b.Click += (_, __) => { Commit(); action(); ShowNumbers(); ShowColours(); };
+                    _buttons.Add(b);
+                    into.Children.Add(b);
+                }
+                var row = new WrapPanel();
+                Button(row, "Colour-blind safe", "Blue, orange and magenta instead of green, yellow and red", () => _editor.ApplyPreset(StylePreset.ColourBlindSafe));
+                Button(row, "One colour", "Every level in the normal colour; the limits stay as they are", () => _editor.ApplyPreset(StylePreset.SingleColour));
+                if (_editor.IsTemperature)
+                    Button(row, "Copy limits to all temperatures", "Gives every other temperature these Warning and Critical levels. Each one keeps its own colour.", _editor.CopyToAllTemperatureBoxes);
+                AddLine(row);
             }
-            var row = new WrapPanel();
-            Button(row, "Colour-blind safe", "Blue, orange and magenta instead of green, yellow and red", () => _editor.ApplyPreset(StylePreset.ColourBlindSafe));
-            Button(row, "One colour", "Every level in the normal colour; the limits stay as they are", () => _editor.ApplyPreset(StylePreset.SingleColour));
-            if (_editor.IsTemperature)
-                Button(row, "Copy limits to all temperatures", "Gives every other temperature these Warning and Critical levels. Each one keeps its own colour.", _editor.CopyToAllTemperatureBoxes);
-            if (inWindow) _into = _limits;
-            AddLine(row);
-            _into = _lines;
-            var reset = new WrapPanel();      // outside the folded limits, so it can always be found
-            ResetButton = new ResetButton { Words = "Reset to default", ToolTip = "This reading's colours, limits, tile alarm and alert mode choice as they came with the app. Its name, size and opacity stay.", Margin = new Thickness(0, 3, 6, 3) };
-            ResetButton.Click += (_, __) => { Commit(); _editor.Reset(); ShowNumbers(); ShowColours(); };
-            reset.Children.Add(ResetButton);
-            AddLine(reset);
 
             _overlay.StylesChanged += Refresh;
             _overlay.AlertSettingsChanged += Refresh;
@@ -128,12 +156,37 @@ namespace Wv2Overlay.Ui
         }
 
         public ReadingName? NameLine { get; }
-        /// <summary>Opens and closes the limits in the reading's own window; null on the Readings page, where they are always open.</summary>
-        public Button? LimitsButton { get; }
 
-        /// <summary>The limits and the alert in one line.</summary>
-        public TextBlock LimitsSummary { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
-        private readonly OpenMark _limitsArrow = new OpenMark();
+        /// <summary>In the reading's own menu: its colour and what is drawn on its graph.</summary>
+        public StackPanel Look { get; } = new StackPanel();
+
+        /// <summary>In the reading's own menu: opens what is used less, to keep it short.</summary>
+        public Button? MoreButton { get; }
+        public TextBlock MoreSummary { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+        private readonly OpenMark _moreArrow = new OpenMark();
+
+        /// <summary>Closes everything that folds open.</summary>
+        public void Fold()
+        {
+            OpenMore(false);
+            AlarmTiming.Open(false);
+            foreach (var level in _levels.Values) level.Choice.Visibility = Visibility.Collapsed;
+        }
+
+        private void OpenMore(bool open)
+        {
+            _more.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            _moreArrow.IsOpen = open;
+        }
+
+        /// <summary>Colours, limits, tile alarm and the alert mode choice as they came with the app.</summary>
+        public void ResetAll()
+        {
+            Commit();
+            _editor.Reset();
+            ShowNumbers();
+            ShowColours();
+        }
 
         public ColourChoice Colour { get; }
         public Button ColourReset { get; }
@@ -147,7 +200,6 @@ namespace Wv2Overlay.Ui
 
         /// <summary>What the tile alarm does, or why it does nothing now.</summary>
         public TextBlock AlarmNote { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
-        private readonly Border _alarmLine;
 
         /// <summary>Says that a watched reading has to be on the overlay to alert.</summary>
         public TextBlock AlertNote { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = FaultViewModel.Frozen("#F2C200"), Visibility = Visibility.Collapsed };
@@ -195,31 +247,24 @@ namespace Wv2Overlay.Ui
 
         private Button FoldButton()
         {
-            LimitsSummary.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
+            MoreSummary.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
             var words = new StackPanel();
-            words.Children.Add(new TextBlock { Text = "Limits" });
-            words.Children.Add(LimitsSummary);
+            words.Children.Add(new TextBlock { Text = "More" });
+            words.Children.Add(MoreSummary);
             var line = new DockPanel();
-            line.Children.Add(_limitsArrow);
+            line.Children.Add(_moreArrow);
             line.Children.Add(words);
             var button = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             button.SetResourceReference(StyleProperty, "OpenLine");
-            button.Click += (_, __) =>
-            {
-                bool open = _limits.Visibility != Visibility.Visible;
-                _limits.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-                _limitsArrow.IsOpen = open;
-            };
+            button.Click += (_, __) => OpenMore(_more.Visibility != Visibility.Visible);
             return button;
         }
 
-        private void SumUpLimits(BoxStyle style, bool watched)
+        private void SumUpMore(bool watched)
         {
-            if (LimitsButton == null) return;
-            string Part(BoxLevel level) => $"{level} {_editor.LimitText(level)} {_editor.Unit}".TrimEnd();
-            string limits = string.Join(", ", new[] { style.Warning.On ? Part(BoxLevel.Warning) : "", style.Critical.On ? Part(BoxLevel.Critical) : "" }.Where(p => p.Length > 0));
-            LimitsSummary.Text = $"{(limits.Length > 0 ? limits : "None")}{(watched ? ", watched in alert mode" : "")}";
-            AutomationProperties.SetName(LimitsButton, "Limits: " + LimitsSummary.Text);
+            if (MoreButton == null) return;
+            MoreSummary.Text = (watched ? "Watched in alert mode" : "Alert mode") + ", colour sets" + (_editor.IsTemperature ? ", copy limits" : "");
+            AutomationProperties.SetName(MoreButton, "More: " + MoreSummary.Text);
         }
 
         private static TextBlock Text(string text) => new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
@@ -234,7 +279,7 @@ namespace Wv2Overlay.Ui
         private Border AddLine(FrameworkElement left, FrameworkElement? right = null)
         {
             var line = new Border();
-            line.SetResourceReference(StyleProperty, !_inWindow && _lines.Children.Count == 0 ? "FirstLine" : "Line");
+            line.SetResourceReference(StyleProperty, _into == _lines && _lines.Children.Count == 0 ? "FirstLine" : "Line");
             if (right == null) line.Child = left;
             else
             {
@@ -295,7 +340,8 @@ namespace Wv2Overlay.Ui
             var stack = new StackPanel();
             stack.Children.Add(line);
             stack.Children.Add(choice);
-            AddLine(stack);
+            var added = AddLine(stack);
+            _firstLevel ??= added;
         }
 
         private ReadingView _view;
@@ -314,7 +360,8 @@ namespace Wv2Overlay.Ui
             AlarmTick.IsChecked = on;
             AlarmNote.Text = alerts.On ? "Not used while alert mode is on" : on && !limit ? "Switch on Warning or Critical to use it" : "Pulses while it is past its limits";
             if (!alerts.On && on && !limit) AlarmNote.Foreground = FaultViewModel.Frozen("#F2C200"); else AlarmNote.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
-            _alarmLine.Visibility = tiles ? Visibility.Visible : Visibility.Collapsed;
+            if (_inWindow) _firstLevel!.SetResourceReference(StyleProperty, tiles ? "Line" : "FirstLine");      // it is at the top then
+            ((Border)AlarmTick.Parent).Visibility = tiles ? Visibility.Visible : Visibility.Collapsed;
             AlarmTiming.Visibility = tiles && on && limit && !alerts.On ? Visibility.Visible : Visibility.Collapsed;
             AlarmTiming.Refresh();
         }
@@ -365,7 +412,7 @@ namespace Wv2Overlay.Ui
                 _extras[2].IsChecked = style.Timeline;
                 ShowExtras();
             }
-            SumUpLimits(style, watched);
+            SumUpMore(watched);
             OrderNote.Text = _editor.OrderNote ?? "";
             OrderNote.Visibility = _editor.OrderNote == null ? Visibility.Collapsed : Visibility.Visible;
         }

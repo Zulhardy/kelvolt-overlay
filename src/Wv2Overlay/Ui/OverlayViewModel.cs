@@ -199,6 +199,10 @@ namespace Wv2Overlay.Ui
         /// <summary>The user changed an alert setting.</summary>
         public event Action? AlertSettingsChanged;
 
+        /// <summary>A link to a global setting was clicked; Settings goes there.</summary>
+        public event Action<GlobalSetting>? SettingWanted;
+        public void OpenSetting(GlobalSetting setting) => SettingWanted?.Invoke(setting);
+
         /// <summary>Alert mode or what it shows changed.</summary>
         public event Action? AlertStateChanged;
 
@@ -230,6 +234,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>True while an alert shows only its own boxes, apart from the overlay's layout.</summary>
         public bool AlertBoxesOnly => AlertShowing && !_isEditing && !_keepShown && _alerts.Show != AlertShow.Everything;
+
+        /// <summary>An alert that shows the whole overlay is about a reading in this piece, so it is shown even when the user hid it.</summary>
+        public bool AlertIn(int piece) => AlertShowing && _alerts.Show == AlertShow.Everything && _monitor.Ids.Any(id => Custom.PieceOf(id) == piece);
 
         /// <summary>The boxes of the alert: the ones that tripped, in that order, then the chosen ones. They stay after the alert clears, so they
         /// can fade away as they were.</summary>
@@ -295,7 +302,7 @@ namespace Wv2Overlay.Ui
         {
             if (_alerts.On) _monitor.Update(WatchedReadings().ToList(), Now());
             if (AlertBoxesOnly) FillAlertBoxes();
-            string state = $"{AlertActive} {AlertShowing} {AlertBoxesOnly} {_alertBoxesKey}";
+            string state = $"{AlertActive} {AlertShowing} {AlertBoxesOnly} {_alertBoxesKey} {string.Join(",", Enumerable.Range(0, Custom.PieceCount).Where(p => Custom.IsHidden(p) && AlertIn(p)))}";
             if (state == _alertState) return;
             _alertState = state;
             AlertStateChanged?.Invoke();

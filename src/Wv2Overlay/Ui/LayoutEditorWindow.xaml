@@ -99,13 +99,20 @@
                                     <ui:ResetButton x:Name="RestoreButton" Words="Restore preset" Click="OnRestore" Margin="6,0,0,0" ToolTip="Put this preset back as it came with the app"/>
                                 </StackPanel>
                             </Border>
+                            <Border Style="{StaticResource Line}">
+                                <StackPanel>
+                                    <TextBlock Text="Start from a ready-made layout"/>
+                                    <TextBlock Text="Makes a new layout and puts it in place. Your other layouts stay as they are" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
+                                    <UniformGrid x:Name="StartButtons" x:FieldModifier="public" Rows="1" Margin="-3,8,-3,4"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
                     <StackPanel x:Name="FormatsPart" x:FieldModifier="public">
                         <TextBlock Text="Overlay formats" Style="{StaticResource CardTitle}"/>
                         <Border Style="{StaticResource CardBox}">
                             <StackPanel>
-                                <Border Style="{StaticResource FirstLine}">
+                                <Border x:Name="FormatsLine" x:FieldModifier="public" Style="{StaticResource FirstLine}">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                             <UniformGrid Rows="1">
@@ -195,16 +202,16 @@
                             <Border x:Name="ArrangeLine" x:FieldModifier="public" Style="{StaticResource Line}">
                                 <DockPanel>
                                     <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
-                                        <UniformGrid Rows="1">
-                                            <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Width="70" Click="OnShape"/>
-                                            <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Width="70" Click="OnShape"/>
-                                            <Button x:Name="ShapeRow" Content="Row" Tag="Row" Width="70" Click="OnShape"/>
-                                            <Button x:Name="ShapeFree" Content="Freeform" Tag="Free" Width="70" Click="OnShape"/>
-                                        </UniformGrid>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Width="60" Click="OnShape"/>
+                                            <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Width="66" Click="OnShape"/>
+                                            <Button x:Name="ShapeRow" Content="Row" Tag="Row" Width="60" Click="OnShape"/>
+                                            <Button x:Name="ShapeFree" Content="Freeform (advanced)" Tag="Free" Width="140" Click="OnShape"/>
+                                        </StackPanel>
                                     </Border>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="Arrange"/>
-                                        <TextBlock x:Name="ArrangeNote" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                                        <TextBlock x:Name="ArrangeNote" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -246,10 +253,11 @@
                                 <Button x:Name="PiecesHelp" x:FieldModifier="public" DockPanel.Dock="Right" Content="Show me how" Click="OnPiecesHelp" Margin="12,0,0,0" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="PiecesCount" DockPanel.Dock="Right" VerticalAlignment="Center"/>
                                 <StackPanel>
-                                    <TextBlock Text="Put your readings in up to 4 places on the screen" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Split your readings into up to 4 overlays" TextWrapping="Wrap"/>
                                     <TextBlock x:Name="PiecesNote" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"/>
                                 </StackPanel>
                             </DockPanel>
+                            <StackPanel x:Name="PiecesList" Margin="0,0,0,8"/>
                             <UniformGrid Columns="2" Margin="0,0,0,8">
                                 <Border Background="{StaticResource Input}" CornerRadius="4" Padding="10,8" Margin="0,0,4,0">
                                     <StackPanel>
@@ -296,7 +304,7 @@
 
                 <StackPanel x:Name="PageBoxes" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Readings" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="Switch a reading on to show it. Click its name for its colour, limits and alert. Limits are the same in every layout. Tiles, the bar and the text line each have their own colours." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Switch a reading on to show it. Click its name for its colour, limits and alert. Limits are global: the same in every layout. Tiles, the bar and the text line each have their own colours." Style="{StaticResource PageNote}"/>
                     <ui:FpsSetupCard x:Name="FpsCard" x:FieldModifier="public" Visibility="Collapsed"/>
                     <Border x:Name="GpuToolCard" Style="{StaticResource CardBox}" Visibility="Collapsed">
                         <StackPanel>
@@ -321,38 +329,65 @@
 
                 <StackPanel x:Name="PageAppearance" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Appearance" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="For every layout, saved straight away." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Global settings: for every layout, saved straight away." Style="{StaticResource PageNote}"/>
                     <TextBlock Text="See-through" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
-                            <Border Style="{StaticResource FirstLine}">
+                            <Border x:Name="PanelLine" Style="{StaticResource FirstLine}">
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=PanelSlider, StringFormat={}{0:0%}}"/>
-                                    <Slider x:Name="PanelSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.2" Maximum="1"
+                                    <Slider x:Name="PanelSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.2" Maximum="1" AutomationProperties.Name="Background opacity"
                                             TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="OnPanelOpacity" ToolTip="How solid the panel behind the tiles is"/>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Background opacity"/>
-                                        <ui:InfoTip Of="{Binding ElementName=PanelSlider}"/>
+                                    <ui:ResetButton x:Name="PanelReset" x:FieldModifier="public" DockPanel.Dock="Right" Margin="0,0,10,0" Click="OnPanelReset"
+                                                    AutomationProperties.Name="Reset Background opacity" ToolTip="Use this for every overlay again"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Background opacity"/>
+                                            <ui:InfoTip Of="{Binding ElementName=PanelSlider}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Global, for every overlay" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border Style="{StaticResource Line}">
+                            <StackPanel x:Name="EachPart" Visibility="Collapsed">
+                                <Border Style="{StaticResource Line}" Padding="0,3">
+                                    <Button x:Name="EachButton" x:FieldModifier="public" Style="{StaticResource OpenLine}" HorizontalContentAlignment="Stretch" Click="OnEach">
+                                        <DockPanel>
+                                            <ui:OpenMark x:Name="EachMark"/>
+                                            <StackPanel>
+                                                <TextBlock Text="Each overlay"/>
+                                                <TextBlock x:Name="EachNote" x:FieldModifier="public" FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                </Border>
+                                <StackPanel x:Name="EachLines" Margin="28,0,0,0" Visibility="Collapsed"/>
+                            </StackPanel>
+                            <Border x:Name="BoxLine" Style="{StaticResource Line}">
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Text="{Binding Value, ElementName=BoxSlider, StringFormat={}{0:0%}}"/>
-                                    <Slider x:Name="BoxSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.25" Maximum="1"
+                                    <Slider x:Name="BoxSlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0.25" Maximum="1" AutomationProperties.Name="Tile opacity"
                                             TickFrequency="0.05" IsSnapToTickEnabled="True" ValueChanged="OnBoxOpacity" ToolTip="How solid the tile backgrounds are"/>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Tile opacity"/>
-                                        <ui:InfoTip Of="{Binding ElementName=BoxSlider}"/>
+                                    <ui:ResetButton x:Name="BoxReset" x:FieldModifier="public" DockPanel.Dock="Right" Margin="0,0,10,0" Click="OnBoxReset"
+                                                    AutomationProperties.Name="Reset Tile opacity" ToolTip="Use this for every tile again"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Tile opacity"/>
+                                            <ui:InfoTip Of="{Binding ElementName=BoxSlider}"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="BoxNote" x:FieldModifier="public" FontSize="11" Foreground="{StaticResource Secondary}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border Style="{StaticResource Line}">
+                            <Border x:Name="FadeLine" Style="{StaticResource Line}">
                                 <ui:SwitchBox x:Name="FadeBox" x:FieldModifier="public" AutomationProperties.Name="Fade all tiles' text and bars" Style="{StaticResource Switch}" Click="OnFade"
                                           ToolTip="The text and bars fade together with the tile">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Fade all tiles' text and bars"/>
-                                        <ui:InfoTip Of="{Binding ElementName=FadeBox}"/>
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Fade all tiles' text and bars"/>
+                                            <ui:InfoTip Of="{Binding ElementName=FadeBox}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Global. A tile alarm always shows in full" FontSize="11" Foreground="{StaticResource Secondary}"/>
                                     </StackPanel>
                                 </ui:SwitchBox>
                             </Border>

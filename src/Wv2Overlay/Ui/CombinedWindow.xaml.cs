@@ -4,7 +4,7 @@ using System.Windows.Threading;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>Says that overlays were combined and offers to undo it. It goes away by itself, which keeps them combined; not while the pointer is on it.</summary>
+    /// <summary>Says that overlays were combined, or one was removed, and offers to undo it. It goes away by itself, which keeps the change; not while the pointer is on it.</summary>
     public partial class CombinedWindow : Window
     {
         public static readonly TimeSpan Stays = TimeSpan.FromSeconds(15);
@@ -14,12 +14,21 @@ namespace Wv2Overlay.Ui
         {
             _undo = undo;
             InitializeComponent();
+            DarkTitle.On(this);
             var timer = new DispatcherTimer { Interval = Stays };
             timer.Tick += (_, __) => Close();
             Loaded += (_, __) => timer.Start();
             MouseEnter += (_, __) => timer.Stop();
             MouseLeave += (_, __) => timer.Start();
             Closed += (_, __) => timer.Stop();
+        }
+
+        public CombinedWindow(Action undo, string title, string line, string note, string keep) : this(undo)
+        {
+            Title = title;
+            TitleLine.Text = line;
+            NoteLine.Text = note;
+            KeepButton.Content = keep;
         }
 
         private void OnKeep(object sender, RoutedEventArgs e) => Close();

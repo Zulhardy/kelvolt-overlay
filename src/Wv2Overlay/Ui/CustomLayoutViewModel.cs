@@ -74,16 +74,16 @@ namespace Wv2Overlay.Ui
         /// <summary>The size the box is laid out and drawn at: the one the layout placed it at, else its own.</summary>
         public int Shown => _placed ?? _span;
 
-        /// <summary>Box-background override (0..1); null means Auto, i.e. follow the Box opacity menu setting.</summary>
+        /// <summary>Box-background override (0..1); null follows the setting for all tiles.</summary>
         public double? Opacity { get => _opacity; set { if (Set(ref _opacity, value)) { Raise(nameof(OpacityTip)); Raise(nameof(OpacityText)); } } }
 
         private bool? _fade;
 
-        /// <summary>Whether the text and bars fade along with the tile; null means Auto, i.e. follow the setting of the whole overlay.</summary>
+        /// <summary>Whether the text and bars fade along with the tile; null follows the setting for all tiles.</summary>
         public bool? Fade { get => _fade; set => Set(ref _fade, value); }
 
-        /// <summary>Shown on the box's opacity button while editing: "Auto" or the percentage.</summary>
-        public string OpacityText => _opacity is double o ? $"{o:P0}" : "Auto";
+        /// <summary>Shown on the box's opacity button while editing: "Global" or the percentage.</summary>
+        public string OpacityText => _opacity is double o ? $"{o:P0}" : "Global";
 
         /// <summary>S, M or L: the box's own size (a Column draws every box at the column's width, but this is still what the button changes).</summary>
         public string SizeText => SizeClass >= ComponentCatalog.Columns ? "L" : SizeClass >= 6 ? "M" : "S";
@@ -92,7 +92,7 @@ namespace Wv2Overlay.Ui
 
         public string SizeTip => "Tile size: " + (SizeText == "L" ? "Large" : SizeText == "M" ? "Medium" : "Small") + " \u2013 click to change";
 
-        public string OpacityTip => "Tile opacity: " + (_opacity is double o ? $"{o:P0}" : "Auto (follows the Appearance page)") + " \u2013 click to change";
+        public string OpacityTip => "Tile opacity: " + (_opacity is double o ? $"{o:P0}" : "Global setting in Appearance menu") + " \u2013 click to change";
         public string Id { get; }
         public string Title { get; }
         /// <summary>Null for the pins block, which renders from <see cref="OverlayViewModel.Tiles"/>.</summary>
@@ -210,6 +210,8 @@ namespace Wv2Overlay.Ui
             _active = _baselineActive;
             Load(_saved[_active].Layout);
             LibraryTouched();
+            if (_homeBefore is { } home) StartUndone?.Invoke(home);
+            _homeBefore = null;
         }
 
         public void EndEdit()
@@ -224,6 +226,7 @@ namespace Wv2Overlay.Ui
             Commit();
             _baseline = _saved.ToArray();
             _baselineActive = _active;
+            _homeBefore = null;
         }
 
         public void SwitchTo(int index)
@@ -247,6 +250,48 @@ namespace Wv2Overlay.Ui
             Load(_saved[_active].Layout);
             LibraryTouched();
         }
+
+        /// <summary>
+        /// A layout of the user's own that begins as a ready-made one. One made just before and not touched since, or a new one with nothing in it, is
+        /// replaced, so the user can look at one after the other.
+        /// </summary>
+        public void StartWith(StartLayout start)
+        {
+            var home = OverlayHome?.Invoke();
+            Commit();
+            if (IsFreshStart)
+            {
+                _saved.RemoveAt(_active);
+                if (_active == _saved.Count) _active--;
+            }
+            _saved.Add(new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(start.Name, _saved.Select(l => l.Name)), ComponentCatalog.Sanitize(start.Layout)));
+            _active = _saved.Count - 1;
+            _edited = 0;
+            Load(_saved[_active].Layout);
+            LibraryTouched();
+            if (home is { } at) { _homeBefore ??= at; StartPlaced?.Invoke(start, at); }
+            Commit();
+            _fresh = _saved[_active];
+        }
+
+        private NamedCustomLayout? _fresh;      // as it was made, once it had its place
+
+        /// <summary>The layout is not saved yet, and has nothing of the user in it.</summary>
+        public bool IsFreshStart
+        {
+            get
+            {
+                Commit();
+                if (Preset != null || _baseline == null || _baseline.Any(l => l.Name == ActiveName)) return false;
+                return AllTiles().Count == 0 || _fresh != null && Same(new[] { _fresh }, new[] { _saved[_active] });
+            }
+        }
+
+        /// <summary>Where the overlay is and how large, for a starting layout to begin from, and to go back to when it is undone.</summary>
+        public Func<LayoutPiece>? OverlayHome { get; set; }
+        public event Action<StartLayout, LayoutPiece>? StartPlaced;
+        public event Action<LayoutPiece>? StartUndone;
+        private LayoutPiece? _homeBefore;
 
         public void Duplicate()
         {
@@ -976,7 +1021,14 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
-        /// <param name="fade">Null puts it back on Auto.</param>
+        /// <summary>Every tile follows the setting for all tiles again.</summary>
+        public void ClearTileOpacities()
+        {
+            foreach (var tile in AllTiles()) tile.Opacity = null;
+            Touched();
+        }
+
+        /// <param name="fade">Null puts it back on the setting for all tiles.</param>
         public void SetFade(string id, bool? fade)
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);
@@ -1020,7 +1072,7 @@ namespace Wv2Overlay.Ui
             bool bar = Usual.ShowAs == ShowAs.Bar;
             return new CustomLayoutSettings(items, _name1, _name2, Usual.Shape, Usual.Roomy, Usual.ShowAs == ShowAs.Text, area.Size.Width, area.Size.Height, _snap, bar,
                 BarOrder.ToSave(_barOrder, bar, items), _barOff.Count > 0 ? _barOff.ToArray() : null, _names,
-                PieceCount > 1 ? SavedPlaces() : Usual.IsFree ? new[] { new LayoutPiece(0, 0) } : null, Usual.FreeTiles);
+                PieceCount > 1 ? SavedPlaces() : Usual.IsFree ? new[] { new LayoutPiece(0, 0) } : null, Usual.FreeTiles, ShowsPieces ? null : Home);
         }
 
         private LayoutItem ToItem(CustomItemViewModel t, (Size Size, Vector[] Offsets) area) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t, area), t.Swapped, t.Fade, t.Piece, t.Row, t.Line);
@@ -1052,9 +1104,17 @@ namespace Wv2Overlay.Ui
             _barOrder = s.BarOrder ?? BarOrder.Unsaved(s.Bar && s.Shape != LayoutShape.Free, s.Items);
             _barOff.Clear();
             if (s.BarOff != null) _barOff.AddRange(s.BarOff);
+            Home = s.Place;
             _spots.Clear();
             _tileSpots.Clear();
-            if (s.Pieces is { Length: > 1 }) _spots.AddRange(s.Pieces.Select(p => new Spot(p with { Format = null }, null)));
+            _opacities.Clear();
+            _put.Clear();
+            if (s.Pieces is { Length: > 1 })
+            {
+                _spots.AddRange(s.Pieces.Select(p => new Spot(p with { Format = null, Opacity = null, Hidden = false }, null)));
+                _opacities.AddRange(s.Pieces.Select(p => p.Opacity));
+                _put.AddRange(s.Pieces.Select(p => p.Hidden));
+            }
             _activePiece = 0;
             _formats.Clear();
             _ownFormats = s.Pieces is { Length: > 1 } && s.Pieces.Any(p => p.Format != null);
@@ -1067,6 +1127,7 @@ namespace Wv2Overlay.Ui
                 Stretch(area, _oldFit.Value);
             }
             _snap = s.SnapToGrid;
+            LeaveHidden();
             Place();
             if (HideOrShowTiles()) Place();
             Raise(nameof(SnapToGrid)); Raise(nameof(EditedPiece));
@@ -1077,7 +1138,7 @@ namespace Wv2Overlay.Ui
 
         private CustomItemViewModel NewItem(ComponentInfo info, int span, double? opacity = null, int variant = 0, bool swapped = false) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id), opacity, variant, swapped) { IsChosen = info.Id == _chosenReading };
 
-        private void Touched() { Place(); RaiseLook(); Changed?.Invoke(); }
+        private void Touched() { if (ShowsPieces) Home = null; Place(); RaiseLook(); Changed?.Invoke(); }
 
         private void RaiseLook()
         {

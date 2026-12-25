@@ -59,7 +59,7 @@
                         <StackPanel x:Name="WhyText" x:FieldModifier="public" Visibility="Collapsed">
                             <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="To count frames, KelVolt asks Windows when your game draws each one. Windows only shares that with administrators and with accounts in a group called Performance Log Users."/>
                             <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="This adds your account to that group, so KelVolt never has to run as administrator. Windows applies it the next time you sign in."/>
-                            <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="Your other readings work without it, and you can undo it at any time under Game performance, further down this page."/>
+                            <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="Your other readings work without it, and you can undo it at any time under Game performance, further down."/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
