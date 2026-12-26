@@ -20,6 +20,9 @@ namespace Wv2Overlay.Ui
         /// <summary>The least height for a name above a number.</summary>
         private const double TwoLines = 33;
 
+        /// <summary>The least height for the highest and lowest under those; with less the number would get small.</summary>
+        private const double ThreeLines = 56;
+
         /// <summary>For the tests: keeps <see cref="Written"/>.</summary>
         internal static bool RecordText { get; set; }
 
@@ -81,7 +84,7 @@ namespace Wv2Overlay.Ui
         private IReadOnlyList<string> NamesOf(TileViewModel t, string id)
         {
             var names = new List<string> { t.PinLabel };
-            int pin = id == "pinMax" ? Overlay!.Tiles.ToList().FindIndex(p => p.PinLabel == t.SubText) : -1;
+            int pin = id == "pinMax" ? PinStats.Of(Overlay!.Tiles.Select(p => p.Value).ToList()).MaxIndex : -1;
             if (pin >= 0) names.Insert(0, $"{t.PinLabel} \u00B7 P{pin + 1}");
             if (ComponentCatalog.Find(id) is { } info && t.PinLabel == info.Title && info.Short != info.Title) names.Add(info.Short);
             return names;
@@ -111,7 +114,7 @@ namespace Wv2Overlay.Ui
         {
             var (width, height, _) = Canvas;
             double block = Math.Min(area.Height, Math.Max(72, area.Width * 0.8) + 16), strip = Math.Clamp(block * 0.15, 16, 24);
-            if (area.Height < TwoLines + strip || !TileLayout.ShowsHighLow(width, height) || LineBelow(g, area.Width, strip * 0.78) is not { } below)
+            if (area.Height < ThreeLines || !TileLayout.ShowsHighLow(width, height) || LineBelow(g, area.Width, strip * 0.78) is not { } below)
             {
                 NameAndNumber(dc, g, area, ink ?? g.Ink, Soft);
                 return;
@@ -169,25 +172,27 @@ namespace Wv2Overlay.Ui
                 yield return ("\u25B2 " + Number(g.Trend, g.Trend.History.Max), "\u25BC " + Number(g.Trend, g.Trend.History.Min));
         }
 
-        /// <summary>The name above the number, or on one line with it in a low area.</summary>
+        /// <summary>The name above the number, or on one line with it in a low area. The number alone where the name does not fit, and nothing where the number does not.</summary>
         private void NameAndNumber(DrawingContext dc, Gauge g, Rect area, Brush ink, Brush soft)
         {
-            double w = area.Width, h = area.Height, middle = area.X + w / 2;
+            double w = area.Width, h = area.Height, middle = area.X + w / 2, spare = Math.Max(0, Math.Min(area.X, Canvas.Width - area.Right) - 1);
             if (h < TwoLines || Canvas.Height < TileLayout.OneLineBelow)
             {
                 double most = Math.Clamp(h * 0.95, 12, 26), y = area.Y + h / 2;
                 var (name, size) = NameFor(g, w * 0.5, Math.Clamp(h * 0.62, 11, 16));
                 double left = w - WidthOf(name) * size - 8;
-                if (name.Length == 0 || left < WidthOf(g.Number) * 13) { WriteNumber(dc, g, middle, y, w, most, TextAlignment.Center, ink, soft); return; }
+                if (name.Length == 0 || left < WidthOf(g.Number) * 13) { WriteNumber(dc, NumberFor(g, w, most, spare), middle, y, TextAlignment.Center, ink, soft); return; }
                 Write(dc, name, area.X, y, size, soft, TextAlignment.Left);
-                WriteNumber(dc, g, area.Right, y, left, most, TextAlignment.Right, ink, soft);
+                WriteNumber(dc, NumberFor(g, left, most, 0), area.Right, y, TextAlignment.Right, ink, soft);
                 return;
             }
             var (title, titleSize) = NameFor(g, w, Math.Clamp(h * 0.2, 11.5, 20));
-            double above = titleSize * 1.25, room = Math.Min((h - above) * 0.95, LargestNumber), number = NumberFor(g, w, room).Size * 1.02;
-            double top = area.Y + (h - above - number) / 2;
+            double above = titleSize * 1.25;
+            var number = NumberFor(g, w, Math.Min((h - above) * 0.95, LargestNumber), spare);
+            if (number.Text.Length == 0) return;
+            double tall = number.Size * 1.02, top = area.Y + (h - above - tall) / 2;
             Write(dc, title, middle, top + titleSize * 0.6, titleSize, soft);
-            WriteNumber(dc, g, middle, top + above + number / 2, w, room, TextAlignment.Center, ink, soft);
+            WriteNumber(dc, number, middle, top + above + tall / 2, TextAlignment.Center, ink, soft);
         }
 
         /// <summary>The fullest name that fits at a comfortable size, else at the least one, else cut short; empty when not even that fits.</summary>
@@ -212,8 +217,11 @@ namespace Wv2Overlay.Ui
             return ("", 0);
         }
 
-        /// <summary>The size of a number and what is left of its unit: all of it, just the degree sign, or nothing.</summary>
-        private (string Unit, double Size, double UnitSize) NumberFor(Gauge g, double width, double most)
+        /// <summary>
+        /// A number as it fits: with its unit, with just the degree sign, without; then closer to the edges, and with fewer decimals. Empty when not even that is readable.
+        /// </summary>
+        /// <param name="spare">What the tile keeps free on either side of the width, for a number that would be left out without it.</param>
+        private (string Text, string Unit, double Size, double UnitSize) NumberFor(Gauge g, double width, double most, double spare)
         {
             double number = WidthOf(g.Number);
             bool measured = !double.IsNaN(g.Value) && g.Unit.Length > 0 && g.Unit != g.Names[0];      // the unit of FPS is its name
@@ -223,9 +231,22 @@ namespace Wv2Overlay.Ui
                     double share = unit == Degree ? 0.8 : 0.55, space = SpaceBefore(unit), wide = WidthOf(unit), limit = unit == g.Unit ? most : Math.Min(most, NumberWithUnit);
                     double size = Math.Min(limit, width / (number + space + share * wide));
                     if (size * share < TileLayout.LeastText) size = Math.Min(limit, (width - TileLayout.LeastText * wide) / (number + space));      // the unit shrinks no further
-                    if (size >= Math.Min(most, NumberWithUnit)) return (unit, size, Math.Max(size * share, TileLayout.LeastText));
+                    if (size >= Math.Min(most, NumberWithUnit)) return (g.Number, unit, size, Math.Max(size * share, TileLayout.LeastText));
                 }
-            return ("", Math.Min(measured ? Math.Min(most, NumberWithUnit) : most, width / number), 0);
+            if (measured) most = Math.Min(most, NumberWithUnit);
+            foreach (string text in Shorter(g))
+                foreach (double room in new[] { width, width + spare * 2 })
+                    if (Fit(text, room, most) is var size && size >= TileLayout.LeastText) return (text, "", size, 0);
+            return ("", "", 0, 0);
+        }
+
+        /// <summary>The number, then with one decimal less each time; of "2 faults" just how many.</summary>
+        private static IEnumerable<string> Shorter(Gauge g)
+        {
+            yield return g.Number;
+            for (int decimals = g.Number.Length - g.Number.IndexOf('.') - 2; g.Number.Contains('.') && decimals >= 0; decimals--)
+                yield return g.Value.ToString("F" + decimals, CultureInfo.InvariantCulture);
+            if (g.Number.Contains(' ')) yield return g.Number.Split(' ')[0];
         }
 
         private const string Degree = "\u00B0";
@@ -233,12 +254,12 @@ namespace Wv2Overlay.Ui
         /// <summary>The space between a number and its unit, for each unit of the number's size.</summary>
         private static double SpaceBefore(string unit) => unit is Degree or "" ? 0 : 0.1;
 
-        private void WriteNumber(DrawingContext dc, Gauge g, double x, double y, double width, double most, TextAlignment side, Brush ink, Brush soft)
+        private void WriteNumber(DrawingContext dc, (string Text, string Unit, double Size, double UnitSize) shown, double x, double y, TextAlignment side, Brush ink, Brush soft)
         {
-            var (unit, size, unitSize) = NumberFor(g, width, most);
-            double number = WidthOf(g.Number) * size, space = SpaceBefore(unit) * size, all = number + space + WidthOf(unit) * unitSize;
+            var (text, unit, size, unitSize) = shown;
+            double number = WidthOf(text) * size, space = SpaceBefore(unit) * size, all = number + space + WidthOf(unit) * unitSize;
             double left = side == TextAlignment.Right ? x - all : x - all / 2;
-            Write(dc, g.Number, left, y, size, ink, TextAlignment.Left);
+            Write(dc, text, left, y, size, ink, TextAlignment.Left);
             double unitY = unit == Degree ? y - size * 0.08 : y + (size - unitSize) * 0.35;      // the degree sign hangs high, any other unit stands on the number's line
             Write(dc, unit, left + number + space, unitY, unitSize, unit == Degree ? ink : soft, TextAlignment.Left);
         }
