@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-27 — The title bar grew with a stretched bar or text line
+
+- Problem: beside a wide bar or text line the title bar was much larger than beside a grid.
+- Root cause: `HeaderWindow.StandBeside` drew it at 1.2 times the scale of its overlay, with a least size and no greatest one.
+- Fix: it is always 32 high, as the title bar of a Windows 11 window, with buttons of 28.
+- Tests (local only): `TitleBarSizeTests.It_has_one_size_beside_every_overlay`.
+- Regression risk: low. The title bar inside a single overlay is part of its window and is as it was.
+
 ## 2026-12-26 — Moving a tile in a grid moved the others too
 
 - Problem: a tile could only go to the left or right of another one, and every tile after it moved along.

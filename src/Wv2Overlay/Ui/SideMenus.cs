@@ -56,8 +56,8 @@ namespace Wv2Overlay.Ui
         public event Action? Ended;
 
         /// <summary>
-        /// Opens a reading's options beside the overlay, in place of the ones that were open. Both places are in the overlay's own screen units. From the open menu of its
-        /// overlay it comes in the same place, with a way back, and the tiles there can still be dragged.
+        /// Opens a reading's options beside the overlay, in place of the ones that were open. Both places are in the overlay's own screen units. From the open menu of an
+        /// overlay it comes with a way back to the menu of its own, and the tiles can still be dragged.
         /// </summary>
         public void ShowReading(string id, Rect reading, Rect overlay)
         {
@@ -65,7 +65,7 @@ namespace Wv2Overlay.Ui
             if (Reading?.Id == id) { Reading.Activate(); return; }
             GoTo(_layout.PieceOf(id));
             var tab = Reading?.Tab ?? TileTab.Look;      // comparing tiles, one stays on the same tab
-            int? from = _layout.MarkedPiece is { } marked && marked == _layout.PieceOf(id) ? marked : null;
+            int? from = _layout.MarkedPiece != null ? _layout.PieceOf(id) : null;
             OpenReading(id, from, tab, overlay);
         }
 

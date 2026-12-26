@@ -840,8 +840,8 @@ namespace Wv2Overlay.Ui
         /// <summary>The overlay can be dragged, so its title bar has the handle for it.</summary>
         public bool CanMove => IsEditing || !IsLocked;
 
-        /// <summary>The tiles of this overlay can be dragged and changed on the screen: its menu is open.</summary>
-        public bool Edits(int piece) => IsEditing && (Custom.MarkedPiece is not { } marked || marked == piece);
+        /// <summary>The tiles of this overlay can be dragged and changed on the screen: its menu is open, or that of another one, so readings can go from one to the other. A hidden one stays away, and an overlay still to be made is about nothing else.</summary>
+        public bool Edits(int piece) => IsEditing && (Custom.MarkedPiece is not { } marked || marked == piece || (marked < Custom.PieceCount && !Custom.IsHidden(piece)));
 
         /// <summary>True while the menu of an overlay is open, or of a reading that was clicked there.</summary>
         public bool IsEditing { get => _isEditing; set { if (Set(ref _isEditing, value)) { Raise(nameof(CanMove)); UpdateAlerts(); if (ShowCustomBar) Repaint(); } } }

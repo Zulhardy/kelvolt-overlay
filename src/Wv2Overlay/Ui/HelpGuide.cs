@@ -111,7 +111,7 @@ namespace Wv2Overlay.Ui
                 {
                     "Point at the overlay and click the wrench beside it.",
                     "On the overlay, drag a tile far away from the others. Let go, and it is an overlay of its own.",
-                    "Drag more tiles onto the new one. To bring a tile back, open the menu of the overlay it is in and drag it from there.",
+                    "Drag more tiles onto the new one. To bring a tile back, drag it back. While the menu is open, the tiles of every overlay can be dragged.",
                     "Drag **Move** in the title bar to put that overlay where you want it. Drag its corner to resize it.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
                 }, "Without dragging: click **New overlay** at the top of the menu, or in the right-click menu, and switch on the readings you want in it. A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. Hold it a little higher than the other one to put its tiles first, or lower to put them last; in a **Row** it is left or right. A label says which. For all at once, right-click one and choose **Combine into one overlay**. **Undo** in the box that follows separates them again. **Esc** puts back a tile you are dragging. With **Bar** or **Text line**, each overlay is a bar or text of its own. The one you drop takes the look of the one it lands on. Each overlay has its own **Show as** and **Arrange** in its menu, so you can mix them. A bar or text runs across at the top or bottom of the screen and stands up at the left or right side. Locking, hiding and the other buttons work on all of them.", Scene: HelpScene.Separate, Words: "new add create another pieces separate split multiple several format own different mix freeform standing vertical"),
@@ -119,10 +119,10 @@ namespace Wv2Overlay.Ui
                 {
                     "Point at the overlay and click the wrench beside it, or right-click it and choose **Overlay 2 settings**, or whichever number it has.",
                     "Change **Background opacity**, **Show as** or **Arrange**. With several overlays, only this one changes.",
-                    "Drag its tiles on the overlay to put them in order.",
+                    "Drag its tiles on the overlay to put them where you want them. Drag a tile past the side of a grid and the grid grows. Further away it becomes its own overlay.",
                     "Click **Readings** and switch on what you want in it. One that is in another overlay moves here.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
-                }, "To change every overlay at once, use the **Layout** and **Appearance** menus in Settings.", Words: "wrench menu add reading move number tick bar grid row column"),
+                }, "Move a grid to the left or right side of the screen and KelVolt asks whether to switch to a column. Move it away and the grid comes back. To change every overlay at once, use the **Layout** and **Appearance** menus in Settings.", Words: "wrench menu wider larger grow shrink side add reading move number tick bar grid row column"),
                 new HelpTopic("Hide or remove one of several overlays", new[]
                 {
                     "Right-click the overlay and choose **Hide overlay 2**, or whichever number it has. It goes away and keeps its place.",

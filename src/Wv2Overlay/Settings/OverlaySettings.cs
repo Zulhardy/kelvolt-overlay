@@ -46,7 +46,8 @@ namespace Wv2Overlay.Settings
         double WakeDelay = 0.5,   // how long the pointer rests before it comes back
         bool TellAboutUpdates = true,   // ask GitHub at each start whether there is a newer version
         System.Collections.Generic.Dictionary<string, string>? GroupColours = null,   // only the groups of the bar and text line whose colour the user changed
-        PinSource PinSource = PinSource.Automatic)
+        PinSource PinSource = PinSource.Automatic,
+        bool TightGrid = false)   // the window was saved around a Grid as wide as its tiles; older versions always made it four S tiles wide
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);
 

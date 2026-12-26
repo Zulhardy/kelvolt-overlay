@@ -83,13 +83,15 @@ Settings is for all overlays at once. When they differ it says so, and a click m
 ### Arranging the tiles
 
 Point at an overlay and click the wrench beside it, or right-click it and choose its settings. While that menu is open, the tiles of
-that overlay have an outline and can be changed on the screen, also when the overlay is locked. The other overlays stay as they are.
+every overlay have an outline and can be moved on the screen, also when the overlay is locked. The blue frame shows which overlay the menu is about.
 
 ![The menu of an overlay beside it: every tile has an outline, and the FPS tile shows its size, opacity, design and remove buttons](../images/layout-editor.png)
 
 - Drag a tile to move it, or onto another overlay to move it there. In a column a blue line shows where it goes.
-- Drag it far away to make a new overlay.
-- **Show as** and **Arrange** in the menu are for this overlay only. **Freeform** lets you place its tiles anywhere and drag any side or corner of a tile for any size. Drag a tile between or over others and they make way for it; move on and they go back. In a **Grid** a tile stays where you let it go, also below another or with a gap beside it; let go on another tile, the two change places. While the menu is open there is extra room around the tiles, so a tile is easy to take hold of; drag the corner of the overlay itself, further out, to size all of it.
+- Drag a tile from another overlay into this one to bring it here. Click a tile in another overlay and the menu goes there.
+- Drag a tile past the side of a grid and the grid grows. Further away it becomes its own overlay.
+- **Show as** and **Arrange** in the menu are for this overlay only. **Freeform** lets you place its tiles anywhere and drag any side or corner of a tile for any size. Drag a tile between or over others and they make way for it; move on and they go back. In a **Grid** a tile stays where you let it go, also below another or with a gap beside it; let go on another tile, the two change places. A grid is remembered while the overlay is something else, and comes back when you choose **Grid** again. While the menu is open there is extra room around the tiles, so a tile is easy to take hold of; drag the corner of the overlay itself, further out, to size all of it.
+- With several overlays, move a grid to the left or right side of the screen and KelVolt asks whether to switch to a column. Move it away and the grid comes back.
 - Click a tile for its own menu. **‹ Back** returns.
 - **Settings**, at the bottom of the menu, opens the settings for all overlays, as the gear in the title bar does.
 

@@ -14,6 +14,9 @@ namespace Wv2Overlay.Ui
         /// <summary>A reading let go this close to a piece joins it.</summary>
         public const double JoinWithin = 42;
 
+        /// <summary>The same for a Grid, which grows there: rather more than half a small tile, and one row.</summary>
+        public const double GridJoinWithin = 78;
+
         private const double Near = 0.5;
 
         private static double Common(double a1, double a2, double b1, double b2) => Math.Min(a2, b2) - Math.Max(a1, b1);
@@ -211,12 +214,13 @@ namespace Wv2Overlay.Ui
         }
 
         /// <param name="canSplit">Whether one more piece is allowed, not counting one the reading leaves empty.</param>
-        public static Drop Decide(Rect box, IReadOnlyList<(int Piece, IReadOnlyList<Rect> Boxes)> pieces, bool canSplit)
+        public static Drop Decide(Rect box, IReadOnlyList<(int Piece, IReadOnlyList<Rect> Boxes, double Within)> pieces, bool canSplit)
         {
             var filled = pieces.Where(p => p.Boxes.Count > 0).ToList();
             if (filled.Count == 0) return new Drop(null, false);
-            var (piece, distance) = filled.Select(p => (p.Piece, Distance: p.Boxes.Min(b => Distance(b, box)))).MinBy(p => p.Distance);
-            return distance <= JoinWithin ? new Drop(piece, false) : canSplit ? new Drop(null, false) : new Drop(piece, true);
+            var near = filled.Select(p => (p.Piece, Distance: p.Boxes.Min(b => Distance(b, box)), p.Within)).OrderBy(p => p.Distance).ToList();
+            foreach (var p in near) if (p.Distance <= p.Within) return new Drop(p.Piece, false);
+            return canSplit ? new Drop(null, false) : new Drop(near[0].Piece, true);
         }
     }
 }

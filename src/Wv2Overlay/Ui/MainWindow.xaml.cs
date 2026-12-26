@@ -58,6 +58,7 @@ namespace Wv2Overlay.Ui
                 return;
             }
             viewModel.Custom.OverlayPlace = () => new LayoutPiece(double.IsNaN(Left) ? 0 : Left + _room, (double.IsNaN(Top) ? 0 : Top + _room) + (_headerHidden ? 0 : ShapeLayout.HiddenHeaderSaves * Scale), Scale: Scale);      // a piece starts below the top row, so its tiles stay
+            viewModel.Custom.GridFits = (piece, places) => piece >= Pieces.Windows.Count || !IsVisible || Pieces.Windows[piece].HasRoomFor(places);
             viewModel.Custom.ShownArea = piece => Pieces.Windows is var all && piece < all.Count ? all[piece].ShownArea : null;
             ShowLayout(resize: false);
             viewModel.Custom.Changed += () => { Pieces.ShowOpacity(); ShowLayout(resize: true); };
@@ -71,6 +72,10 @@ namespace Wv2Overlay.Ui
             viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.StatusOk)) foreach (var w in Pieces.Windows) w.ShowLostDot(); };
             UpdateScale();
         }
+
+        /// <summary>The window of a Grid from before it was as wide as its tiles: it was four S tiles wide then and at least 150 high, with rows that shared the space. The tiles keep their size, and a side of the screen it was at.</summary>
+        public static Rect AroundTiles(Rect saved, Size design, int rows, bool roomy) => PlacementMath.Resized(saved,
+            new Size(saved.Width * design.Width / DesignWidth, saved.Height * design.Height / Math.Max(150, ShapeLayout.HeaderAndPadding + rows * (roomy ? ShapeLayout.RoomyRow : ShapeLayout.CompactRow))), PlacementMath.PickArea(saved, WorkAreasDip()));
 
         /// <summary>The saved height, unless it is far taller than the layout needs at that width: then the layout's own height.</summary>
         public static double SensibleHeight(double saved, double width, double designWidth, double designHeight)
@@ -898,16 +903,17 @@ namespace Wv2Overlay.Ui
             if (_dragEdge == ResizeEdge.Move) Pieces.ShowMeeting(this, Pointer());
         }
 
-        private void EndTitleMove()
+        private bool EndTitleMove()
         {
             var title = _title!;
             _title = null;
-            EndMove();
+            bool asks = PutDown();
             Pieces.PlaceTitle();                 // back within the sides of the screen
-            if (!title.IsVisible) return;        // the overlay was hidden meanwhile
+            if (!title.IsVisible) return false;        // the overlay was hidden meanwhile
             _title = title;
             HoldTitle();
             _title = null;
+            return asks;
         }
 
         private void OnDragUp(object sender, MouseButtonEventArgs e)
@@ -925,11 +931,13 @@ namespace Wv2Overlay.Ui
             bool moved = _dragEdge == ResizeEdge.Move;
             _dragEdge = ResizeEdge.None;
             var onto = moved ? Pieces.EndMeeting(this, Pointer()) : null;
-            if (_title != null) EndTitleMove();
-            else if (moved) EndMove();
+            bool asks = false;
+            if (_title != null) asks = EndTitleMove();
+            else if (moved) asks = PutDown();
             else if (_inPieces) Pieces.EndSizing(this);
             KeepHome();
             if (onto != null) Pieces.AskToCombine(this, onto, Pointer());
+            else if (asks) Pieces.AskForColumn(this, Pointer());
         }
     }
 }
