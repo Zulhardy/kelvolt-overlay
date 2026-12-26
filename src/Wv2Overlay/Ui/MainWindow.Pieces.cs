@@ -51,6 +51,7 @@ namespace Wv2Overlay.Ui
             CustomBar.Visibility = When(format.ShowAs == ShowAs.Bar);
             CustomText.Visibility = When(format.ShowAs == ShowAs.Text);
             AddReading.Visibility = When(Custom.Tiles.Count == 0);
+            GiveRoom();
         }
 
         /// <summary>The user hid this piece and nothing brings it up now. The first window stays there with nothing in it, as the others follow it.</summary>
@@ -146,13 +147,13 @@ namespace Wv2Overlay.Ui
         internal (Func<bool> Moved, Action Back)? KeepPlace()
         {
             if (Custom.PieceCount > 1) return null;
-            var at = new Rect(Left, Top, Width, Height);
+            var at = WithoutRoom;
             var place = Custom.PlaceOf(0);
             bool inPieces = _inPieces;
             bool Moved()
             {
                 if (Custom.PieceCount > 1 || inPieces != _inPieces) return true;
-                var now = new Rect(Left, Top, Width, Height);
+                var now = WithoutRoom;
                 return Math.Abs(now.X - at.X) + Math.Abs(now.Y - at.Y) + Math.Abs(now.Width - at.Width) + Math.Abs(now.Height - at.Height) > 1;
             }
             return (Moved, () =>
@@ -185,6 +186,28 @@ namespace Wv2Overlay.Ui
             HugHandles.Visibility = Hug.Visibility;
         }
 
+        /// <summary>How much further the panel of Freeform reaches past its tiles while its menu is open, on every side: there it is the panel's to take hold of, and closer by the tile's.</summary>
+        internal const double EditRoom = 12;
+
+        private double _room;      // of that, what it has now
+
+        /// <summary>The window as it is without that room, which is what the layout keeps.</summary>
+        private Rect WithoutRoom => new Rect(Left + _room, Top + _room, Math.Max(0, Width - 2 * _room), Math.Max(0, Height - 2 * _room));
+        private Rect WithRoomFor(Rect place) => Rect.Inflate(place, _room, _room);
+
+        /// <summary>The window grows or shrinks around the tiles, which stay where they are; at the edge of the screen the room is past it.</summary>
+        private void GiveRoom()
+        {
+            double wanted = _inPieces && IsFree && TakesTiles ? EditRoom : 0;
+            if (wanted == _room) return;
+            var place = WithoutRoom;
+            _room = wanted;
+            Panel.Padding = new Thickness(_room);
+            Hug.Margin = new Thickness(-_room);      // drawn in the window's own places
+            MoveTo(WithRoomFor(place));
+            if (IsFree) DrawHug();
+        }
+
         private string _hugged = "";
 
         private void DrawHug()
@@ -193,10 +216,13 @@ namespace Wv2Overlay.Ui
             string now = string.Join(";", boxes.Select(b => $"{b.X:0.#},{b.Y:0.#},{b.Right:0.#},{b.Bottom:0.#}")) + Scale;
             if (now == _hugged) return;
             _hugged = now;
-            double pad = FreeLayout.Pad * Scale;
+            double pad = PanelPad;
             Hug.Data = PieceOutline.Build(boxes, pad - 0.5, 10);      // the line runs inside the window
-            PlaceCorners(PieceOutline.Corners(boxes, pad, 14));
+            PlaceCorners(_room > 0 ? PieceOutline.Corners(boxes, pad, 24, FreeLayout.Pad) : PieceOutline.Corners(boxes, pad, 14));
         }
+
+        /// <summary>From a tile to the edge of the panel of Free, on the screen.</summary>
+        internal double PanelPad => FreeLayout.Pad * Scale + _room;
 
         private readonly System.Collections.Generic.List<PieceOutline.Corner> _corners = new();
 
@@ -226,17 +252,17 @@ namespace Wv2Overlay.Ui
         private Size ArmOf(object handle, ResizeEdge edge)
         {
             int at = handle is UIElement element ? HugHandles.Children.IndexOf(element) : -1;
-            if (at < 0) return new Size(Width, Height);
+            if (at < 0) return WithoutRoom.Size;
             var corner = _corners[at].At;
-            return new Size(Math.Max(1, (edge & ResizeEdge.Left) != 0 ? Width - corner.X : corner.X), Math.Max(1, (edge & ResizeEdge.Top) != 0 ? Height - corner.Y : corner.Y));
+            return new Size(Math.Max(1, ((edge & ResizeEdge.Left) != 0 ? Width - corner.X : corner.X) - _room), Math.Max(1, ((edge & ResizeEdge.Top) != 0 ? Height - corner.Y : corner.Y) - _room));
         }
 
         /// <summary>Where a place among the boxes of this piece is on the screen.</summary>
         internal Rect ToScreen(Rect box) => new Rect(
-            Left + (FreeLayout.Pad + (box.X - Canvas.X) * FreeLayout.DrawnX) * Scale, Top + (FreeLayout.Pad + box.Y - Canvas.Y) * Scale, box.Width * FreeLayout.DrawnX * Scale, box.Height * Scale);
+            Left + _room + (FreeLayout.Pad + (box.X - Canvas.X) * FreeLayout.DrawnX) * Scale, Top + _room + (FreeLayout.Pad + box.Y - Canvas.Y) * Scale, box.Width * FreeLayout.DrawnX * Scale, box.Height * Scale);
 
         internal Point FromScreen(Point at) => new Point(
-            Canvas.X + ((at.X - Left) / Scale - FreeLayout.Pad) / FreeLayout.DrawnX, Canvas.Y + (at.Y - Top) / Scale - FreeLayout.Pad);
+            Canvas.X + ((at.X - Left - _room) / Scale - FreeLayout.Pad) / FreeLayout.DrawnX, Canvas.Y + (at.Y - Top - _room) / Scale - FreeLayout.Pad);
 
         /// <summary>The area its tiles have now, in the units of Free; null when it shows something else.</summary>
         internal Size? ShownArea => ActualWidth > 0 && ShowsTiles && !Format.IsFree ? FreeLayout.FromWhole(new Size(Width, Height), Scale, _headerHidden ? ShapeLayout.HiddenHeaderPad : 34) : null;
@@ -304,7 +330,7 @@ namespace Wv2Overlay.Ui
                 bool onBottom = Math.Abs(shown.Bottom - PlacementMath.PickArea(shown, WorkAreasDip()).Bottom) < 2;
                 shown = new Rect(shown.Left, shown.Top + (onBottom ? saves : 0), shown.Width, Math.Max(1, shown.Height - saves));
             }
-            MoveTo(shown);
+            MoveTo(WithRoomFor(shown));
             Scale = scale;
         }
 

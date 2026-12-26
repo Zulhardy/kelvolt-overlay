@@ -100,7 +100,7 @@ namespace Wv2Overlay.Ui
                 Readings: OpenReadings,
                 NewOverlay: piece => AddOverlay(piece ?? _vm.Custom.NewPiece)));
 
-            _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, AddOverlay = AddOverlay, KeepPlace = _window.KeepPlace, SetUpFps = SetUpFps,
+            _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, AddOverlay = AddOverlay, OpenSettings = OpenEditor, KeepPlace = _window.KeepPlace, SetUpFps = SetUpFps,
                 RemoveReading = id => { _window.Pieces.RemoveReading(id, _window.Pointer()); SaveNow(); } };
             _menus.Changed += FollowMenu;
             _menus.Ended += LetGo;

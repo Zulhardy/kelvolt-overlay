@@ -57,7 +57,7 @@ namespace Wv2Overlay.Ui
                 AddReadingRequested += () => first.AddReadingRequested?.Invoke();
                 return;
             }
-            viewModel.Custom.OverlayPlace = () => new LayoutPiece(double.IsNaN(Left) ? 0 : Left, (double.IsNaN(Top) ? 0 : Top) + (_headerHidden ? 0 : ShapeLayout.HiddenHeaderSaves * Scale), Scale: Scale);      // a piece starts below the top row, so its tiles stay
+            viewModel.Custom.OverlayPlace = () => new LayoutPiece(double.IsNaN(Left) ? 0 : Left + _room, (double.IsNaN(Top) ? 0 : Top + _room) + (_headerHidden ? 0 : ShapeLayout.HiddenHeaderSaves * Scale), Scale: Scale);      // a piece starts below the top row, so its tiles stay
             viewModel.Custom.ShownArea = piece => Pieces.Windows is var all && piece < all.Count ? all[piece].ShownArea : null;
             ShowLayout(resize: false);
             viewModel.Custom.Changed += () => { Pieces.ShowOpacity(); ShowLayout(resize: true); };
@@ -313,7 +313,7 @@ namespace Wv2Overlay.Ui
         {
             get
             {
-                if (!_headerHidden || _first != null || _inPieces) return new Rect(Left, Top, Width, Height);
+                if (!_headerHidden || _first != null || _inPieces) return WithoutRoom;
                 double height = Height + ShapeLayout.HiddenHeaderSaves * Scale;
                 var area = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip());
                 return new Rect(Left, Math.Max(area.Top, Math.Min(Top, area.Bottom - height)), Width, height);
@@ -421,9 +421,9 @@ namespace Wv2Overlay.Ui
 
         private void UpdateScale()
         {
-            Scale = Math.Max(MinScale, Math.Min(ActualWidth / _designWidth, ActualHeight / ShownDesignHeight));
+            Scale = Math.Max(MinScale, Math.Min((ActualWidth - 2 * _room) / _designWidth, (ActualHeight - 2 * _room) / ShownDesignHeight));
             if (_headerHidden) Header.Height = ShapeLayout.HiddenHeaderPad * Scale;
-            bool tight = ActualWidth < _designWidth * Scale - 1;                       // the text has stopped shrinking (MinScale)
+            bool tight = ActualWidth - 2 * _room < _designWidth * Scale - 1;                       // the text has stopped shrinking (MinScale)
             if (_inPieces && IsFree) DrawHug();
             HeaderContent.Fit(ActualWidth - 2, _designWidth < NarrowHeader, tight);   // less the panel's border
         }
@@ -535,9 +535,7 @@ namespace Wv2Overlay.Ui
             try
             {
                 var areas = WorkAreasDip();
-                var current = new Rect(Left, Top, Width, Height);
-                var fixedRect = PlacementMath.Clamp(current, areas, MinWidth, MinHeight);
-                Apply(fixedRect);
+                Apply(WithRoomFor(PlacementMath.Clamp(WithoutRoom, areas, MinWidth, MinHeight)));
             }
             finally { _enforcing = false; }
         }
@@ -872,7 +870,7 @@ namespace Wv2Overlay.Ui
             var to = new Point(_title!.Left, _title.Top) + _hold;
             if ((to - Pointer()).Length < 2) return;
             MovePointer(to);
-            _dragStartRect = new Rect(Left, Top, Width, Height);
+            _dragStartRect = WithoutRoom;
             _dragStartMouse = to;
         }
 
@@ -899,7 +897,7 @@ namespace Wv2Overlay.Ui
             StayHere();
             BeforeDrag = Custom.ToSettings();
             _dragEdge = edge;
-            _dragStartRect = new Rect(Left, Top, Width, Height);
+            _dragStartRect = WithoutRoom;
             _dragStartMouse = Pointer();
             if (_inPieces) Pieces.StartSizing(this, ArmOf(source, edge));
             source.CaptureMouse();
@@ -934,7 +932,7 @@ namespace Wv2Overlay.Ui
                 return;
             }
             bool below = _title?.IsBelow == true;
-            Apply(rect);
+            Apply(WithRoomFor(rect));
             if (_title != null && _title.IsBelow != below) HoldTitle();
             if (_dragEdge == ResizeEdge.Move) Pieces.ShowMeeting(this, Pointer());
         }

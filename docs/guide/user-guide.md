@@ -89,8 +89,9 @@ that overlay have an outline and can be changed on the screen, also when the ove
 
 - Drag a tile onto another to reorder them, or onto another overlay to move it there.
 - Drag it far away to make a new overlay.
-- **Show as** and **Arrange** in the menu are for this overlay only. **Freeform** lets you place its tiles anywhere and drag a side or corner for any size.
+- **Show as** and **Arrange** in the menu are for this overlay only. **Freeform** lets you place its tiles anywhere and drag a side or the blue corner of a tile for any size. While the menu is open there is extra room around the tiles, so a tile is easy to take hold of; drag the corner of the overlay itself, further out, to size all of it.
 - Click a tile for its own menu. **‹ Back** returns.
+- **Settings**, at the bottom of the menu, opens the settings for all overlays, as the gear in the title bar does.
 
 Changes are saved at once. **Undo** puts back everything changed since the menu opened, and **Done** closes it.
 
@@ -130,7 +131,7 @@ While the menu of its overlay is open, move the mouse over a tile for quick butt
 
 - **S / M / L** steps through a quarter, half and full row.
 - **◀ ▶** step through the designs.
-- **◐** sets this tile's own opacity. The six pins count as one tile.
+- **◐** sets this tile's own opacity. The six pins count as one tile. A narrow tile has no room for this button; the opacity is under **See-through** in its menu.
 - **⇄** swaps the words and the picture. It shows when they are beside each other.
 
 What counts where:

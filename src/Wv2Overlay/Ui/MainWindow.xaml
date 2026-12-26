@@ -102,29 +102,31 @@
                             <Grid x:Name="EditLayer" IsHitTestVisible="True" Background="#01000000"
                                   Visibility="{Binding TakesTiles, ElementName=Root, Converter={StaticResource BoolToVis}}">
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
-                                <!-- Free layout: drag the right side, the bottom or the corner to resize the box -->
-                                <Grid x:Name="Grips" Visibility="Collapsed">
-                                    <Rectangle Tag="BoxR" Fill="#01000000" Width="7" HorizontalAlignment="Right" Margin="0,24,0,24" Cursor="SizeWE"/>
-                                    <Rectangle Tag="BoxB" Fill="#01000000" Height="6" VerticalAlignment="Bottom" Margin="40,0" Cursor="SizeNS"/>
-                                    <Path Tag="BoxBR" Data="M9,0 L9,9 L0,9 Z" Fill="#AA17A9E1" Width="9" Height="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="1" Cursor="SizeNWSE"/>
-                                </Grid>
                                 <!-- the buttons show only while the mouse is over the box, so they never hide the readings -->
                                 <Grid x:Name="EditButtons" Visibility="Hidden">
                                 <!-- one button that steps Small, Medium, Large and round again: at most three clicks to reach any size -->
                                 <Button Content="{Binding SizeText}" ToolTip="{Binding SizeTip}" Click="OnSizeClick" Padding="7,0" FontSize="10" FontWeight="SemiBold"
                                         Cursor="Hand" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,6,0,0"/>
-                                <Button Content="{Binding OpacityText}" ContentStringFormat="&#x25D0; {0}" ToolTip="{Binding OpacityTip}"
-                                        Click="OnOpacityClick" Padding="5,0" FontSize="10" FontWeight="SemiBold"
-                                        Cursor="Hand" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="5,0,0,5"/>
-                                <!-- steps back and forward through the designs the box's size offers, so one that was skipped past is a click away; bottom right, opposite the opacity button -->
-                                <StackPanel x:Name="StyleButtons" Orientation="Horizontal" Visibility="Collapsed" Cursor="Hand"
-                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,5">
-                                    <Button x:Name="SwapButton" Content="&#x21C4;" ToolTip="Swap sides" Visibility="Collapsed" Click="OnSwapClick" Padding="5,0" Margin="0,0,6,0" FontSize="10"/>
-                                    <Button Content="&#x25C0;" Tag="-1" ToolTip="Previous design" Click="OnStyleClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
-                                    <Button Content="&#x25B6;" Tag="1" ToolTip="Next design" Click="OnStyleClick" Padding="5,0" FontSize="10"/>
-                                </StackPanel>
+                                <!-- at the bottom left, clear of the corner that sizes the box; a narrow one has no room for the opacity, which is in its menu too -->
+                                <WrapPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="5,0,0,8" Height="17" ClipToBounds="True">
+                                    <!-- steps back and forward through the designs the box's size offers, so one that was skipped past is a click away -->
+                                    <StackPanel x:Name="StyleButtons" Orientation="Horizontal" Visibility="Collapsed" Cursor="Hand" Height="17" Margin="0,0,6,0">
+                                        <Button Content="&#x25C0;" Tag="-1" ToolTip="Previous design" Click="OnStyleClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
+                                        <Button Content="&#x25B6;" Tag="1" ToolTip="Next design" Click="OnStyleClick" Padding="5,0" FontSize="10"/>
+                                        <Button x:Name="SwapButton" Content="&#x21C4;" ToolTip="Swap sides" Visibility="Collapsed" Click="OnSwapClick" Padding="5,0" Margin="6,0,0,0" FontSize="10"/>
+                                    </StackPanel>
+                                    <Button Content="{Binding OpacityText}" ContentStringFormat="&#x25D0; {0}" ToolTip="{Binding OpacityTip}"
+                                            Click="OnOpacityClick" Padding="5,0" FontSize="10" FontWeight="SemiBold" Cursor="Hand" Height="17" Margin="0,0,18,0"/>
+                                </WrapPanel>
                                 <Button Content="&#x2715;" ToolTip="Remove from layout" Click="OnRemoveClick" Padding="5,0" FontSize="10"
                                         Foreground="#FFE06060" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0"/>
+                                </Grid>
+                                <!-- Free layout: drag the right side, the bottom or the corner to resize the box. On top of the buttons, and reaching just past the box, so they are easy to get hold of -->
+                                <Grid x:Name="Grips" Visibility="Collapsed">
+                                    <Rectangle Tag="BoxR" Fill="#01000000" Width="12" HorizontalAlignment="Right" Margin="0,24,-5,16" Cursor="SizeWE"/>
+                                    <Rectangle Tag="BoxB" Fill="#01000000" Height="11" VerticalAlignment="Bottom" Margin="8,0,16,-5" Cursor="SizeNS"/>
+                                    <Rectangle Tag="BoxBR" Fill="#01000000" Width="21" Height="21" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-5,-5" Cursor="SizeNWSE"/>
+                                    <Path Data="M12,0 L12,12 L0,12 Z" Fill="#17A9E1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="1" IsHitTestVisible="False"/>
                                 </Grid>
                             </Grid>
                             <!-- its options are open beside the overlay -->

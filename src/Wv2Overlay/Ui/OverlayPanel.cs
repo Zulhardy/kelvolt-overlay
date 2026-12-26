@@ -43,7 +43,7 @@ namespace Wv2Overlay.Ui
         /// <param name="addOverlay">Opens the menu of another overlay that looks like this one.</param>
         /// <param name="made">For an overlay that is not there yet: it comes with its first reading.</param>
         public OverlayPanel(OverlayViewModel overlay, int piece, IOverlayOptions? options = null, Action<int>? reset = null, Action<int>? remove = null, ISet<string>? open = null,
-            Action<string>? openReading = null, Action? setUpFps = null, Action<int>? addOverlay = null, NewOverlay? made = null)
+            Action<string>? openReading = null, Action? setUpFps = null, Action<int>? addOverlay = null, NewOverlay? made = null, Action? openSettings = null)
         {
             _overlay = overlay;
             _open = open ?? new HashSet<string>();
@@ -99,7 +99,10 @@ namespace Wv2Overlay.Ui
             List = new ReadingsList(overlay, _open, id => openReading?.Invoke(id), setUpFps);
             var readings = Card(MakeReadings());
             if (made == null) all.Children.Add(readings); else all.Children.Insert(0, readings);      // what else there is comes below, so the switch just clicked stays under the pointer
-            Build(_number, all);
+            SettingsButton = new Button { Content = "\u2699  Settings", ToolTip = "Opens Settings, which is for all overlays", Visibility = openSettings == null ? Visibility.Collapsed : Visibility.Visible };
+            AutomationProperties.SetName(SettingsButton, "Settings");
+            SettingsButton.Click += (_, __) => openSettings?.Invoke();
+            Build(_number, all, SettingsButton);
             PutBesideName(NewButton, RemoveButton, HideButton);
             if (addOverlay == null) NewButton.Visibility = Visibility.Collapsed;
             List.Scroll = Scroll;
@@ -162,6 +165,9 @@ namespace Wv2Overlay.Ui
 
         public Button ResetButton { get; }
         public Button RemoveButton { get; }
+
+        /// <summary>Opens Settings in place of this menu, as the gear in the title bar does.</summary>
+        public Button SettingsButton { get; }
 
         /// <summary>Makes another overlay; grey when there are as many as there can be.</summary>
         public Button NewButton { get; }

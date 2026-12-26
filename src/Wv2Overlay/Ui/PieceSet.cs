@@ -169,7 +169,7 @@ namespace Wv2Overlay.Ui
                 tab.HasNumber = several;
                 tab.SaysHidden = w.IsFaint;
                 // the panel of Free has gaps: beside the first and the last tile of its top
-                var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => w.ToScreen(Rect.Inflate(t.Box, FreeLayout.Pad, FreeLayout.Pad))).ToList() : new List<Rect>();
+                var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => Rect.Inflate(w.ToScreen(t.Box), w.PanelPad, w.PanelPad)).ToList() : new List<Rect>();
                 if (boxes.Count == 0) boxes.Add(w.Bounds);      // also while a layout is being opened, and its windows are still those of the last one
                 double top = boxes.Min(b => b.Y) + 1;
                 var row = boxes.Where(b => b.Y <= top).ToList();
@@ -204,7 +204,7 @@ namespace Wv2Overlay.Ui
             if (!_custom.ShowsPieces) return null;
             var own = Shape(moved);
             var others = Windows.Where(w => w != moved && w.IsShown).ToList();
-            if (others.FirstOrDefault(w => Shape(w).Any(r => Rect.Inflate(r, FreeLayout.Pad * w.Scale, FreeLayout.Pad * w.Scale).Contains(pointer))) is { } under) return under;
+            if (others.FirstOrDefault(w => Shape(w).Any(r => Rect.Inflate(r, w.PanelPad, w.PanelPad).Contains(pointer))) is { } under) return under;
             return others.Select(w => (Window: w, Covered: Covered(own, Shape(w)))).Where(o => o.Covered >= 1.0 / 3).OrderByDescending(o => o.Covered).FirstOrDefault().Window;
 
             // the panel of Free has gaps: only its tiles count

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-26 — Easier to take hold of a tile
+
+### Added
+- **Settings**, at the bottom of the menu of an overlay, opens the settings for all overlays.
+
+### Changed
+- In Freeform the panel gives the tiles extra room while the menu of the overlay is open, and hugs them closely again when it closes. No tile moves on the screen.
+- The blue corner of a Freeform tile is larger. The previous and next design buttons are at the bottom left of a tile, away from that corner.
+- A tile too narrow for the opacity button leaves it out. The opacity is under **See-through** in the menu of the tile.
+
+### Fixed
+- Dragging the corner of a Freeform tile often sized the whole overlay instead.
+
 ## 2026-12-26 — Tile designs that fit every size
 
 ### Added
