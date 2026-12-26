@@ -18,15 +18,14 @@ namespace Wv2Overlay.Ui
         /// <summary>From the axis to the end of the arrow: the tip of the arrow, and the space beside the value in it.</summary>
         private const double ArrowTip = 8, InsideArrow = 8;
 
-        /// <summary>A graph lower than this is no more than a smudge.</summary>
-        private const double LowestGraph = 12;
+        /// <summary>A graph lower than this is no more than a smudge. The axis needs an area of at least this width and height; in a smaller one the line needs the room.</summary>
+        private const double LowestGraph = 12, AxisFromWidth = 84, AxisFromHeight = 30;
 
         /// <summary>The height of the line with the name and the number above a graph, and the least height of a tile for a graph under the words.</summary>
         private const double WordsAbove = 28, StripFrom = 54;
 
-        /// <summary>How near the limit counts as near, as a part of the scale, and how many readings it stays so.</summary>
-        private const double NearPart = 0.13;
-        private const int NearFor = 14;
+        /// <summary>How near the limit counts as near, as a part of the scale, and for how many seconds it stays so. A change keeps a graph awake for the last.</summary>
+        private const double NearPart = 0.13, NearFor = 14, AwakeFor = 6;
 
         /// <summary>A scale that follows its reading is most of the way there after this many seconds. Without a frame for a whole second the graphs do not glide.</summary>
         private const double EaseSeconds = 0.3, StillAfter = 1;
@@ -58,12 +57,16 @@ namespace Wv2Overlay.Ui
         /// <summary>When the last glide frame was drawn; null before the first.</summary>
         private TimeSpan? _framed;
 
-        /// <summary>One reading as a graph; the words alone while there is nothing to draw. For the pins it is the highest one, with the others as faint lines.</summary>
+        /// <summary>
+        /// One reading as a graph; the words alone while there is nothing to draw. Faint lines go with it: for the pins, of which it is the highest, the
+        /// other five; for FPS and Frame Time their 1% low and average, but not behind the number.
+        /// </summary>
         private void PaintGraph(DrawingContext dc, TileDesign design, double w, double h)
         {
             var g = Reading();
-            var faint = Box!.Tile == null ? Overlay!.PinTrends.Where(t => t != g.Trend).ToArray() : Array.Empty<ReadingTrend>();
-            bool measured = g.Trend.History.Samples.Any(s => !double.IsNaN(s.Value));
+            var faint = Box!.Tile == null ? Overlay!.PinTrends.Where(t => t != g.Trend).ToArray()
+                : g.Trend.Secondary is { } second && design != TileDesign.BehindTheNumber ? new[] { second } : Array.Empty<ReadingTrend>();
+            bool measured = Shown(g.Trend, SpanFor(g.Trend.Span)).Length > 0;
             if (measured && design == TileDesign.BehindTheNumber && h >= TileLayout.OneLineBelow && w >= NarrowestBar) { GraphBehindWords(g, faint, w, h); return; }
             if (!measured || design == TileDesign.BehindTheNumber || GraphPlace(g, w, h) is not { } place) { Words(dc, g, PlainArea(w, h)); return; }
             Words(dc, g, place.Words);
@@ -78,7 +81,7 @@ namespace Wv2Overlay.Ui
                 return picture.Width >= NarrowestBar && picture.Height >= LowestGraph && (shape == TileShape.Tall || HoldsWords(g, words)) ? (words, picture) : null;
             double inside = w - pad * 2;
             picture = new Rect(pad, WordsAbove + 3 - AxisText * TopNumber, Math.Max(0, inside), Math.Max(0, h - WordsAbove - 3 + AxisText * TopNumber - pad * 0.8));
-            if (h >= 60 && AxisIn(g, picture) is { Size: AxisText, Top: true } axis)      // the top number stands beside the words
+            if (h >= 60 && AxisIn(g, picture) is { Size: AxisText } axis)      // the top number stands beside the words
             {
                 words = new Rect(pad, pad * 0.4, Math.Max(0, inside - axis.Room - 4), WordsAbove);
                 if (HoldsWords(g, words)) return (words, picture);
@@ -88,17 +91,13 @@ namespace Wv2Overlay.Ui
             return (words, new Rect(pad, h * 0.7, inside, h * 0.3 - pad * 0.6));
         }
 
-        /// <summary>
-        /// The numbers at the Y axis of a graph in this area: their size, whether the top number has room above the arrow with the value, and what the axis
-        /// takes of the width. Size 0 where no number fits; then there is no axis.
-        /// </summary>
-        private (double Size, bool Top, double Room) AxisIn(Gauge g, Rect r)
+        /// <summary>The size of the numbers at the Y axis of a graph in this area, and what the axis takes of the width. Size 0 where it has no room; then there is no axis.</summary>
+        private (double Size, double Room) AxisIn(Gauge g, Rect r)
         {
-            double Room(double size) => ArrowTip + Widest(g) * size + InsideArrow + 1;
-            foreach (double size in new[] { AxisText, TileLayout.LeastText })
-                if (r.Width - Room(size) >= NarrowestBar && r.Height >= size * (TopNumber + ArrowHeight)) return (size, true, Room(size));
-            double least = Room(TileLayout.LeastText);
-            return r.Width - least >= NarrowestBar && r.Height >= TileLayout.LeastText * ArrowHeight + 1 ? (TileLayout.LeastText, false, least) : (0, false, 5);
+            if (r.Width >= AxisFromWidth && r.Height >= AxisFromHeight)
+                foreach (double size in new[] { AxisText, TileLayout.LeastText })
+                    if (ArrowTip + Widest(g) * size + InsideArrow + 1 is var room && r.Width - room >= NarrowestBar) return (size, room);
+            return (0, 5);
         }
 
         /// <summary>The graph runs through the whole tile and is dim where the words stand. They are drawn on top of it, so they are on the moving layer too.</summary>
@@ -120,60 +119,42 @@ namespace Wv2Overlay.Ui
         /// <param name="bare">Without the axis and the dot.</param>
         private double Graph(TileDesign design, Gauge g, IReadOnlyList<ReadingTrend> faint, Rect r, bool bare = false)
         {
-            var axis = bare ? (Size: 0, Top: false, Room: 5) : AxisIn(g, r);
-            double x0 = r.X, x1 = r.Right - axis.Room, y0 = r.Y + (axis.Top ? axis.Size * TopNumber : 0), y1 = r.Bottom;
+            var axis = bare ? (Size: 0, Room: 5) : AxisIn(g, r);
+            double top = axis.Size * TopNumber;
+            var plot = new Rect(r.X, r.Y + top, r.Width - axis.Room, r.Height - top);
             var history = g.Trend.History;
             var span = SpanFor(g.Trend.Span);
-            bool behind = design == TileDesign.BehindTheNumber, wakes = design == TileDesign.WakesUp;
             var state = Aimed(design, g, faint, span);
+            var ink = InkOf(design, g, state, plot);
             int decimals = Math.Max(0, (int)Math.Ceiling(-Math.Log10(state.Step) - 1e-9));
-
-            var plot = new Rect(x0, y0, x1 - x0, y1 - y0);
-            var clip = new RectangleGeometry(PlotClip(x0, x1, y0, y1, flowing: true));
+            double dot = Math.Clamp(plot.Height * 0.12, 2, design == TileDesign.WakesUp ? 2.4 + state.ToAwake : 3.2);
+            var clip = new RectangleGeometry(PlotClip(plot.X, plot.Right, plot.Y, plot.Bottom, flowing: true));
             clip.Freeze();
-            var outside = behind ? Outside() : null;      // the others keep clear of the round corners, and cutting them costs time on every frame
-            var mask = behind ? DimMiddle(new Rect(0, 0, x1, Canvas.Height), WidthOf(g.Number) * Math.Min(Canvas.Height * 0.6, LargestNumber) + 8) : FadeIn(plot);
-            var colour = ((SolidColorBrush)g.Colour).Color;
-            double strength = design switch { TileDesign.LimitInSight => 0.25, TileDesign.BehindTheNumber => 0.6, _ => 0.4 };
-            var fill = Gradient(WithOpacity(colour, strength), WithOpacity(colour, strength * 0.1));
-            var line = RoundPen(Shade(g.Look, g.Colour), wakes ? 1.5 + state.ToAwake : 2);
-            var light = g.Look == BoxLook.Glow ? RoundPen(Halo(g.Colour), line.Thickness * 2.2) : null;
-            double dot = Math.Clamp(plot.Height * 0.12, 2, wakes ? 2.4 + state.ToAwake : 3.2);
-
-            var warning = design == TileDesign.LimitInSight && g.Style.Warning.On ? g.Style.Warning : null;
-            var limitFill = warning == null ? null : Cached(warning.Color);
-            var limitPen = limitFill == null ? null : Fixed(new Pen(limitFill, 1) { DashStyle = new DashStyle(new double[] { 4, 4 }, 0) });
+            var outside = design == TileDesign.BehindTheNumber ? Outside() : null;      // the others keep clear of the round corners, and cutting them costs time on every frame
 
             _movingParts.Add(d =>
             {
                 var clock = Overlay!.Now();
                 state.Move(clock, jump: !(clock - _framed < TimeSpan.FromSeconds(StillAfter)));
-                if (axis.Size > 0) d.DrawLine(AxisPen, new Point(x1, y0), new Point(x1, y1));
+                if (axis.Size > 0) d.DrawLine(AxisPen, plot.TopRight, plot.BottomRight);
                 var now = GraphTime.DisplayTime(history, clock);
-                double Y(double v) => y1 - Math.Clamp((v - state.Low) / (state.High - state.Low), 0, 1) * plot.Height;
-                List<Point> PointsOf(ReadingHistory of) => Points(Flowing ? of.Samples : GraphTime.Visible(of, now, span), now, span, x0, x1, Y);
+                double Y(double v) => plot.Bottom - Math.Clamp((v - state.Low) / (state.High - state.Low), 0, 1) * plot.Height;
+                List<Point> PointsOf(ReadingHistory of) => Points(Flowing ? of.Samples : GraphTime.Visible(of, now, span), now, span, plot.X, plot.Right, Y);
                 var points = PointsOf(history);
-                var trace = Joined(points);
-                double? end = Flowing ? FlowingGraph.ValueAt(points, x1) : points.Count > 0 && !double.IsNaN(points[^1].Y) ? points[^1].Y : null;
+                double? end = Flowing ? FlowingGraph.ValueAt(points, plot.Right) : points.Count > 0 && !double.IsNaN(points[^1].Y) ? points[^1].Y : null;
+                double? limit = ink.Limit != null && state.Near > 0.03 ? Y(g.Style.Warning.Limit) : null;
 
                 if (outside != null) d.PushClip(outside);
                 d.PushClip(clip);
-                d.PushOpacityMask(mask);
-                if (Grid && axis.Top) GridLines(d, now, plot);
+                d.PushOpacityMask(ink.Mask);
+                if (Grid && axis.Size > 0) GridLines(d, now, plot);
                 foreach (var other in faint) d.DrawGeometry(null, FaintPen, Joined(PointsOf(other.History)));
-                if (wakes) d.PushOpacity(state.Awake);
-                d.DrawGeometry(fill, null, Joined(points, y1));
-                if (wakes) d.Pop();
-                if (warning != null && state.Near > 0.03) PastTheLimit(d, limitFill!, points, Y(warning.Limit), plot, g.Style.HigherIsWorse, state.Near);
-                if (wakes || behind) d.PushOpacity(behind ? 0.75 : 0.45 + 0.55 * state.Awake);
-                if (light != null) d.DrawGeometry(null, light, trace);
-                d.DrawGeometry(null, line, trace);
-                if (wakes || behind) d.Pop();
+                AreaAndLine(d, design, g, ink, state, points, limit, plot);
                 d.Pop();
-                if (warning != null && state.Near > 0.03)
+                if (limit is { } at)
                 {
                     d.PushOpacity(state.Near * 0.8);
-                    d.DrawLine(limitPen, new Point(x0, Y(warning.Limit)), new Point(x1, Y(warning.Limit)));
+                    d.DrawLine(ink.LimitLine, new Point(plot.X, at), new Point(plot.Right, at));
                     d.Pop();
                 }
                 d.Pop();
@@ -181,17 +162,52 @@ namespace Wv2Overlay.Ui
 
                 if (axis.Size > 0) AxisNumbers(d, g, axis, plot, state.High.ToString("F" + decimals, CultureInfo.InvariantCulture), end);
                 if (bare || end is not { } y) return;
-                d.DrawEllipse(Halo(g.Colour), null, new Point(x1, y), dot * 2.2, dot * 2.2);
-                d.DrawEllipse(line.Brush, null, new Point(x1, y), dot, dot);
+                d.DrawEllipse(Halo(g.Colour), null, new Point(plot.Right, y), dot * 2.2, dot * 2.2);
+                d.DrawEllipse(ink.Line.Brush, null, new Point(plot.Right, y), dot, dot);
             });
-            return x1;
+            return plot.Right;
+        }
+
+        /// <summary>The brushes and pens of a graph. The light is there with Glow only, the limit in Limit in sight only.</summary>
+        private sealed record GraphInk(Brush Mask, Brush Area, Pen Line, Pen? Light, Brush? Limit, Pen? LimitLine);
+
+        private GraphInk InkOf(TileDesign design, Gauge g, GraphState state, Rect plot)
+        {
+            var colour = ((SolidColorBrush)g.Colour).Color;
+            double strength = design switch { TileDesign.LimitInSight => 0.25, TileDesign.BehindTheNumber => 0.6, _ => 0.4 };
+            var line = RoundPen(Shade(g.Look, g.Colour), design == TileDesign.WakesUp ? 1.5 + state.ToAwake : 2);
+            var limit = design == TileDesign.LimitInSight && g.Style.Warning.On ? Cached(g.Style.Warning.Color) : null;
+            return new GraphInk(
+                design == TileDesign.BehindTheNumber
+                    ? DimMiddle(new Rect(0, 0, plot.Right, Canvas.Height), WidthOf(g.Number) * Math.Min(Canvas.Height * 0.6, LargestNumber) + 8)
+                    : FadeIn(plot),
+                Gradient(WithOpacity(colour, strength), WithOpacity(colour, strength * 0.1)),
+                line,
+                g.Look == BoxLook.Glow ? RoundPen(Halo(g.Colour), line.Thickness * 2.2) : null,
+                limit,
+                limit == null ? null : Fixed(new Pen(limit, 1) { DashStyle = new DashStyle(new double[] { 4, 4 }, 0) }));
+        }
+
+        /// <summary>The line of the reading with the area under it, and what of it is past the limit, where that shows.</summary>
+        private void AreaAndLine(DrawingContext dc, TileDesign design, Gauge g, GraphInk ink, GraphState state, IReadOnlyList<Point> points, double? limit, Rect plot)
+        {
+            var (area, line) = design switch { TileDesign.WakesUp => (state.Awake, 0.45 + 0.55 * state.Awake), TileDesign.BehindTheNumber => (1, 0.75), _ => (1, 1) };
+            if (area < 1) dc.PushOpacity(area);
+            dc.DrawGeometry(ink.Area, null, Joined(points, plot.Bottom));
+            if (area < 1) dc.Pop();
+            if (limit is { } at) PastTheLimit(dc, ink.Limit!, points, at, plot, g.Style.HigherIsWorse, state.Near);
+            var trace = Joined(points);
+            if (line < 1) dc.PushOpacity(line);
+            if (ink.Light != null) dc.DrawGeometry(null, ink.Light, trace);
+            dc.DrawGeometry(null, ink.Line, trace);
+            if (line < 1) dc.Pop();
         }
 
         /// <summary>The number at the top of the axis, and the arrow that holds the value and follows the line.</summary>
-        private void AxisNumbers(DrawingContext dc, Gauge g, (double Size, bool Top, double Room) axis, Rect plot, string top, double? end)
+        private void AxisNumbers(DrawingContext dc, Gauge g, (double Size, double Room) axis, Rect plot, string top, double? end)
         {
             double wide = axis.Room - ArrowTip - 1, middle = plot.Right + ArrowTip + wide / 2, half = axis.Size * ArrowHeight / 2;
-            if (axis.Top) Write(dc, top, middle, plot.Y - axis.Size * TopNumber / 2, Fit(top, wide, axis.Size), Soft);
+            Write(dc, top, middle, plot.Y - axis.Size * TopNumber / 2, Fit(top, wide, axis.Size), Soft);
             if (end is not { } y || double.IsNaN(g.Value)) return;
             double at = Math.Clamp(y, plot.Y + half, plot.Bottom - half + 1);
             var tip = new StreamGeometry();
@@ -251,18 +267,13 @@ namespace Wv2Overlay.Ui
             var state = fresh ? _graph = new GraphState { Of = key } : _graph!;
             var clock = Overlay!.Now();
             var (warning, range) = (g.Style.Warning, g.High > g.Low ? g.High - g.Low : 1);
-            var latest = Latest(g.Trend.History);
-            state.ToAwake = Awake(latest, warning.On ? warning.Limit : null, range, g.Style.HigherIsWorse);
-            state.ToNear = design == TileDesign.LimitInSight && NearLimit(latest.Select(s => s.Value), warning.On ? warning.Limit : null, g.Low, g.High, g.Style.HigherIsWorse) ? 1 : 0;
+            state.ToAwake = Awake(Latest(g.Trend.History, AwakeFor), warning.On ? warning.Limit : null, range, g.Style.HigherIsWorse);
+            state.ToNear = design == TileDesign.LimitInSight && NearLimit(Latest(g.Trend.History, NearFor), warning.On ? warning.Limit : null, g.Low, g.High, g.Style.HigherIsWorse) ? 1 : 0;
 
             double low = double.PositiveInfinity, high = double.NegativeInfinity;
             void Hold(double from, double to) { low = Math.Min(low, from); high = Math.Max(high, to); }
             foreach (var trend in faint.Prepend(g.Trend))
-            {
-                var since = GraphTime.DisplayTime(trend.History, clock) - span;
-                var shown = trend.History.Samples.Where(s => s.At >= since && !double.IsNaN(s.Value)).Select(s => s.Value).ToArray();
-                if (shown.Length > 0) Hold(shown.Min(), trend.WithoutSpike(shown.Max()));
-            }
+                if (Shown(trend, span) is { Length: > 0 } shown) Hold(shown.Min(), g.Trend.WithoutSpike(shown.Max()));      // a spike of a faint line, too, runs off the top
             if (low > high) (low, high) = (g.Low, g.High);      // the readings there are have left the graph
             if (state.ToNear > 0) Hold(warning.Limit, warning.Limit);
             double spread = (high - low) * 0.06, around = spread + range * (0.012 + (design == TileDesign.WakesUp ? 0.12 * (1 - state.ToAwake) : 0));
@@ -273,16 +284,23 @@ namespace Wv2Overlay.Ui
             return state;
         }
 
-        /// <summary>The newest readings, those that decide what a graph does.</summary>
-        private static IReadOnlyList<(TimeSpan At, double Value)> Latest(ReadingHistory history) => history.Samples.Skip(Math.Max(0, history.Samples.Count - NearFor)).ToArray();
-
-        /// <summary>How awake a graph is, 0 to 1: by how much the reading moved in the last six seconds, and fully past its limit.</summary>
-        private static double Awake(IReadOnlyList<(TimeSpan At, double Value)> latest, double? warning, double range, bool higherIsWorse)
+        /// <summary>The readings of the time a graph shows, without the gaps.</summary>
+        private double[] Shown(ReadingTrend trend, TimeSpan span)
         {
-            var values = latest.Where(s => s.At >= latest[^1].At - TimeSpan.FromSeconds(6) && !double.IsNaN(s.Value)).Select(s => s.Value).ToArray();
-            if (values.Length == 0) return 0;
-            if (warning is { } limit && (higherIsWorse ? values[^1] > limit : values[^1] < limit)) return 1;
-            return Math.Clamp(((values.Max() - values.Min()) / range - 0.05) / 0.08, 0, 1);
+            var since = GraphTime.DisplayTime(trend.History, Overlay!.Now()) - span;
+            return trend.History.Samples.Where(s => s.At >= since && !double.IsNaN(s.Value)).Select(s => s.Value).ToArray();
+        }
+
+        /// <summary>The readings of the last seconds before the newest one, without the gaps. By time, as some readings come more often than others.</summary>
+        private static double[] Latest(ReadingHistory history, double seconds) =>
+            history.Samples.Where(s => s.At >= history.Samples[^1].At - TimeSpan.FromSeconds(seconds) && !double.IsNaN(s.Value)).Select(s => s.Value).ToArray();
+
+        /// <summary>How awake a graph is, 0 to 1: by how much the reading moved in the last seconds, and fully past its limit.</summary>
+        private static double Awake(double[] latest, double? warning, double range, bool higherIsWorse)
+        {
+            if (latest.Length == 0) return 0;
+            if (warning is { } limit && (higherIsWorse ? latest[^1] > limit : latest[^1] < limit)) return 1;
+            return Math.Clamp(((latest.Max() - latest.Min()) / range - 0.05) / 0.08, 0, 1);
         }
 
         /// <summary>The number at the top of a graph's scale: a round one, at or above the highest reading. The span is what the whole scale covers.</summary>
