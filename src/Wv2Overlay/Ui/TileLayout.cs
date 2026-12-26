@@ -32,6 +32,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Text smaller than this on the screen cannot be read, so it is left out instead.</summary>
         public const double LeastText = 10.5;
 
+        /// <summary>Digits of <see cref="LeastText"/> are 7.4 high, so a lower tile shows only its background. A tile is that low for a moment while its overlay changes.</summary>
+        public const double LeastHeight = 8;
+
         /// <summary>A tile lower than this has room for one line: the name and the number side by side, or the number alone.</summary>
         public const double OneLineBelow = 39;
 

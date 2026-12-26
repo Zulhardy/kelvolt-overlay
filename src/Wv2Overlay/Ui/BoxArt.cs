@@ -256,7 +256,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Draws a design on a canvas of this size: what stands still at once, the rest as parts of the meters' or the moving layer.</summary>
         private void PaintDesign(DrawingContext dc, TileDesign design, double w, double h)
         {
-            _wordsOnly = false;
+            _wordsOnly = h < TileLayout.LeastHeight;
+            if (_wordsOnly) return;
             if (ShowsSixPins(design)) { PaintPins(dc, design, w, h); return; }
             if (design == TileDesign.OriginalPins) design = TileDesign.Fill;      // one filled tile, for the highest pin
             switch (design)
