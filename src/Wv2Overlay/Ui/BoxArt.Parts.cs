@@ -93,10 +93,11 @@ namespace Wv2Overlay.Ui
         private List<Gauge> PinGauges()
         {
             var style = Overlay!.StyleOf("pins");
+            bool renamed = Overlay.Custom.IsRenamed("pins");
             return Overlay.Tiles.Select((t, i) => new Gauge
             {
                 Name = "P" + (i + 1),
-                Names = new[] { t.PinLabel, "P" + (i + 1) },
+                Names = renamed ? new[] { t.PinLabel, "P" + (i + 1) } : new[] { "P" + (i + 1) },
                 Value = t.Value,
                 ValueText = double.IsNaN(t.Value) ? "\u2014" : Format("A", Overlay.Decimals, t.Value),
                 Low = 0,

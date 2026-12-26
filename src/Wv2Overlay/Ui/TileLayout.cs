@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 
 namespace Wv2Overlay.Ui
@@ -53,5 +55,25 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Whether the highest and lowest have room under the number.</summary>
         public static bool ShowsHighLow(double w, double h) => w > 220 || h > TallFrom;
+
+        /// <summary>The space around the six pins, and the least width and height one of them needs for its name above its number.</summary>
+        public const double PinEdge = 4;
+        private const double PinWidth = 24, PinHeight = 24;
+
+        /// <summary>The width of a pin's part for each unit of its height that suits a name above a number.</summary>
+        public const double PinShape = 1.05;
+
+        /// <summary>
+        /// Whether a tile shows all six pins; if not, it shows the highest one. The same for every design. In Freeform, where a tile can get much smaller, it changes sooner.
+        /// </summary>
+        public static bool SixPins(double w, double h, bool free) => free ? !(w < 100 || h < 50 || w < 165 && h < 115) : PinGrids(w, h).Any();
+
+        /// <summary>The columns and rows in which the pins get the most room.</summary>
+        /// <param name="shape">The width for each unit of height that a pin's part should have.</param>
+        public static (int Columns, int Rows) PinGrid(double w, double h, double shape = PinShape) =>
+            PinGrids(w, h).DefaultIfEmpty((Columns: 6, Rows: 1)).MaxBy(g => Math.Min((w - PinEdge * 2) / g.Columns / shape, (h - PinEdge * 2) / g.Rows));
+
+        private static IEnumerable<(int Columns, int Rows)> PinGrids(double w, double h) => new[] { (Columns: 6, Rows: 1), (Columns: 3, Rows: 2), (Columns: 2, Rows: 3) }
+            .Where(g => (w - PinEdge * 2) / g.Columns >= PinWidth && (h - PinEdge * 2) / g.Rows >= PinHeight);
     }
 }

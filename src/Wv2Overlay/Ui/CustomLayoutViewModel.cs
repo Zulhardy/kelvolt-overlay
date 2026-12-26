@@ -66,8 +66,8 @@ namespace Wv2Overlay.Ui
 
         private bool _sizedByBox;
 
-        /// <summary>True in the Free layout, where the S/M/L button reads the box's width rather than its grid size.</summary>
-        public bool SizedByBox { set { if (_sizedByBox == value) return; _sizedByBox = value; RaiseSize(); } }
+        /// <summary>True in the Free layout, where the S/M/L button reads the box's width rather than its grid size, and a small tile shows only the highest pin.</summary>
+        public bool SizedByBox { get => _sizedByBox; set { if (_sizedByBox == value) return; _sizedByBox = value; RaiseSize(); } }
 
         private void RaiseSize() { Raise(nameof(SizeText)); Raise(nameof(SizeTip)); }
 

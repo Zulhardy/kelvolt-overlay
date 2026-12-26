@@ -282,7 +282,7 @@ namespace Wv2Overlay.Ui
             else if (bar) size = AlertBarArt.SizeOf(source, id);
             return new CustomItemViewModel(id, info.Title, span, source.ResolveTile(id), own?.Opacity, variant, look == null && (own?.Swapped ?? false))
             {
-                IsText = text, IsBar = bar, Free = new System.Windows.Rect(size),
+                IsText = text, IsBar = bar, Free = new System.Windows.Rect(size), SizedByBox = look == null && own != null && format.IsFree,
                 Ink = bar || (look == null && format.ShowAs == ShowAs.Bar) ? ReadingView.Bar : ReadingView.Text,
             };
         }

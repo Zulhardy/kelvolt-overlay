@@ -64,8 +64,8 @@ namespace Wv2Overlay.Ui
             double zoom = Canvas.Zoom, bottom = at.Y + f.Height + f.OverhangAfter;
             var letters = new Rect(at.X + f.OverhangLeading, bottom - f.Extent, Math.Max(0, f.Width - f.OverhangLeading - f.OverhangTrailing), f.Extent);
             letters.Scale(zoom, zoom);
-            var entry = (text, letters, size * zoom);
-            if (!_written[_layer].Contains(entry)) _written[_layer].Add(entry);      // once, also when two clips each show a part of it
+            if (_written[_layer].Any(t => t.Text == text && (t.Area.TopLeft - letters.TopLeft).Length < 0.01)) return;      // once, also when two clips each show a part of it
+            _written[_layer].Add((text, letters, size * zoom));
         }
 
         /// <summary>How wide a text is for each unit of its size.</summary>

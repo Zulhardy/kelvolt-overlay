@@ -69,11 +69,11 @@ namespace Wv2Overlay.Ui
         private static Brush? InkOn(TileViewModel tile) => tile.Glow > 0.5 && tile.AlarmBrush is { } colour && TextOn(colour) != Brushes.White ? TextOn(colour) : null;
 
         /// <summary>The alarm's colour over a tile's background.</summary>
-        private void Glow(DrawingContext dc, TileViewModel tile, Rect area)
+        private void Glow(DrawingContext dc, TileViewModel tile, Rect area, double corner = Corner)
         {
             if (tile.Glow <= 0 || tile.AlarmBrush == null) return;
             dc.PushOpacity(tile.Glow);
-            dc.DrawRoundedRectangle(tile.AlarmBrush, null, area, Corner, Corner);
+            dc.DrawRoundedRectangle(tile.AlarmBrush, null, area, corner, corner);
             dc.Pop();
         }
 
@@ -136,11 +136,12 @@ namespace Wv2Overlay.Ui
             if (parts.Count == 0 || Box == null || Overlay == null || ActualHeight <= 0) return;
             double scale = NewDesign != null ? Canvas.Zoom : ActualHeight / CanvasHeight, opacity = PinsApart ? 1 : Overlay.FadeOf(Box.Tile).Content * DesignLeft(Overlay.AlarmTile(Box.Tile));
             dc.PushTransform(new ScaleTransform(scale, scale));      // only the meters are cut to the rounded corners: every line keeps inside its graph
-            if (layer == _meters && NewDesign != null) dc.PushClip(Outside());
+            bool cut = layer == _meters && NewDesign != null && !PinsApart;
+            if (cut) dc.PushClip(Outside());
             if (opacity < 1) dc.PushOpacity(opacity);
             foreach (var part in parts) part(dc);
             if (opacity < 1) dc.Pop();
-            if (layer == _meters && NewDesign != null) dc.Pop();
+            if (cut) dc.Pop();
             dc.Pop();
         }
 
@@ -220,7 +221,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>True when each pin is a tile of its own, faded by itself.</summary>
-        private bool PinsApart => NewDesign == null && Design == BoxDesign.PinTiles && Box!.Tile == null;
+        private bool PinsApart => Box!.Tile == null && (NewDesign is { } design ? design == TileDesign.OriginalPins && ShowsSixPins(design) : Design == BoxDesign.PinTiles);
 
         private void Paint(DrawingContext dc)
         {
@@ -279,6 +280,7 @@ namespace Wv2Overlay.Ui
             var fade = Overlay!.FadeOf(Box!.Tile);
             var alarm = Overlay.AlarmTile(Box.Tile);
             dc.PushTransform(new ScaleTransform(zoom, zoom));
+            if (PinsApart) { PaintOriginalPins(dc, width, height); dc.Pop(); return; }
             dc.PushClip(Outside());
             dc.PushOpacity(fade.Box);
             dc.DrawRectangle(Look == BoxLook.Flat ? BoxBrush : ShadedBox, null, all);
@@ -298,6 +300,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Draws a design on a canvas of this size: what stands still at once, the rest as parts of the meters' or the moving layer.</summary>
         private void PaintDesign(DrawingContext dc, TileDesign design, double w, double h)
         {
+            if (ShowsSixPins(design)) { PaintPins(dc, design, w, h); return; }
+            if (design == TileDesign.OriginalPins) design = TileDesign.Fill;      // one filled tile, for the highest pin
             switch (design)
             {
                 case >= TileDesign.Fill and <= TileDesign.LowNowHigh and not TileDesign.Number: PaintMeter(dc, design, w, h); break;
