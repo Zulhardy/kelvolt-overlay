@@ -251,7 +251,7 @@ namespace Wv2Overlay.Ui
         private static void LightRow(DrawingContext dc, Gauge g, Rect r, bool upright)
         {
             double length = upright ? r.Height : r.Width;
-            int count = Math.Clamp((int)(length / 9), 6, 48);
+            int count = Math.Clamp((int)(length / 9), length < 24 ? 4 : 6, 48);      // under 24 six would be too thin to see
             for (int i = 0; i < count; i++)
             {
                 double at = (i + 0.5) / count;

@@ -250,7 +250,7 @@ namespace Wv2Overlay.Ui
             var onScreen = BoxesOnScreen();
             var ids = _monitor.Ids.Where(onScreen.Contains).ToList();
             if (_alerts.Show == AlertShow.TrippedAndChosen) ids.AddRange(onScreen.Where(i => (_alerts.Extra?.Contains(i) ?? false) && !ids.Contains(i)));
-            static string Key(CustomItemViewModel b) => $"{b.Id} {b.Span} {b.Variant} {b.Swapped} {b.Opacity} {b.Box.Width:0.#}x{b.Box.Height:0.#} {b.IsText} {b.IsBar} {b.Ink}";
+            static string Key(CustomItemViewModel b) => $"{b.Id} {b.Span} {b.Variant} {b.Swapped} {b.Opacity} {b.Box.Width:0.#}x{b.Box.Height:0.#} {b.IsText} {b.IsBar} {b.Ink} {b.SizedByBox}";
             // a box that is already up stays the same object, so only the others fade in or out
             var boxes = ids.Select(id => AlertBox(id, _alerts.LookOf(id))).Select(b => AlertBoxes.FirstOrDefault(up => Key(up) == Key(b)) ?? b).ToList();
             string key = string.Join("|", boxes.Select(Key));

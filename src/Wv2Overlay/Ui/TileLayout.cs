@@ -64,14 +64,25 @@ namespace Wv2Overlay.Ui
         public const double PinShape = 1.05;
 
         /// <summary>
-        /// Whether a tile shows all six pins; if not, it shows the highest one. The same for every design. In Freeform, where a tile can get much smaller, it changes sooner.
+        /// Whether a tile shows all six pins; if not, it shows the highest one. The same for every design. In Freeform, where a tile can get much smaller, it changes sooner;
+        /// there the size is that of the tile with its margin (<see cref="WithMargin"/>).
         /// </summary>
         public static bool SixPins(double w, double h, bool free) => free ? !(w < 100 || h < 50 || w < 165 && h < 115) : PinGrids(w, h).Any();
 
+        /// <summary>The size of a tile in the layout, from what is painted of it: with the margin of BoxTemplates.xaml, which shrinks with a smaller overlay.</summary>
+        public static (double Width, double Height) WithMargin(double w, double h, double scale)
+        {
+            double shrunk = Math.Min(scale, 1);
+            return ((w + 6 * shrunk) / FreeLayout.DrawnX, h + 8 * shrunk);
+        }
+
         /// <summary>The columns and rows in which the pins get the most room.</summary>
         /// <param name="shape">The width for each unit of height that a pin's part should have.</param>
-        public static (int Columns, int Rows) PinGrid(double w, double h, double shape = PinShape) =>
-            PinGrids(w, h).DefaultIfEmpty((Columns: 6, Rows: 1)).MaxBy(g => Math.Min((w - PinEdge * 2) / g.Columns / shape, (h - PinEdge * 2) / g.Rows));
+        public static (int Columns, int Rows) PinGrid(double w, double h, double shape = PinShape) => PinGrids(w, h, shape)[0];
+
+        /// <summary>Every way to lay out the pins that gives each its name and number, the one with the most room first.</summary>
+        public static IReadOnlyList<(int Columns, int Rows)> PinGrids(double w, double h, double shape) => PinGrids(w, h).DefaultIfEmpty((Columns: 6, Rows: 1))
+            .OrderByDescending(g => Math.Min((w - PinEdge * 2) / g.Columns / shape, (h - PinEdge * 2) / g.Rows)).ToArray();
 
         private static IEnumerable<(int Columns, int Rows)> PinGrids(double w, double h) => new[] { (Columns: 6, Rows: 1), (Columns: 3, Rows: 2), (Columns: 2, Rows: 3) }
             .Where(g => (w - PinEdge * 2) / g.Columns >= PinWidth && (h - PinEdge * 2) / g.Rows >= PinHeight);
