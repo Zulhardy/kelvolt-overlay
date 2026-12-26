@@ -40,9 +40,20 @@ namespace Wv2Overlay.Ui
             return placed.Select(p => new Rect(p.Column * w, p.Row * h, p.Span * w, h)).ToList();
         }
 
-        /// <summary>Drags the right and/or bottom side; the top-left corner stays. With snap the side goes to where another box begins or ends if that is near, and else to the grid.</summary>
+        /// <summary>The box as in a mirror, so that a left side is a right one and a top a bottom. Twice is the box itself.</summary>
+        internal static Rect Mirrored(Rect box, ResizeEdge edge) =>
+            new Rect((edge & ResizeEdge.Left) != 0 ? -box.Right : box.X, (edge & ResizeEdge.Top) != 0 ? -box.Bottom : box.Y, box.Width, box.Height);
+
+        /// <summary>The same sides in that mirror: only right and bottom.</summary>
+        internal static ResizeEdge Mirrored(ResizeEdge edge) =>
+            ((edge & (ResizeEdge.Left | ResizeEdge.Right)) != 0 ? ResizeEdge.Right : 0) | ((edge & (ResizeEdge.Top | ResizeEdge.Bottom)) != 0 ? ResizeEdge.Bottom : 0);
+
+        /// <summary>Drags one side or two that meet; the sides across stay. With snap the side goes to where another box begins or ends if that is near, and else to the grid.</summary>
         public static Rect Resize(Rect box, ResizeEdge edge, Vector delta, IReadOnlyList<Rect> others, bool snap)
         {
+            if ((edge & (ResizeEdge.Left | ResizeEdge.Top)) != 0)
+                return Mirrored(Resize(Mirrored(box, edge), Mirrored(edge), new Vector((edge & ResizeEdge.Left) != 0 ? -delta.X : delta.X, (edge & ResizeEdge.Top) != 0 ? -delta.Y : delta.Y),
+                    others.Select(o => Mirrored(o, edge)).ToList(), snap), edge);
             double w = box.Width, h = box.Height;
             if ((edge & ResizeEdge.Right) != 0) w = Side(w + delta.X, StepX, MinWidth, others.SelectMany(o => new[] { o.Left - box.X, o.Right - box.X }));
             if ((edge & ResizeEdge.Bottom) != 0) h = Side(h + delta.Y, StepY, MinHeight, others.SelectMany(o => new[] { o.Top - box.Y, o.Bottom - box.Y }));

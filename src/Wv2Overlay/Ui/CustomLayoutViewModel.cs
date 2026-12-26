@@ -658,7 +658,7 @@ namespace Wv2Overlay.Ui
 
         private Dictionary<CustomItemViewModel, Rect>? _beforeResize;
 
-        /// <summary>A side or the corner of a box is dragged; the others make room, counted from how they were when it began.</summary>
+        /// <summary>A side or a corner of a box is dragged; the others make room, counted from how they were when it began.</summary>
         /// <param name="start">The box when it began.</param>
         /// <param name="most">What the piece may cover: the screen. A step that goes past it does nothing.</param>
         public void ResizeBox(string id, Rect start, ResizeEdge edge, Vector delta, Size? most = null)

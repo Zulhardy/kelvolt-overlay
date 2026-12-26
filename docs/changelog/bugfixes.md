@@ -3,9 +3,9 @@
 ## 2026-12-26 — The corner of a Freeform tile was hard to take hold of
 
 - Problem: dragging the corner of a tile often sized the whole overlay instead, and the design buttons were in the way.
-- Root cause: the panel is only 6 units wider than the tiles, and the handles of the overlay filled all of that, right up to the tile. The corner of the tile was a triangle of 9 pixels, below the buttons and beside the ▶ button.
-- Fix: while the tiles of a Freeform overlay can be changed, its window is 12 pixels larger on every side (`MainWindow.GiveRoom`). The layout keeps the place without that room, so nothing moves and nothing else is saved. The handles of the overlay leave the part along the tiles free. The corner of a tile takes hold over 21 pixels, 5 of them outside it, and lies on top of the buttons, which moved to the bottom left.
-- Tests: `EditRoomTests` (local only): opening and closing the menu at the middle and the edges of the screen, what is under the pointer around every corner, moving and undoing with the menu open, and changing to a Grid and back.
+- Root cause: the panel is only 6 units wider than the tiles, and the handles of the overlay filled all of that, right up to the tile. The tile had one corner to size it by, a triangle of 9 pixels below the buttons and beside the ▶ button. At its other three corners a drag sized the overlay or moved the tile.
+- Fix: while the tiles of a Freeform overlay can be changed, its window is 12 pixels larger on every side (`MainWindow.GiveRoom`). The layout keeps the place without that room, so nothing moves and nothing else is saved. The handles of the overlay leave the part along the tiles free. All four corners and sides of a tile size it: a left or top side is worked out as its mirror image (`FreeLayout.Mirrored`). A corner takes hold over 21 pixels, 5 of them outside the tile, and less in a very small one. The buttons keep clear of the corners (`TileButtons`). Where two tiles meet, the one being pointed at wins.
+- Tests: `EditRoomTests` (local only): opening and closing the menu at the middle and the edges of the screen, what is under the pointer around every corner, every side and corner dragged while the one across stays, moving and undoing with the menu open, and changing to a Grid and back.
 - Regression risk: medium. The place of a Freeform overlay on the screen and in the layout now differ while its menu is open. At the edge of the screen the extra room is past the edge.
 
 ## 2026-12-26 — The Move handle was missing from the title bar

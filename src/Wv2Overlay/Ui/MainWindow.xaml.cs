@@ -712,13 +712,13 @@ namespace Wv2Overlay.Ui
             _pressPoint = e.GetPosition(this);
             var edge = ((OverlayViewModel)DataContext).Edits(Piece) && IsFree ? (e.OriginalSource as FrameworkElement)?.Tag switch
             {
-                "BoxR" => ResizeEdge.Right, "BoxB" => ResizeEdge.Bottom, "BoxBR" => ResizeEdge.Right | ResizeEdge.Bottom, _ => ResizeEdge.None,
+                string tag when tag.StartsWith("Box") => EdgeOf(tag[3..]), _ => ResizeEdge.None,
             } : ResizeEdge.None;
             _mayTake = edge == ResizeEdge.None;
             if (!_mayTake) BeginBoxResize((FrameworkElement)sender, edge, e);
         }
 
-        /// <summary>Free: a grip on the right, the bottom or the corner of a tile was pressed.</summary>
+        /// <summary>Free: a grip on a side or a corner of a tile was pressed.</summary>
         private void BeginBoxResize(FrameworkElement source, ResizeEdge edge, MouseButtonEventArgs e)
         {
             if (source.DataContext is not CustomItemViewModel item) return;
@@ -841,15 +841,18 @@ namespace Wv2Overlay.Ui
 
         private void OnHandleDown(object sender, MouseButtonEventArgs e)
         {
-            var edge = ((FrameworkElement)sender).Tag switch
-            {
-                "L" => ResizeEdge.Left, "R" => ResizeEdge.Right, "T" => ResizeEdge.Top, "B" => ResizeEdge.Bottom,
-                "TL" => ResizeEdge.Top | ResizeEdge.Left, "TR" => ResizeEdge.Top | ResizeEdge.Right,
-                "BL" => ResizeEdge.Bottom | ResizeEdge.Left, "BR" => ResizeEdge.Bottom | ResizeEdge.Right,
-                _ => ResizeEdge.None,
-            };
+            var edge = EdgeOf(((FrameworkElement)sender).Tag as string);
             if (edge != ResizeEdge.None) BeginDrag(edge, (UIElement)sender, e);
         }
+
+        /// <summary>The side or corner a handle is named after, such as L or TR.</summary>
+        private static ResizeEdge EdgeOf(string? name) => name switch
+        {
+            "L" => ResizeEdge.Left, "R" => ResizeEdge.Right, "T" => ResizeEdge.Top, "B" => ResizeEdge.Bottom,
+            "TL" => ResizeEdge.Top | ResizeEdge.Left, "TR" => ResizeEdge.Top | ResizeEdge.Right,
+            "BL" => ResizeEdge.Bottom | ResizeEdge.Left, "BR" => ResizeEdge.Bottom | ResizeEdge.Right,
+            _ => ResizeEdge.None,
+        };
 
         /// <summary>The title bar beside this piece was pressed: the piece moves along.</summary>
         internal void BeginMove(UIElement source, MouseButtonEventArgs e, HeaderWindow title)

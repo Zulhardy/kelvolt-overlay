@@ -7,7 +7,7 @@
 
 ### Changed
 - In Freeform the panel gives the tiles extra room while the menu of the overlay is open, and hugs them closely again when it closes. No tile moves on the screen.
-- The blue corner of a Freeform tile is larger. The previous and next design buttons are at the bottom left of a tile, away from that corner.
+- Every side and corner of a Freeform tile sizes it; before, only the right side, the bottom and the corner between them did. The corners turn blue on the tile you point at, and the buttons of a tile keep clear of them.
 - A tile too narrow for the opacity button leaves it out. The opacity is under **See-through** in the menu of the tile.
 
 ### Fixed
