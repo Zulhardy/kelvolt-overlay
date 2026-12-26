@@ -25,7 +25,7 @@ namespace Wv2Overlay.Ui
         private readonly IOverlayOptions? _options;
         private readonly BoxStyleEditor _style;
         private readonly List<Button> _sizes = new List<Button>();
-        private readonly Border _sizeLine, _designLine, _fadeLine, _allLine;
+        private readonly Border _sizeLine, _designLine, _swapLine, _fadeLine, _allLine;
         private readonly SettingNote _fadeNote;
         private readonly Rectangle _colour = new Rectangle { Width = 14, Height = 14, RadiusX = 4, RadiusY = 4, Margin = new Thickness(0, 2, 9, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly Dictionary<TileTab, (Button Button, StackPanel Page)> _tabs = new();
@@ -64,6 +64,11 @@ namespace Wv2Overlay.Ui
             designs.Children.Add(DesignText);
             designs.Children.Add(NextDesign);
             look.Children.Add(_designLine = Line("Design", designs));
+
+            SwapButton = new Button { Content = "\u21C4  Swap sides", ToolTip = "Puts the picture on the other side of the words. Grey while they are not beside each other" };
+            ToolTipService.SetShowOnDisabled(SwapButton, true);
+            SwapButton.Click += (_, __) => _layout.SwapSides(id);
+            look.Children.Add(_swapLine = Line("Words and picture", SwapButton));
 
             OverlayTrack.SetResourceReference(StyleProperty, "Segments");
             look.Children.Add(OverlayLine = Line("Overlay", OverlayTrack, Small("Moves the reading to another overlay")));
@@ -221,6 +226,7 @@ namespace Wv2Overlay.Ui
         public TextBlock DesignText { get; } = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = 48 };
         public Button PreviousDesign { get; }
         public Button NextDesign { get; }
+        public Button SwapButton { get; }
         public Button RemoveButton { get; }
 
         /// <summary>Null when it was not opened from another menu.</summary>
@@ -255,7 +261,8 @@ namespace Wv2Overlay.Ui
             ShowOverlays();
             UseForAllButton.IsEnabled = _layout.AllTiles().Any(t => t.Opacity != null);
             BackgroundLine.SetResourceReference(StyleProperty, tiles ? "Line" : "FirstLine");
-            _designLine.Visibility = Seen(tiles && tile!.HasChoice);
+            _designLine.Visibility = _swapLine.Visibility = Seen(tiles && tile!.HasChoice);
+            if (tile != null) SwapButton.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(tile.CanSwap)) { Source = tile });      // known once the tile is drawn
             if (Options != null)
             {
                 _colour.Fill = FaultViewModel.Frozen(_style.Style.Normal);
@@ -275,7 +282,7 @@ namespace Wv2Overlay.Ui
             FadeAutoButton.IsEnabled = tile.Fade != null;
             _fadeNote.Show(tile.Fade != null);
             for (int i = 0; i < Sizes.Length; i++) Mark(_sizes[i], tile.SizeText == Sizes[i].Letter);
-            int count = BoxDesigns.Count(Id, tile.Shown);
+            int count = BoxDesigns.Count(Id);
             DesignText.Text = $"{Math.Min(tile.Variant, count - 1) + 1} of {count}";
         }
 

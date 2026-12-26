@@ -57,7 +57,7 @@ namespace Wv2Overlay.Ui
                 AddReadingRequested += () => first.AddReadingRequested?.Invoke();
                 return;
             }
-            viewModel.Custom.OverlayPlace = () => new LayoutPiece(double.IsNaN(Left) ? 0 : Left, (double.IsNaN(Top) ? 0 : Top) + (_headerHidden ? 0 : ShapeLayout.HiddenHeaderSaves * Scale), Scale: Scale);      // a piece starts below the top row, so its tiles stay
+            viewModel.Custom.OverlayPlace = () => new LayoutPiece(double.IsNaN(Left) ? 0 : Left + _room, (double.IsNaN(Top) ? 0 : Top + _room) + (_headerHidden ? 0 : ShapeLayout.HiddenHeaderSaves * Scale), Scale: Scale);      // a piece starts below the top row, so its tiles stay
             viewModel.Custom.ShownArea = piece => Pieces.Windows is var all && piece < all.Count ? all[piece].ShownArea : null;
             ShowLayout(resize: false);
             viewModel.Custom.Changed += () => { Pieces.ShowOpacity(); ShowLayout(resize: true); };
@@ -313,7 +313,7 @@ namespace Wv2Overlay.Ui
         {
             get
             {
-                if (!_headerHidden || _first != null || _inPieces) return new Rect(Left, Top, Width, Height);
+                if (!_headerHidden || _first != null || _inPieces) return WithoutRoom;
                 double height = Height + ShapeLayout.HiddenHeaderSaves * Scale;
                 var area = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip());
                 return new Rect(Left, Math.Max(area.Top, Math.Min(Top, area.Bottom - height)), Width, height);
@@ -421,9 +421,9 @@ namespace Wv2Overlay.Ui
 
         private void UpdateScale()
         {
-            Scale = Math.Max(MinScale, Math.Min(ActualWidth / _designWidth, ActualHeight / ShownDesignHeight));
+            Scale = Math.Max(MinScale, Math.Min((ActualWidth - 2 * _room) / _designWidth, (ActualHeight - 2 * _room) / ShownDesignHeight));
             if (_headerHidden) Header.Height = ShapeLayout.HiddenHeaderPad * Scale;
-            bool tight = ActualWidth < _designWidth * Scale - 1;                       // the text has stopped shrinking (MinScale)
+            bool tight = ActualWidth - 2 * _room < _designWidth * Scale - 1;                       // the text has stopped shrinking (MinScale)
             if (_inPieces && IsFree) DrawHug();
             HeaderContent.Fit(ActualWidth - 2, _designWidth < NarrowHeader, tight);   // less the panel's border
         }
@@ -535,9 +535,7 @@ namespace Wv2Overlay.Ui
             try
             {
                 var areas = WorkAreasDip();
-                var current = new Rect(Left, Top, Width, Height);
-                var fixedRect = PlacementMath.Clamp(current, areas, MinWidth, MinHeight);
-                Apply(fixedRect);
+                Apply(WithRoomFor(PlacementMath.Clamp(WithoutRoom, areas, MinWidth, MinHeight)));
             }
             finally { _enforcing = false; }
         }
@@ -605,42 +603,6 @@ namespace Wv2Overlay.Ui
             return null;
         }
 
-        private void OnSizeClick(object sender, RoutedEventArgs e)
-        {
-            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.CycleSize(item.Id);
-            e.Handled = true;
-        }
-
-        private void OnOpacityClick(object sender, RoutedEventArgs e)
-        {
-            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.CycleOpacity(item.Id);
-            e.Handled = true;
-        }
-
-        private void OnStyleClick(object sender, RoutedEventArgs e)
-        {
-            var button = (System.Windows.Controls.Button)sender;
-            if (button.DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.ToggleStyle(item.Id, int.Parse((string)button.Tag));
-            e.Handled = true;
-        }
-
-        private void OnSwapClick(object sender, RoutedEventArgs e)
-        {
-            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.SwapSides(item.Id);
-            e.Handled = true;
-        }
-
-        private void OnRemoveClick(object sender, RoutedEventArgs e)
-        {
-            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.SetEnabled(item.Id, false);
-            e.Handled = true;
-        }
-
         private Point _pressPoint;
 
         // ---- A click on a reading, in every style -------------------------------------------------------
@@ -684,11 +646,11 @@ namespace Wv2Overlay.Ui
             if (!IsDragGesture(_pressedAt, OnScreen(e))) Dispatcher.BeginInvoke(() => ReadingClicked?.Invoke(id));      // once the press has been let go of
         }
 
-        /// <summary>The reading under the pointer; null for a button, a grip, the header and empty space.</summary>
+        /// <summary>The reading under the pointer; null for a grip, the header and empty space.</summary>
         private string? ReadingAt(MouseEventArgs e)
         {
             var on = e.OriginalSource as DependencyObject;
-            if (IsInsideButton(on) || on is System.Windows.Shapes.Shape { Tag: string }) return null;      // the grips are shapes with a name
+            if (on is System.Windows.Shapes.Shape { Tag: string }) return null;      // the grips are shapes with a name
             return Format.ShowAs switch
             {
                 ShowAs.Bar => CustomBar.ReadingAt(e.GetPosition(CustomBar)),
@@ -714,13 +676,13 @@ namespace Wv2Overlay.Ui
             _pressPoint = e.GetPosition(this);
             var edge = ((OverlayViewModel)DataContext).Edits(Piece) && IsFree ? (e.OriginalSource as FrameworkElement)?.Tag switch
             {
-                "BoxR" => ResizeEdge.Right, "BoxB" => ResizeEdge.Bottom, "BoxBR" => ResizeEdge.Right | ResizeEdge.Bottom, _ => ResizeEdge.None,
+                string tag when tag.StartsWith("Box") => EdgeOf(tag[3..]), _ => ResizeEdge.None,
             } : ResizeEdge.None;
             _mayTake = edge == ResizeEdge.None;
             if (!_mayTake) BeginBoxResize((FrameworkElement)sender, edge, e);
         }
 
-        /// <summary>Free: a grip on the right, the bottom or the corner of a tile was pressed.</summary>
+        /// <summary>Free: a grip on a side or a corner of a tile was pressed.</summary>
         private void BeginBoxResize(FrameworkElement source, ResizeEdge edge, MouseButtonEventArgs e)
         {
             if (source.DataContext is not CustomItemViewModel item) return;
@@ -756,19 +718,13 @@ namespace Wv2Overlay.Ui
             Math.Abs(now.X - pressed.X) >= SystemParameters.MinimumHorizontalDragDistance ||
             Math.Abs(now.Y - pressed.Y) >= SystemParameters.MinimumVerticalDragDistance;
 
-        private static bool IsInsideButton(DependencyObject? d)
-        {
-            while (d != null) { if (d is System.Windows.Controls.Primitives.ButtonBase) return true; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d); }
-            return false;
-        }
-
         private TileDrag? _tileDrag;
         private bool _mayTake;      // one press takes a tile once: after Esc the button is still down
 
         private void OnItemMouseMove(object sender, MouseEventArgs e)
         {
             var vm = (OverlayViewModel)DataContext;
-            if (_tileDrag != null || !_mayTake || !vm.Edits(Piece) || e.LeftButton != MouseButtonState.Pressed || IsInsideButton(e.OriginalSource as DependencyObject)
+            if (_tileDrag != null || !_mayTake || !vm.Edits(Piece) || e.LeftButton != MouseButtonState.Pressed
                 || !IsDragGesture(_pressPoint, e.GetPosition(this)) || FindItem((DependencyObject)sender) is not { } item) return;
             var source = (FrameworkElement)sender;
             _mayTake = false;
@@ -843,15 +799,18 @@ namespace Wv2Overlay.Ui
 
         private void OnHandleDown(object sender, MouseButtonEventArgs e)
         {
-            var edge = ((FrameworkElement)sender).Tag switch
-            {
-                "L" => ResizeEdge.Left, "R" => ResizeEdge.Right, "T" => ResizeEdge.Top, "B" => ResizeEdge.Bottom,
-                "TL" => ResizeEdge.Top | ResizeEdge.Left, "TR" => ResizeEdge.Top | ResizeEdge.Right,
-                "BL" => ResizeEdge.Bottom | ResizeEdge.Left, "BR" => ResizeEdge.Bottom | ResizeEdge.Right,
-                _ => ResizeEdge.None,
-            };
+            var edge = EdgeOf(((FrameworkElement)sender).Tag as string);
             if (edge != ResizeEdge.None) BeginDrag(edge, (UIElement)sender, e);
         }
+
+        /// <summary>The side or corner a handle is named after, such as L or TR.</summary>
+        private static ResizeEdge EdgeOf(string? name) => name switch
+        {
+            "L" => ResizeEdge.Left, "R" => ResizeEdge.Right, "T" => ResizeEdge.Top, "B" => ResizeEdge.Bottom,
+            "TL" => ResizeEdge.Top | ResizeEdge.Left, "TR" => ResizeEdge.Top | ResizeEdge.Right,
+            "BL" => ResizeEdge.Bottom | ResizeEdge.Left, "BR" => ResizeEdge.Bottom | ResizeEdge.Right,
+            _ => ResizeEdge.None,
+        };
 
         /// <summary>The title bar beside this piece was pressed: the piece moves along.</summary>
         internal void BeginMove(UIElement source, MouseButtonEventArgs e, HeaderWindow title)
@@ -872,7 +831,7 @@ namespace Wv2Overlay.Ui
             var to = new Point(_title!.Left, _title.Top) + _hold;
             if ((to - Pointer()).Length < 2) return;
             MovePointer(to);
-            _dragStartRect = new Rect(Left, Top, Width, Height);
+            _dragStartRect = WithoutRoom;
             _dragStartMouse = to;
         }
 
@@ -899,7 +858,7 @@ namespace Wv2Overlay.Ui
             StayHere();
             BeforeDrag = Custom.ToSettings();
             _dragEdge = edge;
-            _dragStartRect = new Rect(Left, Top, Width, Height);
+            _dragStartRect = WithoutRoom;
             _dragStartMouse = Pointer();
             if (_inPieces) Pieces.StartSizing(this, ArmOf(source, edge));
             source.CaptureMouse();
@@ -934,7 +893,7 @@ namespace Wv2Overlay.Ui
                 return;
             }
             bool below = _title?.IsBelow == true;
-            Apply(rect);
+            Apply(WithRoomFor(rect));
             if (_title != null && _title.IsBelow != below) HoldTitle();
             if (_dragEdge == ResizeEdge.Move) Pieces.ShowMeeting(this, Pointer());
         }

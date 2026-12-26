@@ -37,6 +37,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Asks whether to remove one overlay, and does it.</summary>
         public Action<int>? RemoveOverlay { get; set; }
 
+        /// <summary>Opens Settings, in place of the menu.</summary>
+        public Action? OpenSettings { get; set; }
+
         /// <summary>Starts another overlay that looks like the one given.</summary>
         public Action<int>? AddOverlay { get; set; }
 
@@ -121,14 +124,14 @@ namespace Wv2Overlay.Ui
             Replace(() =>
             {
                 _layout.MarkedPiece = _layout.PieceCount;
-                return new OverlayPanel(_overlay, _layout.PieceCount, _options, ResetOverlay, RemoveOverlay, _foldedOpen, FromList, SetUpFps, AddOverlay, made);
+                return new OverlayPanel(_overlay, _layout.PieceCount, _options, ResetOverlay, RemoveOverlay, _foldedOpen, FromList, SetUpFps, AddOverlay, made, OpenSettings);
             }, Rect.Union(like, made.Box));
         }
 
         private void OpenOverlay(int piece, Rect overlay, Point? at = null) => Replace(() =>
         {
             _layout.MarkedPiece = piece;
-            return new OverlayPanel(_overlay, piece, _options, ResetOverlay, RemoveOverlay, _foldedOpen, FromList, SetUpFps, AddOverlay);
+            return new OverlayPanel(_overlay, piece, _options, ResetOverlay, RemoveOverlay, _foldedOpen, FromList, SetUpFps, AddOverlay, openSettings: OpenSettings);
         }, overlay, at);
 
         /// <summary>The menu is asked for at an overlay. At another one than before, the place the user gave it no longer counts.</summary>

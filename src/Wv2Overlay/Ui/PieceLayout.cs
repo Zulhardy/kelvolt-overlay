@@ -143,6 +143,8 @@ namespace Wv2Overlay.Ui
         /// <summary>The box that grew stays; the ones it now covers go the way it grew, or right or down, whichever is less, and push on what is there.</summary>
         public static IReadOnlyList<Rect> MakeRoom(IReadOnlyList<Rect> boxes, int grown, ResizeEdge way = ResizeEdge.Right | ResizeEdge.Bottom)
         {
+            if ((way & (ResizeEdge.Left | ResizeEdge.Top)) != 0)
+                return MakeRoom(boxes.Select(b => FreeLayout.Mirrored(b, way)).ToList(), grown, FreeLayout.Mirrored(way)).Select(b => FreeLayout.Mirrored(b, way)).ToList();
             var result = boxes.ToArray();
             var placed = new List<Rect> { boxes[grown] };
             foreach (int i in Enumerable.Range(0, boxes.Count).Where(i => i != grown).OrderBy(i => boxes[i].X + boxes[i].Y))

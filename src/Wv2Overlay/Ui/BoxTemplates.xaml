@@ -10,7 +10,7 @@
 
     <!-- A box of the layout or of an alert, painted in the design its size and choice give it. -->
     <DataTemplate x:Key="BoxTemplate" DataType="{x:Type ui:CustomItemViewModel}">
-        <ui:BoxArt x:Name="Art" Box="{Binding}" Design="{Binding Design}" Swapped="{Binding Swapped}"
+        <ui:BoxArt x:Name="Art" Box="{Binding}" Design="{Binding Design}" Swapped="{Binding Swapped}" Scale="{Binding Scale, ElementName=Root}"
                    Margin="{Binding Scale, ElementName=Root, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
                    Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"
                    FpsRevision="{Binding DataContext.FpsRevision, ElementName=Root}"

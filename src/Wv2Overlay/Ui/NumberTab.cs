@@ -13,11 +13,11 @@ namespace Wv2Overlay.Ui
     /// </summary>
     public sealed class NumberTab : Window
     {
-        public const double Side = 24, WideSide = 68, Gap = 3, Low = Side, Tall = 2 * Side + Gap;
+        public const double Side = 34, WideSide = 88, Gap = 3, Low = Side, Tall = 2 * Side + Gap;
         private static readonly Brush Blue = FaultViewModel.Frozen("#17A9E1"), Dark = FaultViewModel.Frozen("#1B2833"), Edge = FaultViewModel.Frozen("#5B7083"), Ink = FaultViewModel.Frozen("#0B131B");
-        private readonly TextBlock _number = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _number = new TextBlock { FontSize = 19, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         private readonly Border _tab;
-        private readonly TextBlock _hidden = new TextBlock { Text = "Hidden", FontSize = 11.5, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+        private readonly TextBlock _hidden = new TextBlock { Text = "Hidden", FontSize = 13, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
 
         /// <param name="pick">New readings go to this overlay.</param>
         /// <param name="menu">Opens the menu of this overlay.</param>
@@ -31,7 +31,7 @@ namespace Wv2Overlay.Ui
             Cursor = Cursors.Hand;
             _number.Text = number.ToString();
             Wrench = IconButton(IconArt.Wrench, menu);
-            _tab = new Border { Height = Side, Margin = new Thickness(0, 0, 0, Gap), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Child = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { _number, _hidden } } };
+            _tab = new Border { Height = Side, Margin = new Thickness(0, 0, 0, Gap), CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1), Child = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { _number, _hidden } } };
             _tab.MouseLeftButtonDown += (_, e) => { pick(); e.Handled = true; };
             Content = new StackPanel { Children = { _tab, Wrench } };
             HasNumber = true;
@@ -42,8 +42,8 @@ namespace Wv2Overlay.Ui
             var icon = new System.Windows.Shapes.Path { Data = art, Stroke = Brushes.White, StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
             var button = new Border
             {
-                Width = Side, Height = Side, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Background = Dark, BorderBrush = Edge, HorizontalAlignment = HorizontalAlignment.Left,
-                Child = new Viewbox { Width = 15, Height = 15, Child = new Canvas { Width = 24, Height = 24, Children = { icon } } },
+                Width = Side, Height = Side, CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1), Background = Dark, BorderBrush = Edge, HorizontalAlignment = HorizontalAlignment.Left,
+                Child = new Viewbox { Width = 21, Height = 21, Child = new Canvas { Width = 24, Height = 24, Children = { icon } } },
             };
             button.MouseEnter += (_, __) => { button.Background = button.BorderBrush = Blue; icon.Stroke = Ink; };
             button.MouseLeave += (_, __) => { (button.Background, button.BorderBrush) = (Dark, Edge); icon.Stroke = Brushes.White; };

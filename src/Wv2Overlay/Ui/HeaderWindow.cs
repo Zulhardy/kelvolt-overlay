@@ -11,8 +11,8 @@ namespace Wv2Overlay.Ui
     public sealed class HeaderWindow : Window
     {
         /// <summary>Design units: the row's height, the least width that holds the handle and the buttons, and the width that has room for the words too.</summary>
-        private const double RowHeight = 34, LeastWidth = 205, WordsWidth = 400;
-        private const double LeastScale = 0.8;      // on a tiny piece the buttons can still be hit
+        private const double RowHeight = 34, LeastWidth = 235, WordsWidth = 430;
+        private const double Larger = 1.2, LeastScale = 1;      // than its piece, and on a tiny one still large enough: the buttons are easy to hit
 
         private readonly SolidColorBrush _brush = new(Colors.Black);
         private readonly Border _panel;
@@ -48,7 +48,7 @@ namespace Wv2Overlay.Ui
             bool? held = piece.IsMovedByTitle ? IsBelow : null;
             _beside = piece;
             _brush.Opacity = Math.Max(0.05, opacity);      // Windows lets clicks fall through what is not drawn at all
-            double scale = Math.Max(LeastScale, piece.Scale);
+            double scale = Math.Max(LeastScale, piece.Scale * Larger);
             var size = new Size(Math.Max(piece.Bounds.Width, LeastWidth * scale), RowHeight * scale + 2);
             var others = piece.Pieces.Windows.Where(w => w != piece && w.IsShown).Select(w => w.Bounds).ToList();
             var spot = PlacementMath.TitleSpot(piece.Bounds, size, PlacementMath.PickArea(piece.Bounds, MainWindow.WorkAreasDip()), others, held);

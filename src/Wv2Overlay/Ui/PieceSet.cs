@@ -169,7 +169,7 @@ namespace Wv2Overlay.Ui
                 tab.HasNumber = several;
                 tab.SaysHidden = w.IsFaint;
                 // the panel of Free has gaps: beside the first and the last tile of its top
-                var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => w.ToScreen(Rect.Inflate(t.Box, FreeLayout.Pad, FreeLayout.Pad))).ToList() : new List<Rect>();
+                var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => Rect.Inflate(w.ToScreen(t.Box), w.PanelPad, w.PanelPad)).ToList() : new List<Rect>();
                 if (boxes.Count == 0) boxes.Add(w.Bounds);      // also while a layout is being opened, and its windows are still those of the last one
                 double top = boxes.Min(b => b.Y) + 1;
                 var row = boxes.Where(b => b.Y <= top).ToList();
@@ -204,7 +204,7 @@ namespace Wv2Overlay.Ui
             if (!_custom.ShowsPieces) return null;
             var own = Shape(moved);
             var others = Windows.Where(w => w != moved && w.IsShown).ToList();
-            if (others.FirstOrDefault(w => Shape(w).Any(r => Rect.Inflate(r, FreeLayout.Pad * w.Scale, FreeLayout.Pad * w.Scale).Contains(pointer))) is { } under) return under;
+            if (others.FirstOrDefault(w => Shape(w).Any(r => Rect.Inflate(r, w.PanelPad, w.PanelPad).Contains(pointer))) is { } under) return under;
             return others.Select(w => (Window: w, Covered: Covered(own, Shape(w)))).Where(o => o.Covered >= 1.0 / 3).OrderByDescending(o => o.Covered).FirstOrDefault().Window;
 
             // the panel of Free has gaps: only its tiles count
@@ -400,6 +400,8 @@ namespace Wv2Overlay.Ui
             }
         }
 
+        private const double BarBetween = 54;      // room for the title bar
+
         /// <summary>Everything at its starting size, the pieces below each other from the starting place.</summary>
         internal void Reset(Point start)
         {
@@ -407,7 +409,7 @@ namespace Wv2Overlay.Ui
             {
                 w.StayHere();
                 _custom.SetPlace(w.Piece, new LayoutPiece(start.X, start.Y, Scale: 1));
-                start.Y += w.ShownBounds.Height + 46;      // the title bar fits between
+                start.Y += w.ShownBounds.Height + BarBetween;
             }
         }
 
@@ -419,7 +421,7 @@ namespace Wv2Overlay.Ui
             _custom.SetPlace(piece, new LayoutPiece(start.X, start.Y, Scale: 1));
             var others = Windows.Where(w => w != window && w.IsShown).Select(w => w.ShownBounds).OrderBy(b => b.Top).ToList();
             var at = window.ShownBounds;
-            foreach (var other in others) if (at.IntersectsWith(other)) at.Y = other.Bottom + 46;
+            foreach (var other in others) if (at.IntersectsWith(other)) at.Y = other.Bottom + BarBetween;
             if (at.Top != window.ShownBounds.Top) _custom.SetPlace(piece, _custom.PlaceOf(piece) with { Top = at.Top });
         }
 

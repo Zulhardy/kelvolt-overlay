@@ -30,7 +30,7 @@ namespace Wv2Overlay.Ui
         // Gauge ranges for the non-pin tiles: 600 W cable rating, 600 W / 12 V = 50 A, 14 V, 100 °C.
         private const double MaxCurrentA = 50, MaxPowerW = 600, MaxVoltageV = 14, MaxTempC = 100;
         private static readonly string[] FaultLabels =
-            { "Sensor Over-Temp", "Over-Current", "Wire Over-Current", "Over-Power", "Current Imbalance" };
+            { "Sensor temp", "Current", "Wire current", "Power", "Imbalance" };
 
         public OverlayViewModel(CustomLayoutSettings? custom = null)
             : this(custom == null ? null : new[] { new NamedCustomLayout("Custom 1", custom) }, 0) { }
@@ -250,7 +250,7 @@ namespace Wv2Overlay.Ui
             var onScreen = BoxesOnScreen();
             var ids = _monitor.Ids.Where(onScreen.Contains).ToList();
             if (_alerts.Show == AlertShow.TrippedAndChosen) ids.AddRange(onScreen.Where(i => (_alerts.Extra?.Contains(i) ?? false) && !ids.Contains(i)));
-            static string Key(CustomItemViewModel b) => $"{b.Id} {b.Span} {b.Variant} {b.Swapped} {b.Opacity} {b.Box.Width:0.#}x{b.Box.Height:0.#} {b.IsText} {b.IsBar} {b.Ink}";
+            static string Key(CustomItemViewModel b) => $"{b.Id} {b.Span} {b.Variant} {b.Swapped} {b.Opacity} {b.Box.Width:0.#}x{b.Box.Height:0.#} {b.IsText} {b.IsBar} {b.Ink} {b.SizedByBox}";
             // a box that is already up stays the same object, so only the others fade in or out
             var boxes = ids.Select(id => AlertBox(id, _alerts.LookOf(id))).Select(b => AlertBoxes.FirstOrDefault(up => Key(up) == Key(b)) ?? b).ToList();
             string key = string.Join("|", boxes.Select(Key));
@@ -282,7 +282,7 @@ namespace Wv2Overlay.Ui
             else if (bar) size = AlertBarArt.SizeOf(source, id);
             return new CustomItemViewModel(id, info.Title, span, source.ResolveTile(id), own?.Opacity, variant, look == null && (own?.Swapped ?? false))
             {
-                IsText = text, IsBar = bar, Free = new System.Windows.Rect(size),
+                IsText = text, IsBar = bar, Free = new System.Windows.Rect(size), SizedByBox = look == null && own != null && format.IsFree,
                 Ink = bar || (look == null && format.ShowAs == ShowAs.Bar) ? ReadingView.Bar : ReadingView.Text,
             };
         }
@@ -372,7 +372,7 @@ namespace Wv2Overlay.Ui
         public bool NeedsGlide => (_visible && Custom.Tiles.Any(t => Custom.FormatOf(t.Piece).ShowAs == ShowAs.Tiles && Moves(t.Design)))
             || (_stripVisible && AlertBoxes.Any(t => !t.IsText && !t.IsBar && Moves(t.Design)));
 
-        private bool Moves(BoxDesign design) => BoxDesigns.ShowsGraph(design) || (BoxDesigns.ShowsFans(design) && FanTrends.Any(f => f.Value > 0));
+        private bool Moves(TileDesign design) => BoxDesigns.ShowsGraph(design) || (BoxDesigns.ShowsFans(design) && FanTrends.Any(f => f.Value > 0));
 
         /// <summary>Counts FPS readings: four a second, so only their own boxes redraw on them.</summary>
         public int FpsRevision { get => _fpsRevision; private set => Set(ref _fpsRevision, value); }
@@ -753,6 +753,9 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>What stands under the name: a fan that stands still while others turn, or else the percentage.</summary>
+        /// <summary>A fan stands still while others turn, which the caption then says.</summary>
+        public bool FanStopped => FanTrends.Any(f => f.Value == 0) && FanTrends.Any(f => f.Value > 0);
+
         private static string FanNote(GpuSensorReading reading)
         {
             var speeds = reading.FanRpms ?? Array.Empty<double>();

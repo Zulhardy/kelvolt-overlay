@@ -107,7 +107,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Where another overlay starts: beside the one it was asked for at (right, left, below, above), or else beside any other, where it covers none. With no room at all it goes in the middle.</summary>
         public static Point NewSpot(Rect from, Size size, IReadOnlyList<Rect> all, IReadOnlyList<Rect> workAreas)
         {
-            const double gap = 46;      // the title bar, or the number and wrench, fit between
+            const double gap = 54;      // the title bar, or the number and wrench, fit between
             if (workAreas.Count == 0) return new Point(from.Right + gap, from.Top);
             Rect area = PickArea(from, workAreas);
             IEnumerable<Point> Beside(Rect r) => new[]

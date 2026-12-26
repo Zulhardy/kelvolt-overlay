@@ -32,7 +32,7 @@ namespace Wv2Overlay.Ui
         private readonly OverlayViewModel _sample;
         private readonly Border _panel;
         private readonly Canvas _inside = new Canvas();
-        private readonly Dictionary<string, (Canvas Holder, BoxArt Art, TextBlock Size, FrameworkElement Buttons)> _tiles = new();
+        private readonly Dictionary<string, (Canvas Holder, BoxArt Art, FrameworkElement Chosen)> _tiles = new();
         private readonly Dictionary<string, (Border Frame, FrameworkElement Glyph)> _icons = new();
         private readonly Path _mouse;
         private readonly Ellipse _ring;
@@ -155,7 +155,7 @@ namespace Wv2Overlay.Ui
                 var slot = new[] { SlotA, SlotB, SlotC }[i++];
                 Move(tile.Holder, slot.X, slot.Y);
                 Widen(tile, TileWidth);
-                tile.Buttons.Visibility = Visibility.Collapsed;
+                tile.Chosen.Visibility = Visibility.Collapsed;
                 Fade(tile.Holder, 1);
             }
         }
@@ -163,7 +163,7 @@ namespace Wv2Overlay.Ui
         private string Tiles(int frame)
         {
             var (core, load, power) = (_tiles["gpuCore"], _tiles["gpuLoad"], _tiles["gpuPower"]);
-            if (frame < 4) (frame == 3 ? power : core).Buttons.Visibility = Visibility.Visible;      // only on the tile the mouse is on
+            if (frame is 0 or 2 or 3) (frame == 3 ? power : core).Chosen.Visibility = Visibility.Visible;
             if (frame >= 1) Move(load.Holder, SlotA.X, SlotA.Y);
             if (frame == 1) { Move(core.Holder, SlotB.X, SlotB.Y); Point(Left + 225, Top + 52, true); return "Drag"; }
             if (frame >= 2)
@@ -173,12 +173,12 @@ namespace Wv2Overlay.Ui
                 Widen(core, PanelWidth - 16);
                 Move(power.Holder, SlotB.X, SlotB.Y);
             }
-            if (frame == 2) { Point(Left + SlotC.X + 14, Top + SlotC.Y + 14, true); return "Large"; }
-            if (frame >= 3) Set(power, AlertShape.Small, 1);
-            if (frame == 3) { Point(Left + SlotB.X + TileWidth - 7, Top + SlotB.Y + 44, true); return "Another design"; }
+            if (frame == 2) { Point(Left + SlotC.X + 80, Top + SlotC.Y + 30, true); return "Size: Large"; }
+            if (frame >= 3) Set(power, AlertShape.Small, TileDesign.Ring);
+            if (frame == 3) { Point(Left + SlotB.X + 80, Top + SlotB.Y + 30, true); return "Another design"; }
             if (frame == 4) { Point(330, SceneHeight - 16, true); return "✓ Saved"; }
-            Point(Left + SlotA.X + 80, Top + SlotA.Y + 30, false);
-            return "Buttons appear";
+            Point(Left + SlotA.X + 80, Top + SlotA.Y + 30, true);
+            return "Click a tile for its menu";
         }
 
         private string Separate(int frame)
@@ -318,27 +318,12 @@ namespace Wv2Overlay.Ui
         private void AddTile(string id)
         {
             var art = new BoxArt { Overlay = _sample, Height = TileHeight };
-            var size = new TextBlock { Text = "S", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Dark, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var buttons = new Grid { Height = TileHeight };      // in the corners, as on the overlay
-            void Button(TextBlock content, HorizontalAlignment side, VerticalAlignment edge, double inset = 3)
-            {
-                content.Foreground = Dark;
-                buttons.Children.Add(new Border
-                {
-                    Width = 15, Height = 15, Background = Blue, CornerRadius = new CornerRadius(3), Child = content, HorizontalAlignment = side, VerticalAlignment = edge, Margin = new Thickness(inset, 3, inset, 3),
-                });
-            }
-            TextBlock Sign(string text) => new TextBlock { Text = text, FontSize = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            Button(size, HorizontalAlignment.Left, VerticalAlignment.Top);
-            Button(Sign("◐"), HorizontalAlignment.Left, VerticalAlignment.Bottom);
-            Button(Sign("✕"), HorizontalAlignment.Right, VerticalAlignment.Top);
-            Button(Sign("▶"), HorizontalAlignment.Right, VerticalAlignment.Bottom);
-            Button(Sign("◀"), HorizontalAlignment.Right, VerticalAlignment.Bottom, 20);
+            var chosen = new Rectangle { Height = TileHeight, RadiusX = 6, RadiusY = 6, Stroke = Brushes.White, StrokeThickness = 2 };      // its menu is open, as on the overlay
             var holder = new Canvas { Height = TileHeight };
             holder.Children.Add(art);
-            holder.Children.Add(buttons);
+            holder.Children.Add(chosen);
             _inside.Children.Add(holder);
-            _tiles[id] = (holder, art, size, buttons);
+            _tiles[id] = (holder, art, chosen);
         }
 
         private static double IconLeft(int i) => PanelWidth - 100 + i * 24;
@@ -435,20 +420,18 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        private void Set((Canvas Holder, BoxArt Art, TextBlock Size, FrameworkElement Buttons) tile, AlertShape shape, int design = 0)
+        private void Set((Canvas Holder, BoxArt Art, FrameworkElement Chosen) tile, AlertShape shape, TileDesign design = TileDesign.Fill)
         {
             string id = _tiles.First(t => t.Value.Art == tile.Art).Key;
-            int span = new AlertLook(shape).Span;
-            var box = _sample.AlertBox(id, new AlertLook(shape, BoxDesigns.For(id, span, design).ToString()), _sample);
+            var box = _sample.AlertBox(id, new AlertLook(shape, design.ToString()), _sample);
             (tile.Art.Box, tile.Art.Design) = (box, box.Design);
-            tile.Size.Text = shape.ToString()[..1];
             tile.Art.InvalidateVisual();
         }
 
-        private void Widen((Canvas Holder, BoxArt Art, TextBlock Size, FrameworkElement Buttons) tile, double width)
+        private void Widen((Canvas Holder, BoxArt Art, FrameworkElement Chosen) tile, double width)
         {
             _goals[(tile.Art, WidthProperty)] = width;
-            _goals[(tile.Buttons, WidthProperty)] = width;
+            _goals[(tile.Chosen, WidthProperty)] = width;
         }
 
         private static void Turn(Border toggle, bool on)

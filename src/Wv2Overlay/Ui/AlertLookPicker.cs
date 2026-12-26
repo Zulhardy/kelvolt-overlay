@@ -84,8 +84,8 @@ namespace Wv2Overlay.Ui
             var look = Look;
             for (int i = 0; i < Shapes.Length; i++) Mark(_shapes[Shapes[i].Text], Shapes[i].Shape == look?.Shape, "Segment");
             _unused.Visibility = _overlay.Alerts.Show == AlertShow.Everything ? Visibility.Visible : Visibility.Collapsed;
-            var designs = look is { IsTile: true } ? BoxDesigns.Options(_id, look.Span) : Array.Empty<BoxDesign>();
-            if (designs.Length < 2) designs = Array.Empty<BoxDesign>();
+            var designs = look is { IsTile: true } ? BoxDesigns.Options(_id) : Array.Empty<TileDesign>();
+            if (designs.Length < 2) designs = Array.Empty<TileDesign>();
             string now = designs.Length == 0 ? "" : $"{look!.Shape} {AlertSample.Key(_overlay, _id)}";
             if (now != _drawn) { _drawn = now; Draw(designs, look); }
             _pictures.Visibility = designs.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -98,7 +98,7 @@ namespace Wv2Overlay.Ui
             AutomationProperties.SetItemStatus(button, on ? "Chosen" : "");
         }
 
-        private void Draw(BoxDesign[] designs, AlertLook? look)
+        private void Draw(TileDesign[] designs, AlertLook? look)
         {
             _pictures.Children.Clear();
             if (designs.Length == 0) return;

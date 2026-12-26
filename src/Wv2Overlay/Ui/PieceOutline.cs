@@ -57,10 +57,11 @@ namespace Wv2Overlay.Ui
         public readonly record struct Corner(Point At, Vector Out, Geometry Strip);
 
         /// <param name="arm">How far along each side the strip goes; a short side gives its two corners half each.</param>
-        public static IReadOnlyList<Corner> Corners(IReadOnlyList<Rect> boxes, double pad, double arm)
+        /// <param name="clear">How much of the panel along the readings the strips leave free.</param>
+        public static IReadOnlyList<Corner> Corners(IReadOnlyList<Rect> boxes, double pad, double arm, double clear = 0)
         {
             var corners = new List<Corner>();
-            double wide = Math.Max(7, pad);
+            double wide = Math.Max(7, pad - clear);
             foreach (var loop in Loops(boxes, pad))
                 for (int i = 0; i < loop.Count; i++)
                 {

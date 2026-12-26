@@ -27,25 +27,29 @@ namespace Wv2Overlay.Ui
         public int Line { get; set; }
 
         private bool _swapped;
-        /// <summary>The two halves of a Medium design are the other way round.</summary>
+        /// <summary>The picture is on the left of the words.</summary>
         public bool Swapped { get => _swapped; set => Set(ref _swapped, value); }
-        public bool CanSwap => BoxDesigns.CanSwap(Design);
+        public bool CanSwap => BoxDesigns.HasPicture(Design) && IsWide;
+
+        private bool? _wide;
+        /// <summary>The tile has its picture beside the words, as its drawing last found; before that, by its size.</summary>
+        public bool IsWide { get => _wide ?? Shown >= 6; set { if (_wide == value) return; _wide = value; Raise(nameof(CanSwap)); } }
 
         private int _variant;
 
-        /// <summary>Which of the designs the box's size offers is chosen: 0 the first, 1 the second, 2 the third where there is one (see <see cref="BoxDesigns"/>).</summary>
+        /// <summary>Which of the reading's designs is chosen, counted from 0 (see <see cref="BoxDesigns"/>).</summary>
         public int Variant { get => _variant; set { if (Set(ref _variant, value)) { Raise(nameof(Design)); Raise(nameof(CanSwap)); Raise(nameof(IsAlt)); } } }
 
         /// <summary>True when the second design is chosen.</summary>
         public bool IsAlt { get => _variant == 1; set => Variant = value ? 1 : 0; }
 
-        public BoxDesign Design => BoxDesigns.For(Id, Shown, _variant);
-        public bool HasChoice => BoxDesigns.HasChoice(Id, Shown);
+        public TileDesign Design => BoxDesigns.For(Id, _variant);
+        public bool HasChoice => BoxDesigns.HasChoice(Id);
 
         private int? _placed;
 
         /// <summary>The size the layout shape gives the box (a Column makes every box the column's width); null until the layout has placed it.</summary>
-        public int? Placed { get => _placed; set { if (Set(ref _placed, value)) { Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(CanSwap)); Raise(nameof(HasChoice)); RaiseSize(); } } }
+        public int? Placed { get => _placed; set { if (Set(ref _placed, value)) { Raise(nameof(Shown)); Raise(nameof(CanSwap)); RaiseSize(); } } }
 
         private Rect? _free;
 
@@ -66,38 +70,32 @@ namespace Wv2Overlay.Ui
 
         private bool _sizedByBox;
 
-        /// <summary>True in the Free layout, where the S/M/L button reads the box's width rather than its grid size.</summary>
-        public bool SizedByBox { set { if (_sizedByBox == value) return; _sizedByBox = value; RaiseSize(); } }
+        /// <summary>True in the Free layout, where S, M or L reads the box's width rather than its grid size, and a small tile shows only the highest pin.</summary>
+        public bool SizedByBox { get => _sizedByBox; set { if (_sizedByBox == value) return; _sizedByBox = value; RaiseSize(); } }
 
-        private void RaiseSize() { Raise(nameof(SizeText)); Raise(nameof(SizeTip)); }
+        private void RaiseSize() => Raise(nameof(SizeText));
 
         /// <summary>The size the box is laid out and drawn at: the one the layout placed it at, else its own.</summary>
         public int Shown => _placed ?? _span;
 
         /// <summary>Box-background override (0..1); null follows the setting for all tiles.</summary>
-        public double? Opacity { get => _opacity; set { if (Set(ref _opacity, value)) { Raise(nameof(OpacityTip)); Raise(nameof(OpacityText)); } } }
+        public double? Opacity { get => _opacity; set => Set(ref _opacity, value); }
 
         private bool? _fade;
 
         /// <summary>Whether the text and bars fade along with the tile; null follows the setting for all tiles.</summary>
         public bool? Fade { get => _fade; set => Set(ref _fade, value); }
 
-        /// <summary>Shown on the box's opacity button while editing: "Global" or the percentage.</summary>
-        public string OpacityText => _opacity is double o ? $"{o:P0}" : "Global";
-
-        /// <summary>S, M or L: the box's own size (a Column draws every box at the column's width, but this is still what the button changes).</summary>
+        /// <summary>S, M or L: the box's own size (a Column draws every box at the column's width, but this is still what the menu changes).</summary>
         public string SizeText => SizeClass >= ComponentCatalog.Columns ? "L" : SizeClass >= 6 ? "M" : "S";
 
         private int SizeClass => _sizedByBox ? Shown : _span;
 
-        public string SizeTip => "Tile size: " + (SizeText == "L" ? "Large" : SizeText == "M" ? "Medium" : "Small") + " \u2013 click to change";
-
-        public string OpacityTip => "Tile opacity: " + (_opacity is double o ? $"{o:P0}" : "Global setting in Appearance menu") + " \u2013 click to change";
         public string Id { get; }
         public string Title { get; }
         /// <summary>Null for the pins block, which renders from <see cref="OverlayViewModel.Tiles"/>.</summary>
         public TileViewModel? Tile { get; }
-        public int Span { get => _span; set { if (Set(ref _span, value)) { _placed = null; Raise(nameof(SizeText)); Raise(nameof(SizeTip)); Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(CanSwap)); Raise(nameof(HasChoice)); } } }
+        public int Span { get => _span; set { if (Set(ref _span, value)) { _placed = null; Raise(nameof(SizeText)); Raise(nameof(Shown)); Raise(nameof(CanSwap)); } } }
     }
 
     /// <summary>The user-arranged layout: the ordered tiles.</summary>
@@ -648,13 +646,13 @@ namespace Wv2Overlay.Ui
             return tile.Free is { } own && FormatOf(tile.Piece).IsFree ? own.Size : StandardSize(tile.Span, FreeBoxes(AllTiles().Where(t => t.Piece == piece && t.Id != id)));
         }
 
-        /// <summary>The size of a new box, or of one whose size button was pressed: as tall as most of the others.</summary>
+        /// <summary>The size of a new box, or of one whose size was picked: as tall as most of the others.</summary>
         private static Size StandardSize(int span, IReadOnlyList<Rect> others) => new Size(span * ShapeLayout.DesignWidthUnits / SpanLayout.Columns,
             others.Count == 0 ? ShapeLayout.RoomyRow : others.GroupBy(b => Math.Round(b.Height)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().First().Height);
 
         private Dictionary<CustomItemViewModel, Rect>? _beforeResize;
 
-        /// <summary>A side or the corner of a box is dragged; the others make room, counted from how they were when it began.</summary>
+        /// <summary>A side or a corner of a box is dragged; the others make room, counted from how they were when it began.</summary>
         /// <param name="start">The box when it began.</param>
         /// <param name="most">What the piece may cover: the screen. A step that goes past it does nothing.</param>
         public void ResizeBox(string id, Rect start, ResizeEdge edge, Vector delta, Size? most = null)
@@ -709,7 +707,7 @@ namespace Wv2Overlay.Ui
             ForgetCorners();
         }
 
-        /// <summary>A size button press in Free: the standard size.</summary>
+        /// <summary>A size picked in Free: the standard size.</summary>
         private void ResizeToStandard(CustomItemViewModel item, int span) =>
             Grow(item, new Rect(item.Box.Location, StandardSize(span, FreeBoxes(AllTiles().Where(t => t.Piece == item.Piece && t != item)))));
 
@@ -1038,25 +1036,6 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
-        /// <summary>Small → Medium → Large → Small.</summary>
-        public void CycleSize(string id)
-        {
-            var item = Tiles.FirstOrDefault(t => t.Id == id);
-            if (item == null) return;
-            SetSpan(id, item.SizeText == "S" ? 6 : item.SizeText == "M" ? ComponentCatalog.Columns : ComponentCatalog.Small);
-        }
-
-        private static readonly double?[] OpacityCycle = { null, 0.25, 0.5, 0.75, 1.0 };
-
-        /// <summary>Auto → 25% → 50% → 75% → 100% → Auto.</summary>
-        public void CycleOpacity(string id)
-        {
-            var item = Tiles.FirstOrDefault(t => t.Id == id);
-            if (item == null) return;
-            int at = Array.FindIndex(OpacityCycle, v => v == item.Opacity);
-            SetOpacity(id, OpacityCycle[(at + 1) % OpacityCycle.Length]);
-        }
-
         public void SetOpacity(string id, double? opacity)
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);
@@ -1086,12 +1065,12 @@ namespace Wv2Overlay.Ui
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);
             if (item == null || !item.HasChoice) return;
-            int count = BoxDesigns.Count(item.Id, item.Shown);
+            int count = BoxDesigns.Count(item.Id);
             item.Variant = ((Math.Min(item.Variant, count - 1) + step) % count + count) % count;
             Touched();
         }
 
-        /// <summary>Changes the two halves of a Medium design over.</summary>
+        /// <summary>Puts the picture on the other side of the words.</summary>
         public void SwapSides(string id)
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);

@@ -17,11 +17,10 @@ namespace Wv2Overlay.Settings
 
     /// <summary>
     /// A box's colours and limits. <see cref="HigherIsWorse"/> belongs to the box (FPS and voltage are the other way round) and is not chosen by the user.
-    /// The last three choose what a Large box's graph adds: its limits as lines, a strip of numbers, and a band of levels over time.
     /// <see cref="Bar"/> and <see cref="Text"/> hold the reading's own colours there once they differ from what those start with; the limits are shared.
     /// </summary>
     public sealed record BoxStyle(string Normal, LevelRule Warning, LevelRule Critical, bool HigherIsWorse = true,
-        bool LimitLines = true, bool StatsStrip = true, bool Timeline = true, TextColours? Bar = null, TextColours? Text = null);
+        TextColours? Bar = null, TextColours? Text = null);
 
     public enum StylePreset { Default, ColourBlindSafe, SingleColour }
 
@@ -102,9 +101,6 @@ namespace Wv2Overlay.Settings
 
         public static bool IsTemperature(string id) => Temperatures.Contains(id);
 
-        /// <summary>True for every box that has a graph to add to; the pin block, which is six boxes, and the WireView checks have none.</summary>
-        public static bool HasGraph(string id) => id is not ("pins" or "checks");
-
         public static string UnitOf(string id) => Table.TryGetValue(id, out var e) ? e.Unit : "";
 
         /// <summary>The style a box starts with: its colour, and Warning and Critical switched on at a prefilled number. GPU RAM Used needs the card's memory for its numbers.</summary>
@@ -123,7 +119,7 @@ namespace Wv2Overlay.Settings
                 TryParseColor(style.Normal, out var normal) ? normal : def.Normal,
                 CleanRule(style.Warning, def.Warning),
                 CleanRule(style.Critical, def.Critical),
-                def.HigherIsWorse, style.LimitLines, style.StatsStrip, style.Timeline);
+                def.HigherIsWorse);
             return clean with { Bar = CleanColours(style.Bar, In(ReadingView.Bar, id, clean)), Text = CleanColours(style.Text, In(ReadingView.Text, id, clean)) };
         }
 

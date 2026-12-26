@@ -22,7 +22,12 @@ namespace Wv2Overlay.Settings
         private static CustomLayoutSettings Layout(params (string Id, int Span)[] items) => ComponentCatalog.Blank with
         {
             Items = items.Select(i => new LayoutItem(i.Id, i.Span,
-                Variant: i.Id == "frameTime" ? Array.IndexOf(BoxDesigns.Options(i.Id, i.Span), BoxDesign.MGraph) : 0)).ToArray(),
+                Variant: i.Id switch
+                {
+                    "frameTime" => Array.IndexOf(BoxDesigns.Options(i.Id), TileDesign.Flow),
+                    "pinImbalance" => Array.IndexOf(BoxDesigns.Options(i.Id), TileDesign.Fill),      // like the tiles beside it
+                    _ => 0,
+                })).ToArray(),
         };
 
         public static NamedCustomLayout? Find(string? mark) => All.FirstOrDefault(p => p.Preset == mark);

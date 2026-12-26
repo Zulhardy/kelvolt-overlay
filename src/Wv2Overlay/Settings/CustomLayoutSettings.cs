@@ -49,47 +49,47 @@ namespace Wv2Overlay.Settings
     /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Hot Spot shares the GPU's card, and the checks are on the card of the board temps.</summary>
     public enum ComponentGroup { WvpPower, WvpTemps, Gpu, GpuZReadings, Cpu, Performance }
 
-    /// <summary>Title is the name the box itself shows, so menus and overlay always agree; Tip says more where that name is short.</summary>
-    public sealed record ComponentInfo(string Id, string Title, ComponentGroup Group, int DefaultSpan, string? Tip = null);
+    /// <summary>Title is the name the box itself shows, so menus and overlay always agree; Short is what a tile too small for it shows; Tip says more where that name is short.</summary>
+    public sealed record ComponentInfo(string Id, string Title, string Short, ComponentGroup Group, int DefaultSpan, string? Tip = null);
 
     public static class ComponentCatalog
     {
         public const int Columns = 12, MaxNameLength = 16;
 
-        /// <summary>The columns an S box takes. New boxes start here, so they match what the size button calls Small.</summary>
+        /// <summary>The columns an S box takes. New boxes start here, so they match what the menu calls Small.</summary>
         public const int Small = 3;
         public const string DefaultExternal1 = "Probe 1 Temp", DefaultExternal2 = "Probe 2 Temp";
 
         public static IReadOnlyList<ComponentInfo> All { get; } = new[]
         {
-            new ComponentInfo("pins", "Pins", ComponentGroup.WvpPower, Small, "The current through each of the six pins"),
-            new ComponentInfo("totalCurrent", "Total Current", ComponentGroup.WvpPower, Small),
-            new ComponentInfo("totalPower", "Total Power", ComponentGroup.WvpPower, Small),
-            new ComponentInfo("avgVoltage", "Average Voltage", ComponentGroup.WvpPower, Small, "Average voltage of the pins"),
-            new ComponentInfo("pinMax", "Pin Max", ComponentGroup.WvpPower, Small, "The highest pin"),
-            new ComponentInfo("pinImbalance", "Imbalance", ComponentGroup.WvpPower, Small, "The highest pin minus the lowest"),
-            new ComponentInfo("checks", "WireView checks", ComponentGroup.WvpPower, Small, "The WireView's own five checks: sensor temperature, current, wire current, power and imbalance"),
-            new ComponentInfo("onboardIn", "Onboard In Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, input side"),
-            new ComponentInfo("onboardOut", "Onboard Out Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, output side"),
-            new ComponentInfo("external1", DefaultExternal1, ComponentGroup.WvpTemps, Small),
-            new ComponentInfo("external2", DefaultExternal2, ComponentGroup.WvpTemps, Small),
-            new ComponentInfo("gpuCore", "GPU Core Temp", ComponentGroup.Gpu, Small, "GPU core temperature"),
-            new ComponentInfo("gpuMemory", "GPU RAM Temp", ComponentGroup.Gpu, Small, "GPU memory temperature"),
-            new ComponentInfo("gpuCoreClock", "GPU Clock", ComponentGroup.Gpu, Small, "GPU core clock speed"),
-            new ComponentInfo("gpuMemoryClock", "GPU RAM Clock", ComponentGroup.Gpu, Small, "GPU memory clock speed"),
-            new ComponentInfo("gpuHotSpot", "Hot Spot Temp", ComponentGroup.GpuZReadings, Small, "The hottest point of the GPU"),
-            new ComponentInfo("gpuLoad", "GPU Load", ComponentGroup.Gpu, Small),
-            new ComponentInfo("vramUsed", "GPU RAM Used", ComponentGroup.Gpu, Small),
-            new ComponentInfo("gpuPower", "GPU Power", ComponentGroup.Gpu, Small, "The whole graphics card's power"),
-            new ComponentInfo("gpuFan", "GPU Fan", ComponentGroup.Gpu, Small, "The fastest fan on the graphics card"),
-            new ComponentInfo("cpuLoad", "CPU Load", ComponentGroup.Cpu, Small),
-            new ComponentInfo("cpuClock", "CPU Clock", ComponentGroup.Cpu, Small),
-            new ComponentInfo("ramUsed", "System RAM", ComponentGroup.Cpu, Small, "Memory in use on this PC"),
-            new ComponentInfo("ramClock", "System RAM Clock", ComponentGroup.Cpu, Small, "The speed your memory is set to. It stays the same until you change it in the BIOS."),
-            new ComponentInfo("fps", "FPS", ComponentGroup.Performance, Small),
-            new ComponentInfo("frameTime", "Frame Time", ComponentGroup.Performance, Small),
-            new ComponentInfo("fpsLow1", "1% Low", ComponentGroup.Performance, Small),
-            new ComponentInfo("fpsLow01", "0.1% Low", ComponentGroup.Performance, Small),
+            new ComponentInfo("pins", "Pins", "Pins", ComponentGroup.WvpPower, Small, "The current through each of the six pins"),
+            new ComponentInfo("totalCurrent", "Total Current", "Current", ComponentGroup.WvpPower, Small),
+            new ComponentInfo("totalPower", "Total Power", "Power", ComponentGroup.WvpPower, Small),
+            new ComponentInfo("avgVoltage", "Average Voltage", "Voltage", ComponentGroup.WvpPower, Small, "Average voltage of the pins"),
+            new ComponentInfo("pinMax", "Pin Max", "Pin Max", ComponentGroup.WvpPower, Small, "The highest pin"),
+            new ComponentInfo("pinImbalance", "Imbalance", "Gap", ComponentGroup.WvpPower, Small, "The highest pin minus the lowest"),
+            new ComponentInfo("checks", "WireView checks", "Checks", ComponentGroup.WvpPower, Small, "The WireView's own five checks: sensor temperature, current, wire current, power and imbalance"),
+            new ComponentInfo("onboardIn", "Onboard In Temp", "In", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, input side"),
+            new ComponentInfo("onboardOut", "Onboard Out Temp", "Out", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, output side"),
+            new ComponentInfo("external1", DefaultExternal1, "Probe 1", ComponentGroup.WvpTemps, Small),
+            new ComponentInfo("external2", DefaultExternal2, "Probe 2", ComponentGroup.WvpTemps, Small),
+            new ComponentInfo("gpuCore", "GPU Core Temp", "GPU", ComponentGroup.Gpu, Small, "GPU core temperature"),
+            new ComponentInfo("gpuMemory", "GPU RAM Temp", "RAM", ComponentGroup.Gpu, Small, "GPU memory temperature"),
+            new ComponentInfo("gpuCoreClock", "GPU Clock", "Clock", ComponentGroup.Gpu, Small, "GPU core clock speed"),
+            new ComponentInfo("gpuMemoryClock", "GPU RAM Clock", "RAM", ComponentGroup.Gpu, Small, "GPU memory clock speed"),
+            new ComponentInfo("gpuHotSpot", "Hot Spot Temp", "Hot Spot", ComponentGroup.GpuZReadings, Small, "The hottest point of the GPU"),
+            new ComponentInfo("gpuLoad", "GPU Load", "Load", ComponentGroup.Gpu, Small),
+            new ComponentInfo("vramUsed", "GPU RAM Used", "RAM", ComponentGroup.Gpu, Small),
+            new ComponentInfo("gpuPower", "GPU Power", "Power", ComponentGroup.Gpu, Small, "The whole graphics card's power"),
+            new ComponentInfo("gpuFan", "GPU Fan", "Fan", ComponentGroup.Gpu, Small, "The fastest fan on the graphics card"),
+            new ComponentInfo("cpuLoad", "CPU Load", "CPU", ComponentGroup.Cpu, Small),
+            new ComponentInfo("cpuClock", "CPU Clock", "CPU", ComponentGroup.Cpu, Small),
+            new ComponentInfo("ramUsed", "System RAM", "RAM", ComponentGroup.Cpu, Small, "Memory in use on this PC"),
+            new ComponentInfo("ramClock", "System RAM Clock", "RAM", ComponentGroup.Cpu, Small, "The speed your memory is set to. It stays the same until you change it in the BIOS."),
+            new ComponentInfo("fps", "FPS", "FPS", ComponentGroup.Performance, Small),
+            new ComponentInfo("frameTime", "Frame Time", "Frame", ComponentGroup.Performance, Small),
+            new ComponentInfo("fpsLow1", "1% Low", "1% Low", ComponentGroup.Performance, Small),
+            new ComponentInfo("fpsLow01", "0.1% Low", "0.1% Low", ComponentGroup.Performance, Small),
         };
 
         /// <summary>The catalogue grouped for the editor, in group order.</summary>
