@@ -5,9 +5,9 @@ using System.Linq;
 namespace Wv2Overlay.Settings
 {
     /// <summary>One component in the Custom layout: its catalogue id and how many of the 12 columns it spans.</summary>
-    /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity. Fade says whether its text and bars fade along; null follows the global switch. Piece is the number of the separate piece it is in (see <see cref="LayoutPieces"/>).</summary>
+    /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity. Fade says whether its text and bars fade along; null follows the global switch. Piece is the number of the separate piece it is in (see <see cref="LayoutPieces"/>). Cell is the place the user gave it in a Grid, row * 12 + column; null when it follows the tile before it.</summary>
     /// <summary>Alt is the second design of a box (kept so older settings files and versions still read); Variant is the design's position when a box offers three (0 = first).</summary>
-    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null, bool Swapped = false, bool? Fade = null, int Piece = 0, int? Row = null, int Line = 0)
+    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null, bool Swapped = false, bool? Fade = null, int Piece = 0, int? Row = null, int Line = 0, int? Cell = null)
     {
         /// <summary>The design position this item asks for: Variant, or 1 when only the older Alt flag is set.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -69,23 +69,23 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("pinMax", "Pin Max", "Pin Max", ComponentGroup.WvpPower, Small, "The highest pin"),
             new ComponentInfo("pinImbalance", "Imbalance", "Gap", ComponentGroup.WvpPower, Small, "The highest pin minus the lowest"),
             new ComponentInfo("checks", "WireView checks", "Checks", ComponentGroup.WvpPower, Small, "The WireView's own five checks: sensor temperature, current, wire current, power and imbalance"),
-            new ComponentInfo("onboardIn", "Onboard In Temp", "In", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, input side"),
-            new ComponentInfo("onboardOut", "Onboard Out Temp", "Out", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, output side"),
+            new ComponentInfo("onboardIn", "Onboard In Temp", "In Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, input side"),
+            new ComponentInfo("onboardOut", "Onboard Out Temp", "Out Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, output side"),
             new ComponentInfo("external1", DefaultExternal1, "Probe 1", ComponentGroup.WvpTemps, Small),
             new ComponentInfo("external2", DefaultExternal2, "Probe 2", ComponentGroup.WvpTemps, Small),
             new ComponentInfo("gpuCore", "GPU Core Temp", "GPU", ComponentGroup.Gpu, Small, "GPU core temperature"),
-            new ComponentInfo("gpuMemory", "GPU RAM Temp", "RAM", ComponentGroup.Gpu, Small, "GPU memory temperature"),
-            new ComponentInfo("gpuCoreClock", "GPU Clock", "Clock", ComponentGroup.Gpu, Small, "GPU core clock speed"),
-            new ComponentInfo("gpuMemoryClock", "GPU RAM Clock", "RAM", ComponentGroup.Gpu, Small, "GPU memory clock speed"),
+            new ComponentInfo("gpuMemory", "GPU RAM Temp", "VRAM Temp", ComponentGroup.Gpu, Small, "GPU memory temperature"),
+            new ComponentInfo("gpuCoreClock", "GPU Clock", "GPU Clock", ComponentGroup.Gpu, Small, "GPU core clock speed"),
+            new ComponentInfo("gpuMemoryClock", "GPU RAM Clock", "VRAM Clock", ComponentGroup.Gpu, Small, "GPU memory clock speed"),
             new ComponentInfo("gpuHotSpot", "Hot Spot Temp", "Hot Spot", ComponentGroup.GpuZReadings, Small, "The hottest point of the GPU"),
-            new ComponentInfo("gpuLoad", "GPU Load", "Load", ComponentGroup.Gpu, Small),
-            new ComponentInfo("vramUsed", "GPU RAM Used", "RAM", ComponentGroup.Gpu, Small),
-            new ComponentInfo("gpuPower", "GPU Power", "Power", ComponentGroup.Gpu, Small, "The whole graphics card's power"),
+            new ComponentInfo("gpuLoad", "GPU Load", "GPU Load", ComponentGroup.Gpu, Small),
+            new ComponentInfo("vramUsed", "GPU RAM Used", "VRAM", ComponentGroup.Gpu, Small),
+            new ComponentInfo("gpuPower", "GPU Power", "GPU Power", ComponentGroup.Gpu, Small, "The whole graphics card's power"),
             new ComponentInfo("gpuFan", "GPU Fan", "Fan", ComponentGroup.Gpu, Small, "The fastest fan on the graphics card"),
-            new ComponentInfo("cpuLoad", "CPU Load", "CPU", ComponentGroup.Cpu, Small),
-            new ComponentInfo("cpuClock", "CPU Clock", "CPU", ComponentGroup.Cpu, Small),
-            new ComponentInfo("ramUsed", "System RAM", "RAM", ComponentGroup.Cpu, Small, "Memory in use on this PC"),
-            new ComponentInfo("ramClock", "System RAM Clock", "RAM", ComponentGroup.Cpu, Small, "The speed your memory is set to. It stays the same until you change it in the BIOS."),
+            new ComponentInfo("cpuLoad", "CPU Load", "CPU Load", ComponentGroup.Cpu, Small),
+            new ComponentInfo("cpuClock", "CPU Clock", "CPU Clock", ComponentGroup.Cpu, Small),
+            new ComponentInfo("ramUsed", "System RAM", "Sys RAM", ComponentGroup.Cpu, Small, "Memory in use on this PC"),
+            new ComponentInfo("ramClock", "System RAM Clock", "RAM Clock", ComponentGroup.Cpu, Small, "The speed your memory is set to. It stays the same until you change it in the BIOS."),
             new ComponentInfo("fps", "FPS", "FPS", ComponentGroup.Performance, Small),
             new ComponentInfo("frameTime", "Frame Time", "Frame", ComponentGroup.Performance, Small),
             new ComponentInfo("fpsLow1", "1% Low", "1% Low", ComponentGroup.Performance, Small),
@@ -183,7 +183,8 @@ namespace Wv2Overlay.Settings
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
-                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box), item.Swapped, item.Fade, item.Piece, item.Row is { } row ? Math.Clamp(row, 0, 99) : null, Math.Clamp(item.Line, 0, 99)));
+                items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box), item.Swapped, item.Fade, item.Piece, item.Row is { } row ? Math.Clamp(row, 0, 99) : null, Math.Clamp(item.Line, 0, 99),
+                    item.Cell is { } cell ? Math.Clamp(cell, 0, 100 * Columns - 1) : null));
             }
             return items;
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -114,7 +115,7 @@ namespace Wv2Overlay.Ui
             TakeOwnTiles();
             ShowFormat();
             ShowHug(IsFree);
-            if (_dragEdge != ResizeEdge.None || _tileDrag != null) return;   // where it ends is only settled when it is let go
+            if (_dragEdge != ResizeEdge.None || _tileDrag != null || _atRest != null) return;   // where it ends is only settled when it is let go
             var size = Custom.PieceSize(Piece);
             ShowStrip(Piece);
             if (!ShowsTiles) size = Custom.StripSize!(Piece);
@@ -212,13 +213,42 @@ namespace Wv2Overlay.Ui
 
         private void DrawHug()
         {
-            var boxes = Custom.TilesOf(Piece).Select(t => t.Box).DefaultIfEmpty(Canvas).Select(b => Rect.Offset(ToScreen(b), -Left, -Top)).ToList();
+            var boxes = Custom.TilesOf(Piece).Select(BoxOf).DefaultIfEmpty(Canvas).Select(b => Rect.Offset(ToScreen(b), -Left, -Top)).ToList();
             string now = string.Join(";", boxes.Select(b => $"{b.X:0.#},{b.Y:0.#},{b.Right:0.#},{b.Bottom:0.#}")) + Scale;
             if (now == _hugged) return;
             _hugged = now;
             double pad = PanelPad;
             Hug.Data = PieceOutline.Build(boxes, pad - 0.5, 10);      // the line runs inside the window
             PlaceCorners(_room > 0 ? PieceOutline.Corners(boxes, pad, 24, FreeLayout.Pad) : PieceOutline.Corners(boxes, pad, 14));
+        }
+
+        private IReadOnlyDictionary<string, Rect>? _madeWay;      // the places the tiles have while one is held over them
+        private (Rect Window, Rect Canvas)? _atRest;             // and what the window goes back to
+
+        private Rect BoxOf(CustomItemViewModel tile) => _madeWay != null && _madeWay.TryGetValue(tile.Id, out var place) ? place : tile.Box;
+
+        /// <summary>Shows the tiles at other places while one is held over them, and with null where they are. The layout itself stays as it is, and so does every tile on the screen that has no other place.</summary>
+        internal void ShowMadeWay(IReadOnlyDictionary<string, Rect>? places)
+        {
+            if (places == null ? _atRest == null : !_inPieces || !IsFree || _own.Count == 0 || _madeWay != null && places.All(p => _madeWay.TryGetValue(p.Key, out var now) && now == p.Value)) return;
+            var rest = _atRest ??= (new Rect(Left, Top, Width, Height), Canvas);
+            double scale = Scale;
+            _madeWay = places;
+            foreach (var tile in _own)
+                if (CustomItems.ItemContainerGenerator.ContainerFromItem(tile) is { } shown)
+                    if (places == null) shown.ClearValue(FreePanel.BoxProperty); else FreePanel.SetBox(shown, BoxOf(tile));
+            var area = places == null ? rest.Canvas : _own.Select(BoxOf).Aggregate(Rect.Union);
+            var size = FreeLayout.Framed(area.Size);
+            (_designWidth, _designHeight) = (size.Width, size.Height);
+            Canvas = area;
+            var inside = new Size(size.Width * scale + 2 * _room, (size.Height - ShapeLayout.HiddenHeaderSaves) * scale + 2 * _room);
+            var to = places == null ? rest.Window : new Rect(rest.Window.TopLeft + new Vector((area.X - rest.Canvas.X) * FreeLayout.DrawnX * scale, (area.Y - rest.Canvas.Y) * scale), inside);
+            _enforcing = true;      // it may stick out of the screen until the tile is let go
+            try { (Left, Top, Width, Height) = (to.X, to.Y, to.Width, to.Height); }
+            finally { _enforcing = false; }
+            Scale = scale;
+            if (places == null) _atRest = null;
+            DrawHug();
         }
 
         /// <summary>From a tile to the edge of the panel of Free, on the screen.</summary>
@@ -351,6 +381,39 @@ namespace Wv2Overlay.Ui
         }
 
         internal Rect Bounds => new Rect(Left, Top, ActualWidth, ActualHeight);
+
+        private SpanPanel? GridPanel => _own.Count == 0 && _inPieces ? null
+            : CustomItems.ItemContainerGenerator.ContainerFromIndex(0) is { } first ? VisualTreeHelper.GetParent(first) as SpanPanel : null;
+
+        private Rect GridOnScreen(SpanPanel panel) =>
+            Rect.Offset(panel.TransformToVisual((Visual)Content).TransformBounds(new Rect(panel.RenderSize)), Left, Top);
+
+        /// <summary>A place on the screen in the columns and rows of the Grid here; null when there is none.</summary>
+        internal Point? CellAt(Point at)
+        {
+            if (GridPanel is not { Rows: > 0 } panel || GridOnScreen(panel) is not { Width: > 0, Height: > 0 } area) return null;
+            return new Point((at.X - area.X) / area.Width * panel.Columns, (at.Y - area.Y) / area.Height * panel.Rows);
+        }
+
+        /// <summary>Where a cell is on the screen, which can be below or beside the window: that grows when the tile is let go.</summary>
+        internal Rect CellOnScreen(int cell, int span)
+        {
+            if (GridPanel is not { Rows: > 0 } panel) return Bounds;
+            var area = GridOnScreen(panel);
+            double w = area.Width / panel.Columns, h = area.Height / panel.Rows;
+            return new Rect(area.X + cell % SpanLayout.Columns * w, area.Y + cell / SpanLayout.Columns * h, span * w, h);
+        }
+
+        /// <summary>Shows the tiles of the Grid in other cells while one is held over them, as far as those are in the window, and with null where they are.</summary>
+        internal void ShowCells(IReadOnlyDictionary<string, int>? cells)
+        {
+            if (GridPanel is not { } panel) return;
+            var shown = (_inPieces ? _own : Custom.Tiles).Select((t, i) => (Tile: t, Box: CustomItems.ItemContainerGenerator.ContainerFromIndex(i))).Where(t => t.Box != null).ToList();
+            if (cells != null && shown.Any(t => !cells.TryGetValue(t.Tile.Id, out int c) || c / SpanLayout.Columns >= panel.Rows || c % SpanLayout.Columns + t.Tile.Span > panel.Columns)) cells = null;
+            if (cells != null) panel.LeastRows = panel.Rows; else panel.ClearValue(SpanPanel.LeastRowsProperty);
+            foreach (var (tile, box) in shown)
+                if (cells != null) SpanPanel.SetCell(box, cells[tile.Id]); else box.ClearValue(SpanPanel.CellProperty);
+        }
 
         /// <summary>A tile is let go in this window, at a place among the other tiles here.</summary>
         internal void TakeIn(string id, int at)

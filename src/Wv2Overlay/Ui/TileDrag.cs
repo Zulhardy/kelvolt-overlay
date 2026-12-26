@@ -12,7 +12,7 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>
     /// A tile in the user's hand, or a whole group of a bar or text. Its picture follows the pointer over the whole screen. The piece that would take it shows a line where it would land
-    /// (in Free a frame, as it lands where it is let go, against the readings there); away from every piece it gets a panel of its own, which is what it becomes when it is let go there.
+    /// (in Free a frame, and the readings there make way for it until it moves on); away from every piece it gets a panel of its own, which is what it becomes when it is let go there.
     /// </summary>
     public sealed class TileDrag
     {
@@ -75,20 +75,25 @@ namespace Wv2Overlay.Ui
         /// <summary>The line that shows where it would land, in the target's own coordinates.</summary>
         public Rect Line => _line?.Place ?? Rect.Empty;
 
-        /// <summary>In Free: where it would land, on the screen; the whole of a bar or text. And the frame that shows it.</summary>
-        public Rect Landing => Target == null ? Rect.Empty : Target.Format.IsFree && !_isGroup ? Target.ToScreen(_landing) : Target.Bounds;
+        /// <summary>In Free and a Grid: where it would land, on the screen; the whole of a bar or text. And the frame that shows it.</summary>
+        public Rect Landing => Target == null ? Rect.Empty : _cells != null ? Target.CellOnScreen(_cells[Id], _custom.Tiles.First(t => t.Id == Id).Span) : Target.Format.IsFree && !_isGroup ? Target.ToScreen(_landing) : Target.Bounds;
         public Window? Mark { get; private set; }
 
         /// <summary>Says that letting go makes another overlay.</summary>
         public DragHint Hint { get; } = new DragHint();
 
         private int _at;
-        private Rect _landing;      // among the boxes of the target
+        private IReadOnlyDictionary<string, int>? _cells;      // of the tiles in the target, when that is a Grid
+        private Rect _wanted, _landing;      // among the boxes of the target
 
         public void Move(Point pointer)
         {
             _pointer = pointer;
             Decide();
+            var places = !_isGroup && Target is { Format.IsFree: true } into ? _custom.MakeWay(Id, into.Piece, _wanted) : null;
+            _landing = places?[Id] ?? Rect.Empty;
+            _cells = !_isGroup && Target is { ShowsTiles: true, Format.IsFree: false } grid && _custom.IsGrid(grid.Piece) && grid.CellAt(Box.TopLeft) is { } at ? _custom.CellsWith(Id, grid.Piece, at.X, at.Y) : null;
+            foreach (var w in _from.Pieces.Windows) { w.ShowMadeWay(w == Target ? places : null); w.ShowCells(w == Target ? _cells : null); }
             _picture.Left = Box.X - Pad; _picture.Top = Box.Y - Pad;
             _picture.ShowPanel(Splits);
             ShowLine();
@@ -99,7 +104,7 @@ namespace Wv2Overlay.Ui
 
         private void Decide()
         {
-            Target = null; Splits = IsFull = false; _landing = Rect.Empty;
+            Target = null; Splits = IsFull = false; _wanted = Rect.Empty;
             var windows = _from.Pieces.Windows.Where(w => w.IsShown).ToList();
             // the panel of Free has gaps, so only its tiles count there, and not the one in the hand
             var boxes = windows.Select((w, i) => (Piece: i, Boxes: !w.Format.IsFree ? new[] { w.Bounds }
@@ -119,14 +124,14 @@ namespace Wv2Overlay.Ui
             }
             Target = windows[over];
             if (_isGroup) return;      // it goes after what is there
-            if (Target.Format.IsFree) _landing = _custom.Landing(Id, Target.Piece, new Rect(Target.FromScreen(Box.TopLeft), _custom.SizeInFree(Id, Target.Piece)));
-            else if (Target.ShowsTiles) _at = DropPosition.InsertIndex(Target.OtherTileBounds(Id, out _), _pointer - new Vector(Target.Left, Target.Top));
+            if (Target.Format.IsFree) _wanted = new Rect(Target.FromScreen(Box.TopLeft), _custom.SizeInFree(Id, Target.Piece));
+            else if (Target.ShowsTiles) _at = DropPosition.InsertIndex(Target.OtherTileBounds(Id, out _), _pointer - new Vector(Target.Left, Target.Top), _custom.IsColumn(Target.Piece));
         }
 
         /// <summary>The frame: in Free where it would land, and around a bar or text that would take it.</summary>
         private void ShowMark()
         {
-            bool marks = Target != null && !StaysHome && (_isGroup || Target.Format.IsFree || !Target.ShowsTiles);
+            bool marks = Target != null && !StaysHome && (_isGroup || Target.Format.IsFree || _cells != null || !Target.ShowsTiles);
             if (marks)
             {
                 if (Mark == null) { Mark = new LandingMark(); Place(); Mark.Show(); ClickThrough.Set(Mark, true); if (_picture.IsVisible) { _picture.Hide(); _picture.Show(); } }      // the picture stays on top
@@ -143,13 +148,13 @@ namespace Wv2Overlay.Ui
 
         private void ShowLine()
         {
-            var on = !_isGroup && Target is { Format.IsFree: false, ShowsTiles: true } ? Target : null;
+            var on = !_isGroup && _cells == null && Target is { Format.IsFree: false, ShowsTiles: true } ? Target : null;
             if (_lineOn != on)
             {
                 RemoveLine();
                 if (on?.Content is FrameworkElement root && AdornerLayer.GetAdornerLayer(root) is { } layer) { layer.Add(_line = new DropLine(root)); _lineOn = on; }
             }
-            if (on != null) _line?.Put(DropPosition.IndicatorRect(on.OtherTileBounds(Id, out _), _at, _pointer - new Vector(on.Left, on.Top)));
+            if (on != null) _line?.Put(DropPosition.IndicatorRect(on.OtherTileBounds(Id, out _), _at, _pointer - new Vector(on.Left, on.Top), _custom.IsColumn(on.Piece)));
         }
 
         private void RemoveLine()
@@ -167,7 +172,8 @@ namespace Wv2Overlay.Ui
             if (Target is { } onto && _isGroup) _custom.JoinGroup(_from.Piece, Id, onto.Piece, onto.Format.IsFree ? onto.FromScreen(Box.TopLeft) : null);
             else if (Target is { } target)
             {
-                if (target.Format.IsFree) _custom.Join(Id, target.Piece, int.MaxValue, _landing);
+                if (target.Format.IsFree) _custom.Join(Id, target.Piece, int.MaxValue, _wanted);
+                else if (_cells != null) _custom.PutInGrid(Id, target.Piece, _cells);
                 else target.TakeIn(Id, target.ShowsTiles ? _at : int.MaxValue);
                 Follow(_custom.Tiles.First(t => t.Id == Id).Piece);
             }
@@ -190,6 +196,7 @@ namespace Wv2Overlay.Ui
         private void End()
         {
             _ended = true;
+            foreach (var w in _from.Pieces.Windows) { w.ShowMadeWay(null); w.ShowCells(null); }
             RemoveLine();
             _picture.Close();
             Hint.Close();

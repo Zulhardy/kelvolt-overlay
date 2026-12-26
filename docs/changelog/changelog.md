@@ -1,5 +1,43 @@
 # Changelog
 
+## 2026-12-26 — Tiles in a grid stay where you put them
+
+### Changed
+- In a Grid a tile goes where you let it go: beside, below or in a gap. A blue frame shows the place. The other tiles stay where they are, also when that leaves a gap.
+- Let go on another tile, the two change places. A tile that does not fit there goes down instead.
+- A layout you never rearranged looks as before.
+
+## 2026-12-26 — The blue line in a column
+
+### Fixed
+- While you drag a tile in a column, the blue line lies above or below a tile instead of beside it, and the upper or lower half of the tile under the pointer decides where yours goes.
+
+## 2026-12-26 — Tiles make way for the one you hold
+
+### Changed
+- In Freeform the other tiles step aside for the tile you drag, so it fits between two others however close they stand. They are back in their places when you move on. In a row or column tiles change places the same way. Esc puts everything back.
+
+## 2026-12-26 — Tiles that are easier to tell apart
+
+### Added
+- **Design** in the menu of a tile shows the name of the design beside its number, such as "Ring · 8 of 15". The pictures of the alert designs have their name as a tip.
+
+### Changed
+- **Wakes up** is drawn as columns: small and grey while the reading is calm, coloured when it moves towards its limits. It shows no second line; for the pins it shows the highest one.
+- **Limit in sight** is a white line with the Warning and Critical zones always in view. Before, the limit only showed when the reading got near it. A reading without limits shows the line alone.
+- Small tiles have a simple sign in place of these three graphs, which need more room: an arrow for where the reading is going (**Flow**), steps for how high it is (**Wakes up**) and a traffic light for its limits (**Limit in sight**). Medium and large tiles keep the graphs. Every size still has at least 15 designs.
+- A tile too small for the picture of its design shows a small version of it beside the number, and a thin bar where only a line has room. Before, it showed only the number.
+- **Headroom** past the Warning limit fills the whole bar in yellow or red and says by how much, such as "4.0 °C over". It was empty, the same as with no reading.
+- The short names in small tiles say which reading it is: "VRAM", "VRAM Temp", "VRAM Clock", "Sys RAM" and "RAM Clock" were all "RAM", and "GPU Load", "CPU Load", "GPU Power", "In Temp" and others had lost a word too.
+
+### Fixed
+- Many designs showed only the name and the number when the overlay was made smaller or a Freeform tile was made very small.
+- Medium tiles lost the axis of their graph, with its arrow and top number, when the overlay was a little smaller than usual.
+- Segments and Lights could still be all in the normal colour when the number was already yellow or red. The last light now has the colour of the reading.
+- Headroom with Glow drew spikes beside the bar when little was left.
+- Numbers of 10 A and more nearly touched in **Pins**, long numbers nearly touched the axis in **Behind the number**, the value beside a low graph touched the number above it, and the name nearly touched the edge in a low **Outline** tile.
+- In small tiles with the name and the number on one line, the name could be larger than the number.
+
 ## 2026-12-26 — A larger title bar, and tiles without buttons
 
 ### Added

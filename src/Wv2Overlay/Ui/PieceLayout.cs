@@ -163,6 +163,53 @@ namespace Wv2Overlay.Ui
             return result;
         }
 
+        /// <summary>
+        /// Where a reading in the hand lands, first, and then where the others go for it. Held over others by more than half, it takes a place in their row or column and they step
+        /// aside; otherwise it lands in the clear beside them. Always counted from where the others stand at rest, so they are back when it moves away.
+        /// </summary>
+        /// <param name="home">Where it was taken from, when that is among these: the others rather go there than further out.</param>
+        public static IReadOnlyList<Rect> MakeWay(Rect wanted, IReadOnlyList<Rect> others, Rect? home = null)
+        {
+            var spot = Against(wanted, others, snap: true);
+            double least = Away(spot);
+            var way = ResizeEdge.Right;
+            if (others.Any(o => FreeLayout.Overlaps(o, wanted)))
+                foreach (var o in others)
+                {
+                    foreach (double y in new[] { o.Top, o.Bottom - wanted.Height }) { Try(o.Right, y, ResizeEdge.Right); Try(o.Left - wanted.Width, y, ResizeEdge.Left); }
+                    foreach (double x in new[] { o.Left, o.Right - wanted.Width }) { Try(x, o.Bottom, ResizeEdge.Bottom); Try(x, o.Top - wanted.Height, ResizeEdge.Top); }
+                    Try(o.Left, o.Top, Aside(o));
+                }
+            return CloseUp(MakeRoom(others.Prepend(spot).ToList(), 0, way));
+
+            // in its own sizes, as a wide tile has further to go before it is over another
+            double Away(Rect at) => new Vector((at.X - wanted.X) / wanted.Width, (at.Y - wanted.Y) / wanted.Height).Length;
+
+            // where a reading goes that has its place taken: into the place that came free if it fits, and else along its own row or column
+            ResizeEdge Aside(Rect o)
+            {
+                var free = HomeFrom(o);
+                bool across = others.Any(n => n != o && Common(n.Top, n.Bottom, o.Top, o.Bottom) > Near);
+                bool fits = home is { } h && Math.Abs(h.X - o.X) <= Near && Math.Abs(h.Width - o.Width) <= Near;
+                if (free is ResizeEdge.Left or ResizeEdge.Right || free != null && (fits || !across)) return free.Value;
+                return across || !others.Any(n => Touch(n, o)) ? ResizeEdge.Right : ResizeEdge.Bottom;
+            }
+
+            // the side the place it left is on, in the same row or column
+            ResizeEdge? HomeFrom(Rect at) => home is not { } h ? null
+                : Common(h.Top, h.Bottom, at.Top, at.Bottom) > Near ? (h.X < at.X ? ResizeEdge.Left : ResizeEdge.Right)
+                : Common(h.Left, h.Right, at.Left, at.Right) > Near ? (h.Y < at.Y ? ResizeEdge.Top : ResizeEdge.Bottom) : null;
+
+            void Try(double x, double y, ResizeEdge to)
+            {
+                var at = new Rect(x, y, wanted.Width, wanted.Height);
+                double away = Away(at) + (HomeFrom(at) == to ? 0 : to is ResizeEdge.Left or ResizeEdge.Top ? 0.05 : 0.03);      // of two places as near, the one that moves the least
+                if (away >= least) return;
+                away += Math.Max(0, others.Count(o => FreeLayout.Overlaps(o, at)) - 1) * 0.25;
+                if (away < least) (spot, least, way) = (at, away, to);
+            }
+        }
+
         /// <param name="canSplit">Whether one more piece is allowed, not counting one the reading leaves empty.</param>
         public static Drop Decide(Rect box, IReadOnlyList<(int Piece, IReadOnlyList<Rect> Boxes)> pieces, bool canSplit)
         {

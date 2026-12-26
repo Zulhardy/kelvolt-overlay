@@ -206,13 +206,19 @@ namespace Wv2Overlay.Ui
         /// <summary>On one line: the least space between the name and the number, and the size of the number that the name leaves room for.</summary>
         private const double NameGap = 8, NumberBesideName = 13;
 
+        /// <summary>The most of a line that a name takes beside its number.</summary>
+        private const double NamePart = 0.56;
+
         private bool OneLine(Rect area) => area.Height < TwoLines || Canvas.Height < TileLayout.OneLineBelow;
 
         /// <summary>The name as it is written in an area. On one line it shrinks, and is then left out, to leave the number its room.</summary>
         private (string Text, double Size) NameIn(Gauge g, Rect area)
         {
             double w = area.Width, h = area.Height;
-            return OneLine(area) ? NameFor(g, Math.Min(w * 0.5, w - NameGap - WidthOf(g.Number) * NumberBesideName), Math.Clamp(h * 0.62, 11, 16)) : NameFor(g, w, Math.Clamp(h * 0.2, 11.5, 20));
+            if (!OneLine(area)) return NameFor(g, w, Math.Clamp(h * 0.2, 11.5, 20));
+            double number = WidthOf(g.Number);
+            var (text, size) = NameFor(g, Math.Min(w * NamePart, w - NameGap - number * NumberBesideName), Math.Clamp(h * 0.62, 11, 16));
+            return (text, Math.Min(size, Math.Max(TileLayout.LeastText, (w - NameGap) / (WidthOf(text) + number))));      // never larger than the number
         }
 
         /// <summary>Whether the name is as complete here as in the other area; a full name and a short one count the same.</summary>

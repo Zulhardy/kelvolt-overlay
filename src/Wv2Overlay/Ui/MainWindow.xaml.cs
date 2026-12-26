@@ -530,7 +530,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Pulls the window fully back inside a monitor's working area (never maximized, never off-screen).</summary>
         public void EnforceOnScreen()
         {
-            if (_enforcing) return;
+            if (_enforcing || _atRest != null) return;
             _enforcing = true;
             try
             {

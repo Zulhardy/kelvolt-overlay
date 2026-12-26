@@ -369,8 +369,8 @@ namespace Wv2Overlay.Ui
         public bool FlowingGraphs { get => _flowingGraphs; set { if (Set(ref _flowingGraphs, value)) Repaint(); } }
 
         /// <summary>True while a box on screen shows a graph that should glide, or a turning fan: in the Custom layout or in an alert.</summary>
-        public bool NeedsGlide => (_visible && Custom.Tiles.Any(t => Custom.FormatOf(t.Piece).ShowAs == ShowAs.Tiles && Moves(t.Design)))
-            || (_stripVisible && AlertBoxes.Any(t => !t.IsText && !t.IsBar && Moves(t.Design)));
+        public bool NeedsGlide => (_visible && Custom.Tiles.Any(t => Custom.FormatOf(t.Piece).ShowAs == ShowAs.Tiles && Moves(BoxDesigns.At(t.Design, t.Shown))))
+            || (_stripVisible && AlertBoxes.Any(t => !t.IsText && !t.IsBar && Moves(BoxDesigns.At(t.Design, t.Shown))));
 
         private bool Moves(TileDesign design) => BoxDesigns.ShowsGraph(design) || (BoxDesigns.ShowsFans(design) && FanTrends.Any(f => f.Value > 0));
 

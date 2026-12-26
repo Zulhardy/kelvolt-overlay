@@ -90,6 +90,7 @@
                 <ItemsControl.ItemContainerStyle>
                     <Style TargetType="ContentPresenter">
                         <Setter Property="ui:SpanPanel.Span" Value="{Binding Shown}"/>
+                        <Setter Property="ui:SpanPanel.Cell" Value="{Binding Spot}"/>
                         <Setter Property="ui:FreePanel.Box" Value="{Binding Box}"/>
                         <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnItemMouseDown"/>
                         <EventSetter Event="PreviewMouseMove" Handler="OnItemMouseMove"/>

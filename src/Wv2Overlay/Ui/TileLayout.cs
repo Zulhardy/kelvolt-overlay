@@ -10,6 +10,7 @@ namespace Wv2Overlay.Ui
     {
         Fill, Number, Outline, Segments, Thermometer, Marker, Headroom, Ring, Lights, Needle, LowNowHigh,
         Flow, WakesUp, LimitInSight, BehindTheNumber, OriginalPins, Balance, Spread, Ribbon, SpinningFan, Checks,
+        Arrow, Steps, TrafficLight,      // what the first three graphs are in a small tile
     }
 
     /// <summary>Compact: name, number and a small picture. Tall: the picture below the number. Wide: the picture beside it.</summary>

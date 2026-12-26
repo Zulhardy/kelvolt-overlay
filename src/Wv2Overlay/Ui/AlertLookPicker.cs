@@ -111,7 +111,9 @@ namespace Wv2Overlay.Ui
                     Padding = new Thickness(3), Margin = new Thickness(0, 0, 6, 6),
                     Content = new Viewbox { Width = look.Shape switch { AlertShape.Small => 76, AlertShape.Medium => 136, _ => 210 }, Child = AlertSample.Draw(_overlay.AlertBox(_id, choice, sample), sample) },
                 };
-                AutomationProperties.SetName(picture, $"Design {i + 1} of {designs.Length}");
+                string name = BoxDesigns.Name(BoxDesigns.At(designs[i], look.Shape == AlertShape.Small ? 3 : 6));
+                picture.ToolTip = name;
+                AutomationProperties.SetName(picture, $"{name}, design {i + 1} of {designs.Length}");
                 picture.Click += (_, __) => Choose(choice);
                 _pictures.Children.Add(picture);
             }

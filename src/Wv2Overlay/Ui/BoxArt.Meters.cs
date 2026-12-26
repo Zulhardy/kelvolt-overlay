@@ -46,10 +46,10 @@ namespace Wv2Overlay.Ui
                     break;
                 case TileDesign.Outline:
                 {
-                    double thick = OutlineWidth(w, h), edge = Math.Max(plain.Y, thick);
+                    double thick = OutlineWidth(w, h), edge = Math.Max(plain.Y, thick + Math.Clamp((h - TileLayout.OneLineBelow) * 0.28, 0, 2.5));      // clear of the edge, where that still leaves two lines
                     double side = h < 60 ? 12 : Math.Max(plain.X, thick + 3);      // in a low tile the words are level with the round corners
                     var inside = new Rect(side, edge, Math.Max(0, w - side * 2), Math.Max(0, h - edge * 2));
-                    if (h < LowestOutline || WidthOf(g.Number) * TileLayout.LeastText > inside.Width || !KeepsName(g, inside, plain)) { Words(dc, g, plain); break; }      // the words need the edge for themselves
+                    if (h < LowestOutline || WidthOf(g.Number) * TileLayout.LeastText > inside.Width || !KeepsName(g, inside, plain)) { PaintSign(dc, design, w, h); break; }      // the words need the edge for themselves
                     Words(dc, g, inside);
                     Moving(new Rect(0, 0, w, h));
                     break;
@@ -58,7 +58,7 @@ namespace Wv2Overlay.Ui
                     LowestNowHighest(dc, g, w, h);
                     break;
                 default:
-                    if (PictureFor(design, g, w, h) is not { } place) { Words(dc, g, plain); break; }
+                    if (PictureFor(design, g, w, h) is not { } place) { PaintSign(dc, design, w, h); break; }
                     Words(dc, g, place.Words);
                     Moving(design == TileDesign.Headroom ? HeadroomBar(dc, g, place.Picture) : place.Picture);
                     break;
@@ -73,7 +73,9 @@ namespace Wv2Overlay.Ui
             {
                 double least = design is TileDesign.Ring or TileDesign.SpinningFan ? SmallestRing : SmallestDial;
                 if (shape != TileShape.Compact) return Math.Min(picture.Width, picture.Height) >= least * 2 && (shape == TileShape.Tall || HoldsWords(g, words)) ? (words, picture) : null;
-                double radius = Math.Min(h / 2 - pad * 0.65, w * 0.2), x = w - pad - radius * 2;
+                double radius = Math.Min(h / 2 - pad * 0.65, w * 0.2);
+                if (h * 0.92 >= TwoLines) radius = Math.Min(radius, Math.Max(least, (w - pad * 2.8 - NeededWidth(g)) / 2 - 0.1));      // a little smaller for a longer name
+                double x = w - pad - radius * 2;
                 var beside = new Rect(pad, pad * 0.4, Math.Max(0, x - pad * 1.8), h - pad * 0.8);
                 if (w > h && radius >= least && HoldsWords(g, beside)) return (beside, new Rect(x, h / 2 - radius, radius * 2, radius * 2));
                 radius = Math.Min(w / 2 - pad, h * 0.21);
@@ -95,11 +97,14 @@ namespace Wv2Overlay.Ui
         /// <summary>Whether a name and the number fit here beside a picture. A long name the user gave may be cut short.</summary>
         private bool HoldsWords(Gauge g, Rect area)
         {
+            if (!OneLine(area)) return NeededWidth(g) <= area.Width;
             double name = WidthOf(g.Names[^1]), number = Widest(g);
-            if (!OneLine(area)) return Math.Max(Math.Min(name * 11, 60), number * 12) <= area.Width;
             name *= Math.Clamp(area.Height * 0.62, 11, 16);
-            return Math.Max(name * 2, name + NameGap + number * NumberBesideName) <= area.Width;
+            return Math.Max(name / NamePart, name + NameGap + number * NumberBesideName) <= area.Width;
         }
+
+        /// <summary>The least width of a name above a number beside a picture.</summary>
+        private double NeededWidth(Gauge g) => Math.Max(Math.Min(WidthOf(g.Names[^1]) * 11, 60), Widest(g) * 12);
 
         /// <summary>The width of the number for each unit of its size, or of the top of the scale: a tile must not rearrange itself when 99 becomes 100.</summary>
         private double Widest(Gauge g) => Math.Max(WidthOf(g.Number), WidthOf(Number(g.Trend, g.High)));
@@ -126,7 +131,7 @@ namespace Wv2Overlay.Ui
                     var style = g.Style;
                     double left = Headroom(g.Shown(), style.Warning.On ? style.Warning.Limit : null, g.Low, g.High, style.HigherIsWorse);
                     Pill(dc, BoxLook.Flat, Track, r);
-                    FilledTo(dc, g, r, r.Width * left);
+                    FilledTo(dc, g, r, r.Width * (PastWarning(g, g.Shown()) ? 1 : left));      // past the warning the whole bar has its colour; empty would look like no reading
                     break;
                 }
                 case TileDesign.Ring:
@@ -155,10 +160,11 @@ namespace Wv2Overlay.Ui
         {
             if (length <= 0) return;
             if (length >= track.Height) { Pill(dc, g.Look, g.Colour, new Rect(track.X, track.Y, length, track.Height)); return; }
+            length = Math.Max(length, Math.Min(4, track.Height / 2));      // less could not be seen
             double round = track.Height / 2;
             var fill = Geometry.Combine(new RectangleGeometry(track, round, round), new RectangleGeometry(new Rect(track.X + length - track.Height, track.Y, track.Height, track.Height), round, round),
                 GeometryCombineMode.Intersect, null);
-            if (g.Look == BoxLook.Glow) dc.DrawGeometry(Halo(g.Colour), new Pen(Halo(g.Colour), 5), fill);
+            if (g.Look == BoxLook.Glow) dc.DrawGeometry(Halo(g.Colour), new Pen(Halo(g.Colour), 5) { LineJoin = PenLineJoin.Round }, fill);
             dc.DrawGeometry(Shade(g.Look, g.Colour), null, fill);
         }
 
@@ -246,7 +252,12 @@ namespace Wv2Overlay.Ui
             return shape;
         }
 
-        private static Brush LightColour(Gauge g, double at) => at <= g.Level ? g.ZoneColour(g.ZoneAt(at)) : Track;
+        /// <summary>The colour of one of a row of lights: of the zone it is in, but the last one lit has that of the reading, so a limit shows as soon as it is passed.</summary>
+        private static Brush LightColour(Gauge g, int light, int count)
+        {
+            double at = (light + 0.5) / count;
+            return at > g.Level ? Track : at + 1.0 / count > g.Level ? g.Colour : g.ZoneColour(g.ZoneAt(at));
+        }
 
         private static void LightRow(DrawingContext dc, Gauge g, Rect r, bool upright)
         {
@@ -256,18 +267,18 @@ namespace Wv2Overlay.Ui
             {
                 double at = (i + 0.5) / count;
                 var light = Along(r, upright, (double)i / count + 1 / length, (i + 1.0) / count - 1 / length);      // a gap of 2 between them
-                Lit(dc, at <= g.Level ? g.Look : BoxLook.Flat, LightColour(g, at), light, 2);
+                Lit(dc, at <= g.Level ? g.Look : BoxLook.Flat, LightColour(g, i, count), light, 2);
             }
         }
 
         private static void ShiftLights(DrawingContext dc, Gauge g, Point centre, double radius)
         {
-            int count = radius < 34 ? 13 : radius < 60 ? 19 : 27;
+            int count = radius < SmallestDial ? 7 : radius < 34 ? 13 : radius < 60 ? 19 : 27;
             for (int i = 0; i < count; i++)
             {
                 double at = (i + 0.5) / count, angle = -120 + 240.0 * i / (count - 1);
                 var look = at <= g.Level ? g.Look : BoxLook.Flat;
-                Stroke(dc, look, new LineGeometry(On(centre, radius * 0.74, angle), On(centre, radius, angle)), new Pen(Shade(look, LightColour(g, at)), Math.Max(2.5, radius * 0.1)), LightColour(g, at));
+                Stroke(dc, look, new LineGeometry(On(centre, radius * 0.74, angle), On(centre, radius, angle)), new Pen(Shade(look, LightColour(g, i, count)), Math.Max(2.5, radius * 0.1)), LightColour(g, i, count));
             }
         }
 
@@ -346,10 +357,13 @@ namespace Wv2Overlay.Ui
             if (double.IsNaN(g.Value)) return "";
             var (style, warning) = (g.Style, g.Style.Warning);
             double end = warning.On ? warning.Limit : style.HigherIsWorse ? g.High : g.Low, left = style.HigherIsWorse ? end - g.Value : g.Value - end;
-            return left < 0 && warning.On ? "Past your warning" : WithUnit(g.Trend, Math.Max(0, left)) + " left";
+            return WithUnit(g.Trend, warning.On ? Math.Abs(left) : Math.Max(0, left)) + (!PastWarning(g, g.Value) ? " left" : style.HigherIsWorse ? " over" : " under");
         }
 
-        /// <summary>The lowest left and the highest right of the number, or under it; where they do not fit, the plain number.</summary>
+        /// <summary>Whether this value is past the Warning limit, if there is one.</summary>
+        private static bool PastWarning(Gauge g, double value) => g.Style.Warning is { On: true, Limit: var limit } && (g.Style.HigherIsWorse ? value > limit : value < limit);
+
+        /// <summary>The lowest left and the highest right of the number, or under it; where they do not fit, a sign.</summary>
         private void LowestNowHighest(DrawingContext dc, Gauge g, double w, double h)
         {
             var seen = g.Trend.History;
@@ -383,7 +397,7 @@ namespace Wv2Overlay.Ui
                 Now(new Rect(pad, pad * 0.4, w - pad * 2, h - 32 - pad));
                 Ends(w * 0.27, h - 32 * 0.55, 11);
             }
-            else Words(dc, g, PlainArea(w, h));
+            else PaintSign(dc, TileDesign.LowNowHigh, w, h);
         }
     }
 }
