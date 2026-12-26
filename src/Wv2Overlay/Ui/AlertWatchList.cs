@@ -179,7 +179,8 @@ namespace Wv2Overlay.Ui
         private Row MakeRow(string id)
         {
             var editor = new BoxStyleEditor(_overlay!, id);
-            var square = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Margin = new Thickness(2, 0, 17, 0), VerticalAlignment = VerticalAlignment.Center };
+            var square = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Margin = new Thickness(2, 0, 17, 0), VerticalAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(1) };
+            square.SetResourceReference(Border.BorderBrushProperty, "KnobEdge");
             var name = new TextBlock { ToolTip = ComponentCatalog.Find(id)?.Tip, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             var note = new TextBlock { FontSize = 12, Margin = new Thickness(32, 0, 0, 0), TextWrapping = TextWrapping.Wrap }.Ink("Warning");
             var stop = new Button { Content = "\u2715", Padding = new Thickness(7, 2, 7, 2), ToolTip = "Stop watching", VerticalAlignment = VerticalAlignment.Center };

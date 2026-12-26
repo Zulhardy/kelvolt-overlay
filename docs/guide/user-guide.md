@@ -179,6 +179,7 @@ same again, use **Show as** and **Arrange** in the **Layout** menu in Settings.
 
 All of these are in the **Appearance** menu in Settings.
 
+- **Menu colours** makes the menus **Dark** or **Light**. **Same as Windows** (the default) follows the colour Windows has for apps, also when you change it there. The sun or moon at the top right of Settings switches between light and dark in one click. The overlay itself stays dark, and so does the right-click menu for now.
 - **Background opacity** and **Tile opacity** fade the panel and the tiles separately. They are global; a single tile or overlay can have its own, and the round arrow beside it goes back to the global setting.
 - **Fade all tiles' text and bars** fades those too. Without it they stay solid.
 - **Style** shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft light around meters and lines).

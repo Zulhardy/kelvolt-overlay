@@ -208,6 +208,7 @@ namespace Wv2Overlay.Ui
             _designLine.Visibility = _swapLine.Visibility = Seen(tiles && tile!.HasChoice);
             if (tile != null) SwapButton.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(tile.CanSwap)) { Source = tile });      // known once the tile is drawn
             if (Options != null) _colour.Fill = FaultViewModel.Frozen(_style.Style.Normal);
+            _colour.SetResourceReference(Shape.StrokeProperty, "KnobEdge");
             TileLine.Show(tile?.Opacity ?? _options?.BoxOpacity ?? _overlay.TileOpacity, tile?.Opacity != null);
             if (!tiles) return;
             TileFade.IsChecked = tile!.Fade ?? _options?.FadeBoxContent ?? _overlay.FadeBoxContent;

@@ -60,9 +60,13 @@ namespace Wv2Overlay.Ui
             return window;
         }
 
-        public OverlayController(MainWindow window, OverlayViewModel vm, SettingsStore store, OverlaySettings initial, FpsMonitor? fps = null)
+        public OverlayController(MainWindow window, OverlayViewModel vm, SettingsStore store, OverlaySettings initial, FpsMonitor? fps = null, WindowsColours? windowsColours = null)
         {
             _window = window; _vm = vm; _store = store;
+            _menuColours = initial.MenuColours;
+            _windowsColours = windowsColours;
+            if (_windowsColours != null) _windowsColours.Changed += OnWindowsColours;
+            UseMenuColours();
             _fps = fps;
             _fpsSetupRequested = initial.FpsSetupRequested;
             _opacity = initial.Opacity;
@@ -462,7 +466,7 @@ namespace Wv2Overlay.Ui
             LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
             HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates,
             GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
-            PinSource: _vm.PinSource, TightGrid: true); }
+            PinSource: _vm.PinSource, TightGrid: true, MenuColours: _menuColours); }
 
         public void SaveNow()
         {
@@ -736,6 +740,28 @@ namespace Wv2Overlay.Ui
             {
                 _tellAboutUpdates = value;
                 if (!value) CloseNotice();
+                ScheduleSave();
+                OptionsChanged?.Invoke();
+            }
+        }
+        private MenuColours _menuColours;
+        private readonly WindowsColours? _windowsColours;      // null, as in most tests, counts as dark
+
+        private void UseMenuColours() => MenuTheme.Use(_menuColours == MenuColours.Light || _menuColours == MenuColours.SameAsWindows && _windowsColours is { IsLight: true });
+
+        private void OnWindowsColours()
+        {
+            UseMenuColours();
+            OptionsChanged?.Invoke();
+        }
+
+        MenuColours IOverlayOptions.MenuColours
+        {
+            get => _menuColours;
+            set
+            {
+                _menuColours = value;
+                UseMenuColours();
                 ScheduleSave();
                 OptionsChanged?.Invoke();
             }
@@ -1072,6 +1098,7 @@ namespace Wv2Overlay.Ui
 
         public void Dispose()
         {
+            if (_windowsColours != null) { _windowsColours.Changed -= OnWindowsColours; _windowsColours.Dispose(); }
             _menus.Close();
             _endFirstStart?.Invoke();
             _endUpdateWait?.Invoke();

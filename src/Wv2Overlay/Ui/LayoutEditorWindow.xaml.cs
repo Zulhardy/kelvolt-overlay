@@ -78,7 +78,7 @@ namespace Wv2Overlay.Ui
             }
             if (_options != null)
             {
-                NavAppearance.Visibility = NavControls.Visibility = Visibility.Visible;
+                NavAppearance.Visibility = NavControls.Visibility = LookButton.Visibility = Visibility.Visible;
                 Hotkeys.Attach(_options);
                 PageAbout.Attach(_options);
                 Closed += (_, __) => Hotkeys.Stop();
@@ -251,6 +251,12 @@ namespace Wv2Overlay.Ui
             if (!OverlayNameBox.IsKeyboardFocused) OverlayNameBox.Text = o.OverlayName;   // a name still being typed stays
             foreach (var button in new[] { Decimals1, Decimals2, Decimals3 })
                 Choose(button, int.Parse((string)button.Tag) == o.Decimals);
+            foreach (var button in new[] { ColoursWindows, ColoursDark, ColoursLight })
+                Choose(button, int.Parse((string)button.Tag) == (int)o.MenuColours);
+            string other = MenuTheme.IsLight ? "Dark menus" : "Light menus";
+            LookButton.Content = IconArt.Icon(MenuTheme.IsLight ? IconArt.Moon : IconArt.Sun, 18);
+            LookButton.ToolTip = other;
+            System.Windows.Automation.AutomationProperties.SetName(LookButton, other);
             foreach (var button in new[] { MotionSmooth, MotionBalanced, MotionOff })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.GraphMotion);
             foreach (var button in new[] { LookFlat, LookDepth, LookGlow })
@@ -342,6 +348,16 @@ namespace Wv2Overlay.Ui
         private void OnLockWhenDone(object sender, RoutedEventArgs e)
         {
             _options!.LockWhenDone = (Settings.LockWhenDone)int.Parse((string)((Button)sender).Tag);
+            SyncOptions();
+        }
+
+        private void OnColours(object sender, RoutedEventArgs e) => SetColours((Settings.MenuColours)int.Parse((string)((Button)sender).Tag));
+
+        private void OnLookButton(object sender, RoutedEventArgs e) => SetColours(MenuTheme.IsLight ? Settings.MenuColours.Dark : Settings.MenuColours.Light);
+
+        private void SetColours(Settings.MenuColours colours)
+        {
+            _options!.MenuColours = colours;
             SyncOptions();
         }
 

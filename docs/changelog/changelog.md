@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-27 — Light menus
+
+### Added
+- **Menu colours** in the **Appearance** menu: **Dark**, **Light** or **Same as Windows**. All open menus change at once. The overlay stays dark.
+- A sun or moon at the top right of Settings switches the menus to light or dark in one click.
+
+### Changed
+- The menus follow the colour Windows has for apps, unless you choose one yourself. If your Windows is light, they are light after the update.
+- A reading chosen under **Also show** has a blue edge, so it is easier to tell from the others.
+
+### Fixed
+- The note under **Volume** is no longer cut off.
+
 ## 2026-12-27 — You always see what sets off the sound
 
 ### Added

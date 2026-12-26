@@ -23,6 +23,10 @@ namespace Wv2Overlay.Ui
         public static Geometry Clock { get; } = Make("M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 7v5l3 2");
         public static Geometry Keys { get; } = Make("M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z M6 10h0.01 M10 10h0.01 M14 10h0.01 M18 10h0.01 M8 14h8");
         public static Geometry Chip { get; } = Make("M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z M9.5 9.5h5v5h-5z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3");
+        /// <summary>Changes the menus to light.</summary>
+        public static Geometry Sun { get; } = Make("M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M3 12h1 M12 3v1 M20 12h1 M12 20v1 M5.6 5.6l0.7 0.7 M18.4 5.6l-0.7 0.7 M17.7 17.7l0.7 0.7 M6.3 17.7l-0.7 0.7");
+        /// <summary>Changes the menus to dark.</summary>
+        public static Geometry Moon { get; } = Make("M12 3c0.132 0 0.263 0 0.393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z");
 
         /// <summary>The settings of one overlay.</summary>
         public static Geometry Wrench { get; } = Make("M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5");

@@ -68,6 +68,9 @@
 
         <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
             <Grid Margin="22,16,22,12">
+                <!-- Before the pages, not on top of them: Tab would come here last, and so would the cursor of a reset at the end of a page, which then jumps to the top. -->
+                <Button x:Name="LookButton" x:FieldModifier="public" Style="{StaticResource RowIcon}" Width="32" Height="32" Margin="0,-2,0,0"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed" Click="OnLookButton"/>
                 <StackPanel x:Name="PageLayout" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Layout" Style="{StaticResource PageTitle}"/>
                     <TextBlock x:Name="HintText" x:FieldModifier="public" Style="{StaticResource PageNote}"/>
@@ -146,11 +149,11 @@
                                         <StackPanel>
                                             <Canvas Width="128" Height="44">
                                                 <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="8"/>
-                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="8"/>
+                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="{DynamicResource Text}" Canvas.Left="80" Canvas.Top="8"/>
                                                 <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="21"/>
-                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="21"/>
+                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="{DynamicResource Text}" Canvas.Left="80" Canvas.Top="21"/>
                                                 <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="34"/>
-                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="#DFE7EF" Canvas.Left="80" Canvas.Top="34"/>
+                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="{DynamicResource Text}" Canvas.Left="80" Canvas.Top="34"/>
                                             </Canvas>
                                             <TextBlock Text="Text line" HorizontalAlignment="Center" Margin="0,6,0,0"/>
                                         </StackPanel>
@@ -188,6 +191,24 @@
                 <StackPanel x:Name="PageAppearance" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Appearance" Style="{StaticResource PageTitle}"/>
                     <TextBlock Text="Global settings: for every layout, saved straight away." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Menus" Style="{StaticResource CardTitle}"/>
+                    <Border Style="{StaticResource CardBox}">
+                        <ui:SettingLine Icon="{x:Static ui:IconArt.Sun}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="ColoursWindows" x:FieldModifier="public" Content="Same as Windows" Tag="0" Width="126" Click="OnColours"/>
+                                        <Button x:Name="ColoursDark" x:FieldModifier="public" Content="Dark" Tag="1" Width="62" Click="OnColours"/>
+                                        <Button x:Name="ColoursLight" x:FieldModifier="public" Content="Light" Tag="2" Width="62" Click="OnColours"/>
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Menu colours"/>
+                                    <TextBlock Text="The overlay stays dark" FontSize="12" Foreground="{DynamicResource Secondary}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </ui:SettingLine>
+                    </Border>
                     <TextBlock Text="See-through" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
@@ -372,7 +393,7 @@
                                             TickFrequency="5" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" ValueChanged="OnVolume"/>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="Volume"/>
-                                        <TextBlock Text="Only of this sound. Plays when you let go" FontSize="12" Foreground="{DynamicResource Secondary}"/>
+                                        <TextBlock Text="Only of this sound. Plays when you let go" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </ui:SettingLine>
