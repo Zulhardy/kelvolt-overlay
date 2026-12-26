@@ -50,6 +50,19 @@
 - **Lowest, now, highest** shows both numbers in every medium and large tile.
 - **Outline** goes round the tile for GPU RAM Temp and GPU RAM Clock too, and in low tiles these two show the picture of every other design instead of a thin line.
 
+## 2026-12-27 — The README says what is coming
+
+### Added
+- **Coming in the next version** in the README: a short list of what is new since 1.11.1 and not in the download yet, with the picture of three overlays.
+
+### Changed
+- The rest of the README describes 1.11.1, the version people can download, with the pictures and the guide of that version. It described features that are not released yet as if they were. The wording is simpler too.
+
+## 2026-12-27 — A crash with very small tiles
+
+### Fixed
+- KelVolt could stop while you dragged an overlay very small, switched its layout or changed overlays. For a moment a tile had almost no height or width, and some designs could not be drawn that small. Such a tile now shows only its background. All other tiles look as before.
+
 ## 2026-12-27 — Drag readings between overlays from either side
 
 ### Changed
