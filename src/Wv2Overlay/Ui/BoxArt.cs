@@ -298,6 +298,7 @@ namespace Wv2Overlay.Ui
         {
             switch (design)
             {
+                case >= TileDesign.Fill and <= TileDesign.LowNowHigh and not TileDesign.Number: PaintMeter(dc, design, w, h); break;
                 default: Words(dc, Reading(), PlainArea(w, h)); break;      // Number, and whatever has no painter yet
             }
         }

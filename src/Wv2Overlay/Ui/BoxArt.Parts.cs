@@ -144,7 +144,7 @@ namespace Wv2Overlay.Ui
             return new Point(centre.X + radius * Math.Cos(a), centre.Y + radius * Math.Sin(a));
         }
 
-        private static void Arc(DrawingContext dc, Point centre, double radius, double from, double to, Brush brush, double thickness, BoxLook look = BoxLook.Flat)
+        private static void Arc(DrawingContext dc, Point centre, double radius, double from, double to, Brush brush, double thickness, BoxLook look = BoxLook.Flat, PenLineCap cap = PenLineCap.Flat)
         {
             if (to - from < 0.1 || radius <= 0) return;
             var arc = new StreamGeometry();
@@ -153,7 +153,7 @@ namespace Wv2Overlay.Ui
                 g.BeginFigure(On(centre, radius, from), false, false);
                 g.ArcTo(On(centre, radius, to), new Size(radius, radius), 0, to - from > 180, SweepDirection.Clockwise, true, false);
             }
-            Stroke(dc, look, arc, new Pen(Shade(look, brush), thickness), brush);
+            Stroke(dc, look, arc, new Pen(Shade(look, brush), thickness) { StartLineCap = cap, EndLineCap = cap }, brush);
         }
 
         private static void Lights(DrawingContext dc, Gauge g, Point centre, double radius, int count, double length)

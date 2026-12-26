@@ -23,7 +23,8 @@ namespace Wv2Overlay.Ui
         /// <summary>The least height for the highest and lowest under those; with less the number would get small.</summary>
         private const double ThreeLines = 56;
 
-        /// <summary>For the tests: keeps <see cref="Written"/>.</summary>
+        /// <summary>For the tests, which draw on several threads at once: keeps <see cref="Written"/> of what this thread draws.</summary>
+        [field: ThreadStatic]
         internal static bool RecordText { get; set; }
 
         /// <summary>Every text of the last drawing, with the area its letters cover and its size, in pixels on the screen. Empty unless <see cref="RecordText"/> is on.</summary>
@@ -63,7 +64,8 @@ namespace Wv2Overlay.Ui
             double zoom = Canvas.Zoom, bottom = at.Y + f.Height + f.OverhangAfter;
             var letters = new Rect(at.X + f.OverhangLeading, bottom - f.Extent, Math.Max(0, f.Width - f.OverhangLeading - f.OverhangTrailing), f.Extent);
             letters.Scale(zoom, zoom);
-            _written[_layer].Add((text, letters, size * zoom));
+            var entry = (text, letters, size * zoom);
+            if (!_written[_layer].Contains(entry)) _written[_layer].Add(entry);      // once, also when two clips each show a part of it
         }
 
         /// <summary>How wide a text is for each unit of its size.</summary>
@@ -109,22 +111,23 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>The name, the number, and under them the highest and lowest where the tile has room, as large as the area lets them.</summary>
-        /// <param name="ink">The colour of the number; its level's when left out.</param>
+        /// <param name="ink">One colour for every word, for those on a fill; left out, each has its own.</param>
         private void Words(DrawingContext dc, Gauge g, Rect area, Brush? ink = null)
         {
+            var soft = ink ?? Soft;
             var (width, height, _) = Canvas;
             double block = Math.Min(area.Height, Math.Max(72, area.Width * 0.8) + 16), strip = Math.Clamp(block * 0.15, 16, 24);
             if (area.Height < ThreeLines || !TileLayout.ShowsHighLow(width, height) || LineBelow(g, area.Width, strip * 0.78) is not { } below)
             {
-                NameAndNumber(dc, g, area, ink ?? g.Ink, Soft);
+                NameAndNumber(dc, g, area, ink ?? g.Ink, soft);
                 return;
             }
             double top = area.Y + (area.Height - block) / 2, middle = area.X + area.Width / 2, y = top + block - strip / 2;
-            NameAndNumber(dc, g, new Rect(area.X, top, area.Width, block - strip), ink ?? g.Ink, Soft);
-            if (below.Low.Length == 0) { Write(dc, below.Text, middle, y, below.Size, Soft); return; }
+            NameAndNumber(dc, g, new Rect(area.X, top, area.Width, block - strip), ink ?? g.Ink, soft);
+            if (below.Low.Length == 0) { Write(dc, below.Text, middle, y, below.Size, soft); return; }
             double left = middle - (WidthOf(below.Text) + BetweenEnds + WidthOf(below.Low)) * below.Size / 2;
-            Write(dc, below.Text, left, y, below.Size, Soft, TextAlignment.Left, HighBrush);
-            Write(dc, below.Low, left + (WidthOf(below.Text) + BetweenEnds) * below.Size, y, below.Size, Soft, TextAlignment.Left, LowBrush);
+            Write(dc, below.Text, left, y, below.Size, soft, TextAlignment.Left, ink ?? HighBrush);
+            Write(dc, below.Low, left + (WidthOf(below.Text) + BetweenEnds) * below.Size, y, below.Size, soft, TextAlignment.Left, ink ?? LowBrush);
         }
 
         /// <summary><see cref="AlarmFace"/> for a tile that arranges itself; for the pins, those of the pin that alarms.</summary>
