@@ -374,11 +374,20 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>The window was dragged to another place.</summary>
-        public void EndMove()
+        public void EndMove() { if (PutDown()) Pieces.AskForColumn(this, Pointer()); }
+
+        /// <summary>The same without the question. Returns whether to ask it: a Grid came to the left or right side of the screen, and stays a Grid until the user says yes.</summary>
+        private bool PutDown()
         {
-            if (!Custom.ShowsPieces) return;
+            if (!Custom.ShowsPieces) return false;
+            var was = Custom.PlaceOf(Piece);
             var at = ShownBounds;
-            SetPlace((Custom.PlaceOf(Piece) with { Left = at.Left, Top = at.Top }).At(at, PlacementMath.PickArea(at, WorkAreasDip())));
+            if (Custom.HasPlace(Piece) && Math.Abs(at.Left - was.Left) < 1 && Math.Abs(at.Top - was.Top) < 1) return false;      // only clicked
+            var place = (was with { Left = at.Left, Top = at.Top, StaysGrid = false }).At(at, PlacementMath.PickArea(at, WorkAreasDip()));
+            bool same = was.Stands && place.Stands && Math.Abs(at.Left - was.Left) < 2;      // moved along the side
+            bool asks = place.Stands && !same && Custom.AsksForColumn(Piece);
+            SetPlace(place with { StaysGrid = asks || same && was.StaysGrid });
+            return asks;
         }
 
         internal Rect Bounds => new Rect(Left, Top, ActualWidth, ActualHeight);

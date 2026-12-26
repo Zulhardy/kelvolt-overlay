@@ -57,8 +57,14 @@ namespace Wv2Overlay.Settings
     /// top or bottom, both away from the corners, and how far the user stretched it out of proportion. Scale is the size of its text and tiles; 0 is the size
     /// the overlay has. Format is what the piece has for itself; without, it looks as the layout says.
     /// Opacity is the piece's own for its background; without, it follows the setting for all overlays. Hidden: the user put it away, and it keeps its place and size.
+    /// StaysGrid: the user kept the Grid at the side of the screen instead of a column.
     /// </summary>
-    public sealed record LayoutPiece(double Left, double Top, bool Stands = false, double StretchX = 1, double StretchY = 1, double Scale = 0, bool Lies = false, OwnFormat? Format = null, double? Opacity = null, bool Hidden = false);
+    public sealed record LayoutPiece(double Left, double Top, bool Stands = false, double StretchX = 1, double StretchY = 1, double Scale = 0, bool Lies = false, OwnFormat? Format = null, double? Opacity = null, bool Hidden = false, bool StaysGrid = false)
+    {
+        /// <summary>A Grid here has its tiles one above the other.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool Stacks => Stands && !StaysGrid;
+    }
 
     /// <summary>The rules for the pieces of a saved layout. Every reading has the number of its piece; a layout with one piece saves no places, it opens where the overlay is.
     /// A Freeform layout in one piece has one without a place, which says that its area is no more than its readings cover. Up to version 1.11 there could be room around them.</summary>

@@ -505,6 +505,7 @@ namespace Wv2Overlay.Ui
             var after = Enumerable.Range(0, count).Select(p => to.With(p < own.Count ? own[p] : null).Shown).ToList();
             if (count == 1 && after[0].IsFree && !Usual.IsFree) _spots.Clear();      // it is where the overlay is
             bool places = false;
+            var grids = Enumerable.Range(0, count).Where(ShowsGrid).ToList();
             for (int piece = 0; piece < count; piece++)
             {
                 var (was, now) = (FormatOf(piece), after[piece]);
@@ -518,6 +519,7 @@ namespace Wv2Overlay.Ui
             _global = to;
             _own.Clear();
             _own.AddRange(own);
+            foreach (int piece in grids) if (!ShowsGrid(piece)) KeepGrid(piece);
             if (!places) return;
             PlaceNewBoxes();
             Arranged();
@@ -755,6 +757,7 @@ namespace Wv2Overlay.Ui
             if (AnyFree) { PlaceNewBoxes(); FollowCorners(); }
             for (int p = 0; p < PieceCount; p++)
             {
+                if (ShowsGrid(p)) BackToGrid(p);
                 var tiles = TilesOf(p);
                 if (FormatOf(p).IsFree)
                 {
@@ -765,9 +768,6 @@ namespace Wv2Overlay.Ui
                 for (int i = 0; i < tiles.Count; i++) { tiles[i].Placed = placed[i]; tiles[i].SizedByBox = false; }
                 var spots = ShapeOf(p, FormatOf(p).Shape) == LayoutShape.Grid && Cells(tiles) != null ? SpotsOf(p) : null;
                 for (int i = 0; i < tiles.Count; i++) tiles[i].Spot = spots == null ? null : new GridCell(spots[i].Row, spots[i].Column);
-                if (spots == null || tiles.All(t => t.Cell != null)) continue;
-                var open = SpanLayout.PlaceOpen(tiles.Select(t => t.Span).ToList(), Cells(tiles)!);
-                for (int i = 0; i < tiles.Count; i++) tiles[i].Cell ??= new GridCell(open[i].Row, open[i].Column);      // a new one stays in the room it was given
             }
         }
 
@@ -844,7 +844,7 @@ namespace Wv2Overlay.Ui
         {
             if (from < 0 || to < 0 || from >= Tiles.Count || to >= Tiles.Count || from == to) return;
             Tiles.Move(from, to);
-            foreach (var tile in AllTiles()) tile.Cell = null;      // the order is what counts there
+            if (ShowsGrid(0)) foreach (var tile in AllTiles()) tile.Cell = null;      // the order is what counts there
             Touched();
         }
 

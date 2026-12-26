@@ -192,8 +192,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Says that letting go combines, while an overlay is held on another.</summary>
         public DragHint? Hint { get; private set; }
 
-        /// <summary>The question whether to combine two pieces, while it is on screen.</summary>
-        public CombinePromptWindow? Question { get; private set; }
+        /// <summary>The question about an overlay that was let go, while it is on screen.</summary>
+        public OverlayQuestionWindow? Question { get; private set; }
 
         /// <summary>The frame around the other piece, on the screen; empty while there is none.</summary>
         public Rect MeetingMark => _mark?.IsVisible == true ? new Rect(_mark.Left, _mark.Top, _mark.Width, _mark.Height) : Rect.Empty;
@@ -251,22 +251,34 @@ namespace Wv2Overlay.Ui
             return Meeting(moved, pointer);
         }
 
-        /// <summary>Asks near the pointer. The question goes away by itself when the pieces change meanwhile.</summary>
+        /// <summary>Asks whether to combine the one that was let go with the one it is on.</summary>
         internal void AskToCombine(MainWindow moved, MainWindow onto, Point pointer)
         {
-            Question?.Close();
             var before = moved.BeforeDrag ?? _custom.ToSettings();      // undone, the moved one is not left on the other
-            var question = new CombinePromptWindow(() =>
+            string order = OrderShows(onto) ? $"Yes puts the tiles you dropped {(GoesFirst(moved, onto) ? "before" : "after")} the others. " : "";
+            string format = moved.Format == onto.Format ? "" : "They take the format of the overlay you dropped them on. ";
+            Ask(new OverlayQuestionWindow("Combine overlays", "Do you want to combine both overlays?", order + format + "No leaves them separate.", () =>
             {
                 _custom.Combine(moved.Piece, onto.Piece,
                     !onto.Format.IsFree ? null : onto.FromScreen(moved.Format.IsFree ? moved.ToScreen(_custom.AreaOfPiece(moved.Piece)).TopLeft : moved.ShownBounds.TopLeft),
                     before: GoesFirst(moved, onto));
                 OfferUndo(before, pointer);
-            }, OrderShows(onto) ? GoesFirst(moved, onto) : null, sameFormat: moved.Format == onto.Format);
+            }), new[] { onto.Bounds, moved.Bounds }, pointer);
+        }
+
+        /// <summary>Asks whether a Grid that was let go at the left or right side of the screen becomes a column. Until the answer it stays a Grid.</summary>
+        internal void AskForColumn(MainWindow moved, Point pointer) =>
+            Ask(new OverlayQuestionWindow("Switch to Column", "Switch to Column?",
+                "Yes puts the tiles below each other. Move the overlay away from the side and the grid comes back. No keeps the grid.", () => _custom.SwitchToColumn(moved.Piece)), new[] { moved.Bounds }, pointer);
+
+        /// <summary>Asks near the pointer. The question goes away by itself when the overlays change meanwhile.</summary>
+        private void Ask(OverlayQuestionWindow question, IReadOnlyList<Rect> clearOf, Point pointer)
+        {
+            Question?.Close();
             void Changed() => question.Close();
             question.Closed += (_, __) => { _custom.Changed -= Changed; if (Question == question) Question = null; };
             Question = question;
-            ShowNear(question, new[] { onto.Bounds, moved.Bounds }, pointer);
+            ShowNear(question, clearOf, pointer);
             question.Activate();
             _custom.Changed += Changed;
         }

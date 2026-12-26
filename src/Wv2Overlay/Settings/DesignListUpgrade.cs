@@ -97,7 +97,7 @@ namespace Wv2Overlay.Settings
         {
             var own = layout.Pieces is { Length: > 1 } pieces && piece >= 0 && piece < pieces.Length ? pieces[piece] : null;
             if (layout.Format.With(own?.Format) is not { ShowAs: ShowAs.Tiles } format) return LayoutShape.Grid;
-            return format.Shape == LayoutShape.Grid && own?.Stands == true ? LayoutShape.Column : format.Shape;
+            return format.Shape == LayoutShape.Grid && own?.Stacks == true ? LayoutShape.Column : format.Shape;
         }
 
         private static OldDesign Old(LayoutItem item, int shown)

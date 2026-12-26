@@ -903,16 +903,17 @@ namespace Wv2Overlay.Ui
             if (_dragEdge == ResizeEdge.Move) Pieces.ShowMeeting(this, Pointer());
         }
 
-        private void EndTitleMove()
+        private bool EndTitleMove()
         {
             var title = _title!;
             _title = null;
-            EndMove();
+            bool asks = PutDown();
             Pieces.PlaceTitle();                 // back within the sides of the screen
-            if (!title.IsVisible) return;        // the overlay was hidden meanwhile
+            if (!title.IsVisible) return false;        // the overlay was hidden meanwhile
             _title = title;
             HoldTitle();
             _title = null;
+            return asks;
         }
 
         private void OnDragUp(object sender, MouseButtonEventArgs e)
@@ -930,11 +931,13 @@ namespace Wv2Overlay.Ui
             bool moved = _dragEdge == ResizeEdge.Move;
             _dragEdge = ResizeEdge.None;
             var onto = moved ? Pieces.EndMeeting(this, Pointer()) : null;
-            if (_title != null) EndTitleMove();
-            else if (moved) EndMove();
+            bool asks = false;
+            if (_title != null) asks = EndTitleMove();
+            else if (moved) asks = PutDown();
             else if (_inPieces) Pieces.EndSizing(this);
             KeepHome();
             if (onto != null) Pieces.AskToCombine(this, onto, Pointer());
+            else if (asks) Pieces.AskForColumn(this, Pointer());
         }
     }
 }

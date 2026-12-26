@@ -97,7 +97,7 @@ namespace Wv2Overlay.Ui
             var places = !_isGroup && Target is { Format.IsFree: true } into ? _custom.MakeWay(Id, into.Piece, _wanted) : null;
             _landing = places?[Id] ?? Rect.Empty;
             _cells = null;
-            if (!_isGroup && Target is { ShowsTiles: true, Format.IsFree: false } grid && _custom.IsGrid(grid.Piece) && grid.CellAt(Box.TopLeft) is { } at
+            if (!_isGroup && Target is { ShowsTiles: true, Format.IsFree: false } grid && (_custom.IsGrid(grid.Piece) || IsBeside(grid)) && grid.CellAt(Box.TopLeft) is { } at
                 && (_cells = _custom.CellsWith(Id, grid.Piece, at.X, at.Y)) == null) Target = null;      // no room on the screen: it goes back
             foreach (var w in _from.Pieces.Windows) { w.ShowMadeWay(w == Target ? places : null); w.ShowCells(w == Target ? _cells : null); }
             _picture.Left = Box.X - Pad; _picture.Top = Box.Y - Pad;
@@ -108,6 +108,9 @@ namespace Wv2Overlay.Ui
             bool alone = _custom.PieceCount > 1 && IsAlone;
             Hint.Say(Splits && !alone ? "Let go to make a new overlay" : null, Rect.Inflate(Box, Pad, Pad));
         }
+
+        /// <summary>Its middle is past the left or right side of a column at the side of the screen, where it goes beside the tiles.</summary>
+        private bool IsBeside(MainWindow on) => _custom.IsStack(on.Piece) && Box.X + Box.Width / 2 is var middle && (middle < on.Bounds.Left || middle > on.Bounds.Right);
 
         private void Decide()
         {
