@@ -267,7 +267,7 @@ namespace Wv2Overlay.Ui
                 case TileDesign.SpinningFan: PaintSpinningFans(dc, w, h); break;
                 case TileDesign.Checks: PaintChecks(dc, w, h); break;
                 case >= TileDesign.Arrow and <= TileDesign.TrafficLight: PaintSign(dc, design, w, h); break;
-                default: Words(dc, Reading(), PlainArea(w, h)); break;
+                default: WordsAlone(dc, Reading(), PlainArea(w, h)); break;
             }
         }
 

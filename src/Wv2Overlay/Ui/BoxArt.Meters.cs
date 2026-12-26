@@ -50,7 +50,7 @@ namespace Wv2Overlay.Ui
                     double side = h < 60 ? 12 : Math.Max(plain.X, thick + 3);      // in a low tile the words are level with the round corners
                     var inside = new Rect(side, edge, Math.Max(0, w - side * 2), Math.Max(0, h - edge * 2));
                     if (h < LowestOutline || WidthOf(g.Number) * TileLayout.LeastText > inside.Width || !KeepsName(g, inside, plain)) { PaintSign(dc, design, w, h); break; }      // the words need the edge for themselves
-                    Words(dc, g, inside);
+                    WordsAlone(dc, g, inside);
                     Moving(new Rect(0, 0, w, h));
                     break;
                 }
@@ -58,11 +58,42 @@ namespace Wv2Overlay.Ui
                     LowestNowHighest(dc, g, w, h);
                     break;
                 default:
+                    if (InThreeParts(design, g, w, h) is { } parts)
+                    {
+                        NameAndNumber(dc, g, parts.Words, g.Ink, Soft);
+                        Moving(parts.Picture);
+                        if (LineBelow(g, double.IsNaN(g.Value) ? parts.Ends.Width : parts.Ends.Width * 2 + BetweenEnds * parts.Size, parts.Size) is { } ends)
+                        {
+                            double middle = parts.Ends.X + parts.Ends.Width / 2;
+                            if (ends.Low.Length == 0) Write(dc, ends.Text, middle, h / 2, ends.Size, Soft);
+                            else WriteEnds(dc, ends, middle - Math.Max(WidthOf(ends.Text), WidthOf(ends.Low)) * parts.Size / 2, h / 2, parts.Size);
+                        }
+                        break;
+                    }
                     if (PictureFor(design, g, w, h) is not { } place) { PaintSign(dc, design, w, h); break; }
                     Words(dc, g, place.Words);
                     Moving(design == TileDesign.Headroom ? HeadroomBar(dc, g, place.Picture) : place.Picture);
                     break;
             }
+        }
+
+        /// <summary>A round picture is no wider than a tile is high. In a large tile it stands in the middle, between the number and the highest and lowest. Null for any other tile.</summary>
+        private (Rect Words, Rect Picture, Rect Ends, double Size)? InThreeParts(TileDesign design, Gauge g, double w, double h)
+        {
+            if (design is not (TileDesign.Ring or TileDesign.Lights or TileDesign.Needle) || !TileLayout.IsLarge(w, h) || h > TileLayout.TallFrom) return null;
+            double pad = TileLayout.Place(w, h, false).Pad, radius = h / 2 - (h < TileLayout.OneLineBelow ? 2 : pad * 0.7), size = LargestEnds(w, h), ends = w / 3, words = w / 3;
+            if (radius < (design == TileDesign.Ring ? SmallestRing : SmallestDial) || size < TileLayout.LeastText) return null;
+            if (!HoldsWords(g, new Rect(0, 0, words - pad * 2, h - pad * 0.8)))      // in a small overlay the words get what the rest leaves
+            {
+                size = TileLayout.LeastText;
+                ends = Ends(g).Select(e => Math.Max(WidthOf(e.High), WidthOf(e.Low))).Append(WidthOf("\u25B2 " + Number(g.Trend, g.High))).Max() * size + pad * 2;
+                words = w - ends - radius * 2 - pad;
+                double name = WidthOf(g.Names[^1]) * TileLayout.LeastText, room = words - pad * 2;
+                if (OneLine(new Rect(0, 0, room, h - pad * 0.8)) ? Math.Max(name / NamePart, name + NameGap + Widest(g) * NumberBesideName) > room : NeededWidth(g) > room) return null;
+            }
+            Rect Part(double x, double wide) => new Rect((Swapped ? w - x - wide : x) + pad, pad * 0.4, wide - pad * 2, h - pad * 0.8);
+            double middle = words + (w - words - ends) / 2;
+            return (Part(0, words), new Rect((Swapped ? w - middle : middle) - radius, h / 2 - radius, radius * 2, radius * 2), Part(w - ends, ends), size);
         }
 
         /// <summary>Where the words and the meter go; null when the meter has no room, or would take that of the name or the number.</summary>
@@ -198,11 +229,11 @@ namespace Wv2Overlay.Ui
             Meter(dc, TileDesign.Fill, g, all);
             dc.DrawRectangle(Calming, null, Along(all, true, 0, g.Level));
             var parts = Bands(g, all).Select(b => (b.Area, Ink: InkOnFill(b.Colour))).Prepend((Area: Along(all, true, g.Level, 1), Ink: Brushes.White)).ToList();
-            if (parts.All(p => p.Ink == Brushes.White)) { Words(dc, g, words, Brushes.White); return; }
+            if (parts.All(p => p.Ink == Brushes.White)) { WordsAlone(dc, g, words, Brushes.White); return; }
             foreach (var (area, ink) in parts)
             {
                 dc.PushClip(new RectangleGeometry(area));
-                Words(dc, g, words, ink);
+                WordsAlone(dc, g, words, ink);
                 dc.Pop();
             }
         }

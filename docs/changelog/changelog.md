@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 — Larger numbers in medium and large tiles
+
+### Changed
+- **Fill**, **Number** and **Outline**: in medium and large tiles the highest and lowest are beside the number instead of under it, so the number is no longer smaller than in a small tile.
+- **Ring**, **Lights** and **Needle** use the whole width of a large tile: a larger number, the picture in the middle, and the highest and lowest on the other side. **Swap sides** changes the two outer parts.
+- Both work in a smaller overlay too. Only in the lowest tiles, which hardly hold the name and the number, are the highest and lowest left out.
+
 ## 2026-12-26 — Tiles in a grid stay where you put them
 
 ### Changed

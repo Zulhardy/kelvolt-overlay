@@ -132,6 +132,51 @@ namespace Wv2Overlay.Ui
             Write(dc, line.Low, left + (WidthOf(line.Text) + BetweenEnds) * line.Size, y, line.Size, soft, TextAlignment.Left, ink ?? LowBrush);
         }
 
+        /// <summary>The words of a tile without a picture. In a low wide one the highest and lowest are on the right, so that the number keeps the height.</summary>
+        private void WordsAlone(DrawingContext dc, Gauge g, Rect area, Brush? ink = null)
+        {
+            var (width, height, _) = Canvas;
+            if (height > TileLayout.TallFrom || !TileLayout.HasRoomBeside(width, height) || LineBelow(g, area.Width, 12) is not { Low.Length: > 0 } ends) { Words(dc, g, area, ink); return; }
+            // as wide as they get, so that nothing moves when 99 becomes 100
+            double end = Math.Max(WidthOf("\u25B2 " + Number(g.Trend, g.High)), Math.Max(WidthOf(ends.Text), WidthOf(ends.Low))), size = Math.Min(LargestEnds(width, height), area.Height / 2.5);
+            var name = NameIn(g, area);
+            double above = name.Size * 1.25, middle = area.Y + area.Height / 2;
+            Rect rest;
+            if (OneLine(area))
+            {
+                rest = new Rect(area.X, area.Y, Math.Max(0, area.Width - end * size - BesideNumber), area.Height);
+                var beside = NameIn(g, rest);
+                if (WidthOf(beside.Text) * beside.Size + NameGap + Widest(g) * NumberBesideName > rest.Width) size = 0;
+            }
+            else
+            {
+                var number = NumberFor(g, area.Width, Math.Min((area.Height - above) * 0.95, LargestNumber), 0);
+                double wide = (Widest(g) + SpaceBefore(number.Unit)) * number.Size + WidthOf(number.Unit) * number.UnitSize;
+                size = Math.Min(size, Math.Max(TileLayout.LeastText, (area.Width - wide - BesideNumber) / end));
+                double room = Math.Max(0, area.Width - end * size - BesideNumber);
+                if (room < wide * 0.85) size = 0;      // the number may get a little smaller, no more
+                rest = new Rect(area.X, area.Y, Math.Clamp((room - wide / 2) * 2, room, area.Width), area.Height);
+                if (NameIn(g, rest) is var own && rest.Width / 2 + WidthOf(own.Text) * own.Size / 2 > room) rest.Width = room;
+                middle = Math.Min(middle + above / 2, area.Bottom - size * 1.3);      // level with the number, as far as there is room
+            }
+            if (size < TileLayout.LeastText || !KeepsName(g, rest, area)) { Words(dc, g, area, ink); return; }
+            NameAndNumber(dc, g, rest, ink ?? g.Ink, ink ?? Soft);
+            WriteEnds(dc, ends, area.Right - end * size, middle, size, ink);
+        }
+
+        /// <summary>The space between the number and the highest and lowest beside it.</summary>
+        private const double BesideNumber = 10;
+
+        /// <summary>How large the highest above the lowest can be in a tile, so that they stay small beside the number.</summary>
+        private static double LargestEnds(double width, double height) => Math.Min(TileLayout.IsLarge(width, height) ? Math.Clamp(height * 0.24, 12, 17) : 12, (height - 4) / 2.1);
+
+        /// <summary>The highest above the lowest, from this left side and around this height.</summary>
+        private void WriteEnds(DrawingContext dc, (string Text, string Low, double Size) ends, double left, double middle, double size, Brush? ink = null)
+        {
+            Write(dc, ends.Text, left, middle - size * 0.68, size, ink ?? Soft, TextAlignment.Left, ink ?? HighBrush);
+            Write(dc, ends.Low, left, middle + size * 0.68, size, ink ?? Soft, TextAlignment.Left, ink ?? LowBrush);
+        }
+
         /// <summary><see cref="AlarmFace"/> for a tile that arranges itself; for the pins, those of the pin that alarms.</summary>
         private void AlarmWords(DrawingContext dc, TileViewModel alarm, Rect area)
         {

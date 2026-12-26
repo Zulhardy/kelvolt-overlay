@@ -35,7 +35,16 @@ namespace Wv2Overlay.Ui
         /// <summary>A tile lower than this has room for one line: the name and the number side by side, or the number alone.</summary>
         public const double OneLineBelow = 39;
 
-        private const double WideFrom = 2.6, TallFrom = 112;
+        private const double WideFrom = 2.6;
+
+        /// <summary>A higher tile has room for a picture under its number.</summary>
+        public const double TallFrom = 112;
+
+        /// <summary>A tile this much wider than high is a large one, in an overlay of any size.</summary>
+        public static bool IsLarge(double w, double h) => w / h > 6.3;
+
+        /// <summary>Whether the highest and lowest can stand beside the number: in any tile but a small one.</summary>
+        public static bool HasRoomBeside(double w, double h) => w / h > 3 || ShowsHighLow(w, h);
 
         /// <summary>
         /// The size a tile is laid out in, and how much that is enlarged. A larger overlay shows the same tile, larger; a smaller one gives it less room.
