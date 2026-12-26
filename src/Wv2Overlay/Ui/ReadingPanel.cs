@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Wv2Overlay.Settings;
@@ -28,7 +29,7 @@ namespace Wv2Overlay.Ui
         private readonly Rectangle _colour = new Rectangle { Width = 14, Height = 14, RadiusX = 4, RadiusY = 4, Margin = new Thickness(0, 2, 9, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _all = new StackPanel { Margin = new Thickness(14, 0, 14, 6) };
 
-        /// <param name="options">The global settings; without them Use for all is left out.</param>
+        /// <param name="options">The global settings; without them it shows those of the overlay.</param>
         /// <param name="remove">Takes it off the layout; left out, that is all it does.</param>
         /// <param name="back">Goes back to the menu of its overlay, when it was opened from there.</param>
         public ReadingPanel(OverlayViewModel overlay, string id, IOverlayOptions? options = null, Action<string>? remove = null, Action? back = null)
@@ -41,7 +42,7 @@ namespace Wv2Overlay.Ui
 
             NameLine = new ReadingName(_layout, id) { VerticalAlignment = VerticalAlignment.Center };
 
-            _all.Children.Add(Title("Look"));
+            _all.Children.Add(Section("Look"));
             ((TextBlock)_all.Children[0]).Margin = new Thickness(2, 0, 0, 4);
             _all.Children.Add(_sizeLine = Line("Size", Choice(Sizes.Select(s => (s.Name, (Action)(() => _layout.SetSpan(id, s.Span)))), _sizes), icon: IconArt.Size));
 
@@ -70,22 +71,21 @@ namespace Wv2Overlay.Ui
                 Options = new ReadingOptions(overlay, id);
                 _all.Children.Add(Options.Look);
                 var head = new DockPanel();
-                DockPanel.SetDock(LimitsNote, Dock.Right);
-                LimitsNote.VerticalAlignment = VerticalAlignment.Center;
-                head.Children.Add(LimitsNote);
-                head.Children.Add(Title("Alarm"));
+                AlarmsLink.Click += (_, __) => overlay.OpenSetting(GlobalSetting.Alarms);
+                var all = new TextBlock(AlarmsLink) { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+                DockPanel.SetDock(all, Dock.Right);
+                head.Children.Add(all);
+                head.Children.Add(Section("Alarm"));
                 _all.Children.Add(head);
                 _all.Children.Add(Options);
             }
 
             _all.Children.Add(ThroughTitle);
-            UseForAllButton = new Button { Content = "Use for all", ToolTip = "Every tile gets this opacity, also those with their own", Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(10, 3, 10, 3), Visibility = Seen(_options != null) };
-            AutomationProperties.SetName(UseForAllButton, "Use for all tiles");
-            UseForAllButton.Click += (_, __) =>
-            {
-                if (_layout.Tiles.FirstOrDefault(t => t.Id == id)?.Opacity is { } own) _options!.BoxOpacity = own;
-                _layout.ClearTileOpacities();
-            };
+            UseForAllButton = new Button { Content = "Use for all", Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(10, 3, 10, 3) };
+            AutomationProperties.SetName(UseForAllButton, "Use for all tiles in this overlay");
+            UseForAllButton.ToolTip = "Every tile in this overlay gets this opacity. Other overlays stay as they are";
+            ToolTipService.SetShowOnDisabled(UseForAllButton, true);
+            UseForAllButton.Click += (_, __) => _layout.ShareOpacity(id);
             TileLine = new OpacityLine("This tile", OverlaySettings.MinBoxOpacity, "this tile", value => _layout.SetOpacity(id, value), () => overlay.OpenSetting(GlobalSetting.TileOpacity), 112, UseForAllButton);
             AutomationProperties.SetName(TileLine.Slider, "Tile opacity");
             AutomationProperties.SetName(TileLine.Reset, "Reset Tile opacity");
@@ -158,11 +158,13 @@ namespace Wv2Overlay.Ui
         public SettingNote FadeNote => _fadeNote;
 
         /// <summary>Above how see-through it is, which only a tile has.</summary>
-        public TextBlock ThroughTitle { get; } = Title("See-through");
+        public TextBlock ThroughTitle { get; } = Section("See-through");
 
         /// <summary>Null for the WireView checks, which have none.</summary>
         public ReadingOptions? Options { get; }
-        public TextBlock LimitsNote { get; } = Small("Limits are global: the same in every layout.");
+
+        /// <summary>Goes straight to the Alerts page, instead of through Back and Settings.</summary>
+        public Hyperlink AlarmsLink { get; } = new Hyperlink(new Run("All alarm settings")) { ToolTip = "Opens the Alerts menu in Settings: sound, timing and alert mode" };
         public IReadOnlyList<Button> SizeButtons => _sizes;
         public TextBlock DesignText { get; } = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = DesignWidth };
 
@@ -182,7 +184,7 @@ namespace Wv2Overlay.Ui
         public IReadOnlyList<Button> OverlayButtons => _overlays;
         private readonly List<Button> _overlays = new List<Button>();
 
-        /// <summary>Gives every tile the opacity of this one.</summary>
+        /// <summary>Gives every tile in the same overlay the opacity of this one.</summary>
         public Button UseForAllButton { get; }
         public Button ResetButton { get; }
 
@@ -202,7 +204,7 @@ namespace Wv2Overlay.Ui
             Heading = $"{_layout.TitleOf(Id)} {(tiles ? "Tile" : "Reading")}";
             _sizeLine.Visibility = TileLine.Visibility = _fadeLine.Visibility = ThroughTitle.Visibility = Seen(tiles);
             ShowOverlays();
-            UseForAllButton.IsEnabled = _layout.AllTiles().Any(t => t.Opacity != null);
+            UseForAllButton.IsEnabled = _layout.CanShareOpacity(Id);
             _designLine.Visibility = _swapLine.Visibility = Seen(tiles && tile!.HasChoice);
             if (tile != null) SwapButton.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(tile.CanSwap)) { Source = tile });      // known once the tile is drawn
             if (Options != null) _colour.Fill = FaultViewModel.Frozen(_style.Style.Normal);
@@ -221,7 +223,7 @@ namespace Wv2Overlay.Ui
 
         private static Visibility Seen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
-        private static TextBlock Title(string text)
+        private static TextBlock Section(string text)
         {
             var title = new TextBlock { Text = text, Margin = new Thickness(2, 5, 0, 4) };
             title.SetResourceReference(StyleProperty, "CardTitle");

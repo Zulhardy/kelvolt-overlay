@@ -108,6 +108,7 @@ namespace Wv2Overlay.Ui
             _menus.Ended += LetGo;
             _window.Pieces.MenuWanted += OpenOverlaySettings;
             _window.AddReadingRequested += OpenReadings;
+            _vm.ReadingWanted += OpenReadingSettings;
             _vm.SettingWanted += setting =>
             {
                 OpenSettings(LayoutEditorWindow.PageOf(setting));

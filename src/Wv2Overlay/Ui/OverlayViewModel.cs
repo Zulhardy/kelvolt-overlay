@@ -43,7 +43,7 @@ namespace Wv2Overlay.Ui
             GpuRamGB = gpuRamGB;
             if (styles != null)
                 foreach (var (id, style) in styles)
-                    if (ComponentCatalog.Find(id) != null && BoxStyles.Clean(id, style, GpuRamGB) is var clean && clean != DefaultStyle(id)) _styleOverrides[id] = clean;
+                    if (ComponentCatalog.Find(id) != null && BoxStyles.Clean(id, BoxStyles.Upgrade(id, style), GpuRamGB) is var clean && clean != DefaultStyle(id)) _styleOverrides[id] = clean;
             var tiles = new TileViewModel[SensorParser.PinCount];
             for (int i = 0; i < tiles.Length; i++) tiles[i] = new TileViewModel($"Pin {i + 1}");
             Tiles = tiles;
@@ -204,6 +204,10 @@ namespace Wv2Overlay.Ui
         public event Action<GlobalSetting>? SettingWanted;
         public void OpenSetting(GlobalSetting setting) => SettingWanted?.Invoke(setting);
 
+        /// <summary>The name of a reading was clicked in Settings; its own menu opens in place of it.</summary>
+        public event Action<string>? ReadingWanted;
+        public void OpenReading(string id) => ReadingWanted?.Invoke(id);
+
         /// <summary>Alert mode or what it shows changed.</summary>
         public event Action? AlertStateChanged;
 
@@ -214,6 +218,8 @@ namespace Wv2Overlay.Ui
             var list = (_alerts.Watched ?? (System.Collections.Generic.IEnumerable<string>)AlertSettings.DefaultWatched).Where(i => i != id).ToList();
             if (on) list.Add(id);
             Alerts = _alerts with { Watched = list.ToArray() };
+            var style = StyleOf(id);
+            if (on && id != "checks" && !style.Warning.On && !style.Critical.On) SetStyle(id, style with { Warning = style.Warning with { On = true } });      // asked for just now
         }
 
         public void SetExtra(string id, bool on)
@@ -287,22 +293,32 @@ namespace Wv2Overlay.Ui
             };
         }
 
+        /// <summary>Whether a reading is in an overlay that is not hidden, so its alarm can be seen there. What cannot be seen is not heard either.</summary>
+        private bool HasPlace(string id) => !Custom.IsHidden(Custom.PieceOf(id));
+
+        /// <summary>The watched readings with a limit that is on: a level that is off never alerts.</summary>
         private System.Collections.Generic.IEnumerable<AlertReading> WatchedReadings()
         {
             foreach (var id in BoxesOnScreen().Where(IsWatched))
             {
+                if (id != "checks" && FirstLimit(id) == null) continue;
                 var style = StyleOf(id);
                 double value = id == "pins"
                     ? Tiles.Select(t => t.Value).Where(v => !double.IsNaN(v)).DefaultIfEmpty(double.NaN).Max()
                     : ResolveTile(id)?.Trend?.Value ?? double.NaN;
-                yield return new AlertReading(id, value, style.Warning.Limit, style.HigherIsWorse, BoxStyles.UnitOf(id));
+                yield return new AlertReading(id, value, FirstLimit(id) ?? style.Warning.Limit, style.HigherIsWorse, BoxStyles.UnitOf(id));
             }
         }
 
         private void UpdateAlerts()
         {
-            if (_alerts.On) _monitor.Update(WatchedReadings().ToList(), Now());
+            if (_alerts.On)
+            {
+                _monitor.Update(WatchedReadings().ToList(), Now());
+                _watchedCritical.Update(WatchedReadings().Where(r => StyleOf(r.Id).Critical.On).Select(r => r with { Limit = StyleOf(r.Id).Critical.Limit }).ToList(), Now());
+            }
             if (AlertBoxesOnly) FillAlertBoxes();
+            if (_alerts.On) ShowAlarms();
             TellAlertState();
             UpdateSound();      // last: what is on screen can have changed
         }
@@ -642,7 +658,7 @@ namespace Wv2Overlay.Ui
         private double? FirstLimit(string id)
         {
             var style = StyleOf(id);
-            var on = new[] { style.Warning with { On = style.Warning.On || AlertsOn && IsWatched(id) }, style.Critical }.Where(r => r.On).Select(r => r.Limit).ToList();
+            var on = new[] { style.Warning, style.Critical }.Where(r => r.On).Select(r => r.Limit).ToList();
             return on.Count == 0 ? null : style.HigherIsWorse ? on.Min() : on.Max();
         }
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-27 — You always see what sets off the sound
+
+### Added
+- **Going off now** at the top of the **Alerts** menu names every reading that is past a limit. Click its name to open its menu.
+- **All alarm settings** in the menu of a tile opens the **Alerts** menu in one click.
+- Every reading under **Watch these readings** has a switch for its Warning, and says so when it is off.
+
+### Changed
+- In alert mode the reading that alerts pulses and rests as an alarm does, as a tile, a **Bar** or **Text**, also while a menu or Settings is open.
+- **Use for all** beside the opacity of a tile changes only the tiles in the same overlay.
+- GPU RAM Clock on NVIDIA cards warns from 2100 MHz instead of 1440, so a card at its usual speed does not. The old usual limits change with it; other numbers you typed stay.
+
+### Fixed
+- A Warning or Critical that is switched off no longer alerts or makes a sound in alert mode.
+- A reading in a hidden overlay makes no sound while another overlay is on screen.
+
 ## 2026-12-27 — New look for the menus
 
 ### Added

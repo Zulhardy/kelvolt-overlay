@@ -66,12 +66,14 @@ namespace Wv2Overlay.Ui
                 SharedTiming.Attach(_overlay);
                 SyncAlerts();
                 _overlay.AlertSettingsChanged += SyncAlerts;
+                _overlay.GoingOffChanged += SyncGoingOff;
+                _overlay.StylesChanged += SyncGoingOff;
                 _overlay.StylesChanged += WatchList.Refresh;
                 _overlay.StylesChanged += SyncAlertPicture;
                 AlertPicture.IsVisibleChanged += (_, __) => SyncAlertPicture();
                 _vm.Changed += SyncAlerts;   // ticking a box changes how many are watched
                 IsVisibleChanged += (_, __) => SyncSpot();
-                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _vm.Changed -= SyncAlerts; _overlay.StylesChanged -= WatchList.Refresh; _overlay.StylesChanged -= SyncAlertPicture; };
+                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _overlay.GoingOffChanged -= SyncGoingOff; _overlay.StylesChanged -= SyncGoingOff; _vm.Changed -= SyncAlerts; _overlay.StylesChanged -= WatchList.Refresh; _overlay.StylesChanged -= SyncAlertPicture; };
             }
             if (_options != null)
             {
@@ -197,7 +199,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The page a global setting is on.</summary>
         public static SettingsPage PageOf(GlobalSetting setting) => setting switch
         {
-            GlobalSetting.AlarmTiming => SettingsPage.Alerts,
+            GlobalSetting.AlarmTiming or GlobalSetting.Alarms => SettingsPage.Alerts,
             GlobalSetting.ReadingSources => SettingsPage.Controls,
             _ => SettingsPage.Appearance,
         };
@@ -208,6 +210,7 @@ namespace Wv2Overlay.Ui
             ShowPage(PageOf(setting));
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
+            if (setting == GlobalSetting.Alarms) return;      // all of the page
             UpdateLayout();
             FrameworkElement line = setting switch { GlobalSetting.BackgroundOpacity => PanelLine, GlobalSetting.TileOpacity => BoxLine, GlobalSetting.FadeTiles => FadeLine, GlobalSetting.ReadingSources => Sources, _ => SharedTiming };
             line.BringIntoView(new Rect(0, -60, line.ActualWidth, line.ActualHeight + 80));      // with the heading above it
@@ -370,6 +373,7 @@ namespace Wv2Overlay.Ui
         {
             var alerts = _overlay!.Alerts;
             SyncHelpTimes();
+            SyncGoingOff();
             AlertBox.IsChecked = alerts.On;
             AlertOptions.Visibility = alerts.On ? Visibility.Visible : Visibility.Collapsed;
             TileAlarms.Visibility = alerts.On ? Visibility.Collapsed : Visibility.Visible;      // alert mode takes over, so only one of them is ever in use
@@ -402,6 +406,23 @@ namespace Wv2Overlay.Ui
             WatchList.Refresh();
             SyncAlsoShow();
             SyncAlertPicture();
+        }
+
+        /// <summary>Names the readings that are past a limit now or just were, so nobody has to search for what sets off the sound. Each name opens its menu.</summary>
+        private void SyncGoingOff()
+        {
+            var ids = _overlay!.GoingOff;
+            GoingOffLine.Visibility = ids.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            GoingOffText.Inlines.Clear();
+            foreach (var id in ids)
+            {
+                var reading = new BoxStyleEditor(_overlay, id);
+                var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(reading.Title)) { ToolTip = "Open the menu of this reading" };
+                link.Click += (_, __) => _overlay.OpenReading(id);
+                if (GoingOffText.Inlines.Count > 0) GoingOffText.Inlines.Add(new System.Windows.Documents.LineBreak());
+                GoingOffText.Inlines.Add(link);
+                GoingOffText.Inlines.Add(id == "checks" ? ": a check has failed" : $" went {(reading.HigherIsWorse ? "above" : "below")} {reading.LimitText(reading.Style.Warning.On ? Wv2Overlay.Display.BoxLevel.Warning : Wv2Overlay.Display.BoxLevel.Critical)} {reading.Unit}");
+            }
         }
 
         /// <summary>Drawn only while it can be seen: a layout being dragged changes many times a second.</summary>

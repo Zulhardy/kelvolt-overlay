@@ -16,7 +16,7 @@ namespace Wv2Overlay.Ui
     /// <summary>The readings of the layout on show that can bring the overlay up, each with its Warning number: the same one as in the reading's options.</summary>
     public sealed class AlertWatchList : StackPanel
     {
-        private sealed record Row(Border Line, BoxStyleEditor Editor, TextBlock Name, Border Square, TextBox? Number, TextBlock Note, Button Stop, Button? ResetOne, Button Look, StackPanel Stack);
+        private sealed record Row(Border Line, BoxStyleEditor Editor, TextBlock Name, Border Square, TextBox? Number, SwitchBox? On, TextBlock Note, Button Stop, Button? ResetOne, Button Look, StackPanel Stack);
 
         private readonly Dictionary<string, Row> _rows = new Dictionary<string, Row>();
         private readonly Dictionary<string, Button> _choices = new Dictionary<string, Button>();
@@ -53,6 +53,7 @@ namespace Wv2Overlay.Ui
         public WrapPanel Choices { get; } = new WrapPanel { Margin = new Thickness(0, 7, 0, 0), Visibility = Visibility.Collapsed };
         public bool HasNumber(string id) => _rows[id].Number != null;
         public TextBox LimitBox(string id) => _rows[id].Number!;
+        public SwitchBox WarningSwitch(string id) => _rows[id].On!;
         public Button StopButton(string id) => _rows[id].Stop;
         public Button AddChoice(string id) => _choices[id];
         public Button? ResetOneButton(string id) => _rows[id].ResetOne;
@@ -115,8 +116,9 @@ namespace Wv2Overlay.Ui
                 row.Name.Text = row.Editor.Title;
                 row.Square.Background = FaultViewModel.Frozen(row.Editor.Style.Normal);
                 if (row.Number is { IsKeyboardFocused: false } number) number.Text = row.Editor.LimitText(BoxLevel.Warning);
-                row.Note.Text = row.Number == null ? "" : row.Editor.OrderNote ?? "";
+                if (row.On != null) (row.On.IsChecked, row.Note.Text) = (row.Editor.Style.Warning.On, Words(row.Editor));
                 row.Note.Visibility = row.Note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (row.On != null) AutomationProperties.SetName(row.On, row.Name.Text + " warning");
                 AutomationProperties.SetName(row.Stop, "Stop watching " + row.Name.Text);
                 if (row.ResetOne != null)
                 {
@@ -128,6 +130,10 @@ namespace Wv2Overlay.Ui
             ShowLooks();
             foreach (var (id, choice) in _choices) choice.Content = "+ " + new BoxStyleEditor(_overlay, id).Title;
         }
+
+        /// <summary>What a reading does while its Warning is off, or that its limits are the wrong way round.</summary>
+        private static string Words(BoxStyleEditor reading) => reading.Style.Warning.On ? reading.OrderNote ?? ""
+            : reading.Style.Critical.On ? $"Its Warning is off, so it alerts at Critical, {reading.LimitText(BoxLevel.Critical)} {reading.Unit}" : "Its Warning is off, so it never alerts";
 
         private void Rebuild()
         {
@@ -175,9 +181,9 @@ namespace Wv2Overlay.Ui
             var editor = new BoxStyleEditor(_overlay!, id);
             var square = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Margin = new Thickness(2, 0, 17, 0), VerticalAlignment = VerticalAlignment.Center };
             var name = new TextBlock { ToolTip = ComponentCatalog.Find(id)?.Tip, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-            var note = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap }.Ink("Warning");
+            var note = new TextBlock { FontSize = 12, Margin = new Thickness(32, 0, 0, 0), TextWrapping = TextWrapping.Wrap }.Ink("Warning");
             var stop = new Button { Content = "\u2715", Padding = new Thickness(7, 2, 7, 2), ToolTip = "Stop watching", VerticalAlignment = VerticalAlignment.Center };
-            var look = new Button { Width = 106, Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(8, 0, 12, 0), FontSize = 12, ToolTip = "How this reading looks when it alerts", VerticalAlignment = VerticalAlignment.Center };
+            var look = new Button { Width = 98, Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(6, 0, 4, 0), FontSize = 12, ToolTip = "How this reading looks when it alerts", VerticalAlignment = VerticalAlignment.Center };
             look.Click += (_, __) => { Commit(); OpenLooks(id); };
             stop.Click += (_, __) => Watch(id, false, stop);
 
@@ -187,14 +193,19 @@ namespace Wv2Overlay.Ui
             Put(stop, Dock.Right);
             TextBox? number = null;
             Button? resetOne = null;
+            SwitchBox? on = null;
             if (id == "checks")
             {
                 square.Visibility = Visibility.Hidden;   // its words have fixed colours
-                Put(new TextBlock { Text = "when one fails", Width = 112, TextAlignment = TextAlignment.Right, Margin = new Thickness(0, 0, 40 + ResetButton.IconWidth + ResetGap, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Secondary"), Dock.Right);
+                Put(new TextBlock { Text = "when one fails", Width = 112, TextAlignment = TextAlignment.Right, Margin = new Thickness(0, 0, 40 + ResetButton.IconWidth + ResetGap + SwitchWidth + SwitchGap, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Secondary"), Dock.Right);
             }
             else
             {
                 number = new TextBox { Width = 64, MaxLength = 8, ToolTip = "The number where the alert starts", VerticalAlignment = VerticalAlignment.Center };
+                on = new SwitchBox { Width = SwitchWidth, Margin = new Thickness(0, 0, SwitchGap, 0), ToolTip = "Turn its Warning on or off", VerticalAlignment = VerticalAlignment.Center };
+                on.SetResourceReference(StyleProperty, "Switch");
+                on.Click += (_, __) => { Commit(); editor.SetLevelOn(BoxLevel.Warning, on.IsChecked == true); };
+                Put(on, Dock.Right);
                 resetOne = new ResetButton { Margin = new Thickness(0, 0, ResetGap, 0), ToolTip = "Reset to this reading's usual warning number" };
                 resetOne.Click += (_, __) => ResetNumber(id);
                 Put(resetOne, Dock.Right);
@@ -209,10 +220,10 @@ namespace Wv2Overlay.Ui
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             stack.Children.Add(line);
             stack.Children.Add(note);
-            return new Row(new Border { Child = stack }, editor, name, square, number, note, stop, resetOne, look, stack);
+            return new Row(new Border { Child = stack }, editor, name, square, number, on, note, stop, resetOne, look, stack);
         }
 
-        private const double ResetGap = 6;
+        private const double ResetGap = 6, SwitchWidth = 32, SwitchGap = 10;
 
         /// <summary>One reading's usual warning number again. Its button is then switched off, so the keyboard focus goes to the number.</summary>
         private void ResetNumber(string id)

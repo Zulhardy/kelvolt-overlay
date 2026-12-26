@@ -26,7 +26,7 @@ namespace Wv2Overlay.Ui
                 GpuName = overlay.GpuName, CpuName = overlay.CpuName, RamKind = overlay.RamKind, Alerts = new AlertSettings(true, Watched: new[] { id }),
             };
             var style = overlay.StyleOf(id);
-            vm.SetStyle(id, style with { Warning = style.Warning with { On = true } });      // a watched reading warns whether or not its level is on
+            vm.SetStyle(id, style with { Warning = style.Warning with { On = true } });      // the picture shows an alert, also of a level that is off
             int fans = Math.Max(1, overlay.FanTrends.Count);
             double at = 0, end = style.Warning.Limit, from = end * (style.HigherIsWorse ? 0.85 : 1.05);
             vm.Now = () => TimeSpan.FromSeconds(at);

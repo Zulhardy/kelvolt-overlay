@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-27 — A sound without anything to see
+
+- Problem: with alert mode and an alarm sound on, KelVolt chimed while nothing on the overlay pulsed, also after every Warning was switched off. Only removing Frame Time from the watched readings stopped it.
+- Root cause: alert mode used the Warning number of a watched reading without looking at its switch (`WatchedReadings`, `FirstLimit`), and tiles did not pulse at all in alert mode (`AimAlarms` returned at once). With a menu open the normal overlay shows, so nothing told which reading it was. A hidden overlay was also heard beside one on screen.
+- Fix: a level that is off never counts; with only Critical on, that is where it alerts. `AlertsInSight` is the one list behind the sound, the pulse (`AimAlerts`) and **Going off now** (`GoingOff`). Adding a reading to the list with both levels off switches its Warning on.
+- Tests (local only): `AlarmSoundTests.Whatever_is_heard_can_be_seen`, `A_level_that_is_off_is_silent`, `A_hidden_overlay_is_silent_beside_one_that_is_not`, `The_page_names_what_goes_off_and_opens_its_menu`.
+- Regression risk: medium. A reading watched since an older version with its Warning off, such as GPU Fan, no longer alerts until it is switched on; the list says so and has the switch. `BoxStyles.Upgrade` changes a saved GPU RAM Clock of exactly 1440 and 1800 to the new limits.
+
 ## 2026-12-27 — The title bar grew with a stretched bar or text line
 
 - Problem: beside a wide bar or text line the title bar was much larger than beside a grid.

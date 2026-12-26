@@ -328,6 +328,12 @@
                 <StackPanel x:Name="PageAlerts" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Alerts" Style="{StaticResource PageTitle}"/>
                     <TextBlock Text="Get told when a reading passes its limits." Style="{StaticResource PageNote}"/>
+                    <ui:SettingLine x:Name="GoingOffLine" x:FieldModifier="public" Icon="{x:Static ui:IconArt.Bell}" IconBrush="{DynamicResource Warning}" Visibility="Collapsed">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Going off now"/>
+                            <TextBlock x:Name="GoingOffText" x:FieldModifier="public" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}" AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                    </ui:SettingLine>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <ui:SettingLine Icon="{x:Static ui:IconArt.Bell}">

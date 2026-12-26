@@ -13,10 +13,10 @@
             </ResourceDictionary.MergedDictionaries>
             <!-- an alert is drawn as its box or as a strip, or written as text -->
             <DataTemplate x:Key="TextTemplate">
-                <ui:TextLineArt Box="{Binding}" Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"/>
+                <ui:TextLineArt Box="{Binding}" Overlay="{Binding DataContext, ElementName=Root}" AlarmRevision="{Binding DataContext.AlarmRevision, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"/>
             </DataTemplate>
             <DataTemplate x:Key="BarTemplate">
-                <ui:AlertBarArt Box="{Binding}" Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"/>
+                <ui:AlertBarArt Box="{Binding}" Overlay="{Binding DataContext, ElementName=Root}" AlarmRevision="{Binding DataContext.AlarmRevision, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"/>
             </DataTemplate>
             <DataTemplate x:Key="AlertTemplate">
                 <ContentControl x:Name="Look" Content="{Binding}" ContentTemplate="{StaticResource BoxTemplate}" Focusable="False"/>

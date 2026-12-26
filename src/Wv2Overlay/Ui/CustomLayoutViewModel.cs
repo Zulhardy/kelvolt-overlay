@@ -1077,6 +1077,20 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
+        /// <summary>Gives the other tiles in a tile's overlay the same opacity: its own, or the setting for all tiles when it follows that.</summary>
+        public void ShareOpacity(string id)
+        {
+            var tile = Tiles.FirstOrDefault(t => t.Id == id);
+            if (tile == null) return;
+            foreach (var other in OthersWith(tile)) other.Opacity = tile.Opacity;
+            Touched();
+        }
+
+        /// <summary>True when a tile in the same overlay has another opacity.</summary>
+        public bool CanShareOpacity(string id) => Tiles.FirstOrDefault(t => t.Id == id) is { } tile && OthersWith(tile).Any(t => t.Opacity != tile.Opacity);
+
+        private IEnumerable<CustomItemViewModel> OthersWith(CustomItemViewModel tile) => Tiles.Where(t => t != tile && t.Piece == tile.Piece);
+
         /// <param name="fade">Null puts it back on the setting for all tiles.</param>
         public void SetFade(string id, bool? fade)
         {
