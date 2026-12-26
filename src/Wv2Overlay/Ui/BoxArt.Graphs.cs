@@ -21,8 +21,8 @@ namespace Wv2Overlay.Ui
         /// <summary>A graph lower than this is no more than a smudge. The axis needs an area of at least this width and height; in a smaller one the line needs the room.</summary>
         private const double LowestGraph = 12, AxisFromWidth = 84, AxisFromHeight = 30;
 
-        /// <summary>The height of the line with the name and the number above a graph, and the least height of a tile for a graph under the words.</summary>
-        private const double WordsAbove = 28, StripFrom = 54;
+        /// <summary>The height of the name and the number above a graph, on one line and on two, and the least height of a tile for a graph under the words.</summary>
+        private const double WordsAbove = 28, WordsInTwoLines = 38, StripFrom = 54;
 
         /// <summary>How near the limit counts as near, as a part of the scale, and for how many seconds it stays so. A change keeps a graph awake for the last.</summary>
         private const double NearPart = 0.13, NearFor = 14, AwakeFor = 6;
@@ -69,26 +69,42 @@ namespace Wv2Overlay.Ui
             bool measured = Shown(g.Trend, SpanFor(g.Trend.Span)).Length > 0;
             if (measured && design == TileDesign.BehindTheNumber && h >= TileLayout.OneLineBelow && w >= NarrowestBar) { GraphBehindWords(g, faint, w, h); return; }
             if (!measured || design == TileDesign.BehindTheNumber || GraphPlace(g, w, h) is not { } place) { Words(dc, g, PlainArea(w, h)); return; }
+            if (place.Head && g.Names[0].StartsWith(PinMaxAt, StringComparison.Ordinal)) g.Names = new[] { g.Names[0], "Max " + g.Names[0][PinMaxAt.Length..], g.Names[^1] };      // keeps its pin beside the top number
             Words(dc, g, place.Words);
             Graph(design, g, faint, place.Picture);
         }
 
-        /// <summary>Where the words and the graph go; null when the graph has no room, or would take that of the name or the number.</summary>
-        private (Rect Words, Rect Picture)? GraphPlace(Gauge g, double w, double h)
+        /// <summary>What <see cref="NamesOf"/> puts before the pin of Pin Max.</summary>
+        private const string PinMaxAt = "Pin Max \u00B7 ";
+
+        /// <summary>
+        /// Where the words and the graph go, and whether the words are the head of a graph with an axis, beside its top number. Null when the graph has no
+        /// room, or would take that of the name or the number.
+        /// </summary>
+        private (Rect Words, Rect Picture, bool Head)? GraphPlace(Gauge g, double w, double h)
         {
             var (shape, pad, words, picture) = TileLayout.Place(w, h, Swapped);
             if (shape != TileShape.Compact)
-                return picture.Width >= NarrowestBar && picture.Height >= LowestGraph && (shape == TileShape.Tall || HoldsWords(g, words)) ? (words, picture) : null;
+                return picture.Width >= NarrowestBar && picture.Height >= LowestGraph && (shape == TileShape.Tall || HoldsWords(g, words)) ? (words, picture, false) : null;
             double inside = w - pad * 2;
-            picture = new Rect(pad, WordsAbove + 3 - AxisText * TopNumber, Math.Max(0, inside), Math.Max(0, h - WordsAbove - 3 + AxisText * TopNumber - pad * 0.8));
-            if (h >= 60 && AxisIn(g, picture) is { Size: AxisText } axis)      // the top number stands beside the words
+            foreach (double above in new[] { WordsAbove, WordsInTwoLines })
             {
-                words = new Rect(pad, pad * 0.4, Math.Max(0, inside - axis.Room - 4), WordsAbove);
-                if (HoldsWords(g, words)) return (words, picture);
+                double top = above + 3 - AxisText * TopNumber;
+                picture = new Rect(pad, top, Math.Max(0, inside), Math.Max(0, h - top - pad * 0.8));
+                if (h < 60 || AxisIn(g, picture) is not { Size: AxisText } axis) break;
+                words = new Rect(pad, pad * 0.4, Math.Max(0, inside - axis.Room - 4), above);      // the top number stands beside the words
+                if (HeadHolds(g, words)) return (words, picture, true);
             }
             words = new Rect(pad, pad * 0.4, inside, h * 0.64);
             if (h < StripFrom || inside < NarrowestBar || !HoldsWords(g, words) || !KeepsName(g, words, PlainArea(w, h))) return null;
-            return (words, new Rect(pad, h * 0.7, inside, h * 0.3 - pad * 0.6));
+            return (words, new Rect(pad, h * 0.7, inside, h * 0.3 - pad * 0.6), false);
+        }
+
+        /// <summary>Whether a whole name, the short one at the least size if need be, and the number fit above a graph. To keep the axis the words give way further than beside a meter.</summary>
+        private bool HeadHolds(Gauge g, Rect area)
+        {
+            double name = WidthOf(g.Names[^1]) * TileLayout.LeastText, number = Widest(g) * NumberBesideName, w = area.Width;
+            return OneLine(area) ? name <= Math.Min(w * 0.5, w - NameGap - number) : Math.Max(name, number) <= w;
         }
 
         /// <summary>The size of the numbers at the Y axis of a graph in this area, and what the axis takes of the width. Size 0 where it has no room; then there is no axis.</summary>
