@@ -33,8 +33,8 @@ namespace Wv2Overlay.Ui
 
         /// <param name="options">The global settings; without them the background of the overlay is left out.</param>
         /// <param name="remove">Takes it off the layout; left out, that is all it does.</param>
-        /// <param name="back">Goes back to the menu it was opened from: the one in <paramref name="backTo"/>.</param>
-        public ReadingPanel(OverlayViewModel overlay, string id, IOverlayOptions? options = null, Action<string>? remove = null, Action? back = null, string backTo = "the Readings menu")
+        /// <param name="back">Goes back to the menu of its overlay, when it was opened from there.</param>
+        public ReadingPanel(OverlayViewModel overlay, string id, IOverlayOptions? options = null, Action<string>? remove = null, Action? back = null)
         {
             _overlay = overlay;
             _layout = overlay.Custom;
@@ -152,8 +152,8 @@ namespace Wv2Overlay.Ui
             FrameworkElement? mark = Options == null ? null : _colour;
             if (back != null)
             {
-                BackButton = new Button { Content = "\u2039 Back", ToolTip = "Back to " + backTo, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.Arrow };
-                AutomationProperties.SetName(BackButton, "Back to " + backTo);
+                BackButton = new Button { Content = "\u2039 Back", ToolTip = "Back to this overlay's menu", Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.Arrow };
+                AutomationProperties.SetName(BackButton, "Back to this overlay's menu");
                 BackButton.Click += (_, __) => back();
                 var both = new StackPanel { Orientation = Orientation.Horizontal, Children = { BackButton } };
                 if (mark != null) both.Children.Add(mark);

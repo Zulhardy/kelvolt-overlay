@@ -84,6 +84,20 @@ namespace Wv2Overlay.Ui
             Content = edge;
         }
 
+        /// <summary>Buttons for the whole of what the menu is about, right after its name.</summary>
+        protected void PutBesideName(params Button[] buttons)
+        {
+            DockPanel.SetDock(_title, Dock.Left);
+            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(14, 0, 0, 0) };
+            foreach (var button in buttons)
+            {
+                button.Margin = new Thickness(0, 0, 8, 0);
+                button.Cursor = Cursors.Arrow;
+                row.Children.Add(button);
+            }
+            ((DockPanel)_title.Parent).Children.Add(row);
+        }
+
         /// <summary>What scrolls when the screen is too low for it.</summary>
         public ScrollViewer? Scroll { get; private set; }
 

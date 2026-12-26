@@ -1000,7 +1000,7 @@ namespace Wv2Overlay.Ui
 
         private (PinsFrom, bool, string?) _toldPinsFrom;
 
-        /// <summary>Tells the Readings menu, but only when something is different: this is asked with every reading.</summary>
+        /// <summary>Tells Settings, but only when something is different: this is asked with every reading.</summary>
         private void TellPinsFrom()
         {
             var now = (PinsFrom, CardPinsWork, WireViewModel);

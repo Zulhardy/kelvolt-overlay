@@ -60,6 +60,8 @@ namespace Wv2Overlay.Ui
             {
                 NavAlerts.Visibility = Visibility.Visible;
                 WatchList.Attach(_overlay);
+                Sources.Attach(_overlay);
+                Closed += (_, __) => Sources.Stop();
                 SharedTiming.Attach(_overlay);
                 SyncAlerts();
                 _overlay.AlertSettingsChanged += SyncAlerts;
@@ -188,13 +190,14 @@ namespace Wv2Overlay.Ui
             _vm.BeginEdit();
         }
 
-        /// <summary>A topic of the guide opens the Readings menu, which takes the place of this window.</summary>
+        /// <summary>A topic of the guide opens the readings of an overlay, whose menu takes the place of this window.</summary>
         public event Action? ReadingsWanted;
 
         /// <summary>The page a global setting is on.</summary>
         public static SettingsPage PageOf(GlobalSetting setting) => setting switch
         {
             GlobalSetting.AlarmTiming => SettingsPage.Alerts,
+            GlobalSetting.ReadingSources => SettingsPage.Controls,
             _ => SettingsPage.Appearance,
         };
 
@@ -205,7 +208,7 @@ namespace Wv2Overlay.Ui
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
             UpdateLayout();
-            FrameworkElement line = setting switch { GlobalSetting.BackgroundOpacity => PanelLine, GlobalSetting.TileOpacity => BoxLine, GlobalSetting.FadeTiles => FadeLine, _ => SharedTiming };
+            FrameworkElement line = setting switch { GlobalSetting.BackgroundOpacity => PanelLine, GlobalSetting.TileOpacity => BoxLine, GlobalSetting.FadeTiles => FadeLine, GlobalSetting.ReadingSources => Sources, _ => SharedTiming };
             line.BringIntoView(new Rect(0, -60, line.ActualWidth, line.ActualHeight + 80));      // with the heading above it
             _light?.Remove();
             _light = SpotLight.On(line);

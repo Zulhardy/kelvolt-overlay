@@ -39,7 +39,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The button of a topic for a page of Settings was clicked.</summary>
         public event Action<SettingsPage>? PageWanted;
 
-        /// <summary>The button of a topic about the Readings menu.</summary>
+        /// <summary>The button of a topic about the readings of an overlay.</summary>
         public event Action? ReadingsWanted;
 
         /// <summary>The topics to pick from now, as buttons whose Tag is the topic.</summary>
@@ -160,7 +160,7 @@ namespace Wv2Overlay.Ui
             PictureHost.Child = Picture;
             PlayRow.Visibility = Picture == null ? Visibility.Collapsed : Visibility.Visible;
             PageButton.Visibility = topic.Page == null && !topic.Readings ? Visibility.Collapsed : Visibility.Visible;
-            PageButton.Content = $"Open the {(topic.Readings ? "Readings" : topic.Page.ToString())} menu";
+            PageButton.Content = topic.Readings ? "Open the readings" : $"Open the {topic.Page} menu";
             (StartPage.Visibility, TopicPage.Visibility) = (Visibility.Collapsed, Visibility.Visible);
             WriteSteps();
             Picture?.Show(topic.FrameOf(0), false);

@@ -4,7 +4,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
@@ -23,8 +22,8 @@ namespace Wv2Overlay.Ui
         private readonly TextBlock _numberText = new TextBlock { FontWeight = FontWeights.Bold, Foreground = FaultViewModel.Frozen("#0B131B"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _readingsNote = Small();
         private readonly OpenMark _readingsMark = new OpenMark();
-        private readonly StackPanel _readingsList = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(OpenMark.Room, 0, 0, 8) };
-        private readonly Dictionary<string, (CheckBox Box, TextBlock Elsewhere, TextBlock Name)> _ticks = new();
+        private readonly ISet<string> _open;
+        private readonly OverlayViewModel _overlay;
         private IReadOnlyList<string> _held;      // its readings, to know it again when the numbers change
         private int _count;
         private readonly (int Piece, int Count) _opened;
@@ -34,8 +33,13 @@ namespace Wv2Overlay.Ui
 
         /// <param name="reset">Puts this overlay back at its starting place and size.</param>
         /// <param name="remove">Asks whether to remove this overlay, and does it.</param>
-        public OverlayPanel(OverlayViewModel overlay, int piece, IOverlayOptions? options = null, Action<int>? reset = null, Action<int>? remove = null)
+        /// <param name="open">What is folded open in it. The caller keeps it, for coming back from the menu of a reading.</param>
+        /// <param name="openReading">Opens the menu of a reading.</param>
+        public OverlayPanel(OverlayViewModel overlay, int piece, IOverlayOptions? options = null, Action<int>? reset = null, Action<int>? remove = null, ISet<string>? open = null,
+            Action<string>? openReading = null, Action? setUpFps = null)
         {
+            _overlay = overlay;
+            _open = open ?? new HashSet<string>();
             _layout = overlay.Custom;
             _options = options;
             _count = _layout.PieceCount;
@@ -80,53 +84,49 @@ namespace Wv2Overlay.Ui
             all.Children.Add(Card(lines));
             Groups.Attach(overlay);
             all.Children.Add(_groupsCard = Card(new StackPanel { Children = { new TextBlock { Text = "Groups on the bar", Margin = new Thickness(0, 7, 0, 0) }, Small("Drag one here, or on the bar by its name"), Groups } }));
+            List = new ReadingsList(overlay, _open, id => openReading?.Invoke(id), setUpFps);
             all.Children.Add(Card(MakeReadings()));
-            Build(_number, all, RemoveButton, HideButton);
+            Build(_number, all);
+            PutBesideName(RemoveButton, HideButton);
+            List.Scroll = Scroll;
 
             _layout.Changed += Refresh;
+            _overlay.StylesChanged += Refresh;
+            _overlay.AlertSettingsChanged += Refresh;
             if (_options != null) _options.Changed += Refresh;
-            Closed += (_, __) => { _layout.MarkedGroup = null; _layout.Changed -= Refresh; if (_options != null) _options.Changed -= Refresh; };
+            Closed += (_, __) =>
+            {
+                _layout.MarkedGroup = null;
+                _layout.Changed -= Refresh;
+                _overlay.StylesChanged -= Refresh;
+                _overlay.AlertSettingsChanged -= Refresh;
+                List.Stop();
+                if (_options != null) _options.Changed -= Refresh;
+            };
             Refresh();
         }
 
-        /// <summary>The line that folds open to every reading there is, in the categories of the Readings menu.</summary>
+        /// <summary>The line that folds open to every reading there is.</summary>
         private StackPanel MakeReadings()
         {
-            var words = new StackPanel { Children = { new TextBlock { Text = "Readings" }, _readingsNote } };
-            ReadingsButton = new Button { Content = new DockPanel { Children = { _readingsMark, words } }, HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 5, 0, 5) };
+            DockPanel.SetDock(_readingsNote, Dock.Right);
+            _readingsNote.VerticalAlignment = VerticalAlignment.Center;
+            var line = new DockPanel { Children = { _readingsMark, _readingsNote, new TextBlock { Text = "Readings", VerticalAlignment = VerticalAlignment.Center } } };
+            ReadingsButton = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 5, 0, 5) };
             ReadingsButton.SetResourceReference(StyleProperty, "OpenLine");
-            AutomationProperties.SetName(ReadingsButton, "Readings");
-            ReadingsButton.Click += (_, __) => { ShowsReadings = !ShowsReadings; Refresh(); };
-            foreach (var group in ComponentCatalog.Groups().SelectMany(g => g.Items).GroupBy(ComponentCatalog.CardOf))
-            {
-                var title = Small(ComponentCatalog.GroupTitle(group.Key));
-                title.Margin = new Thickness(0, 4, 0, 4);
-                _readingsList.Children.Add(title);
-                var grid = new UniformGrid { Columns = 2 };
-                foreach (var info in group)
-                {
-                    var name = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
-                    var elsewhere = Small();
-                    var box = new SwitchBox { Content = new StackPanel { Children = { name, elsewhere } } };
-                    box.SetResourceReference(StyleProperty, "Tick");
-                    ToolTipService.SetShowOnDisabled(box, true);
-                    string id = info.Id;
-                    box.Click += (_, __) => Tick(id, box.IsChecked == true);
-                    _ticks[id] = (box, elsewhere, name);
-                    grid.Children.Add(box);
-                }
-                _readingsList.Children.Add(grid);
-            }
-            return new StackPanel { Children = { ReadingsButton, _readingsList } };
+            ReadingsButton.Click += (_, __) => { if (!_open.Remove(ReadingsKey)) _open.Add(ReadingsKey); Refresh(); };
+            return new StackPanel { Children = { ReadingsButton, List } };
         }
 
-        /// <summary>One in another overlay comes over here as it is.</summary>
-        private void Tick(string id, bool on)
+        /// <summary>Stands for the list of readings among what is folded open.</summary>
+        public const string ReadingsKey = "readings";
+
+        /// <summary>The list of readings, open and in sight.</summary>
+        public void ShowReadings()
         {
-            if (!on) _layout.SetEnabled(id, false);
-            else if (_layout.IsEnabled(id)) _layout.MoveTo(id, Piece);
-            else _layout.SetEnabled(id, true, Piece);
+            _open.Add(ReadingsKey);
             Refresh();
+            List.ShowTop();
         }
 
         public int Piece { get; private set; }
@@ -152,12 +152,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Opens and closes the list of readings.</summary>
         public Button ReadingsButton { get; private set; } = null!;
-        public bool ShowsReadings { get => _readingsMark.IsOpen; private set => _readingsMark.IsOpen = value; }
+        public bool ShowsReadings => _readingsMark.IsOpen;
         public string ReadingsNote => _readingsNote.Text;
-        public CheckBox TickOf(string id) => _ticks[id].Box;
-
-        /// <summary>The words under a reading that is in another overlay; empty for the others.</summary>
-        public string ElsewhereOf(string id) => _ticks[id].Elsewhere.Text;
+        public ReadingsList List { get; }
 
         /// <summary>Also when overlays came or went since: it is about the one it was opened for.</summary>
         protected override void Undone()
@@ -208,22 +205,11 @@ namespace Wv2Overlay.Ui
             _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar);
             if (ShowsGroups) Groups.Refresh();
 
-            _readingsNote.Text = $"{_held.Count} in this overlay. {(ShowsReadings ? "Tick to add, untick to take out" : "Click to add or take out")}";
-            _readingsList.Visibility = When(ShowsReadings);
-            if (ShowsReadings)
-                foreach (var (id, (box, elsewhere, name)) in _ticks)
-                {
-                    int at = _layout.PieceOf(id);
-                    bool last = at == Piece && _held.Count == 1;
-                    name.Text = _layout.TitleOf(id);
-                    name.ToolTip = ComponentCatalog.Find(id)!.Tip;
-                    elsewhere.Text = at >= 0 && at != Piece ? $"in overlay {at + 1}" : "";
-                    elsewhere.Visibility = When(elsewhere.Text.Length > 0);
-                    box.IsChecked = at == Piece;
-                    box.IsEnabled = !last;
-                    box.ToolTip = last ? several ? "The last reading here stays. Remove takes the whole overlay away" : "The last reading stays" : elsewhere.Text.Length > 0 ? "Tick to move it here" : null;
-                    AutomationProperties.SetName(box, elsewhere.Text.Length > 0 ? $"{name.Text}, {elsewhere.Text}" : name.Text);
-                }
+            _readingsNote.Text = $"{_held.Count} in this overlay";
+            _readingsMark.IsOpen = _open.Contains(ReadingsKey);
+            AutomationProperties.SetName(ReadingsButton, ShowsReadings ? "Readings, open" : "Readings, closed");
+            List.Visibility = When(ShowsReadings);
+            if (ShowsReadings) List.Refresh(Piece);
             SyncUndo();
         }
     }

@@ -553,7 +553,7 @@
 
                 <StackPanel x:Name="PageControls" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Controls" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="Hotkeys, locking, the title bar, and the overlay's position." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Hotkeys, locking, the title bar, the overlay's position, and where readings come from." Style="{StaticResource PageNote}"/>
                     <TextBlock Text="Hotkeys" Style="{StaticResource CardTitle}"/>
                     <ui:HotkeysCard x:Name="Hotkeys" x:FieldModifier="public"/>
                     <TextBlock Text="Lock" Style="{StaticResource CardTitle}"/>
@@ -632,6 +632,10 @@
                                 <TextBlock Text="Overlay in the wrong place or too big?" VerticalAlignment="Center"/>
                             </DockPanel>
                         </Border>
+                    </Border>
+                    <TextBlock Text="Where readings come from" Style="{StaticResource CardTitle}"/>
+                    <Border Style="{StaticResource CardBox}">
+                        <ui:ReadingSources x:Name="Sources" x:FieldModifier="public"/>
                     </Border>
                 </StackPanel>
 

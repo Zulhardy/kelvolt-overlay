@@ -4,7 +4,7 @@ using System.Linq;
 namespace Wv2Overlay.Ui
 {
     /// <summary>
-    /// One question of the guide: its steps in order, an optional note, and the settings page it is about, or the Readings menu. Scene is the moving picture above the steps;
+    /// One question of the guide: its steps in order, an optional note, and the settings page it is about, or the readings in the menu of an overlay. Scene is the moving picture above the steps;
     /// Frames says which frame of it each step shows, when that is not simply the first for the first and so on. Words are what else somebody may search for.
     /// </summary>
     public sealed record HelpTopic(string Title, string[] Steps, string Note = "", SettingsPage? Page = null, HelpScene Scene = HelpScene.None, int[]? Frames = null, string Words = "", bool Readings = false)
@@ -65,14 +65,14 @@ namespace Wv2Overlay.Ui
                     SettingsPage.Alerts, HelpScene.Alerts, Words: "warning hide notify too hot"),
                 new HelpTopic("Choose readings", new[]
                 {
-                    "Point at the overlay and click the list below the wrench, or right-click it and choose **Readings…**.",
-                    "What is on the overlay is at the top. Under **More readings**, click a category to open it, and switch a reading on.",
+                    "Point at the overlay, click the wrench beside it and then **Readings**.",
+                    "What it shows is under **On this overlay**, with the category of each. Switch one off and it lights up in that category. Under **More readings**, click a category to open it, and switch a reading on.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
-                }, "The icon near the clock has **Readings…** in its menu too. With several overlays, a new reading joins the one whose list you clicked, and the numbers beside it move it to another. To put a preset back as it was, open the **Layout** menu in Settings and click **Restore preset**.",
+                }, "A right-click on the overlay, or on the icon near the clock, has **Readings…** too. With several overlays, each has its own list, and switching on a reading that is in another overlay moves it here. To put a preset back as it was, open the **Layout** menu in Settings and click **Restore preset**.",
                     Scene: HelpScene.Readings, Words: "add remove show sensor list", Readings: true),
                 new HelpTopic("Colours and limits", new[]
                 {
-                    "Open the **Readings** menu and click the name of a reading that is on.",
+                    "Click the wrench beside the overlay, then **Readings**, and click the small wrench beside a reading that is on, or its name.",
                     "Pick its colour.",
                     "Click **Alarm**. For **Warning** and **Critical**, type the number where each starts.",
                 }, "Saved straight away. Limits are global, the same in every layout; tiles, the bar and the text line each have their own colours. **Reset to default** puts back the usual ones, and the alarm.",
@@ -120,15 +120,15 @@ namespace Wv2Overlay.Ui
                     "Point at the overlay and click the wrench beside it, or right-click it and choose **Overlay 2 settings**, or whichever number it has.",
                     "Change **Background opacity**, **Show as** or **Arrange**. With several overlays, only this one changes.",
                     "Drag its tiles on the overlay to put them in order.",
-                    "Click **Readings** and tick what you want in it. Ticking one that is in another overlay moves it here.",
+                    "Click **Readings** and switch on what you want in it. One that is in another overlay moves here.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
-                }, "The list below the wrench opens the **Readings** menu, with every reading. To change every overlay at once, use the **Layout** and **Appearance** menus in Settings.", Words: "wrench menu add reading move number tick bar grid row column"),
+                }, "To change every overlay at once, use the **Layout** and **Appearance** menus in Settings.", Words: "wrench menu add reading move number tick bar grid row column"),
                 new HelpTopic("Hide or remove one of several overlays", new[]
                 {
                     "Right-click the overlay and choose **Hide overlay 2**, or whichever number it has. It goes away and keeps its place.",
                     "To bring it back, right-click another overlay, or the icon near the clock, and choose **Show overlay 2**.",
                     "To take it out of the layout, right-click it and choose **Remove overlay 2**. Its readings go with it, so KelVolt asks first.",
-                }, "**Undo** in the box that follows puts a removed overlay back. **Hide** and **Remove** are also in the settings of an overlay. A hidden overlay shows faintly while its own settings are open. The last one on screen stays on; **Hide all overlays** hides that one too. With **Alert mode** on, the readings of a hidden overlay can still set off an alert.", Words: "delete dismiss close show again bring back missing gone"),
+                }, "**Undo** in the box that follows puts a removed overlay back. **Hide** and **Remove** are also at the top of the menu of an overlay. A hidden overlay shows faintly while its own settings are open. The last one on screen stays on; **Hide all overlays** hides that one too. With **Alert mode** on, the readings of a hidden overlay can still set off an alert.", Words: "delete dismiss close show again bring back missing gone"),
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
                     "Drag the overlay to where you want it. Drag an edge or a corner to resize it.",
@@ -174,7 +174,7 @@ namespace Wv2Overlay.Ui
                     "Check that the USB cable is firmly connected to the WireView.",
                     "Try another USB port or cable.",
                     "Unplug the cable, wait a few seconds and plug it back in.",
-                }, "Some graphics cards have pin sensors of their own: open the **Readings** menu, click **Where readings come from**, then **Which cards work?**. Neither? Total Power, Total Current and Average Voltage can come from GPU-Z, HWiNFO64 or AIDA64: pick yours beside **GPU tool** in the same place. “Unsupported device” means it is not a WireView this app knows.", Words: "WVP2 not detected USB connected", Readings: true),
+                }, "Some graphics cards have pin sensors of their own: open the **Controls** menu and click **Which cards work?** under **Where readings come from**. Neither? Total Power, Total Current and Average Voltage can come from GPU-Z, HWiNFO64 or AIDA64: pick yours beside **GPU tool** in the same place. “Unsupported device” means it is not a WireView this app knows.", Page: SettingsPage.Controls, Words: "WVP2 not detected USB connected"),
                 new HelpTopic("I can't see the overlay", new[]
                 {
                     "Press {show}, or click the app's icon in the apps tray near the Windows clock.",
@@ -194,18 +194,18 @@ namespace Wv2Overlay.Ui
                 }, "With **Off**, the graphs still update each time a new reading arrives.", SettingsPage.Appearance, Words: "CPU slow performance"),
                 new HelpTopic("FPS is empty", new[]
                 {
-                    "Point at the overlay and click the list below the wrench. If FPS needs setting up, a yellow card at the top of the **Readings** menu says so.",
+                    "Point at the overlay, click the wrench and then **Readings**. If FPS needs setting up, a yellow card at the top of the list says so.",
                     "Click **Set up FPS** (it is on the Bar too), and say yes when Windows asks.",
                     "Sign out of Windows and back in once.",
                     "Start a game. FPS only shows while something is drawing on screen.",
-                }, "No yellow card? Check that **FPS** is under **On the overlay** in the same menu. To take the permission back, open **Where readings come from** there and click **Undo FPS setup**.", Readings: true),
+                }, "No yellow card? Check that **FPS** is under **On this overlay** in the same menu. To take the permission back, click **Undo FPS setup** in the **Controls** menu in Settings.", Readings: true),
                 new HelpTopic("Hot Spot Temp shows no number", new[]
                 {
                     "On an AMD card it comes from the driver and needs nothing else.",
                     "On other cards it comes from another program. Start **GPU-Z**, **HWiNFO64** or **AIDA64** and leave it running.",
                     "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, switch on shared memory.",
-                    "Open the **Readings** menu, click **Where readings come from** and pick the program you use beside **GPU tool**.",
-                }, Readings: true),
+                    "Open the **Controls** menu. Under **Where readings come from**, pick the program you use beside **GPU tool**.",
+                }, Page: SettingsPage.Controls),
             }),
         };
     }

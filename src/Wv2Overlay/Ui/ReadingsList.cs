@@ -1,0 +1,255 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using Wv2Overlay.Hardware;
+using Wv2Overlay.Settings;
+
+namespace Wv2Overlay.Ui
+{
+    /// <summary>The readings in the menu of an overlay: what is in it at the top, everything else folded into its category.</summary>
+    public sealed class ReadingsList : StackPanel
+    {
+        private readonly OverlayViewModel _overlay;
+        private readonly CustomLayoutViewModel _layout;
+        private readonly ISet<string> _open;
+        private readonly Dictionary<string, ReadingRow> _rows = new();
+        private readonly StackPanel _here = new StackPanel();
+        private readonly Dictionary<ComponentGroup, (Border Card, Button Button, TextBlock More, StackPanel Rows, IReadOnlyList<string> Ids)> _categories = new();
+        private readonly TextBlock _nothingOn = SideMenu.Small("Nothing yet. Open a category below and switch a reading on."), _nothingLeft = SideMenu.Small("Every reading is on this overlay.");
+        private readonly Border _nothingLeftCard;
+        private readonly Dictionary<string, Action> _folds = new();      // shows each category open or closed, as _open says
+        private (string Id, SpotLight? Light)? _lit;
+        private string? _openedFor;      // the category that opened by itself for the reading switched off last
+        private int _piece;
+        private bool _keepsStill;
+
+        /// <param name="open">What is folded open. The caller keeps it, for coming back from the menu of a reading.</param>
+        /// <param name="openReading">Opens the menu of a reading.</param>
+        public ReadingsList(OverlayViewModel overlay, ISet<string> open, Action<string> openReading, Action? setUpFps = null)
+        {
+            _overlay = overlay;
+            _layout = overlay.Custom;
+            _open = open;
+            foreach (var info in ComponentCatalog.Groups().SelectMany(g => g.Items)) _rows[info.Id] = new ReadingRow(overlay, info, openReading, Turn);
+
+            FpsCard.Margin = new Thickness(0, 4, 0, 6);
+            FpsCard.SetUpClicked += () => setUpFps?.Invoke();
+            Children.Add(FpsCard);
+
+            Children.Add(Section("On this overlay"));
+            _nothingOn.Margin = _nothingLeft.Margin = new Thickness(0, 9, 0, 9);
+            Children.Add(Inner(new StackPanel { Children = { _nothingOn, _here } }));
+
+            Children.Add(Section("More readings"));
+            foreach (var group in ComponentCatalog.Groups().SelectMany(g => g.Items).GroupBy(ComponentCatalog.CardOf))
+            {
+                var rows = new StackPanel();
+                var inside = new StackPanel { Margin = new Thickness(OpenMark.Room, 0, 0, 6), Children = { rows } };
+                if (group.Key == ComponentGroup.WvpPower) inside.Children.Insert(0, PinsNote);
+                if (group.Key == ComponentGroup.WvpTemps) inside.Children.Insert(0, BoardNote);
+                if (group.Key == ComponentGroup.Performance)
+                    inside.Children.Add(FpsLine = SideMenu.Line("FPS is not set up yet", GoToFpsButton = new Button { Content = "Go to setup", VerticalAlignment = VerticalAlignment.Center }, SideMenu.Small("The steps are above the readings")));
+                var more = SideMenu.Small();
+                var (button, card) = Fold(group.Key.ToString(), ComponentCatalog.GroupTitle(group.Key), inside, more);
+                button.ToolTip = ComponentCatalog.GroupNote(group.Key);
+                _categories[group.Key] = (card, button, more, rows, group.Select(i => i.Id).ToList());
+                Children.Add(card);
+            }
+            GoToFpsButton!.Click += (_, __) => ShowTop();
+            Children.Add(_nothingLeftCard = Inner(_nothingLeft));
+
+            SourcesLink = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Where readings come from")) { Foreground = FaultViewModel.Frozen("#5DADE2"), ToolTip = "Open it in Settings" };
+            SourcesLink.Click += (_, __) => overlay.OpenSetting(GlobalSetting.ReadingSources);
+            Children.Add(new TextBlock(SourcesLink) { FontSize = 11, Margin = new Thickness(2, 2, 0, 8) });
+
+            RequestBringIntoView += (_, e) => { if (_keepsStill) e.Handled = true; };      // before it gets to the scroller
+            ShowSources();
+            ShowFps();
+            _overlay.PropertyChanged += OnOverlayChanged;
+        }
+
+        /// <summary>The menu closed.</summary>
+        public void Stop() => _overlay.PropertyChanged -= OnOverlayChanged;
+
+        /// <summary>What it scrolls in.</summary>
+        public ScrollViewer? Scroll { get; set; }
+
+        public FpsSetupCard FpsCard { get; } = new FpsSetupCard();
+
+        /// <summary>In the category of FPS while its setup, above the readings, is still to be done: that may be out of sight.</summary>
+        public Border? FpsLine { get; }
+        public Button? GoToFpsButton { get; }
+
+        /// <summary>Why the connector's or the WireView's readings have no numbers, or some of them.</summary>
+        public TextBlock PinsNote { get; } = SideMenu.Small();
+        public TextBlock BoardNote { get; } = SideMenu.Small();
+
+        /// <summary>Goes to the pin source, the GPU tool and the way back out of the FPS setup, which are the same for all overlays.</summary>
+        public System.Windows.Documents.Hyperlink SourcesLink { get; }
+
+        /// <summary>The reading that lit up last, until it is back in the overlay.</summary>
+        public string? Lit => _lit?.Id;
+
+        public ReadingRow Row(string id) => _rows[id];
+
+        /// <summary>The readings in the overlay, in order.</summary>
+        public IReadOnlyList<string> Shown => Ids(_here);
+
+        /// <summary>The readings of a category that are not in the overlay.</summary>
+        public IReadOnlyList<string> Off(ComponentGroup category) => Ids(_categories[category].Rows);
+
+        private IReadOnlyList<string> Ids(Panel rows) => rows.Children.Cast<ReadingRow>().Select(r => _rows.First(p => p.Value == r).Key).ToList();
+
+        /// <summary>The line that opens a category; not on screen when nothing is left in it.</summary>
+        public Button Category(ComponentGroup category) => _categories[category].Button;
+        public string CountText(ComponentGroup category) => _categories[category].More.Text;
+
+        /// <summary>The top of the list in sight, with the FPS card when there is one.</summary>
+        public void ShowTop()
+        {
+            if (Scroll == null) return;
+            Scroll.UpdateLayout();
+            Scroll.ScrollToVerticalOffset(Scroll.VerticalOffset + TranslatePoint(new Point(), Scroll).Y);
+            Scroll.UpdateLayout();
+        }
+
+        /// <summary>One in another overlay comes over here as it is. One switched off lights up in its category, which opens for it: that is where to find it again.</summary>
+        private void Turn(string id, bool on)
+        {
+            if (!on)
+            {
+                string category = ComponentCatalog.CardOf(ComponentCatalog.Find(id)!).ToString();
+                if (_openedFor is { } before && before != category)      // so the list does not get long
+                {
+                    _open.Remove(before);
+                    _folds[before]();
+                    _openedFor = null;
+                }
+                if (_open.Add(category)) _openedFor = category;
+                _folds[category]();
+                _layout.SetEnabled(id, false);
+                if (_layout.PieceOf(id) == _piece) return;
+                _lit?.Light?.Remove();
+                UpdateLayout();
+                _lit = (id, SpotLight.On(_rows[id]));
+            }
+            else if (_layout.IsEnabled(id)) _layout.MoveTo(id, _piece);
+            else _layout.SetEnabled(id, true, _piece);
+        }
+
+        private static TextBlock Section(string text) => new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 4, 0, 6) };
+
+        /// <summary>A card on the card of the menu, a little lighter.</summary>
+        private static Border Inner(UIElement lines)
+        {
+            var card = SideMenu.Card(lines);
+            card.Background = FaultViewModel.Frozen("#24313D");
+            card.Padding = new Thickness(10, 2, 10, 2);
+            card.Margin = new Thickness(0, 0, 0, 6);
+            return card;
+        }
+
+        private (Button Button, Border Card) Fold(string key, string title, UIElement inside, TextBlock more)
+        {
+            var mark = new OpenMark();
+            DockPanel.SetDock(more, Dock.Right);
+            more.VerticalAlignment = VerticalAlignment.Center;
+            var line = new DockPanel { Children = { mark, more, new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center } } };
+            var button = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 3, 0, 3) };
+            button.SetResourceReference(StyleProperty, "OpenLine");
+            void Show()
+            {
+                mark.IsOpen = _open.Contains(key);
+                inside.Visibility = When(mark.IsOpen);
+                AutomationProperties.SetName(button, title + (mark.IsOpen ? ", open" : ", closed"));
+            }
+            button.Click += (_, __) => { if (_openedFor == key) _openedFor = null; if (!_open.Remove(key)) _open.Add(key); Show(); };
+            Show();
+            _folds[key] = Show;
+            return (button, Inner(new StackPanel { Children = { button, inside } }));
+        }
+
+        private static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <param name="piece">The overlay the menu is about.</param>
+        public void Refresh(int piece)
+        {
+            _piece = piece;
+            if (_lit is { } lit && _layout.PieceOf(lit.Id) == piece) { lit.Light?.Remove(); _lit = null; }      // it is back
+            var held = _rows.Values.FirstOrDefault(r => r.Switch.IsKeyboardFocused);
+            var here = _layout.ReadingsOf(piece);
+            foreach (var (id, row) in _rows) row.Refresh(piece, last: here.Count == 1 && here[0] == id);
+            Fill(_here, here);
+            bool left = false;
+            foreach (var (card, _, more, rows, ids) in _categories.Values)
+            {
+                var off = ids.Where(id => _layout.PieceOf(id) != piece).ToList();
+                left |= off.Count > 0;
+                card.Visibility = When(off.Count > 0);
+                more.Text = $"{off.Count} more";
+                Fill(rows, off);
+            }
+            _nothingOn.Visibility = When(here.Count == 0);
+            _nothingLeftCard.Visibility = When(!left);
+            if (held != null) KeepKeyboardOn(held);
+        }
+
+        /// <summary>A line that went to the other list takes the keyboard along, or leaves it on the category it went into when that is closed. The list stays where it is.</summary>
+        private void KeepKeyboardOn(ReadingRow row)
+        {
+            _keepsStill = true;
+            UpdateLayout();
+            if (row.Switch.IsVisible) row.Switch.Focus();
+            else Category(ComponentCatalog.CardOf(ComponentCatalog.Find(_rows.First(r => r.Value == row).Key)!)).Focus();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => _keepsStill = false);      // Windows looks at the focus once more by itself
+        }
+
+        private void Fill(Panel into, IReadOnlyList<string> ids)
+        {
+            var rows = ids.Select(id => _rows[id]).ToList();
+            if (into.Children.Cast<UIElement>().SequenceEqual(rows)) return;
+            into.Children.Clear();
+            foreach (var row in rows)
+            {
+                (row.Parent as Panel)?.Children.Remove(row);
+                into.Children.Add(row);
+            }
+        }
+
+        private void OnOverlayChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(OverlayViewModel.FpsStatus) or nameof(OverlayViewModel.FpsChange)) ShowFps();
+            if (e.PropertyName is nameof(OverlayViewModel.PinsFrom) or nameof(OverlayViewModel.WireViewConnected) or nameof(OverlayViewModel.StatusText) or nameof(OverlayViewModel.HotSpotProvider)) ShowSources();
+        }
+
+        private void ShowSources()
+        {
+            static void Say(TextBlock note, string text)
+            {
+                note.Text = text;
+                note.Margin = new Thickness(0, 0, 0, 4);
+                note.Visibility = When(text.Length > 0);
+            }
+            Say(PinsNote, _overlay.PinsFrom != PinsFrom.None ? "" : $"No pin source. Total Power, Total Current and Average Voltage come from {_overlay.ToolName}; the others stay empty.");
+            Say(BoardNote, !_overlay.WireViewConnected ? "These come only from a WireView connected over USB" : _overlay.WireViewModel?.StartsWith("WireView II") == true ? "A WireView II has no probes" : "");
+        }
+
+        private void ShowFps()
+        {
+            var status = _overlay.FpsStatus;
+            double Room() => FpsCard.IsVisible ? FpsCard.ActualHeight + FpsCard.Margin.Top + FpsCard.Margin.Bottom : 0;
+            double before = Room(), offset = Scroll?.VerticalOffset ?? 0;
+            FpsCard.Show(status, _overlay.FpsChange == FpsChange.Failed);
+            if (offset > 0 && FpsCard.IsVisible != before > 0)   // the switch that was just clicked, further down, stays under the pointer
+            {
+                Scroll!.UpdateLayout();
+                Scroll.ScrollToVerticalOffset(offset + Room() - before);
+            }
+            FpsLine!.Visibility = When(status is SetupStatus.NeedsSetup or SetupStatus.NeedsSignOut);
+        }
+    }
+}

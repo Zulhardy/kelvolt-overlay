@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-26 — One menu per overlay
+
+### Added
+- Each reading under **On this overlay** says which category it belongs to. Switch it off and that category opens, with the reading lit up in yellow for a few seconds, so you can find it again. The category closes when you switch off one from another category.
+- A small wrench beside each reading opens its own menu, the same as clicking its name.
+
+### Changed
+- The wrench opens the one menu of an overlay, and **Readings** in it now holds the full list: **On this overlay** at the top with a bell and a switch, and **More readings** in five categories below. It replaces the plain list of ticks.
+- With several overlays, each menu is about its own overlay. A reading that is in another one says so, and switching it on moves it here. The last reading of an overlay stays.
+- **Readings…** in the right-click and tray menus, **Add a reading** and **Set up FPS** open the same menu with **Readings** open. The yellow FPS card is at the top of the list.
+- **Where readings come from** (pin source, GPU readings, GPU tool and **Undo FPS setup**) is in the **Controls** menu in Settings, since it goes for all overlays. A link below the list opens it.
+- **Remove** and **Hide** are at the top of the menu, beside the name of the overlay. **Remove** asks **Remove Overlay 2?** with **Yes** and **Cancel**.
+- The frame around the line, button or switch you used last is yellow in every menu, the same as the one Settings shows when a link takes you to a setting. It was blue in some places and white in others.
+
+### Removed
+- The list icon below the wrench, and the separate Readings menu it opened. With it went the list of all overlays at once and the number buttons beside each reading; the menu of a reading still has those numbers.
+
 ## 2026-12-26 — Arrange tiles from the overlay's own menu
 
 ### Added

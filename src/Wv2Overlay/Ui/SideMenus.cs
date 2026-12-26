@@ -5,14 +5,14 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The menu of a tile or an overlay, or the Readings menu, beside the overlay, one at a time. It is about one overlay or reading; Settings is about all of them, and the two are never open together.</summary>
+    /// <summary>The menu of a tile or an overlay, beside the overlay, one at a time. It is about one overlay or reading; Settings is about all of them, and the two are never open together.</summary>
     public sealed class SideMenus
     {
         private readonly OverlayViewModel _overlay;
         private readonly CustomLayoutViewModel _layout;
         private readonly IOverlayOptions? _options;
         private Rect _part, _beside;
-        private readonly HashSet<string> _foldedOpen = new();      // in the Readings menu, for coming back to it from the menu of a reading
+        private readonly HashSet<string> _foldedOpen = new();      // in the menu of an overlay, for coming back to it from the menu of a reading
         private Point? _chosen;      // where the user put it; the next one for the same overlay goes there too, until none is open
         private int _about;           // the overlay the menu stands beside
         private bool _changing;
@@ -28,12 +28,8 @@ namespace Wv2Overlay.Ui
         public ReadingPanel? Reading => Current as ReadingPanel;
         public OverlayPanel? Overlay => Current as OverlayPanel;
 
-        public ReadingsPanel? Readings => Current as ReadingsPanel;
-
-        /// <summary>What the Readings menu changes outside the layout.</summary>
-        public Action<HotSpotProvider>? ChooseHotSpot { get; set; }
+        /// <summary>Asks Windows for the FPS permission.</summary>
         public Action? SetUpFps { get; set; }
-        public Action? UndoFpsSetup { get; set; }
 
         /// <summary>Puts one overlay back at its starting place and size.</summary>
         public Action<int>? ResetOverlay { get; set; }
@@ -64,15 +60,21 @@ namespace Wv2Overlay.Ui
             GoTo(_layout.PieceOf(id));
             var tab = Reading?.Tab ?? TileTab.Look;      // comparing tiles, one stays on the same tab
             int? from = _layout.MarkedPiece is { } marked && marked == _layout.PieceOf(id) ? marked : null;
-            Replace(() =>
-            {
-                _layout.MarkedPiece = from;
-                _layout.ChosenReading = id;
-                var panel = from == null ? new ReadingPanel(_overlay, id, _options, Remove) : new ReadingPanel(_overlay, id, _options, RemoveAndBack, BackToOverlay, "this overlay's menu");
-                panel.Show(tab);
-                return panel;
-            }, overlay, from == null ? null : PlaceOfCurrent);
+            OpenReading(id, from, tab, overlay);
         }
+
+        /// <param name="from">The overlay whose menu it is opened from; null for none.</param>
+        private void OpenReading(string id, int? from, TileTab tab, Rect overlay) => Replace(() =>
+        {
+            _layout.MarkedPiece = from;
+            _layout.ChosenReading = id;
+            var panel = from == null ? new ReadingPanel(_overlay, id, _options, Remove) : new ReadingPanel(_overlay, id, _options, RemoveAndBack, BackToOverlay);
+            panel.Show(tab);
+            return panel;
+        }, overlay, from == null ? null : PlaceOfCurrent);
+
+        /// <summary>The name of a reading was clicked in the menu of its overlay: its own menu comes in the same place, with a way back.</summary>
+        private void FromList(string id) => OpenReading(id, _layout.PieceOf(id), TileTab.Look, _beside);
 
         private void Remove(string id)
         {
@@ -88,58 +90,35 @@ namespace Wv2Overlay.Ui
 
         private void BackToOverlay() => OpenOverlay(_layout.MarkedPiece ?? 0, _beside, PlaceOfCurrent);
 
-        /// <summary>Opens the settings of one overlay beside it.</summary>
-        public void ShowOverlay(int piece, Rect overlay)
+        /// <summary>Opens the menu of one overlay beside it.</summary>
+        /// <param name="readings">With its list of readings open and in sight, and the FPS card when FPS needs setting up.</param>
+        public void ShowOverlay(int piece, Rect overlay, bool readings = false)
         {
             _part = overlay;
-            if (Overlay?.Piece == piece) { Current!.Activate(); return; }
-            GoTo(piece);
-            OpenOverlay(piece, overlay);
+            if (Overlay?.Piece == piece) Current!.Activate();
+            else
+            {
+                GoTo(piece);
+                _foldedOpen.Clear();
+                if (readings) _foldedOpen.Add(OverlayPanel.ReadingsKey);      // before it looks for its place: it is higher then
+                OpenOverlay(piece, overlay);
+            }
+            if (readings) Overlay!.ShowReadings();
         }
 
         private void OpenOverlay(int piece, Rect overlay, Point? at = null) => Replace(() =>
         {
             _layout.MarkedPiece = piece;
-            return new OverlayPanel(_overlay, piece, _options, ResetOverlay, RemoveOverlay);
+            return new OverlayPanel(_overlay, piece, _options, ResetOverlay, RemoveOverlay, _foldedOpen, FromList, SetUpFps);
         }, overlay, at);
 
-        /// <summary>Opens the Readings menu beside an overlay.</summary>
-        /// <param name="setUpFps">To set up FPS: the card with its steps is in sight.</param>
-        public void ShowReadings(Rect overlay, bool setUpFps = false)
-        {
-            _part = overlay;
-            bool other = GoTo(_layout.NewPiece);
-            if (Readings is { } open)
-            {
-                if (other) { _beside = overlay; open.Place(overlay, _part); }
-                open.Activate();
-                if (setUpFps) open.ShowFpsSetup();
-                return;
-            }
-            _foldedOpen.Clear();
-            OpenReadings(overlay);
-        }
-
-        private void OpenReadings(Rect overlay, Point? at = null) =>
-            Replace(() => new ReadingsPanel(_overlay, _foldedOpen, FromReadings, ChooseHotSpot, SetUpFps, UndoFpsSetup), overlay, at);
-
         /// <summary>The menu is asked for at an overlay. At another one than before, the place the user gave it no longer counts.</summary>
-        private bool GoTo(int piece)
+        private void GoTo(int piece)
         {
-            if (piece == _about) return false;
+            if (piece == _about) return;
             _about = piece;
             _chosen = null;
-            return true;
         }
-
-        /// <summary>The name of a reading was clicked in the Readings menu: its own menu comes in the same place, with a way back.</summary>
-        private void FromReadings(string id) => Replace(() =>
-        {
-            _layout.ChosenReading = id;
-            return new ReadingPanel(_overlay, id, _options, gone => { BackToReadings(); _layout.SetEnabled(gone, false); }, BackToReadings);
-        }, _beside, PlaceOfCurrent);
-
-        private void BackToReadings() => OpenReadings(_beside, PlaceOfCurrent);
 
         private Point? PlaceOfCurrent => Current is { } menu ? new Point(menu.Left, menu.Top) : null;
 

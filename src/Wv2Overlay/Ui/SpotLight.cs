@@ -12,6 +12,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Yellow, as everything that can be clicked or is chosen is blue already.</summary>
         private static readonly Color Colour = Color.FromRgb(0xFF, 0xD6, 0x0A);
 
+        /// <summary>Also for the frame around the line, button or switch that was used last, in every window.</summary>
+        public static Brush Brush { get; } = FaultViewModel.Frozen("#FFD60A");
+
         private SpotLight(UIElement line) : base(line) => IsHitTestVisible = false;
 
         /// <summary>Lights up a line; null when it is not on a page that shows.</summary>
@@ -34,7 +37,7 @@ namespace Wv2Overlay.Ui
         protected override void OnRender(DrawingContext dc)
         {
             var frame = Rect.Inflate(new Rect(AdornedElement.RenderSize), 9, 0);      // clear of the words
-            dc.DrawRoundedRectangle(new SolidColorBrush(Colour) { Opacity = 0.16 }, new Pen(new SolidColorBrush(Colour), 3), frame, 4, 4);
+            dc.DrawRoundedRectangle(new SolidColorBrush(Colour) { Opacity = 0.16 }, new Pen(Brush, 3), frame, 4, 4);
         }
     }
 }

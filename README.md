@@ -36,7 +36,7 @@ Windows or your antivirus may warn about an unknown publisher, because the app i
 |---|---|
 | Lock or unlock | **Ctrl+Alt+L** |
 | Show or hide | **Ctrl+Alt+O**, or click the tray icon |
-| Choose what it shows | Right-click it, then **Readings…** |
+| Choose what it shows | Click the wrench beside it, then **Readings** |
 | Switch layout | Right-click it, then **Layout** |
 | Change anything else | Right-click it, then **Settings…** |
 
