@@ -270,6 +270,7 @@ Alert mode keeps the overlay hidden until a watched reading reaches its Warning 
 - **How it looks:** each reading can alert **As in layout** (the start), as a tile of size **S**, **M** or **L** in any design, as a short **Bar** strip, or as **Text**. **Use for all readings** copies one look to the others, and the preview shows them together. The looks are the same in every layout. With **Show** set to **Everything** they are not used.
 - **Where:** alerts appear at the top left of the screen, in the order they went off. **Where** moves them to the top center, the top right or a spot of your own.
 - **Wait before showing** (0 to 60 seconds, 0 at the start) is how long a reading must stay past its number first.
+- **Alarm for** (5 seconds at the start) and **Then rest for** (10) are how long the alert pulses and rests. They are the same times as those of the [alarm](#alarm). At Critical it does not rest.
 - **Keep showing for** (1 to 60 seconds, 5 at the start) is how long the alert stays once the reading is back to normal.
 
 **To peek while it waits,** click the small bell in the corner of the screen. The overlay shows for 5 seconds, counted down in the bell; **Hide again after**, under **Timing**, changes that.

@@ -527,6 +527,7 @@
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
+                                <ui:AlertPulseTimes x:Name="AlertPulse" x:FieldModifier="public"/>
                                 <Border Style="{StaticResource SubLine}">
                                     <DockPanel>
                                         <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Width="78" Text="{Binding Value, ElementName=StaySlider, Converter={StaticResource Seconds}}"/>

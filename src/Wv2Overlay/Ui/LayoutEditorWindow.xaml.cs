@@ -64,6 +64,7 @@ namespace Wv2Overlay.Ui
                 Sources.Attach(_overlay);
                 Closed += (_, __) => Sources.Stop();
                 SharedTiming.Attach(_overlay);
+                AlertPulse.Attach(_overlay);
                 SyncAlerts();
                 _overlay.AlertSettingsChanged += SyncAlerts;
                 _overlay.GoingOffChanged += SyncGoingOff;
@@ -380,6 +381,7 @@ namespace Wv2Overlay.Ui
             var alarms = _overlay.BoxesOnScreen().Where(id => Settings.AlertSettings.CanAlarm(id)).ToList();
             AlarmCount.Text = $"On for {alarms.Count(alerts.AlarmOn)} of {alarms.Count} readings. Click a reading to switch only its own";
             SharedTiming.Refresh();
+            AlertPulse.Refresh();
             SoundBox.SelectedIndex = (int)alerts.Sound;
             bool sounds = alerts.Sound != Settings.AlarmSound.Off;
             SoundPlay.IsEnabled = sounds;
@@ -401,8 +403,10 @@ namespace Wv2Overlay.Ui
             PeekSlider.Value = alerts.PeekSeconds;
             DelaySlider.Value = alerts.DelaySeconds;
             StaySlider.Value = alerts.StaySeconds;
-            TimingReset.IsEnabled = (alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds) != (Settings.AlertSettings.DefaultDelay, Settings.AlertSettings.DefaultStay, Settings.AlertSettings.DefaultPeek);
-            TimingNow.Text = $"wait {Seconds.Text(alerts.DelaySeconds)}, keep {Seconds.Text(alerts.StaySeconds)}, hide again after {Seconds.Text(alerts.PeekSeconds)}";
+            var pulse = alerts.SharedAlarm;
+            var usual = new Settings.AlarmTimes();
+            TimingReset.IsEnabled = (pulse.Pulse, pulse.Rest) != (usual.Pulse, usual.Rest) || (alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds) != (Settings.AlertSettings.DefaultDelay, Settings.AlertSettings.DefaultStay, Settings.AlertSettings.DefaultPeek);
+            TimingNow.Text = $"wait {alerts.DelaySeconds}, pulse {pulse.Pulse}, {(pulse.Rest == 0 ? "no rest" : pulse.Rest == Settings.AlarmTimes.Once ? "once" : "rest " + pulse.Rest)}, keep {alerts.StaySeconds}, hide after {alerts.PeekSeconds} seconds";
             WatchList.Refresh();
             SyncAlsoShow();
             SyncAlertPicture();
@@ -597,7 +601,8 @@ namespace Wv2Overlay.Ui
         private void OnTimingReset(object sender, RoutedEventArgs e)
         {
             if (_overlay != null)
-                _overlay.Alerts = _overlay.Alerts with { DelaySeconds = Settings.AlertSettings.DefaultDelay, StaySeconds = Settings.AlertSettings.DefaultStay, PeekSeconds = Settings.AlertSettings.DefaultPeek };
+                _overlay.Alerts = _overlay.Alerts with { DelaySeconds = Settings.AlertSettings.DefaultDelay, StaySeconds = Settings.AlertSettings.DefaultStay, PeekSeconds = Settings.AlertSettings.DefaultPeek,
+                    Alarm = new Settings.AlarmTimes(_overlay.Alerts.SharedAlarm.Wait) };
         }
 
         private void OnPeek(object sender, RoutedPropertyChangedEventArgs<double> e)

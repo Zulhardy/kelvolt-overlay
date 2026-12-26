@@ -5,6 +5,7 @@
 ### Added
 - **Going off now** at the top of the **Alerts** menu names every reading that is past a limit. Click its name to open its menu.
 - **All alarm settings** in the menu of a tile opens the **Alerts** menu in one click.
+- **Timing** in alert mode also has the pulse and the rest, so you no longer have to leave alert mode to change them.
 - Every reading under **Watch these readings** has a switch for its Warning, and says so when it is off.
 
 ### Changed
