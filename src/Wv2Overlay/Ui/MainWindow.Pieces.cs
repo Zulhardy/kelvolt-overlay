@@ -383,8 +383,10 @@ namespace Wv2Overlay.Ui
             var was = Custom.PlaceOf(Piece);
             var at = ShownBounds;
             if (Custom.HasPlace(Piece) && Math.Abs(at.Left - was.Left) < 1 && Math.Abs(at.Top - was.Top) < 1) return false;      // only clicked
-            var place = (was with { Left = at.Left, Top = at.Top, StaysGrid = false }).At(at, PlacementMath.PickArea(at, WorkAreasDip()));
-            bool same = was.Stands && place.Stands && Math.Abs(at.Left - was.Left) < 2;      // moved along the side
+            var areas = WorkAreasDip();
+            (Rect, bool) SideOf(Rect r) { var area = PlacementMath.PickArea(r, areas); return (area, r.Left - area.Left < area.Right - r.Right); }
+            var place = (was with { Left = at.Left, Top = at.Top, StaysGrid = false }).At(at, SideOf(at).Item1);
+            bool same = was.Stands && place.Stands && SideOf(at) == SideOf(new Rect(was.Left, was.Top, at.Width, at.Height));      // moved along the side
             bool asks = place.Stands && !same && Custom.AsksForColumn(Piece);
             SetPlace(place with { StaysGrid = asks || same && was.StaysGrid });
             return asks;
@@ -462,9 +464,9 @@ namespace Wv2Overlay.Ui
         internal void HoldTiles(GridCell from, GridBefore was)
         {
             double scale = Scale;
-            if (was.HasRow && _inPieces)      // it became one of several, which have no top row
+            if (was.HasRow == _inPieces)      // it became one of several, which have no top row, or the only one, which has
             {
-                double row = ShapeLayout.HiddenHeaderSaves * scale;
+                double row = ShapeLayout.HiddenHeaderSaves * scale * (_inPieces ? 1 : -1);
                 was = was with { Shown = new Rect(was.Shown.X, was.Shown.Y + row, was.Shown.Width, Math.Max(1, was.Shown.Height - row)), Usual = new Size(was.Usual.Width, was.Usual.Height - row) };
             }
             var usual = UsualSize;

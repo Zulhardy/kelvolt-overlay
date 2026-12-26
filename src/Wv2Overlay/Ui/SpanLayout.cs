@@ -115,6 +115,7 @@ namespace Wv2Overlay.Ui
             var columns = new SortedSet<int> { left - span, right };      // right beside the others, whatever the steps are
             if (others.Count == 0) columns = new SortedSet<int> { left };
             for (int c = left; c <= right; c += step) columns.Add(c);
+            foreach (int c in others.SelectMany(o => new[] { o.Column + o.Span, o.Column - span })) if (c > left && c < right) columns.Add(c);      // against one that is not on those steps
             if (home is { } own) columns.Add(own.Column);
             IReadOnlyList<(int, int, int)>? best = null;
             double least = double.MaxValue;

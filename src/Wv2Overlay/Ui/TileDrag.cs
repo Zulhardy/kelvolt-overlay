@@ -238,7 +238,7 @@ namespace Wv2Overlay.Ui
             var rest = _custom.TilesOf(_from.Piece).FirstOrDefault(t => t.Id != Id);
             if (rest == null || !_custom.IsGrid(_from.Piece) || _from.BeforeDrop() is not { } was) return null;
             var first = _custom.FirstWithout(Id, _from.Piece);
-            return first == default ? null : () => _from.Pieces.WindowOf(rest.Id)?.HoldTiles(first, was);
+            return first == default && rest.Cell == null ? null : () => _from.Pieces.WindowOf(rest.Id)?.HoldTiles(first, was);
         }
 
         private void Follow(int piece) => _custom.ActivePiece = _custom.NewPiece = piece;
