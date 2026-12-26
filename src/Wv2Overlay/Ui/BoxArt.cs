@@ -306,7 +306,10 @@ namespace Wv2Overlay.Ui
             {
                 case >= TileDesign.Fill and <= TileDesign.LowNowHigh and not TileDesign.Number: PaintMeter(dc, design, w, h); break;
                 case >= TileDesign.Flow and <= TileDesign.BehindTheNumber: PaintGraph(dc, design, w, h); break;
-                default: Words(dc, Reading(), PlainArea(w, h)); break;      // Number, and whatever has no painter yet
+                case >= TileDesign.Balance and <= TileDesign.Ribbon: PaintGap(dc, design, w, h); break;
+                case TileDesign.SpinningFan: PaintSpinningFans(dc, w, h); break;
+                case TileDesign.Checks: PaintChecks(dc, w, h); break;
+                default: Words(dc, Reading(), PlainArea(w, h)); break;
             }
         }
 

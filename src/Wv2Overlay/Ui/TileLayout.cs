@@ -18,6 +18,13 @@ namespace Wv2Overlay.Ui
     /// <summary>Where the words and the picture of a tile go, and the space it keeps at its edges.</summary>
     public readonly record struct TilePlace(TileShape Shape, double Pad, Rect Words, Rect Picture);
 
+    /// <summary>Where the fans of a graphics card stand, how far below the middle of each its speed is written and how large, and the card they sit on, if any.</summary>
+    public readonly record struct FanGroup(IReadOnlyList<Point> Centres, double Radius, double SpeedBelow, double SpeedSize, Rect? Card)
+    {
+        /// <summary>One fan as large as the area.</summary>
+        public static FanGroup Alone(Rect r) => new(new[] { new Point(r.X + r.Width / 2, r.Y + r.Height / 2) }, Math.Min(r.Width, r.Height) / 2, 0, 0, null);
+    }
+
     /// <summary>How a tile arranges itself in the size it has. Draws nothing.</summary>
     public static class TileLayout
     {
@@ -55,6 +62,51 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Whether the highest and lowest have room under the number.</summary>
         public static bool ShowsHighLow(double w, double h) => w > 220 || h > TallFrom;
+
+        /// <summary>The smallest fan, the least width of a picture of a graphics card, and the width of a speed of four digits for each unit of its size.</summary>
+        private const double SmallestFan = 10, CardFrom = 230, FourDigits = 2.31;
+
+        /// <summary>How many of a graphics card's fans a tile shows: all of them, or the fastest one.</summary>
+        public static int FansShown(int fans, double w, double h) => Place(w, h, false) is { Shape: not TileShape.Compact } place && Fans(fans, place, h) != null ? fans : 1;
+
+        /// <summary>Where this many fans go in a tile of this height that is not compact: on a card where the picture is wide enough. Null when they do not all fit with their speeds.</summary>
+        public static FanGroup? Fans(int fans, TilePlace place, double h)
+        {
+            double edge = h < 100 ? 4 : place.Pad;      // in a row the fans need all the height there is
+            var area = place.Shape == TileShape.Wide ? new Rect(place.Picture.X, edge, place.Picture.Width, Math.Max(0, h - edge * 2)) : place.Picture;
+            return place.Shape == TileShape.Wide && area.Width >= CardFrom && OnCard(fans, area) is { } card ? card : InRows(fans, area);
+        }
+
+        private static FanGroup? OnCard(int fans, Rect area)
+        {
+            double tall = Math.Min(area.Height, area.Width * 0.36), body = tall - 5, speeds = fans > 1 ? Math.Clamp(body * 0.22, 13, 20) : 0;
+            double most = (area.Width - 26) / fans, radius = Math.Min((body - speeds - 8) / 2, most / 2 - 3), step = Math.Min(most, radius * 2 + Math.Max(30, radius * 0.8));
+            if (radius < SmallestFan || fans > 1 && step < FourDigits * LeastText + 4) return null;
+            double wide = fans * step + 16, x = area.X + (area.Width - wide - 7) / 2 + 7, y = area.Y + (area.Height - tall) / 2;
+            return new FanGroup(Enumerable.Range(0, fans).Select(i => new Point(x + 8 + (i + 0.5) * step, y + 4 + radius)).ToArray(), radius,
+                radius + 4 + speeds * 0.42, Math.Clamp(Math.Min(speeds * 0.8, (step - 4) / FourDigits), LeastText, 15), new Rect(x, y, wide, body));
+        }
+
+        private static FanGroup? InRows(int fans, Rect area)
+        {
+            if (fans == 1) return Math.Min(area.Width, area.Height) / 2 >= SmallestFan ? FanGroup.Alone(area) : null;
+            const double speeds = 15, need = FourDigits * LeastText + 4;
+            var (columns, rows, radius) = (0, 0, 0.0);
+            for (int c = 1; c <= fans; c++)
+            {
+                int r = (fans + c - 1) / c;
+                double fits = Math.Min(area.Width / c / 2 - 2, (area.Height / r - speeds) / 2);
+                if (columns == 0 || fits > radius + 0.5) (columns, rows, radius) = (c, r, fits);
+            }
+            if (radius < SmallestFan || area.Width / columns < need) return null;
+            double across = Math.Min(area.Width / columns, radius * 2 + Math.Max(16, need - radius * 2)), down = Math.Min(area.Height / rows, radius * 2 + speeds + 4);
+            Point At(int i)
+            {
+                int row = i / columns, inRow = row == rows - 1 ? fans - row * columns : columns;
+                return new Point(area.X + area.Width / 2 + (i % columns - (inRow - 1) / 2.0) * across, area.Y + area.Height / 2 + (row - (rows - 1) / 2.0) * down - 7);
+            }
+            return new FanGroup(Enumerable.Range(0, fans).Select(At).ToArray(), radius, radius + 8, Math.Clamp(Math.Min(radius * 0.55, (across - 4) / FourDigits), LeastText, 15), null);
+        }
 
         /// <summary>The space around the six pins, and the least width and height one of them needs for its name above its number.</summary>
         public const double PinEdge = 4;

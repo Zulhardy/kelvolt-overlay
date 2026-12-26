@@ -60,7 +60,9 @@ namespace Wv2Overlay.Ui
             /// <summary>The colour of a meter at this reading.</summary>
             public Brush Colour => Cached(Rule?.Color ?? Style.Normal);
             /// <summary>The colour of the value's text: white until a limit is passed.</summary>
-            public Brush Ink => Rule is { } rule ? Cached(rule.Color) : Brushes.White;
+            public Brush Ink => Rule is { } rule ? Cached(rule.Color) : Plain;
+            /// <summary>The colour of the text within the limits.</summary>
+            public Brush Plain { get; init; } = Brushes.White;
             public Brush Normal => Cached(Style.Normal);
 
             public IReadOnlyList<(double From, double To, ZoneLevel Level)> Zones => MeterMath.Zones(
@@ -87,6 +89,7 @@ namespace Wv2Overlay.Ui
                 Style = Overlay!.StyleOf(id),
                 Trend = trend,
                 Look = Look,
+                Plain = t == Overlay.Checks ? Overlay.ChecksBrush : Brushes.White,
             };
         }
 

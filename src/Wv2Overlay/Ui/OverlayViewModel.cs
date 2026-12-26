@@ -30,7 +30,7 @@ namespace Wv2Overlay.Ui
         // Gauge ranges for the non-pin tiles: 600 W cable rating, 600 W / 12 V = 50 A, 14 V, 100 °C.
         private const double MaxCurrentA = 50, MaxPowerW = 600, MaxVoltageV = 14, MaxTempC = 100;
         private static readonly string[] FaultLabels =
-            { "Sensor Over-Temp", "Over-Current", "Wire Over-Current", "Over-Power", "Current Imbalance" };
+            { "Sensor temp", "Current", "Wire current", "Power", "Imbalance" };
 
         public OverlayViewModel(CustomLayoutSettings? custom = null)
             : this(custom == null ? null : new[] { new NamedCustomLayout("Custom 1", custom) }, 0) { }

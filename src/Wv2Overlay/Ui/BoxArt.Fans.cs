@@ -124,6 +124,42 @@ namespace Wv2Overlay.Ui
             }));
         }
 
+        /// <summary>
+        /// Every fan of the card, each with its speed, on a tile that arranges itself; the fastest alone where they do not all fit. The words are about the fastest.
+        /// </summary>
+        private void PaintSpinningFans(DrawingContext dc, double w, double h)
+        {
+            var fastest = FastestFan();
+            var place = TileLayout.Place(w, h, Swapped);
+            if (PictureFor(TileDesign.SpinningFan, fastest, w, h) is not { } at) { Words(dc, fastest, PlainArea(w, h)); return; }
+            Words(dc, fastest, at.Words);
+            var fans = FanGauges();
+            if (place.Shape == TileShape.Compact || TileLayout.Fans(fans.Count, place, h) is not { } group)
+            {
+                fans = new List<Gauge> { fastest };
+                group = place.Shape == TileShape.Compact ? FanGroup.Alone(at.Picture) : TileLayout.Fans(1, place, h) ?? FanGroup.Alone(at.Picture);
+            }
+            var (centres, radius) = (group.Centres, group.Radius);
+            if (group.Card is { } card) Card(dc, card);
+            if (fans.Count > 1)
+                for (int i = 0; i < fans.Count; i++) Write(dc, Number(fans[i].Trend, fans[i].Value), centres[i].X, centres[i].Y + group.SpeedBelow, group.SpeedSize, fans[i].Ink);
+            AimFans(fans);
+            _meterParts.Add(d => { for (int i = 0; i < fans.Count; i++) FanRing(d, fans[i], centres[i], radius); });
+            _movingParts.Add(d =>
+            {
+                TurnFans(fans);
+                for (int i = 0; i < fans.Count; i++) FanBlades(d, fans[i], centres[i], radius, _turned[i]);
+            });
+        }
+
+        /// <summary>The graphics card the fans sit on: its bracket, its contacts and the shroud.</summary>
+        private static void Card(DrawingContext dc, Rect body)
+        {
+            dc.DrawRoundedRectangle(Bracket, null, new Rect(body.X - 7, body.Y + 2, 5, body.Height + 3), 1, 1);
+            dc.DrawRectangle(Contacts, null, new Rect(body.X + body.Width * 0.12, body.Bottom - 1, Math.Min(body.Width * 0.55, 110), 6));
+            dc.DrawRoundedRectangle(Shroud, ShroudEdge, body, 7, 7);
+        }
+
         /// <summary>The dark well a fan sits in, with a ring round it that fills with the speed.</summary>
         private static void FanRing(DrawingContext dc, Gauge fan, Point centre, double radius)
         {

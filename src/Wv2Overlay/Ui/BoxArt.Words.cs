@@ -112,22 +112,23 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The name, the number, and under them the highest and lowest where the tile has room, as large as the area lets them.</summary>
         /// <param name="ink">One colour for every word, for those on a fill; left out, each has its own.</param>
-        private void Words(DrawingContext dc, Gauge g, Rect area, Brush? ink = null)
+        /// <param name="below">With the line under the number in a small tile too, where that says more than a highest and lowest.</param>
+        private void Words(DrawingContext dc, Gauge g, Rect area, Brush? ink = null, bool below = false)
         {
             var soft = ink ?? Soft;
             var (width, height, _) = Canvas;
             double block = Math.Min(area.Height, Math.Max(72, area.Width * 0.8) + 16), strip = Math.Clamp(block * 0.15, 16, 24);
-            if (area.Height < ThreeLines || !TileLayout.ShowsHighLow(width, height) || LineBelow(g, area.Width, strip * 0.78) is not { } below)
+            if (area.Height < ThreeLines || !below && !TileLayout.ShowsHighLow(width, height) || LineBelow(g, area.Width, strip * 0.78) is not { } line)
             {
                 NameAndNumber(dc, g, area, ink ?? g.Ink, soft);
                 return;
             }
             double top = area.Y + (area.Height - block) / 2, middle = area.X + area.Width / 2, y = top + block - strip / 2;
-            NameAndNumber(dc, g, new Rect(area.X, top, area.Width, block - strip), ink ?? g.Ink, soft);
-            if (below.Low.Length == 0) { Write(dc, below.Text, middle, y, below.Size, soft); return; }
-            double left = middle - (WidthOf(below.Text) + BetweenEnds + WidthOf(below.Low)) * below.Size / 2;
-            Write(dc, below.Text, left, y, below.Size, soft, TextAlignment.Left, ink ?? HighBrush);
-            Write(dc, below.Low, left + (WidthOf(below.Text) + BetweenEnds) * below.Size, y, below.Size, soft, TextAlignment.Left, ink ?? LowBrush);
+            if (!NameAndNumber(dc, g, new Rect(area.X, top, area.Width, block - strip), ink ?? g.Ink, soft)) return;
+            if (line.Low.Length == 0) { Write(dc, line.Text, middle, y, line.Size, soft); return; }
+            double left = middle - (WidthOf(line.Text) + BetweenEnds + WidthOf(line.Low)) * line.Size / 2;
+            Write(dc, line.Text, left, y, line.Size, soft, TextAlignment.Left, ink ?? HighBrush);
+            Write(dc, line.Low, left + (WidthOf(line.Text) + BetweenEnds) * line.Size, y, line.Size, soft, TextAlignment.Left, ink ?? LowBrush);
         }
 
         /// <summary><see cref="AlarmFace"/> for a tile that arranges itself; for the pins, those of the pin that alarms.</summary>
@@ -175,25 +176,30 @@ namespace Wv2Overlay.Ui
                 yield return ("\u25B2 " + Number(g.Trend, g.Trend.History.Max), "\u25BC " + Number(g.Trend, g.Trend.History.Min));
         }
 
-        /// <summary>The name above the number, or on one line with it in a low area. The number alone where the name does not fit, and nothing where the number does not.</summary>
-        private void NameAndNumber(DrawingContext dc, Gauge g, Rect area, Brush ink, Brush soft)
+        /// <summary>The name above the number, or on one line with it in a low area. The number alone where the name does not fit, and nothing, and false, where the number does not.</summary>
+        private bool NameAndNumber(DrawingContext dc, Gauge g, Rect area, Brush ink, Brush soft)
         {
             var (name, nameSize) = NameIn(g, area);
             double w = area.Width, h = area.Height, middle = area.X + w / 2, spare = Math.Max(0, Math.Min(area.X, Canvas.Width - area.Right) - 1);
             if (OneLine(area))
             {
                 double most = Math.Clamp(h * 0.95, 12, 26), y = area.Y + h / 2;
-                if (name.Length == 0) { WriteNumber(dc, NumberFor(g, w, most, spare), middle, y, TextAlignment.Center, ink, soft); return; }
-                Write(dc, name, area.X, y, nameSize, soft, TextAlignment.Left);
-                WriteNumber(dc, NumberFor(g, w - WidthOf(name) * nameSize - NameGap, most, 0), area.Right, y, TextAlignment.Right, ink, soft);
-                return;
+                var beside = name.Length == 0 ? NumberFor(g, w, most, spare) : NumberFor(g, w - WidthOf(name) * nameSize - NameGap, most, 0);
+                if (name.Length == 0) WriteNumber(dc, beside, middle, y, TextAlignment.Center, ink, soft);
+                else
+                {
+                    Write(dc, name, area.X, y, nameSize, soft, TextAlignment.Left);
+                    WriteNumber(dc, beside, area.Right, y, TextAlignment.Right, ink, soft);
+                }
+                return beside.Text.Length > 0;
             }
             double above = nameSize * 1.25;
             var number = NumberFor(g, w, Math.Min((h - above) * 0.95, LargestNumber), spare);
-            if (number.Text.Length == 0) return;
+            if (number.Text.Length == 0) return false;
             double tall = number.Size * 1.02, top = area.Y + (h - above - tall) / 2;
             Write(dc, name, middle, top + nameSize * 0.6, nameSize, soft);
             WriteNumber(dc, number, middle, top + above + tall / 2, TextAlignment.Center, ink, soft);
+            return true;
         }
 
         /// <summary>On one line: the least space between the name and the number, and the size of the number that the name leaves room for.</summary>
@@ -260,13 +266,14 @@ namespace Wv2Overlay.Ui
             return ("", "", 0, 0);
         }
 
-        /// <summary>The number, then with one decimal less each time; of "2 faults" just how many.</summary>
+        /// <summary>The number, then with one decimal less each time; of "2 faults" just how many, and "Log" for "Logged".</summary>
         private static IEnumerable<string> Shorter(Gauge g)
         {
             yield return g.Number;
             for (int decimals = g.Number.Length - g.Number.IndexOf('.') - 2; g.Number.Contains('.') && decimals >= 0; decimals--)
                 yield return g.Value.ToString("F" + decimals, CultureInfo.InvariantCulture);
             if (g.Number.Contains(' ')) yield return g.Number.Split(' ')[0];
+            if (g.Number == "Logged") yield return "Log";
         }
 
         private const string Degree = "\u00B0";

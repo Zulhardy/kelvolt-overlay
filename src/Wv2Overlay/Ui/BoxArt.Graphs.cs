@@ -222,21 +222,33 @@ namespace Wv2Overlay.Ui
         /// <summary>The number at the top of the axis, and the arrow that holds the value and follows the line.</summary>
         private void AxisNumbers(DrawingContext dc, Gauge g, (double Size, double Room) axis, Rect plot, string top, double? end)
         {
-            double wide = axis.Room - ArrowTip - 1, middle = plot.Right + ArrowTip + wide / 2, half = axis.Size * ArrowHeight / 2;
-            Write(dc, top, middle, plot.Y - axis.Size * TopNumber / 2, Fit(top, wide, axis.Size), Soft);
-            if (end is not { } y || double.IsNaN(g.Value)) return;
-            double at = Math.Clamp(y, plot.Y + half, plot.Bottom - half + 1);
+            double half = axis.Size * ArrowHeight / 2;
+            TopOfAxis(dc, top, plot, axis.Room, axis.Size);
+            if (end is { } y && !double.IsNaN(g.Value)) Tag(dc, g.Colour, TextOn(g.Colour), g.Number, plot.Right, y, Math.Clamp(y, plot.Y + half, plot.Bottom - half + 1), axis.Room, axis.Size);
+        }
+
+        /// <summary>The number at the top of the axis, in the room beside the plot.</summary>
+        private void TopOfAxis(DrawingContext dc, string text, Rect plot, double room, double size)
+        {
+            double wide = room - ArrowTip - 1;
+            Write(dc, text, plot.Right + ArrowTip + wide / 2, plot.Y - size * TopNumber / 2, Fit(text, wide, size), Soft);
+        }
+
+        /// <summary>An arrow with a text in it, at this height beside the plot, that points at <paramref name="y"/> on the axis.</summary>
+        private void Tag(DrawingContext dc, Brush colour, Brush ink, string text, double axis, double y, double at, double room, double size)
+        {
+            double wide = room - ArrowTip - 1, half = size * ArrowHeight / 2;
             var tip = new StreamGeometry();
             using (var path = tip.Open())
             {
-                path.BeginFigure(new Point(plot.Right + 2, y), true, true);
-                path.LineTo(new Point(plot.Right + ArrowTip + 1, at - half + 2), false, false);
-                path.LineTo(new Point(plot.Right + ArrowTip + 1, at + half - 2), false, false);
+                path.BeginFigure(new Point(axis + 2, y), true, true);
+                path.LineTo(new Point(axis + ArrowTip + 1, at - half + 2), false, false);
+                path.LineTo(new Point(axis + ArrowTip + 1, at + half - 2), false, false);
             }
             tip.Freeze();
-            dc.DrawGeometry(g.Colour, null, tip);
-            dc.DrawRoundedRectangle(g.Colour, null, new Rect(plot.Right + ArrowTip, at - half, wide, half * 2), 3, 3);
-            Write(dc, g.Number, middle, at, axis.Size, TextOn(g.Colour));
+            dc.DrawGeometry(colour, null, tip);
+            dc.DrawRoundedRectangle(colour, null, new Rect(axis + ArrowTip, at - half, wide, half * 2), 3, 3);
+            Write(dc, text, axis + ArrowTip + wide / 2, at, size, ink);
         }
 
         private void GridLines(DrawingContext dc, TimeSpan now, Rect plot)

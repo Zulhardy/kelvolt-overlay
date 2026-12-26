@@ -16,7 +16,7 @@ namespace Wv2Overlay.Ui
         private string _painted = "";
 
         /// <summary>True for a design whose picture only changes when a reading does.</summary>
-        private bool Stands => NewDesign == null ? !BoxDesigns.ShowsGraph(Design) : _movingParts.Count == 0;
+        private bool Stands => NewDesign == null ? !BoxDesigns.ShowsGraph(Design) : _movingParts.Count == 0 || NewDesign == TileDesign.SpinningFan;
 
         /// <summary>Everything such a picture depends on, so a poll that changes none of it paints nothing.</summary>
         private string Showing()

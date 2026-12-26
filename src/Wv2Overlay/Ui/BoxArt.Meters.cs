@@ -69,9 +69,9 @@ namespace Wv2Overlay.Ui
         private (Rect Words, Rect Picture)? PictureFor(TileDesign design, Gauge g, double w, double h)
         {
             var (shape, pad, words, picture) = TileLayout.Place(w, h, Swapped);
-            if (design is TileDesign.Ring or TileDesign.Lights or TileDesign.Needle)
+            if (design is TileDesign.Ring or TileDesign.Lights or TileDesign.Needle or TileDesign.SpinningFan)
             {
-                double least = design == TileDesign.Ring ? SmallestRing : SmallestDial;
+                double least = design is TileDesign.Ring or TileDesign.SpinningFan ? SmallestRing : SmallestDial;
                 if (shape != TileShape.Compact) return Math.Min(picture.Width, picture.Height) >= least * 2 && (shape == TileShape.Tall || HoldsWords(g, words)) ? (words, picture) : null;
                 double radius = Math.Min(h / 2 - pad * 0.65, w * 0.2), x = w - pad - radius * 2;
                 var beside = new Rect(pad, pad * 0.4, Math.Max(0, x - pad * 1.8), h - pad * 0.8);
