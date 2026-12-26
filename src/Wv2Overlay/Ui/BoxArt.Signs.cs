@@ -90,9 +90,9 @@ namespace Wv2Overlay.Ui
         private void WordsOverBar(DrawingContext dc, Gauge g, double w, double h)
         {
             var all = PlainArea(w, h);
-            if (h < LowestBar) { Words(dc, g, all); return; }
+            if (h < LowestBar) { WordsAlone(dc, g, all); return; }
             var over = new Rect(all.X, all.Y, all.Width, Math.Max(0, all.Height - 3));
-            Words(dc, g, HeadHolds(g, over, TileLayout.LeastText) && KeepsName(g, over, all) ? over : all);
+            WordsAlone(dc, g, HeadHolds(g, over, TileLayout.LeastText) && KeepsName(g, over, all) ? over : all);
             double edge = Math.Min(Corner, w * 0.2), high = h < 24 ? 1.5 : 2.5;
             ThinBar(dc, g, new Rect(edge, h - high - 1, Math.Max(0, w - edge * 2), high));
         }
