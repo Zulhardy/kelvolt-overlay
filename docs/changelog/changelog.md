@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-26 — Tile designs that fit every size
+
+### Added
+- One list of 15 designs for every reading, the same at S, M, L and Freeform. New among them are **Outline**, **Marker**, **Headroom**, **Wakes up**, **Limit in sight** and **Behind the number**.
+- **Imbalance** has three designs of its own: **Balance** (a pair of scales), **Spread** (the six pins on a line) and **Ribbon** (the gap between the highest and the lowest pin over time).
+- **GPU Fan** shows every fan of the card with its own speed.
+- A very small Freeform **Pins** tile shows the highest pin, in the design you picked.
+- If one fan stands still while others turn, the GPU Fan tile says so in place of its name, in every design.
+
+### Changed
+- A tile keeps its design when you resize it, and arranges itself for its new shape. Nothing in a tile is smaller than 10.5; what has no room is left out.
+- Saved overlays and alert tiles move to the closest new design the first time you start this version. A copy of the old settings file is kept beside it (its name ends in `.designs5.bak`). The six pin tiles look as before.
+- Graphs no longer have a zero at the bottom of the scale.
+- The names of the five WireView checks are shorter.
+- The button that swaps the two halves of a tile shows only where the words and the picture are beside each other.
+
+### Removed
+- The designs that put two others in one tile, such as a ring beside the highest and lowest.
+- The switches **Limit lines**, **Stats strip** and **Status timeline** in the menu of a reading.
+- The small second line in a tile, such as "via GPU-Z", "of 24 GB" or the name of the processor. It stays where it says why there is no number, and which check fails.
+
 ## 2026-12-26 — Slider handles are easier to grab
 
 ### Changed

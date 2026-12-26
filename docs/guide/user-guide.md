@@ -131,7 +131,7 @@ While the menu of its overlay is open, move the mouse over a tile for quick butt
 - **S / M / L** steps through a quarter, half and full row.
 - **◀ ▶** step through the designs.
 - **◐** sets this tile's own opacity. The six pins count as one tile.
-- **⇄** swaps the two halves of a two-part M design.
+- **⇄** swaps the words and the picture. It shows when they are beside each other.
 
 What counts where:
 
@@ -202,28 +202,43 @@ the reading has been normal for five seconds.
 
 ## Tile designs
 
-A wider tile has more designs. Almost every reading has the same ones, and each saved layout remembers your choice. Meters turn yellow and red
-at the reading's Warning and Critical limits.
+Every reading has the same 15 designs, and each one fits every size: S, M, L and Freeform. Make a tile larger or smaller and it keeps its design. The words and
+the picture move beside or under each other, and what has no room is left out, so nothing becomes too small to read. Each saved layout remembers your choice.
+Pictures turn yellow and red at the reading's Warning and Critical limits.
 
-| Size | Designs |
+| Design | What it shows |
 |---|---|
-| S (9) | fill, shift lights, VU meter, thermometer or gauge, ring, monitor readout, trace, needle dial, plain number |
-| M (16) | a full fill tile; six of the small designs beside the highest and lowest; five of them beside a graph; a graph; a large number; full-width shift lights; full-width VU meter |
-| L (10) | level bar, rev strip, peak-hold meter, lying gauge, ring set, tuner dial, on-screen readout, history columns, graph and time spent, low-now-high |
+| Fill | The tile fills up as the reading rises |
+| Number | The name and a large number |
+| Outline | The frame of the tile fills up |
+| Segments | A row of blocks |
+| Thermometer | A tube with a bulb |
+| Marker | A dot on a line, with the limits marked |
+| Headroom | A bar for how much is left before the Warning limit |
+| Ring | A round meter |
+| Lights | A round meter of small lights |
+| Needle | A gauge with a needle |
+| Lowest, now, highest | The number between the lowest and the highest |
+| Flow | A graph of the last minute |
+| Wakes up | A graph that stays faint and brightens when the reading jumps |
+| Limit in sight | A graph that shows the limit as the reading gets near it |
+| Behind the number | A graph behind the number, through the whole tile |
 
-![Small tiles: pin shift lights, shift lights, a VU meter and a thermometer](../images/overlay-compact.png)
+![Small tiles: the six pins with outlines, lights, headroom and a thermometer](../images/overlay-compact.png)
 
-![Medium tiles: a fill tile beside a graph, a power graph, gauges and rings beside the highest and lowest, a large number and the six pins](../images/overlay-designs.png)
+![Medium tiles: a ring, a graph, a thermometer, segments, a needle, lowest and highest, the six pins as thermometers, and a graph behind the FPS](../images/overlay-designs.png)
 
-![Large tiles: the six pins with lowest and highest, a graph with time spent, a peak-hold meter, a rev strip and a ring set](../images/overlay-graphs.png)
+![Large tiles: the six pins, a temperature graph, a power graph, the scales of Imbalance and the three fans of a card](../images/overlay-graphs.png)
 
-**Pins** has the same designs, drawn for all six wires at once. At M and L it starts with one of its own: a tile for each pin that fills with its current.
+Three readings also have designs of their own, which come first:
 
-**GPU Fan** starts with a drawn fan: one at S, every fan of the card at M, and the whole card at L. They replace the gauges and, at L, the ring set. They turn faster as the real fans do, but
-slower than in real life. On a card with more than one fan, the M fill, the full-width M VU meter, the L level bar and the L peak-hold meter show each fan too.
+- **Pins:** a tile for each pin that fills with its current. The other designs show all six pins too, except the graphs, where the highest pin has the number and the other five are faint lines. A very small Freeform tile shows only the highest pin.
+- **Imbalance:** **Balance** is a pair of scales with the highest and the lowest pin, **Spread** puts the six pins on a line, and **Ribbon** shows the highest and the lowest over the last minute with the gap filled in.
+- **GPU Fan:** every fan of your card, each with its own speed. Small tiles show the fastest. They turn faster as the real fans do, but slower than in real life. If one fan stands still while others turn, the tile says so in place of its name.
 
-**Graphs** show the last minute, with the highest and lowest readings as dashed lines and a tag on the scale for the current value (the graph of several pins has no tag).
-With Flowing graphs off, they show the last 5 to 60 seconds, depending on how often the reading updates.
+**Graphs** have a line at the right with a tag for the current value, and the number at the top changes with the scale. FPS and Frame Time have a faint second line for the 1% low and the average.
+A graph shows the last minute. With Flowing graphs off, it shows the last 5 to 60 seconds, depending on how often the reading updates.
+
 Highest and lowest count from when the overlay starts; unlock the overlay and double-click a tile to reset them.
 
 ## Alerts
