@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-27 — New look for the menus
+
+### Added
+- An icon in front of almost every setting, in Settings and in the menus beside the overlay.
+
+### Changed
+- Every menu and question has the look of the Windows 11 settings: each setting in a card of its own, larger notes, one style for buttons, switches and boxes. The right-click menu follows later.
+- The menu of a tile is one page, without tabs: **Look**, **Alarm** and **See-through** are below each other. You type its name at the top, and **Use for all** is beside the slider. Click another tile and its menu opens scrolled to the same place.
+
+### Removed
+- **Overlay background** in the menu of a tile. It is in the menu of the overlay, with the wrench.
+
 ## 2026-12-27 — Drag readings between overlays from either side
 
 ### Changed

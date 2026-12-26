@@ -66,7 +66,8 @@ namespace Wv2Overlay.Ui
         public void Refresh()
         {
             string current = _current();
-            foreach (var pair in _swatches) pair.Value.BorderBrush = string.Equals(pair.Key, current, StringComparison.OrdinalIgnoreCase) ? Brushes.White : Brushes.Transparent;
+            foreach (var pair in _swatches)
+                if (string.Equals(pair.Key, current, StringComparison.OrdinalIgnoreCase)) pair.Value.SetResourceReference(Control.BorderBrushProperty, "Text"); else pair.Value.BorderBrush = Brushes.Transparent;
             if (!Typed.IsKeyboardFocused) ShowTyped();
         }
     }

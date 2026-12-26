@@ -11,25 +11,23 @@ namespace Wv2Overlay.Ui
     /// <summary>A small window beside the overlay with the settings of one part of it: a title to drag it by, the settings, and a bar of buttons as Settings has.</summary>
     public abstract class SideMenu : Window
     {
-        private readonly TextBlock _title = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly TextBlock _title = new TextBlock { FontSize = 17, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly DockPanel _foot = new DockPanel { LastChildFill = false };
         private bool _placed;
 
         protected SideMenu()
         {
             MoveWithMouse = DragMove;
-            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/KelVolt;component/Ui/DarkTheme.xaml", UriKind.Relative) });
+            MenuTheme.AttachWindow(this);
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
             Topmost = true;
             WindowStartupLocation = WindowStartupLocation.Manual;
-            Width = 454;
+            Width = 480;
             SizeToContent = SizeToContent.Height;
-            SetResourceReference(BackgroundProperty, "Back");
-            SetResourceReference(ForegroundProperty, "Text");
 
-            CloseButton = new Button { Content = "\u2715", ToolTip = "Close", Padding = new Thickness(7, 1, 7, 1), Cursor = Cursors.Arrow };
+            CloseButton = new Button { Content = "\u2715", ToolTip = "Close", Padding = new Thickness(8, 5, 8, 5), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Arrow };
             AutomationProperties.SetName(CloseButton, "Close");
             CloseButton.Click += (_, __) => Close();
             DoneButton = new Button { Content = "Done", MinWidth = 76, Margin = new Thickness(0) };
@@ -61,7 +59,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Puts it together. What is not in the bar at the bottom scrolls when the screen is too low for it.</summary>
         protected void Build(UIElement? mark, UIElement settings, params Button[] buttons)
         {
-            var head = new DockPanel { Margin = new Thickness(14, 12, 14, 8), Background = System.Windows.Media.Brushes.Transparent, Cursor = Cursors.SizeAll, ToolTip = "Drag to move" };
+            var head = new DockPanel { Margin = new Thickness(14, 10, 14, 6), Background = System.Windows.Media.Brushes.Transparent, Cursor = Cursors.SizeAll, ToolTip = "Drag to move" };
             DockPanel.SetDock(CloseButton, Dock.Right);
             head.Children.Add(CloseButton);
             if (mark != null) { DockPanel.SetDock(mark, Dock.Left); head.Children.Add(mark); }
@@ -69,7 +67,7 @@ namespace Wv2Overlay.Ui
 
             foreach (var button in buttons.Append(UndoButton)) { button.Margin = new Thickness(0, 0, 8, 0); _foot.Children.Add(button); }
             _foot.Children.Add(DoneButton);
-            var foot = new Border { Child = _foot, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(14, 10, 14, 10) };
+            var foot = new Border { Child = _foot, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(14, 8, 14, 8) };
             foot.SetResourceReference(Border.BorderBrushProperty, "Edge");
 
             var all = new DockPanel();
@@ -80,7 +78,7 @@ namespace Wv2Overlay.Ui
             // not focusable: a focusable one keeps every press for itself, and the window could not be dragged
             all.Children.Add(Scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = settings });
             var edge = new Border { BorderThickness = new Thickness(1), Child = all };
-            edge.SetResourceReference(Border.BorderBrushProperty, "Accent");
+            edge.SetResourceReference(Border.BorderBrushProperty, "Edge");
             Content = edge;
         }
 
@@ -96,6 +94,15 @@ namespace Wv2Overlay.Ui
                 row.Children.Add(button);
             }
             ((DockPanel)_title.Parent).Children.Add(row);
+        }
+
+        /// <summary>Something to type the name in, in place of the name; the window keeps that as its title.</summary>
+        protected void PutForTitle(UIElement name)
+        {
+            var head = (DockPanel)_title.Parent;
+            head.Children.Remove(_title);
+            head.LastChildFill = false;
+            head.Children.Add(name);
         }
 
         /// <summary>What scrolls when the screen is too low for it.</summary>
@@ -205,7 +212,7 @@ namespace Wv2Overlay.Ui
 
         // ---- The parts of its lines -----------------------------------------------------------------------
 
-        internal static Border Line(string name, UIElement right, TextBlock? note = null)
+        internal static SettingLine Line(string name, UIElement right, TextBlock? note = null, System.Windows.Media.Geometry? icon = null)
         {
             var dock = new DockPanel();
             DockPanel.SetDock(right, Dock.Right);
@@ -214,14 +221,12 @@ namespace Wv2Overlay.Ui
             if (note != null) words.Children.Add(note);
             dock.Children.Add(right);
             dock.Children.Add(words);
-            var line = new Border { Child = dock };
-            line.SetResourceReference(StyleProperty, "Line");
-            return line;
+            return new SettingLine { Child = dock, Icon = icon };
         }
 
         internal static TextBlock Small(string text = "")
         {
-            var small = new TextBlock { Text = text, FontSize = 11, TextWrapping = TextWrapping.Wrap };
+            var small = new TextBlock { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap };
             small.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
             return small;
         }
@@ -230,7 +235,7 @@ namespace Wv2Overlay.Ui
         {
             var card = new Border { Child = lines };
             card.SetResourceReference(StyleProperty, "CardBox");
-            card.Margin = new Thickness(14, 0, 14, 12);
+            card.Margin = new Thickness(14, 0, 14, 8);
             return card;
         }
 

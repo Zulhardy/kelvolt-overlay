@@ -41,7 +41,7 @@ namespace Wv2Overlay.Ui
         public string Id { get; }
         public Button Pick { get; }
         public SwitchBox Switch { get; }
-        public TextBlock Number { get; } = new TextBlock { FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        public TextBlock Number { get; } = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
         /// <summary>Number 0 is a reading not clicked yet.</summary>
         public void Set(string title, int number, bool on, bool ordering)
@@ -53,9 +53,9 @@ namespace Wv2Overlay.Ui
             _name.Text = title;
             _name.SetResourceReference(TextBlock.ForegroundProperty, on ? "Text" : "Secondary");
             Number.Text = number > 0 ? number.ToString() : "";
-            Number.Foreground = FaultViewModel.Frozen(on ? "#06121A" : "#DFE7EF");
+            Number.Ink(on ? "OnAccent" : "Text");
             if (number > 0) _circle.SetResourceReference(BackgroundProperty, on ? "Accent" : "Edge"); else _circle.Background = null;
-            _circle.BorderBrush = number > 0 ? null : FaultViewModel.Frozen("#5A6D81");
+            if (number > 0) _circle.BorderBrush = null; else _circle.SetResourceReference(BorderBrushProperty, "ControlEdge");
             Switch.IsChecked = on;
             AutomationProperties.SetName(Pick, number > 0 ? $"{title}, number {number}" : $"{title}, no number yet");
             AutomationProperties.SetName(Switch, "Show " + title);
@@ -77,7 +77,7 @@ namespace Wv2Overlay.Ui
             _overlay = overlay;
             _vm = overlay.Custom;
             _group = group;
-            Background = FaultViewModel.Frozen("#18222D");
+            SetResourceReference(BackgroundProperty, "Hover");
             CornerRadius = new CornerRadius(6);
             Padding = new Thickness(12, 10, 12, 10);
             Margin = new Thickness(0, 2, 0, 9);
@@ -87,9 +87,10 @@ namespace Wv2Overlay.Ui
             NothingText.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
             var stage = new Border
             {
-                Background = FaultViewModel.Frozen("#2B3C4D"), CornerRadius = new CornerRadius(5), Padding = new Thickness(10), MinHeight = 66, Margin = new Thickness(0, 9, 0, 10),
+                CornerRadius = new CornerRadius(5), Padding = new Thickness(10), MinHeight = 66, Margin = new Thickness(0, 9, 0, 10),
                 Child = new Grid { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { _well, NothingText } },
             };
+            stage.SetResourceReference(BackgroundProperty, "Track");
 
             var grid = new UniformGrid { Columns = 2, Margin = new Thickness(0, 0, -6, 0) };
             Cells = BarOrder.Groups.First(g => g.Name == group).Ids.Select(id => new BarGroupCell(id)).ToList();      // they stay put; only their numbers change

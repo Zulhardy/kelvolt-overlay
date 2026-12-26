@@ -53,6 +53,7 @@ namespace Wv2Overlay.Ui
                 if (group.Key == ComponentGroup.WvpTemps) inside.Children.Insert(0, BoardNote);
                 if (group.Key == ComponentGroup.Performance)
                     inside.Children.Add(FpsLine = SideMenu.Line("FPS is not set up yet", GoToFpsButton = new Button { Content = "Go to setup", VerticalAlignment = VerticalAlignment.Center }, SideMenu.Small("The steps are above the readings")));
+                    FpsLine?.SetResourceReference(StyleProperty, "SubLine");
                 var more = SideMenu.Small();
                 var (button, card) = Fold(group.Key.ToString(), ComponentCatalog.GroupTitle(group.Key), inside, more);
                 button.ToolTip = ComponentCatalog.GroupNote(group.Key);
@@ -62,9 +63,9 @@ namespace Wv2Overlay.Ui
             GoToFpsButton!.Click += (_, __) => ShowTop();
             Children.Add(_nothingLeftCard = Inner(_nothingLeft));
 
-            SourcesLink = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Where readings come from")) { Foreground = FaultViewModel.Frozen("#5DADE2"), ToolTip = "Open it in Settings" };
+            SourcesLink = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Where readings come from")) { ToolTip = "Open it in Settings" };
             SourcesLink.Click += (_, __) => overlay.OpenSetting(GlobalSetting.ReadingSources);
-            Children.Add(new TextBlock(SourcesLink) { FontSize = 11, Margin = new Thickness(2, 2, 0, 8) });
+            Children.Add(new TextBlock(SourcesLink) { FontSize = 12, Margin = new Thickness(2, 2, 0, 8) });
 
             RequestBringIntoView += (_, e) => { if (_keepsStill) e.Handled = true; };      // before it gets to the scroller
             ShowSources();
@@ -151,7 +152,8 @@ namespace Wv2Overlay.Ui
         private static Border Inner(UIElement lines)
         {
             var card = SideMenu.Card(lines);
-            card.Background = FaultViewModel.Frozen("#24313D");
+            card.SetResourceReference(BackgroundProperty, "Hover");
+            card.CornerRadius = new CornerRadius(5);
             card.Padding = new Thickness(10, 2, 10, 2);
             card.Margin = new Thickness(0, 0, 0, 6);
             return card;

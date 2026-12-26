@@ -10,11 +10,9 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    public enum TileTab { Look, SeeThrough, Alarm }
-
     /// <summary>
-    /// The menu of the reading that was clicked on the overlay: how it looks, how see-through it is and its alarm, on three tabs of one height. Name, size,
-    /// design, opacity and Remove belong to the layout and wait for Save; the rest saves itself.
+    /// The menu of the reading that was clicked on the overlay, all on one page: how it looks, its alarm and how see-through it is. Its name is typed at the top.
+    /// Name, size, design, opacity and Remove belong to the layout and wait for Save; the rest saves itself.
     /// </summary>
     public sealed class ReadingPanel : SideMenu
     {
@@ -25,13 +23,12 @@ namespace Wv2Overlay.Ui
         private readonly IOverlayOptions? _options;
         private readonly BoxStyleEditor _style;
         private readonly List<Button> _sizes = new List<Button>();
-        private readonly Border _sizeLine, _designLine, _swapLine, _fadeLine, _allLine;
+        private readonly Border _sizeLine, _designLine, _swapLine, _fadeLine;
         private readonly SettingNote _fadeNote;
         private readonly Rectangle _colour = new Rectangle { Width = 14, Height = 14, RadiusX = 4, RadiusY = 4, Margin = new Thickness(0, 2, 9, 0), VerticalAlignment = VerticalAlignment.Center };
-        private readonly Dictionary<TileTab, (Button Button, StackPanel Page)> _tabs = new();
-        private readonly Ellipse _alarmDot = new Ellipse { Width = 6, Height = 6, Margin = new Thickness(5, 2, 0, 0), Fill = FaultViewModel.Frozen("#F2C200"), VerticalAlignment = VerticalAlignment.Center };
+        private readonly StackPanel _all = new StackPanel { Margin = new Thickness(14, 0, 14, 6) };
 
-        /// <param name="options">The global settings; without them the background of the overlay is left out.</param>
+        /// <param name="options">The global settings; without them Use for all is left out.</param>
         /// <param name="remove">Takes it off the layout; left out, that is all it does.</param>
         /// <param name="back">Goes back to the menu of its overlay, when it was opened from there.</param>
         public ReadingPanel(OverlayViewModel overlay, string id, IOverlayOptions? options = null, Action<string>? remove = null, Action? back = null)
@@ -42,54 +39,57 @@ namespace Wv2Overlay.Ui
             _style = new BoxStyleEditor(overlay, id);
             Id = id;
 
-            // Look
-            var look = new StackPanel();
-            NameLine = new ReadingName(_layout, id);
-            var nameFrame = new Border { Child = NameLine };
-            nameFrame.SetResourceReference(StyleProperty, "FirstLine");
-            look.Children.Add(nameFrame);
-            look.Children.Add(_sizeLine = Line("Size", Choice(Sizes.Select(s => (s.Name, (Action)(() => _layout.SetSpan(id, s.Span)))), _sizes)));
+            NameLine = new ReadingName(_layout, id) { VerticalAlignment = VerticalAlignment.Center };
+
+            _all.Children.Add(Title("Look"));
+            ((TextBlock)_all.Children[0]).Margin = new Thickness(2, 0, 0, 4);
+            _all.Children.Add(_sizeLine = Line("Size", Choice(Sizes.Select(s => (s.Name, (Action)(() => _layout.SetSpan(id, s.Span)))), _sizes), icon: IconArt.Size));
 
             Button Step(string arrow, string name, int step)
             {
-                var button = new Button { Content = arrow, ToolTip = name, Padding = new Thickness(8, 2, 8, 2) };
+                var button = new Button { Content = arrow, ToolTip = name, Padding = new Thickness(8, 4, 8, 4) };
                 AutomationProperties.SetName(button, name);
                 button.Click += (_, __) => _layout.ToggleStyle(id, step);
                 return button;
             }
             PreviousDesign = Step("\u25C0", "Previous design", -1);
             NextDesign = Step("\u25B6", "Next design", 1);
-            var designs = new StackPanel { Orientation = Orientation.Horizontal };
-            designs.Children.Add(PreviousDesign);
-            designs.Children.Add(DesignText);
-            designs.Children.Add(NextDesign);
-            look.Children.Add(_designLine = Line("Design", designs));
+            var designs = new StackPanel { Orientation = Orientation.Horizontal, Children = { PreviousDesign, DesignText, NextDesign } };
+            _all.Children.Add(_designLine = Line("Design", designs, icon: IconArt.Bars));
 
             SwapButton = new Button { Content = "\u21C4  Swap sides", ToolTip = "Puts the picture on the other side of the words. Grey while they are not beside each other" };
             ToolTipService.SetShowOnDisabled(SwapButton, true);
             SwapButton.Click += (_, __) => _layout.SwapSides(id);
-            look.Children.Add(_swapLine = Line("Words and picture", SwapButton));
+            _all.Children.Add(_swapLine = Line("Words and picture", SwapButton, icon: IconArt.Swap));
 
             OverlayTrack.SetResourceReference(StyleProperty, "Segments");
-            look.Children.Add(OverlayLine = Line("Overlay", OverlayTrack, Small("Moves the reading to another overlay")));
+            _all.Children.Add(OverlayLine = Line("Overlay", OverlayTrack, Small("Moves the reading to another overlay"), IconArt.Layout));
 
-            // See-through
-            var through = new StackPanel();
-            TileLine = new OpacityLine("This tile", OverlaySettings.MinBoxOpacity, "this tile", value => _layout.SetOpacity(id, value), () => overlay.OpenSetting(GlobalSetting.TileOpacity));
-            TileLine.SetResourceReference(StyleProperty, "FirstLine");
-            AutomationProperties.SetName(TileLine.Slider, "Tile opacity");
-            AutomationProperties.SetName(TileLine.Reset, "Reset Tile opacity");
-            through.Children.Add(TileLine);
+            if (id != "checks")      // words in fixed colours, and no limits
+            {
+                Options = new ReadingOptions(overlay, id);
+                _all.Children.Add(Options.Look);
+                var head = new DockPanel();
+                DockPanel.SetDock(LimitsNote, Dock.Right);
+                LimitsNote.VerticalAlignment = VerticalAlignment.Center;
+                head.Children.Add(LimitsNote);
+                head.Children.Add(Title("Alarm"));
+                _all.Children.Add(head);
+                _all.Children.Add(Options);
+            }
 
-            UseForAllButton = new Button { Content = "Use for all", ToolTip = "Every tile gets this opacity, also those with their own" };
+            _all.Children.Add(ThroughTitle);
+            UseForAllButton = new Button { Content = "Use for all", ToolTip = "Every tile gets this opacity, also those with their own", Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(10, 3, 10, 3), Visibility = Seen(_options != null) };
             AutomationProperties.SetName(UseForAllButton, "Use for all tiles");
             UseForAllButton.Click += (_, __) =>
             {
                 if (_layout.Tiles.FirstOrDefault(t => t.Id == id)?.Opacity is { } own) _options!.BoxOpacity = own;
                 _layout.ClearTileOpacities();
             };
-            _allLine = Line("Use for all tiles", UseForAllButton, Small("Makes this the opacity of every tile"));
-            if (_options != null) through.Children.Add(_allLine);
+            TileLine = new OpacityLine("This tile", OverlaySettings.MinBoxOpacity, "this tile", value => _layout.SetOpacity(id, value), () => overlay.OpenSetting(GlobalSetting.TileOpacity), 112, UseForAllButton);
+            AutomationProperties.SetName(TileLine.Slider, "Tile opacity");
+            AutomationProperties.SetName(TileLine.Reset, "Reset Tile opacity");
+            _all.Children.Add(TileLine);
 
             TileFade = new SwitchBox { VerticalAlignment = VerticalAlignment.Center };
             TileFade.SetResourceReference(StyleProperty, "Switch");
@@ -97,54 +97,13 @@ namespace Wv2Overlay.Ui
             TileFade.Click += (_, __) => _layout.SetFade(id, TileFade.IsChecked == true);
             FadeAutoButton = new ResetButton("Reset Fade its text and bars too", OpacityLine.Again) { Margin = new Thickness(0, 0, 10, 0) };
             FadeAutoButton.Click += (_, __) => _layout.SetFade(id, null);
-            var fadeRow = new StackPanel { Orientation = Orientation.Horizontal };
-            fadeRow.Children.Add(FadeAutoButton);
-            fadeRow.Children.Add(TileFade);
+            var fadeRow = new StackPanel { Orientation = Orientation.Horizontal, Children = { FadeAutoButton, TileFade } };
             _fadeNote = new SettingNote("this tile", () => overlay.OpenSetting(GlobalSetting.FadeTiles));
-            through.Children.Add(_fadeLine = Line("Fade its text and bars too", fadeRow, _fadeNote));
+            _all.Children.Add(_fadeLine = Line("Fade its text and bars too", fadeRow, _fadeNote, IconArt.Text));
 
-            BackgroundLine = new OpacityLine("Overlay background", OverlaySettings.MinOpacity, "this overlay", value =>
-            {
-                if (_layout.PieceCount > 1) _layout.SetOwnOpacity(_layout.PieceOf(id), value); else if (value is { } v) _options!.Opacity = v;
-            }, () => overlay.OpenSetting(GlobalSetting.BackgroundOpacity));
-            if (_options != null) through.Children.Add(BackgroundLine);
+            _all.Resources["Line"] = FindResource("ShortLine");      // so all of it is in sight on a laptop
 
-            // Alarm
-            var alarm = new StackPanel();
-            if (id != "checks")      // words in fixed colours, and no limits
-            {
-                Options = new ReadingOptions(overlay, id);
-                look.Children.Add(Options.Look);
-                alarm.Children.Add(Options);
-                alarm.Children.Add(new Border { Child = LimitsNote, Padding = new Thickness(0, 8, 0, 8) });
-                ((Border)LimitsNote.Parent).SetResourceReference(Border.BorderBrushProperty, "Edge");
-                ((Border)LimitsNote.Parent).BorderThickness = new Thickness(0, 1, 0, 0);
-            }
-
-            var strip = new StackPanel { Orientation = Orientation.Horizontal };
-            var pages = new Grid();      // all of them take their room, so the window keeps its height
-            void AddTab(TileTab tab, string name, StackPanel page)
-            {
-                var words = new StackPanel { Orientation = Orientation.Horizontal };
-                words.Children.Add(new TextBlock { Text = name });
-                if (tab == TileTab.Alarm) words.Children.Add(_alarmDot);
-                var button = new Button { Content = words };
-                AutomationProperties.SetName(button, name);
-                button.Click += (_, __) => Show(tab);
-                _tabs[tab] = (button, page);
-                strip.Children.Add(button);
-                pages.Children.Add(page);
-            }
-            AddTab(TileTab.Look, "Look", look);
-            AddTab(TileTab.SeeThrough, "See-through", through);
-            if (Options != null) AddTab(TileTab.Alarm, "Alarm", alarm);
-            var track = new Border { Child = strip, BorderThickness = new Thickness(0, 0, 0, 1), Margin = new Thickness(14, 0, 14, 10) };
-            track.SetResourceReference(Border.BorderBrushProperty, "Edge");
-            var all = new StackPanel();
-            all.Children.Add(track);
-            all.Children.Add(Card(pages));
-
-            RemoveButton = new Button { Content = "Remove", ToolTip = "Take it off this layout", Foreground = FaultViewModel.Frozen("#FF8A80") };
+            RemoveButton = new Button { Content = "Remove", ToolTip = "Take it off this layout" }.Ink("Danger");
             RemoveButton.Click += (_, __) => { if (remove != null) remove(id); else _layout.SetEnabled(id, false); };      // which closes this
             ResetButton = new ResetButton { Words = "Reset to default", ToolTip = id == "checks" ? "Its usual name, and the global opacity" : "Its usual name, colours, limits and alarm, and the global opacity. Its size and design stay." };
             ResetButton.Click += (_, __) =>
@@ -164,7 +123,8 @@ namespace Wv2Overlay.Ui
                 if (mark != null) both.Children.Add(mark);
                 mark = both;
             }
-            Build(mark, all, RemoveButton, ResetButton);
+            Build(mark, _all, RemoveButton, ResetButton);
+            PutForTitle(NameLine);
 
             _layout.Changed += Refresh;
             _overlay.StylesChanged += Refresh;
@@ -179,28 +139,10 @@ namespace Wv2Overlay.Ui
                 NameLine.Detach();
                 Options?.Detach();
             };
-            Show(TileTab.Look);
             Refresh();
         }
 
         public string Id { get; }
-
-        public TileTab Tab { get; private set; }
-
-        public Button TabButton(TileTab tab) => _tabs[tab].Button;
-
-        public void Show(TileTab tab)
-        {
-            if (!_tabs.ContainsKey(tab)) tab = TileTab.Look;
-            Commit();
-            if (tab != Tab) Options?.Fold();      // or the other tabs would keep the height of what was open
-            Tab = tab;
-            foreach (var (key, (button, page)) in _tabs)
-            {
-                button.SetResourceReference(StyleProperty, key == tab ? "TabOn" : "Tab");
-                page.Visibility = key == tab ? Visibility.Visible : Visibility.Hidden;
-            }
-        }
 
         public ReadingName NameLine { get; }
 
@@ -215,9 +157,8 @@ namespace Wv2Overlay.Ui
         public Button FadeAutoButton { get; }
         public SettingNote FadeNote => _fadeNote;
 
-        /// <summary>The background of the overlay the reading is in.</summary>
-        public OpacityLine BackgroundLine { get; }
-        public Slider BackgroundOpacity => BackgroundLine.Slider;
+        /// <summary>Above how see-through it is, which only a tile has.</summary>
+        public TextBlock ThroughTitle { get; } = Title("See-through");
 
         /// <summary>Null for the WireView checks, which have none.</summary>
         public ReadingOptions? Options { get; }
@@ -259,26 +200,12 @@ namespace Wv2Overlay.Ui
             var tile = _layout.Tiles.FirstOrDefault(t => t.Id == Id);
             bool tiles = tile != null && _layout.FormatOf(Id).ShowAs == ShowAs.Tiles;
             Heading = $"{_layout.TitleOf(Id)} {(tiles ? "Tile" : "Reading")}";
-            static Visibility Seen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
-            _sizeLine.Visibility = TileLine.Visibility = _fadeLine.Visibility = _allLine.Visibility = Seen(tiles);
+            _sizeLine.Visibility = TileLine.Visibility = _fadeLine.Visibility = ThroughTitle.Visibility = Seen(tiles);
             ShowOverlays();
             UseForAllButton.IsEnabled = _layout.AllTiles().Any(t => t.Opacity != null);
-            BackgroundLine.SetResourceReference(StyleProperty, tiles ? "Line" : "FirstLine");
             _designLine.Visibility = _swapLine.Visibility = Seen(tiles && tile!.HasChoice);
             if (tile != null) SwapButton.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(tile.CanSwap)) { Source = tile });      // known once the tile is drawn
-            if (Options != null)
-            {
-                _colour.Fill = FaultViewModel.Frozen(_style.Style.Normal);
-                _alarmDot.Visibility = Seen(tiles && _overlay.Alerts.AlarmOn(Id));
-            }
-            if (_options != null)
-            {
-                int piece = _layout.PieceOf(Id);
-                bool several = _layout.PieceCount > 1;
-                var own = _layout.OwnOpacityOf(piece);
-                BackgroundLine.Name = several ? $"Overlay {piece + 1} background" : "Overlay background";
-                BackgroundLine.Show(own ?? _options.Opacity, own != null, several);
-            }
+            if (Options != null) _colour.Fill = FaultViewModel.Frozen(_style.Style.Normal);
             TileLine.Show(tile?.Opacity ?? _options?.BoxOpacity ?? _overlay.TileOpacity, tile?.Opacity != null);
             if (!tiles) return;
             TileFade.IsChecked = tile!.Fade ?? _options?.FadeBoxContent ?? _overlay.FadeBoxContent;
@@ -291,6 +218,15 @@ namespace Wv2Overlay.Ui
         }
 
         protected override void Undone() => Refresh();
+
+        private static Visibility Seen(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+
+        private static TextBlock Title(string text)
+        {
+            var title = new TextBlock { Text = text, Margin = new Thickness(2, 5, 0, 4) };
+            title.SetResourceReference(StyleProperty, "CardTitle");
+            return title;
+        }
 
         private void ShowOverlays()
         {

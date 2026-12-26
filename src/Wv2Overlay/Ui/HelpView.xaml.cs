@@ -95,7 +95,7 @@ namespace Wv2Overlay.Ui
             {
                 var found = section.Topics.Where(t => t.Matches(SearchBox.Text)).ToList();
                 if (found.Count == 0) continue;
-                Host.Children.Add(new TextBlock { Text = section.Title, FontWeight = FontWeights.SemiBold, Foreground = Secondary, Margin = new Thickness(2, 10, 0, 6) });
+                Host.Children.Add(new TextBlock { Text = section.Title, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 10, 0, 6) }.Ink("Secondary"));
                 if (section.Cards)
                 {
                     var grid = new UniformGrid { Columns = 3, Margin = new Thickness(-4, -4, -4, 0) };
@@ -113,7 +113,7 @@ namespace Wv2Overlay.Ui
                 {
                     var row = Pick(topic, "OpenLine", new DockPanel { Children = { Arrow(), new TextBlock { Text = topic.Title, TextWrapping = TextWrapping.Wrap } } });
                     row.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-                    rows.Children.Add(new Border { Style = (Style)FindResource(rows.Children.Count == 0 ? "FirstLine" : "Line"), Child = row });
+                    rows.Children.Add(new Border { Style = (Style)FindResource("Line"), Child = row });
                     _shown.Add(row);
                 }
                 Host.Children.Add(new Border { Style = (Style)FindResource("CardBox"), Child = rows });
@@ -123,7 +123,7 @@ namespace Wv2Overlay.Ui
 
         private TextBlock Arrow()
         {
-            var arrow = new TextBlock { Text = "›", Foreground = Secondary, Margin = new Thickness(8, 0, 2, 0) };
+            var arrow = new TextBlock { Text = "›", Margin = new Thickness(8, 0, 2, 0) }.Ink("Secondary");
             DockPanel.SetDock(arrow, Dock.Right);
             return arrow;
         }
@@ -221,8 +221,6 @@ namespace Wv2Overlay.Ui
             PlayButton.Content = Playing ? "Pause" : "Play";
         }
 
-        private Brush Secondary => (Brush)FindResource("Secondary");
-
         /// <summary>Writes the steps again, for other hotkeys or times too; the reader keeps their place.</summary>
         private void WriteSteps()
         {
@@ -249,7 +247,7 @@ namespace Wv2Overlay.Ui
             if (topic.Note.Length > 0)
             {
                 var note = Rich(topic.Note);
-                note.Foreground = Secondary;
+                note.Ink("Secondary");
                 note.Margin = new Thickness(6, 8, 6, 4);
                 StepHost.Children.Add(note);
             }
@@ -263,8 +261,9 @@ namespace Wv2Overlay.Ui
             {
                 if (_steps[i].Number is not { } number) continue;
                 bool now = i == Step;
-                if (now) number.Background = (Brush)FindResource("Accent"); else number.ClearValue(Border.BackgroundProperty);
-                ((Border)StepHost.Children[i]).Background = now ? (Brush)FindResource("Card") : null;
+                if (now) number.SetResourceReference(Border.BackgroundProperty, "Accent"); else number.ClearValue(Border.BackgroundProperty);
+                var row = (Border)StepHost.Children[i];
+                if (now) row.SetResourceReference(Border.BackgroundProperty, "Card"); else row.Background = null;
             }
         }
 

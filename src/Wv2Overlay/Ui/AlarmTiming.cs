@@ -19,7 +19,7 @@ namespace Wv2Overlay.Ui
         private readonly string? _id;
         private OverlayViewModel? _overlay;
         private bool _showing;
-        private readonly StackPanel _body = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(18, 0, 0, 8) };
+        private readonly StackPanel _body = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(OpenMark.Room, 4, 0, 6) };
         private readonly OpenMark _arrow = new OpenMark();
         private readonly List<(Slider Slider, TextBlock Value)> _lines = new List<(Slider, TextBlock)>();
 
@@ -60,14 +60,14 @@ namespace Wv2Overlay.Ui
             RestSlider = Add("Then rest for", "Before it pulses again", 0, AlarmTimes.Once, (own, v) => own with { Rest = v }, (times, v) => times with { Rest = v });
             Picture = new AlarmPicture();
             _body.Children.Add(Picture);
-            var note = new TextBlock { Text = "At Critical it pulses twice as fast, without a rest", FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) };
+            var note = new TextBlock { Text = "At Critical it pulses twice as fast, without a rest", FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) };
             note.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
             _body.Children.Add(note);
         }
 
         public Button OpenButton { get; }
         public Button AutoButton { get; }
-        public TextBlock Summary { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+        public TextBlock Summary { get; } = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap };
         /// <summary>For one reading: whether it has times of its own.</summary>
         public SettingNote? Note { get; }
         public Slider WaitSlider { get; }
@@ -133,7 +133,7 @@ namespace Wv2Overlay.Ui
             value.Width = 78;
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             words.Children.Add(new TextBlock { Text = name });
-            var small = new TextBlock { Text = hint, FontSize = 11, TextWrapping = TextWrapping.Wrap };
+            var small = new TextBlock { Text = hint, FontSize = 12, TextWrapping = TextWrapping.Wrap };
             small.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
             words.Children.Add(small);
             var dock = new DockPanel();
@@ -143,7 +143,7 @@ namespace Wv2Overlay.Ui
             dock.Children.Add(slider);
             dock.Children.Add(words);
             var line = new Border { Child = dock };
-            line.SetResourceReference(StyleProperty, _lines.Count == 0 ? "FirstLine" : "Line");
+            line.SetResourceReference(StyleProperty, "SubLine");
             _body.Children.Add(line);
             _lines.Add((slider, value));
             return slider;

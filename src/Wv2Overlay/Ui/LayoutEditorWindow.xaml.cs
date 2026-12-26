@@ -45,6 +45,7 @@ namespace Wv2Overlay.Ui
                 return prompt.Answer;
             };
             InitializeComponent();
+            MenuTheme.AttachWindow(this);
             AddStartButtons();
             _shortest = Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
             _savedTimer.Tick += (_, __) => HideSaved();
@@ -757,8 +758,8 @@ namespace Wv2Overlay.Ui
                             screen.Children.Add(tile);
                         }
                 var picture = new StackPanel();
-                picture.Children.Add(new Border { Width = 74, Height = 46, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1), BorderBrush = FaultViewModel.Frozen("#3A4859"), Background = FaultViewModel.Frozen("#0B131B"), Child = screen });
-                picture.Children.Add(new TextBlock { Text = start.Name, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
+                picture.Children.Add(new Border { Width = 74, Height = 46, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent, Background = FaultViewModel.Frozen("#0B131B"), Child = screen });      // a sample of the overlay, dark as it is
+                picture.Children.Add(new TextBlock { Text = start.Name, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
                 var button = new Button { Content = picture, Style = (Style)FindResource("Picture"), Padding = new Thickness(2, 7, 2, 7), Margin = new Thickness(3, 0, 3, 0) };
                 System.Windows.Automation.AutomationProperties.SetName(button, start.Name);
                 button.Click += (_, __) =>

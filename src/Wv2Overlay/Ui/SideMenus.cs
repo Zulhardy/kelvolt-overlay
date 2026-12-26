@@ -64,23 +64,22 @@ namespace Wv2Overlay.Ui
             _part = reading;
             if (Reading?.Id == id) { Reading.Activate(); return; }
             GoTo(_layout.PieceOf(id));
-            var tab = Reading?.Tab ?? TileTab.Look;      // comparing tiles, one stays on the same tab
+            double down = Reading?.Scroll?.VerticalOffset ?? 0;      // comparing tiles, one stays at the same settings
             int? from = _layout.MarkedPiece != null ? _layout.PieceOf(id) : null;
-            OpenReading(id, from, tab, overlay);
+            OpenReading(id, from, overlay);
+            Reading?.Scroll?.ScrollToVerticalOffset(down);
         }
 
         /// <param name="from">The overlay whose menu it is opened from; null for none.</param>
-        private void OpenReading(string id, int? from, TileTab tab, Rect overlay) => Replace(() =>
+        private void OpenReading(string id, int? from, Rect overlay) => Replace(() =>
         {
             _layout.MarkedPiece = from;
             _layout.ChosenReading = id;
-            var panel = from == null ? new ReadingPanel(_overlay, id, _options, Remove) : new ReadingPanel(_overlay, id, _options, RemoveAndBack, BackToOverlay);
-            panel.Show(tab);
-            return panel;
+            return from == null ? new ReadingPanel(_overlay, id, _options, Remove) : new ReadingPanel(_overlay, id, _options, RemoveAndBack, BackToOverlay);
         }, overlay, from == null ? null : PlaceOfCurrent);
 
         /// <summary>The name of a reading was clicked in the menu of its overlay: its own menu comes in the same place, with a way back.</summary>
-        private void FromList(string id) => OpenReading(id, _layout.PieceOf(id), TileTab.Look, _beside);
+        private void FromList(string id) => OpenReading(id, _layout.PieceOf(id), _beside);
 
         private void Remove(string id)
         {

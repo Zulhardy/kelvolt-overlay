@@ -14,7 +14,7 @@ namespace Wv2Overlay.Ui
         {
             _undo = undo;
             InitializeComponent();
-            DarkTitle.On(this);
+            MenuTheme.AttachWindow(this);
             var timer = new DispatcherTimer { Interval = Stays };
             timer.Tick += (_, __) => Close();
             Loaded += (_, __) => timer.Start();

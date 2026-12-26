@@ -3,11 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="clr-namespace:Wv2Overlay.Ui">
     <UserControl.Resources>
-        <ResourceDictionary Source="DarkTheme.xaml"/>
+        <ResourceDictionary Source="MenuStyles.xaml"/>
     </UserControl.Resources>
     <Border Style="{StaticResource CardBox}">
         <StackPanel>
-            <Border Style="{StaticResource FirstLine}">
+            <ui:SettingLine Icon="{x:Static ui:IconArt.Keys}">
                 <DockPanel>
                     <Button x:Name="ShowOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Turn this hotkey off"
                             AutomationProperties.Name="Turn off Show or hide"/>
@@ -15,8 +15,8 @@
                             PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
                     <TextBlock Text="Show or hide" VerticalAlignment="Center"/>
                 </DockPanel>
-            </Border>
-            <Border Style="{StaticResource Line}">
+            </ui:SettingLine>
+            <ui:SettingLine Icon="{x:Static ui:IconArt.Lock}">
                 <DockPanel>
                     <Button x:Name="LockOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Turn this hotkey off"
                             AutomationProperties.Name="Turn off Lock or unlock"/>
@@ -24,17 +24,20 @@
                             PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Lock or unlock"/>
-                        <TextBlock Text="Locked, clicks go through to your game" FontSize="11" Foreground="{StaticResource Secondary}"/>
+                        <TextBlock Text="Locked, clicks go through to your game" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                     </StackPanel>
                 </DockPanel>
-            </Border>
-            <Border Style="{StaticResource Line}">
+            </ui:SettingLine>
+            <ui:SettingLine Icon="{x:Static ui:IconArt.Reset}">
                 <DockPanel>
                     <ui:ResetButton x:Name="DefaultsButton" x:FieldModifier="public" DockPanel.Dock="Right" Words="Reset to default" Click="OnDefaults" ToolTip="Puts both hotkeys back as they came with the app"/>
-                    <TextBlock x:Name="Message" x:FieldModifier="public" FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="Both hotkeys"/>
+                    <TextBlock x:Name="Message" x:FieldModifier="public" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite"/>
+                    </StackPanel>
                 </DockPanel>
-            </Border>
+            </ui:SettingLine>
         </StackPanel>
     </Border>
 </UserControl>

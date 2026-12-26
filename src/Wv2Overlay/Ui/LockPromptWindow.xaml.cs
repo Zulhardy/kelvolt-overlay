@@ -14,7 +14,7 @@ namespace Wv2Overlay.Ui
         public LockPromptWindow()
         {
             InitializeComponent();
-            DarkTitle.On(this);
+            MenuTheme.AttachWindow(this);
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         }
 

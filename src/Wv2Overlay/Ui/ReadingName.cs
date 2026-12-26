@@ -7,7 +7,7 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The line that renames a reading in the layout on show, with a button that puts the usual name back.</summary>
+    /// <summary>The box at the top of a reading's menu that renames it in the layout on show, with a button that puts the usual name back.</summary>
     public sealed class ReadingName : DockPanel
     {
         private readonly CustomLayoutViewModel _layout;
@@ -18,22 +18,20 @@ namespace Wv2Overlay.Ui
             _layout = layout;
             _id = id;
             LastChildFill = false;
-            Box = new TextBox { Width = 140, MaxLength = ComponentCatalog.MaxNameLength, ToolTip = "In this layout. Leave it empty for the usual name.", VerticalAlignment = VerticalAlignment.Center };
+            Box = new TextBox { Width = 206, MaxLength = ComponentCatalog.MaxNameLength, ToolTip = "In this layout. Leave it empty for the usual name.", VerticalAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(Box, "Name");
             Box.LostFocus += (_, __) => Commit();
             Box.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
-            ResetButton = new ResetButton("Reset name", "Reset to the usual name") { Margin = new Thickness(0, 0, 8, 0) };
+            ResetButton = new ResetButton("Reset name", "Reset to the usual name") { Margin = new Thickness(8, 0, 0, 0) };
             ResetButton.Click += (_, __) => ResetName();
             Note.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
 
-            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            words.Children.Add(new TextBlock { Text = "Name" });
-            words.Children.Add(Note);
-            SetDock(Box, Dock.Right);
-            SetDock(ResetButton, Dock.Right);
+            Box.Cursor = Cursors.IBeam;      // the head around it drags the menu
+            ResetButton.Cursor = Cursors.Arrow;
+            SetDock(Note, Dock.Bottom);
+            Children.Add(Note);
             Children.Add(Box);
             Children.Add(ResetButton);
-            Children.Add(words);      // last, so a long name wraps instead of pushing the box away
             _layout.PropertyChanged += OnLayout;
             _layout.Changed += Refresh;
             Box.Text = _layout.NameOf(_id);
@@ -44,7 +42,7 @@ namespace Wv2Overlay.Ui
         public Button ResetButton { get; }
 
         /// <summary>What the name does where that is not plain to see; hidden when there is nothing to say.</summary>
-        public TextBlock Note { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+        public TextBlock Note { get; } = new TextBlock { FontSize = 12, Margin = new Thickness(2, 3, 0, 0) };
 
         /// <summary>Takes the name still being typed.</summary>
         public void Commit()

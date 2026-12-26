@@ -123,11 +123,11 @@ What each reading is and where it comes from is in [Readings and supported cards
 
 ## Changing a tile
 
-Click a reading while the menu of its overlay is open, right-click it at any time, or click its name under **Readings** in the menu of its overlay. Its menu has three tabs:
+Click a reading while the menu of its overlay is open, right-click it at any time, or click its name under **Readings** in the menu of its overlay. Everything is on one page. You type its name at the top. Below that are:
 
-- **Look:** name, size, design, sides and colour.
-- **See-through:** the opacity of the tile, and of the overlay it is in.
+- **Look:** size, design, sides and colour.
 - **Alarm:** the [alarm](#alarm) switch, and the Warning and Critical limits.
+- **See-through:** the opacity of the tile. That of the overlay is in the menu of the overlay.
 
 The six pins count as one tile. **Swap sides**, under **Look**, puts the picture on the other side of the words; it is grey while they are not beside each other. To remove a tile, click **Remove** in its menu or switch it off under **Readings**.
 

@@ -28,7 +28,7 @@ namespace Wv2Overlay.Ui
             _own = of;
             _open = open;
             _menu = menu;
-            FontSize = 11;
+            FontSize = 12;
             TextWrapping = TextWrapping.Wrap;
             SetResourceReference(ForegroundProperty, "Secondary");
             Show(false);
@@ -50,13 +50,13 @@ namespace Wv2Overlay.Ui
             Inlines.Clear();
             if (own)
             {
-                Inlines.Add(new Run("Individual setting") { Foreground = FaultViewModel.Frozen("#F2C200") });
+                Inlines.Add(new Run("Individual setting").Ink("Warning"));
                 Inlines.Add(new Run(" for " + _own));
             }
             else if (_open == null) Inlines.Add(new Run("Global setting"));
             else
             {
-                Link = new Hyperlink(new Run(_menu)) { Foreground = FaultViewModel.Frozen("#5DADE2"), ToolTip = "Open the global setting" };
+                Link = new Hyperlink(new Run(_menu)) { ToolTip = "Open the global setting" };
                 Link.Click += (_, e) => { e.Handled = true; _open(); };
                 Inlines.Add(new Run("Global setting in "));
                 Inlines.Add(Link);
@@ -66,12 +66,13 @@ namespace Wv2Overlay.Ui
     }
 
     /// <summary>A line with an opacity slider for one tile or overlay: it follows the global setting until it is moved, and the round arrow lets it follow again.</summary>
-    public sealed class OpacityLine : Border
+    public sealed class OpacityLine : SettingLine
     {
         private bool _showing;
 
         /// <param name="chosen">The user picked a value; null for the global setting again.</param>
-        public OpacityLine(string name, double least, string of, Action<double?> chosen, Action? open = null, double width = 130)
+        /// <param name="after">One more button behind the value.</param>
+        public OpacityLine(string name, double least, string of, Action<double?> chosen, Action? open = null, double width = 130, Button? after = null)
         {
             Slider = new Slider { Minimum = least, Maximum = 1, TickFrequency = 0.05, IsSnapToTickEnabled = true };
             Slider.SetResourceReference(StyleProperty, "ThinSlider");
@@ -89,15 +90,15 @@ namespace Wv2Overlay.Ui
             row.Children.Add(Reset);
             row.Children.Add(Slider);
             row.Children.Add(value);
-            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            words.Children.Add(_name);
-            words.Children.Add(Note);
+            if (after != null) row.Children.Add(after);
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _name } };
             var dock = new DockPanel();
             DockPanel.SetDock(row, Dock.Right);
             dock.Children.Add(row);
             dock.Children.Add(words);
-            Child = dock;
-            SetResourceReference(StyleProperty, "Line");
+            if (after == null) words.Children.Add(Note);
+            Child = after == null ? dock : new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { dock, Note } };      // under all of it: beside so much the note has no room
+            Icon = IconArt.Drop;
             Name = name;
         }
 

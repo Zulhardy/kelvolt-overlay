@@ -21,21 +21,21 @@ namespace Wv2Overlay.Ui
         private readonly Dictionary<string, Row> _rows = new Dictionary<string, Row>();
         private readonly Dictionary<string, Button> _choices = new Dictionary<string, Button>();
         private readonly StackPanel _lines = new StackPanel();
+        private readonly SettingLine _nothing;
         private OverlayViewModel? _overlay;
         private string _shown = "";
         private string? _open;      // the reading whose looks are open
 
         public AlertWatchList()
         {
-            Note = new TextBlock { Text = "Nothing in this layout is watched, so the overlay stays visible.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 11, 0, 11) };
+            Note = new TextBlock { Text = "Nothing in this layout is watched, so the overlay stays visible.", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             AddButton = new Button { Content = "Add a reading", HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "The other readings in this layout" };
             AddButton.Click += (_, __) => Choices.Visibility = Choices.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
             var last = new StackPanel();
             last.Children.Add(AddButton);
             last.Children.Add(Choices);
-            var line = new Border { Child = last };
-            line.SetResourceReference(StyleProperty, "Line");
-            Children.Add(Note);
+            var line = new SettingLine { Child = last, Icon = IconArt.List };
+            Children.Add(_nothing = new SettingLine { Child = Note, Icon = IconArt.Bell });
             Children.Add(_lines);
             Children.Add(line);
         }
@@ -137,10 +137,10 @@ namespace Wv2Overlay.Ui
             foreach (var id in Ids)
             {
                 if (!_rows.TryGetValue(id, out var row)) _rows[id] = row = MakeRow(id);
-                row.Line.SetResourceReference(StyleProperty, _lines.Children.Count == 0 ? "FirstLine" : "Line");
+                row.Line.SetResourceReference(StyleProperty, "Line");
                 _lines.Children.Add(row.Line);
             }
-            Note.Visibility = Ids.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _nothing.Visibility = Note.Visibility = Ids.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
             _choices.Clear();
             Choices.Children.Clear();
@@ -173,10 +173,9 @@ namespace Wv2Overlay.Ui
         private Row MakeRow(string id)
         {
             var editor = new BoxStyleEditor(_overlay!, id);
-            var grey = FaultViewModel.Frozen("#8FA3B8");
-            var square = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center };
+            var square = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Margin = new Thickness(2, 0, 17, 0), VerticalAlignment = VerticalAlignment.Center };
             var name = new TextBlock { ToolTip = ComponentCatalog.Find(id)?.Tip, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-            var note = new TextBlock { Foreground = FaultViewModel.Frozen("#F2C200"), FontSize = 11, TextWrapping = TextWrapping.Wrap };
+            var note = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap }.Ink("Warning");
             var stop = new Button { Content = "\u2715", Padding = new Thickness(7, 2, 7, 2), ToolTip = "Stop watching", VerticalAlignment = VerticalAlignment.Center };
             var look = new Button { Width = 106, Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(8, 0, 12, 0), FontSize = 12, ToolTip = "How this reading looks when it alerts", VerticalAlignment = VerticalAlignment.Center };
             look.Click += (_, __) => { Commit(); OpenLooks(id); };
@@ -191,7 +190,7 @@ namespace Wv2Overlay.Ui
             if (id == "checks")
             {
                 square.Visibility = Visibility.Hidden;   // its words have fixed colours
-                Put(new TextBlock { Text = "when one fails", Width = 112, TextAlignment = TextAlignment.Right, Foreground = grey, Margin = new Thickness(0, 0, 40 + ResetButton.IconWidth + ResetGap, 0), VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
+                Put(new TextBlock { Text = "when one fails", Width = 112, TextAlignment = TextAlignment.Right, Margin = new Thickness(0, 0, 40 + ResetButton.IconWidth + ResetGap, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Secondary"), Dock.Right);
             }
             else
             {
@@ -201,9 +200,9 @@ namespace Wv2Overlay.Ui
                 Put(resetOne, Dock.Right);
                 number.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
                 number.LostKeyboardFocus += (_, __) => Commit();   // also when another window is clicked
-                Put(new TextBlock { Text = editor.Unit, Width = 34, Margin = new Thickness(6, 0, 0, 0), Foreground = grey, VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
+                Put(new TextBlock { Text = editor.Unit, Width = 34, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Secondary"), Dock.Right);
                 Put(number, Dock.Right);
-                Put(new TextBlock { Text = editor.HigherIsWorse ? "above" : "below", Width = 40, TextAlignment = TextAlignment.Right, Margin = new Thickness(0, 0, 8, 0), Foreground = grey, VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
+                Put(new TextBlock { Text = editor.HigherIsWorse ? "above" : "below", Width = 40, TextAlignment = TextAlignment.Right, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Secondary"), Dock.Right);
             }
             Put(look, Dock.Right);
             line.Children.Add(name);      // last, so a long one is cut short and not the buttons

@@ -19,7 +19,7 @@ namespace Wv2Overlay.Ui
         private readonly OverlayViewModel _overlay;
         private readonly BoxStyleEditor _editor;
         private readonly Dictionary<BoxLevel, (SwitchBox On, TextBox Number, Button Square, ColourChoice Choice, Button Reset)> _levels = new();
-        private readonly StackPanel _more = new StackPanel { Visibility = Visibility.Collapsed };
+        private readonly StackPanel _more = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(OpenMark.Room, 4, 0, 0) };
         private StackPanel _into;
         private readonly List<Button> _buttons = new List<Button>();
 
@@ -35,16 +35,15 @@ namespace Wv2Overlay.Ui
             var colours = new DockPanel();      // not a row that grows, so the box for a typed colour still wraps
             colours.Children.Add(ColourReset);
             colours.Children.Add(Colour);
-            AddLine(Text("Colour"), colours);
-            OrderNote = new TextBlock { Foreground = FaultViewModel.Frozen("#F2C200"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) };
+            AddLine(Text("Colour"), colours, IconArt.Palette);
+            OrderNote = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) }.Ink("Warning");
             AlertTick = new SwitchBox { ToolTip = "Used by alert mode, where the overlay stays hidden until a watched reading needs attention" };
             AlarmTick = new SwitchBox();
             AlarmTiming = new AlarmTiming(id);
             _into = this;
             AddAlarm();
             AddLevels();
-            AddLine(MoreButton = FoldButton());
-            Children.Add(_more);
+            Children.Add(new SettingLine { Child = new StackPanel { Children = { (MoreButton = FoldButton()), _more } } });
             _into = _more;
             AddWatch();
             AddPresets();
@@ -74,9 +73,11 @@ namespace Wv2Overlay.Ui
                 AlarmTick.Content = alarmWords;
                 AutomationProperties.SetName(AlarmTick, "Alarm");
                 AlarmTick.Click += (_, __) => _overlay.Alerts = _overlay.Alerts.WithAlarm(id, _overlay.Alerts.AlarmOf(id) with { On = AlarmTick.IsChecked == true });
-                AddLine(AlarmTick);
+                AddLine(AlarmTick, icon: IconArt.Bell);
                 AlarmTiming.Attach(overlay);
-                _into.Children.Add(AlarmTiming);
+                var timing = new SettingLine { Child = AlarmTiming };
+                timing.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = AlarmTiming });
+                _into.Children.Add(timing);
             }
 
             void AddPresets()
@@ -108,16 +109,8 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Opens what is used less, to keep the menu short.</summary>
         public Button MoreButton { get; }
-        public TextBlock MoreSummary { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+        public TextBlock MoreSummary { get; } = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap };
         private readonly OpenMark _moreArrow = new OpenMark();
-
-        /// <summary>Closes everything that folds open.</summary>
-        public void Fold()
-        {
-            OpenMore(false);
-            AlarmTiming.Open(false);
-            foreach (var level in _levels.Values) level.Choice.Visibility = Visibility.Collapsed;
-        }
 
         private void OpenMore(bool open)
         {
@@ -144,7 +137,7 @@ namespace Wv2Overlay.Ui
         public AlarmTiming AlarmTiming { get; }
 
         /// <summary>What the alarm does, or why it does nothing now.</summary>
-        public TextBlock AlarmNote { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+        public TextBlock AlarmNote { get; } = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap };
 
         public IReadOnlyList<Button> Buttons => _buttons;
         public SwitchBox LevelSwitch(BoxLevel level) => _levels[level].On;
@@ -213,10 +206,10 @@ namespace Wv2Overlay.Ui
             return chip;
         }
 
-        private Border AddLine(FrameworkElement left, FrameworkElement? right = null)
+        private void AddLine(FrameworkElement left, FrameworkElement? right = null, System.Windows.Media.Geometry? icon = null)
         {
-            var line = new Border();
-            line.SetResourceReference(StyleProperty, _into == this && Children.Count == 0 ? "FirstLine" : "Line");
+            var line = new SettingLine { Icon = icon };
+            if (_into == _more) line.SetResourceReference(StyleProperty, "SubLine");
             if (right == null) line.Child = left;
             else
             {
@@ -227,13 +220,11 @@ namespace Wv2Overlay.Ui
                 line.Child = dock;
             }
             _into.Children.Add(line);
-            return line;
         }
 
         /// <summary>One level: a square with its colour, the number it starts at, and its switch. The square opens the colours below the line.</summary>
         private void AddLevel(BoxLevel level, string name)
         {
-            var grey = FaultViewModel.Frozen("#8FA3B8");
             var on = new SwitchBox { ToolTip = "Turn this level on or off", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
             on.SetResourceReference(StyleProperty, "Switch");
             AutomationProperties.SetName(on, name);
@@ -244,7 +235,7 @@ namespace Wv2Overlay.Ui
             number.KeyDown += (_, e) => { if (e.Key == Key.Enter) { CommitLimit(level); e.Handled = true; } };
             number.LostKeyboardFocus += (_, __) => CommitLimit(level);   // also when another window is clicked
 
-            var square = new Button { ToolTip = "Change this level's colour", Margin = new Thickness(0, 0, 8, 0) };
+            var square = new Button { ToolTip = "Change this level's colour", Margin = new Thickness(0, 0, 14, 0) };
             square.SetResourceReference(StyleProperty, "Swatch");
             AutomationProperties.SetName(square, name + " colour");
             var choice = new ColourChoice(name + " colour", () => level == BoxLevel.Warning ? _editor.Style.Warning.Color : _editor.Style.Critical.Color,
@@ -271,10 +262,10 @@ namespace Wv2Overlay.Ui
             Put(Text(name), Dock.Left);
             Put(on, Dock.Right);
             Put(reset, Dock.Right);
-            Put(new TextBlock { Text = _editor.Unit, Width = 34, Margin = new Thickness(6, 0, 0, 0), Foreground = grey, VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
+            Put(new TextBlock { Text = _editor.Unit, Width = 34, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Secondary"), Dock.Right);
             Put(number, Dock.Right);
-            Put(new TextBlock { Text = _editor.HigherIsWorse ? "above" : "below", Margin = new Thickness(0, 0, 8, 0), Foreground = grey, VerticalAlignment = VerticalAlignment.Center }, Dock.Right);
-            var stack = new StackPanel();
+            Put(new TextBlock { Text = _editor.HigherIsWorse ? "above" : "below", Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Secondary"), Dock.Right);
+            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             stack.Children.Add(line);
             stack.Children.Add(choice);
             AddLine(stack);
@@ -295,7 +286,7 @@ namespace Wv2Overlay.Ui
             bool on = alerts.AlarmOn(_editor.Id), limit = _overlay.HasLimit(_editor.Id);
             AlarmTick.IsChecked = on;
             AlarmNote.Text = alerts.On ? "Not used while alert mode is on" : on && !limit ? "Switch on Warning or Critical to use it" : "Pulses while it is past its limits";
-            if (!alerts.On && on && !limit) AlarmNote.Foreground = FaultViewModel.Frozen("#F2C200"); else AlarmNote.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
+            AlarmNote.Ink(!alerts.On && on && !limit ? "Warning" : "Secondary");
             AlarmTiming.Visibility = on && limit && !alerts.On ? Visibility.Visible : Visibility.Collapsed;
             AlarmTiming.Refresh();
         }

@@ -7,7 +7,7 @@ namespace Wv2Overlay.Ui
     public sealed class OpenMark : Control
     {
         /// <summary>What it takes of the line, with the room after it.</summary>
-        public const double Room = 28;
+        public const double Room = 32;
 
         public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register(nameof(IsOpen), typeof(bool), typeof(OpenMark), new PropertyMetadata(false));
 

@@ -35,7 +35,7 @@ namespace Wv2Overlay.Ui
         {
             bool on = !string.IsNullOrEmpty(hotkey);
             keys.Content = keys == _waiting ? _pressed?.ToString() ?? "Press keys\u2026" : on ? hotkey : "Off";
-            if (keys == _waiting) keys.BorderBrush = (Brush)FindResource("Accent"); else keys.ClearValue(BorderBrushProperty);
+            if (keys == _waiting) keys.SetResourceReference(BorderBrushProperty, "Accent"); else keys.ClearValue(BorderBrushProperty);
             AutomationProperties.SetName(keys, $"{name}: {keys.Content}");
             off.IsEnabled = on;
         }
@@ -43,7 +43,8 @@ namespace Wv2Overlay.Ui
         private void Say(string text, bool problem = false)
         {
             Message.Text = text;
-            Message.Foreground = problem ? new SolidColorBrush(Color.FromRgb(0xF0, 0x80, 0x80)) : (Brush)FindResource("Secondary");
+            Message.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Message.Ink(problem ? "Danger" : "Secondary");
         }
 
         private void OnKeys(object sender, RoutedEventArgs e)

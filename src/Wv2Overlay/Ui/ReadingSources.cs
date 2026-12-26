@@ -29,11 +29,10 @@ namespace Wv2Overlay.Ui
             DockPanel.SetDock(FpsUndoButton, Dock.Right);
             undo.Children.Add(FpsUndoButton);
             undo.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { FpsUndoText, FpsUndoNote } });
-            FpsUndoLine = new Border { Child = undo };
-            FpsUndoLine.SetResourceReference(StyleProperty, "Line");
+            FpsUndoLine = new SettingLine { Child = undo, Icon = IconArt.Lock };
             Children.Add(PinPanel);
-            Children.Add(SideMenu.Line("GPU readings", GpuSourceText, SideMenu.Small("From the driver of your graphics card, or from Windows")));
-            Children.Add(SideMenu.Line("GPU tool", HotSpotBox, SideMenu.Small("For Hot Spot, and for power readings when there is no pin source")));
+            Children.Add(SideMenu.Line("GPU readings", GpuSourceText, SideMenu.Small("From the driver of your graphics card, or from Windows"), IconArt.Chip));
+            Children.Add(SideMenu.Line("GPU tool", HotSpotBox, SideMenu.Small("For Hot Spot, and for power readings when there is no pin source"), IconArt.Chip));
             Children.Add(FpsUndoLine);
         }
 
@@ -92,7 +91,7 @@ namespace Wv2Overlay.Ui
             FpsUndoLine.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             FpsUndoText.Text = text;
             FpsUndoNote.Text = note;
-            if (failed && status == SetupStatus.Ready) FpsUndoNote.Foreground = FpsSetupCard.FailedColour; else FpsUndoNote.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
+            FpsUndoNote.Ink(failed && status == SetupStatus.Ready ? "Danger" : "Secondary");
             FpsUndoButton.Content = button;
             FpsUndoButton.Visibility = button.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }

@@ -25,16 +25,16 @@ namespace Wv2Overlay.Ui
         private readonly WrapPanel _pictures = new WrapPanel { Margin = new Thickness(0, 9, 0, 0) };
         private readonly TextBlock _unused = new TextBlock
         {
-            Text = "Not used while Show is set to Everything: then your whole layout appears.", FontSize = 11, TextWrapping = TextWrapping.Wrap,
-            Foreground = FaultViewModel.Frozen("#F2C200"), Margin = new Thickness(0, 7, 0, 0),
-        };
+            Text = "Not used while Show is set to Everything: then your whole layout appears.", FontSize = 12, TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 7, 0, 0),
+        }.Ink("Warning");
         private string _drawn = "";
 
         /// <param name="change">Runs a change to the settings, once what is still being typed on the page has been taken.</param>
         public AlertLookPicker(OverlayViewModel overlay, string id, Action<Action> change, Action<AlertLook?> useForAll)
         {
             (_overlay, _id, _change) = (overlay, id, change);
-            Background = FaultViewModel.Frozen("#18222D");
+            SetResourceReference(BackgroundProperty, "Hover");
             CornerRadius = new CornerRadius(6);
             Padding = new Thickness(12, 10, 12, 10);
             Margin = new Thickness(0, 8, 0, 2);
@@ -42,7 +42,7 @@ namespace Wv2Overlay.Ui
             var row = new UniformGrid { Rows = 1 };
             foreach (var (shape, text, tip) in Shapes)
             {
-                var button = new Button { Content = text, ToolTip = tip };
+                var button = new Button { Content = text, ToolTip = tip, Padding = new Thickness(2, 3, 2, 3) };
                 button.Click += (_, __) => Choose(shape is { } s ? new AlertLook(s) : null);
                 _shapes[text] = button;
                 row.Children.Add(button);
