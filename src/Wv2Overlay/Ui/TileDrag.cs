@@ -79,11 +79,15 @@ namespace Wv2Overlay.Ui
         public Rect Landing => Target == null ? Rect.Empty : _cells != null ? Target.CellOnScreen(_cells[Id], _custom.Tiles.First(t => t.Id == Id).Span) : Target.Format.IsFree && !_isGroup ? Target.ToScreen(_landing) : Target.Bounds;
         public Window? Mark { get; private set; }
 
+        /// <summary>The larger panel of a Grid that grows when it is let go, on the screen; empty when it does not.</summary>
+        public Rect Grown { get; private set; } = Rect.Empty;
+
         /// <summary>Says that letting go makes another overlay.</summary>
         public DragHint Hint { get; } = new DragHint();
 
         private int _at;
         private IReadOnlyDictionary<string, GridCell>? _cells;      // of the tiles in the target, when that is a Grid
+        private GrownPanel? _grown;
         private Rect _wanted, _landing;      // among the boxes of the target
 
         public void Move(Point pointer)
@@ -92,11 +96,14 @@ namespace Wv2Overlay.Ui
             Decide();
             var places = !_isGroup && Target is { Format.IsFree: true } into ? _custom.MakeWay(Id, into.Piece, _wanted) : null;
             _landing = places?[Id] ?? Rect.Empty;
-            _cells = !_isGroup && Target is { ShowsTiles: true, Format.IsFree: false } grid && _custom.IsGrid(grid.Piece) && grid.CellAt(Box.TopLeft) is { } at ? _custom.CellsWith(Id, grid.Piece, at.X, at.Y) : null;
+            _cells = null;
+            if (!_isGroup && Target is { ShowsTiles: true, Format.IsFree: false } grid && _custom.IsGrid(grid.Piece) && grid.CellAt(Box.TopLeft) is { } at
+                && (_cells = _custom.CellsWith(Id, grid.Piece, at.X, at.Y)) == null) Target = null;      // no room on the screen: it goes back
             foreach (var w in _from.Pieces.Windows) { w.ShowMadeWay(w == Target ? places : null); w.ShowCells(w == Target ? _cells : null); }
             _picture.Left = Box.X - Pad; _picture.Top = Box.Y - Pad;
             _picture.ShowPanel(Splits);
             ShowLine();
+            ShowGrown();
             ShowMark();
             bool alone = _custom.PieceCount > 1 && IsAlone;
             Hint.Say(Splits && !alone ? "Let go to make a new overlay" : null, Rect.Inflate(Box, Pad, Pad));
@@ -107,8 +114,8 @@ namespace Wv2Overlay.Ui
             Target = null; Splits = IsFull = false; _wanted = Rect.Empty;
             var windows = _from.Pieces.Windows.Where(w => w.IsShown).ToList();
             // the panel of Free has gaps, so only its tiles count there, and not the one in the hand
-            var boxes = windows.Select((w, i) => (Piece: i, Boxes: !w.Format.IsFree ? new[] { w.Bounds }
-                : (IReadOnlyList<Rect>)_custom.TilesOf(w.Piece).Where(t => t.Id != Id).Select(t => w.ToScreen(t.Box)).ToList())).ToList();
+            var boxes = windows.Select(w => (w.Piece, Boxes: !w.Format.IsFree ? new[] { w.Bounds }
+                : (IReadOnlyList<Rect>)_custom.TilesOf(w.Piece).Where(t => t.Id != Id).Select(t => w.ToScreen(t.Box)).ToList(), Within: w.ShowsTiles && !w.Format.IsFree && _custom.IsGrid(w.Piece) ? PieceLayout.GridJoinWithin : PieceLayout.JoinWithin)).ToList();
             int over = boxes.FindIndex(b => b.Boxes.Any(r => r.Contains(_pointer)));
             if (over < 0)
             {
@@ -117,7 +124,7 @@ namespace Wv2Overlay.Ui
                 Rect Design(Rect r) => new Rect(r.X / scale, r.Y / scale, r.Width / scale, r.Height / scale);
                 bool alone = IsAlone && (_custom.PieceCount > 1 || _from.Format.IsFree);
                 if (_isGroup && IsAlone && !alone) return;      // all of the only overlay: nothing to take it out of
-                var drop = PieceLayout.Decide(Design(Box), boxes.Select(b => (b.Piece, (IReadOnlyList<Rect>)b.Boxes.Select(Design).ToList())).ToList(), _custom.CanSplit || alone);
+                var drop = PieceLayout.Decide(Design(Box), boxes.Select((b, i) => (i, (IReadOnlyList<Rect>)b.Boxes.Select(Design).ToList(), b.Within)).ToList(), _custom.CanSplit || alone);
                 over = drop.Piece ?? -1;
                 IsFull = drop.Full;
                 if (over < 0) { Splits = true; return; }
@@ -126,6 +133,32 @@ namespace Wv2Overlay.Ui
             if (_isGroup) return;      // it goes after what is there
             if (Target.Format.IsFree) _wanted = new Rect(Target.FromScreen(Box.TopLeft), _custom.SizeInFree(Id, Target.Piece));
             else if (Target.ShowsTiles) _at = DropPosition.InsertIndex(Target.OtherTileBounds(Id, out _), _pointer - new Vector(Target.Left, Target.Top), _custom.IsColumn(Target.Piece));
+        }
+
+        /// <summary>The panel reaches to where the tile would land, before it is let go. The overlay itself keeps its size until then.</summary>
+        private void ShowGrown()
+        {
+            Grown = Rect.Empty;
+            if (_cells != null && Target is { } on)
+            {
+                var now = on.VisiblePanel;
+                var to = on.PanelOnScreen(_cells.Select(c => (c.Value.Row, c.Value.Column, _custom.Tiles.First(t => t.Id == c.Key).Span)).ToList());
+                var both = Rect.Union(now, to);
+                if (both.Width > now.Width + 2 || both.Height > now.Height + 2)
+                {
+                    Grown = both;
+                    if (_grown == null)
+                    {
+                        _grown = new GrownPanel();
+                        _grown.Put(both, now, on.PanelFill);
+                        _grown.Show();
+                        ClickThrough.Set(_grown, true);
+                        foreach (var above in new[] { Mark, _picture }) if (above?.IsVisible == true) { above.Hide(); above.Show(); }
+                    }
+                    _grown.Put(both, now, on.PanelFill);
+                }
+            }
+            if (_grown != null) _grown.Opacity = Grown.IsEmpty ? 0 : Target!.Opacity;
         }
 
         /// <summary>The frame: in Free where it would land, and around a bar or text that would take it.</summary>
@@ -144,7 +177,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>One of the app's other windows is there: a tile let go over Settings goes nowhere.</summary>
         private bool IsOverOtherWindow() => Application.Current?.Windows.OfType<Window>()
-            .Any(w => w is not MainWindow and not HeaderWindow and not FloatingTile and not LandingMark and not DragHint && w.IsVisible && new Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight).Contains(_pointer)) == true;
+            .Any(w => w is not MainWindow and not HeaderWindow and not FloatingTile and not LandingMark and not GrownPanel and not DragHint && w.IsVisible && new Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight).Contains(_pointer)) == true;
 
         private void ShowLine()
         {
@@ -169,12 +202,19 @@ namespace Wv2Overlay.Ui
             if (_ended) return;
             End();
             if (StaysHome) return;
+            var left = _isGroup || Target == _from ? null : HoldThoseLeft();
             if (Target is { } onto && _isGroup) _custom.JoinGroup(_from.Piece, Id, onto.Piece, onto.Format.IsFree ? onto.FromScreen(Box.TopLeft) : null);
             else if (Target is { } target)
             {
                 if (target.Format.IsFree) _custom.Join(Id, target.Piece, int.MaxValue, _wanted);
-                else if (_cells != null) _custom.PutInGrid(Id, target.Piece, _cells);
+                else if (_cells != null)
+                {
+                    var was = target.BeforeDrop();
+                    var from = _custom.PutInGrid(Id, target.Piece, _cells);
+                    if (was is { } before) _from.Pieces.WindowOf(Id)?.HoldTiles(from, before);
+                }
                 else target.TakeIn(Id, target.ShowsTiles ? _at : int.MaxValue);
+                left?.Invoke();
                 Follow(_custom.Tiles.First(t => t.Id == Id).Piece);
             }
             else if (Splits)
@@ -184,8 +224,18 @@ namespace Wv2Overlay.Ui
                 var kept = PlacementMath.Clamp(panel, areas, 0, 0);
                 var place = new LayoutPiece(kept.Left, kept.Top, Scale: _from.Scale).At(kept, PlacementMath.PickArea(kept, areas));
                 int made = _isGroup ? _custom.SplitGroup(_from.Piece, Id, place) : _custom.Split(Id, place);
+                left?.Invoke();
                 if (made >= 0) Follow(made);
             }
+        }
+
+        /// <summary>Keeps the other tiles of the Grid it is taken from where they are on the screen, once it is gone.</summary>
+        private Action? HoldThoseLeft()
+        {
+            var rest = _custom.TilesOf(_from.Piece).FirstOrDefault(t => t.Id != Id);
+            if (rest == null || !_custom.IsGrid(_from.Piece) || _from.BeforeDrop() is not { } was) return null;
+            var first = _custom.FirstWithout(Id, _from.Piece);
+            return first == default ? null : () => _from.Pieces.WindowOf(rest.Id)?.HoldTiles(first, was);
         }
 
         private void Follow(int piece) => _custom.ActivePiece = _custom.NewPiece = piece;
@@ -202,6 +252,8 @@ namespace Wv2Overlay.Ui
             Hint.Close();
             Mark?.Close();
             Mark = null;
+            _grown?.Close();
+            _grown = null;
             _tile.Opacity = 1;
         }
 
@@ -212,6 +264,28 @@ namespace Wv2Overlay.Ui
             public Rect Place { get; private set; } = Rect.Empty;
             public void Put(Rect place) { if (place != Place) { Place = place; InvalidateVisual(); } }
             protected override void OnRender(DrawingContext dc) { if (!Place.IsEmpty) dc.DrawRoundedRectangle(Blue, null, Place, 2, 2); }
+        }
+
+        /// <summary>What a Grid gets more of its panel; the overlay itself is left out, as it is seen through both.</summary>
+        private sealed class GrownPanel : Window
+        {
+            private readonly System.Windows.Shapes.Path _shape = new();
+
+            public GrownPanel()
+            {
+                WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
+                Topmost = true; ShowInTaskbar = false; ShowActivated = false; IsHitTestVisible = false; Focusable = false;
+                MinWidth = MinHeight = 0;
+                Title = "KelVolt larger grid";
+                Content = _shape;
+            }
+
+            public void Put(Rect all, Rect without, Brush fill)
+            {
+                Left = all.X; Top = all.Y; Width = all.Width; Height = all.Height;
+                _shape.Fill = fill;
+                _shape.Data = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(all.Size), 10, 10), new RectangleGeometry(Rect.Offset(without, -all.X, -all.Y), 10, 10));
+            }
         }
 
         /// <summary>A frame where the tile would land in Free, which can be outside the window of the piece; also around the piece another one would be combined with.</summary>

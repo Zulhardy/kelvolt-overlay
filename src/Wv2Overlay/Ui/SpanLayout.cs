@@ -34,11 +34,17 @@ namespace Wv2Overlay.Ui
 
         /// <summary>
         /// The same for tiles that have cells of their own, at any column. Where two cover each other, the one read later goes down. One without a cell goes to the first room
-        /// there is, and does not make the Grid wider unless it is wider itself. Empty rows close.
+        /// there is, and does not make the Grid wider unless it is wider itself. Empty rows and the empty columns at the sides close.
         /// </summary>
         public static IReadOnlyList<(int Row, int Column, int Span)> Place(IReadOnlyList<int> spans, IReadOnlyList<GridCell?>? cells)
         {
             if (cells == null || cells.All(c => c == null)) return Place(spans);
+            return CloseUp(PlaceOpen(spans, cells)).Tiles;
+        }
+
+        /// <summary>The same with the empty rows and columns that would close.</summary>
+        public static IReadOnlyList<(int Row, int Column, int Span)> PlaceOpen(IReadOnlyList<int> spans, IReadOnlyList<GridCell?> cells)
+        {
             var placed = new (int Row, int Column, int Span)?[spans.Count];
             int Span(int i) => Math.Min(Columns, Math.Max(1, spans[i]));
             bool Fits((int, int, int) at) => !placed.Any(p => p is { } other && Overlap(other, at));
@@ -51,7 +57,7 @@ namespace Wv2Overlay.Ui
             }
             for (int i = 0; i < spans.Count; i++)
                 if (placed[i] == null) placed[i] = FirstRoom(i);
-            return WithoutEmptyRows(placed.Select(p => p!.Value).ToList());
+            return placed.Select(p => p!.Value).ToList();
 
             (int, int, int) FirstRoom(int i)
             {

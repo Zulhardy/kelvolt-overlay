@@ -32,11 +32,18 @@ namespace Wv2Overlay.Ui
             shape == LayoutShape.Grid && cells != null ? SpanLayout.Place(spans, cells).Select(p => p.Row + 1).DefaultIfEmpty(0).Max() : SpanLayout.RowCount(Placed(shape, spans), shape == LayoutShape.Grid ? SpanLayout.Columns : Columns(shape, spans));
 
         public static double DesignWidth(LayoutShape shape, IReadOnlyList<int> spans, IReadOnlyList<GridCell?>? cells = null) =>
-            Columns(shape, spans, cells) * DesignWidthUnits / SpanLayout.Columns;
+            shape == LayoutShape.Grid ? GridSize(Columns(shape, spans, cells), 0, true).Width : Columns(shape, spans, cells) * DesignWidthUnits / SpanLayout.Columns;
 
         /// <summary>Exactly as tall as its lines.</summary>
         public static double DesignHeight(LayoutShape shape, IReadOnlyList<int> spans, bool roomy, IReadOnlyList<GridCell?>? cells = null) =>
-            HeaderAndPadding + Rows(shape, spans, cells) * (roomy ? RoomyRow : CompactRow);
+            shape == LayoutShape.Grid ? GridSize(0, Rows(shape, spans, cells), roomy).Height : HeaderAndPadding + Rows(shape, spans, cells) * (roomy ? RoomyRow : CompactRow);
+
+        /// <summary>
+        /// A Grid with its top row and the space around its tiles. A tile is as wide and as high in every Grid, so the others stay where they are when columns and rows
+        /// come and go. In the other shapes the lines share 12 of <see cref="HeaderAndPadding"/>; here a row has 4 of its own, which is the same with three rows.
+        /// </summary>
+        public static System.Windows.Size GridSize(int columns, int rows, bool roomy) =>
+            new System.Windows.Size(FreeLayout.Framed(new System.Windows.Size(columns * DesignWidthUnits / SpanLayout.Columns, 0)).Width, HeaderAndPadding - 12 + rows * ((roomy ? RoomyRow : CompactRow) + 4));
 
         private static int Clamp(int span) => Math.Min(SpanLayout.Columns, Math.Max(1, span));
     }

@@ -285,6 +285,29 @@ namespace Wv2Overlay.Ui
             return SpanLayout.Place(tiles.Select(t => t.Span).ToList(), Cells(tiles));
         }
 
+        /// <summary>The rows of its cells that a Grid piece shows, and the first column.</summary>
+        private (IReadOnlyList<int> Rows, int Column) OpenPlaces(int piece)
+        {
+            var tiles = TilesOf(piece);
+            var cells = Cells(tiles);
+            var places = cells == null ? SpotsOf(piece) : SpanLayout.PlaceOpen(tiles.Select(t => t.Span).ToList(), cells);
+            return places.Count == 0 ? (new[] { 0 }, 0) : (places.Select(p => p.Row).Distinct().OrderBy(r => r).ToList(), places.Min(p => p.Column));
+        }
+
+        /// <summary>Gives the tiles of a Grid piece these places, and closes up. Those left out for now keep theirs beside them, so the rows and columns that are closed without them are there again.</summary>
+        /// <param name="open">From <see cref="OpenPlaces"/>, before anything changed.</param>
+        /// <returns>The row and column of the places that come first now.</returns>
+        private GridCell KeepPlaces(int piece, (IReadOnlyList<int> Rows, int Column) open, IReadOnlyList<(int Row, int Column, int Span)> places)
+        {
+            var own = TilesOf(piece);
+            var all = own.Concat(AllTiles().Where(t => t.Piece == piece && t.Cell != null && !own.Contains(t))).ToList();
+            var rows = open.Rows;
+            int RowOf(int row) => row < 0 ? rows[0] + row : row < rows.Count ? rows[row] : rows[^1] + row - rows.Count + 1;
+            var closed = SpanLayout.CloseUp(all.Select((t, i) => i < own.Count ? (RowOf(places[i].Row), open.Column + places[i].Column, places[i].Span) : (t.Cell!.Value.Row, t.Cell!.Value.Column, t.Span)).ToList()).Tiles;
+            for (int i = 0; i < all.Count; i++) all[i].Cell = new GridCell(closed[i].Row, closed[i].Column);
+            return SpanLayout.CloseUp(places).From;
+        }
+
         /// <summary>Whether a Grid piece has room on its screen with its tiles at those places; null while there is no screen to ask.</summary>
         public Func<int, IReadOnlyList<(int Row, int Column, int Span)>, bool>? GridFits { get; set; }
 
@@ -304,12 +327,9 @@ namespace Wv2Overlay.Ui
         {
             var tile = Tiles.FirstOrDefault(t => t.Id == id);
             if (tile == null || piece < 0 || piece >= PieceCount) return default;
+            var open = OpenPlaces(piece);
             if (tile.Piece != piece) (tile.Piece, tile.Free, tile.Row, tile.Line) = (piece, AnyOwnFormat ? null : tile.Free, null, 0);
-            var own = TilesOf(piece).ToList();
-            var (places, from) = SpanLayout.CloseUp(own.Select(t => (cells[t.Id].Row, cells[t.Id].Column, t.Span)).ToList());
-            foreach (var left in AllTiles().Where(t => t.Piece == piece && !own.Contains(t) && t.Cell != null))      // left out for now: it moves along
-                left.Cell = new GridCell(Math.Max(0, left.Cell!.Value.Row - Math.Min(0, from.Row)), Math.Max(0, left.Cell!.Value.Column - from.Column));
-            for (int i = 0; i < own.Count; i++) own[i].Cell = new GridCell(places[i].Row, places[i].Column);
+            var from = KeepPlaces(piece, open, TilesOf(piece).Select(t => (cells[t.Id].Row, cells[t.Id].Column, t.Span)).ToList());
             InReadingOrder(piece);
             Renumber();
             Arranged();
@@ -474,6 +494,17 @@ namespace Wv2Overlay.Ui
             _spots[piece] = _tileSpots[piece] ?? _spots[piece];
             _tileSpots[piece] = null;
         }
+
+        /// <summary>The lines of tiles in a piece.</summary>
+        public int RowsOf(int piece)
+        {
+            var tiles = TilesOf(piece);
+            return ShapeLayout.Rows(ShapeOf(piece, FormatOf(piece).Shape), tiles.Select(t => t.Span).ToList(), Cells(tiles));
+        }
+
+        /// <summary>The row and column that come first in a Grid piece once a reading is taken out of it.</summary>
+        public GridCell FirstWithout(string id, int piece) => !IsGrid(piece) || Cells(TilesOf(piece)) == null ? default
+            : SpanLayout.CloseUp(TilesOf(piece).Zip(SpotsOf(piece)).Where(t => t.First.Id != id).Select(t => t.Second).ToList()).From;
 
         /// <summary>Grid columns a piece is laid out on. A Grid is as wide as its widest row.</summary>
         public int ColumnsOf(int piece) => ColumnsOf(piece, FormatOf(piece).Shape);

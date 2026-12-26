@@ -53,7 +53,7 @@ namespace Wv2Overlay.Ui
             // (e.g. the file was rewritten by an older build): fall back to that layout's own height.
             var full = vm.Custom.FullDesignSize;
             var saved = new Rect(settings.Left, settings.Top, settings.Width, settings.Height);
-            if (!settings.TightGrid && vm.Custom.Shape == LayoutShape.Grid && vm.Custom.ShowAs == ShowAs.Tiles) saved = MainWindow.AroundTiles(saved, full);
+            if (!settings.TightGrid && vm.Custom.Shape == LayoutShape.Grid && vm.Custom.ShowAs == ShowAs.Tiles) saved = MainWindow.AroundTiles(saved, full, vm.Custom.FullRowCount, vm.Custom.Roomy);
             double height = MainWindow.SensibleHeight(saved.Height, saved.Width, full.Width, full.Height);
             var window = new MainWindow(vm);
             window.StartAt(new Rect(saved.Left, saved.Top, saved.Width, height));

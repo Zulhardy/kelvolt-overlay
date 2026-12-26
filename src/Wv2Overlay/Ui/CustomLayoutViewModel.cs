@@ -626,7 +626,7 @@ namespace Wv2Overlay.Ui
             if (tiles.Count == 0) return;
             bool roomy = FormatOf(p).Roomy;
             var spans = tiles.Select(t => t.Span).ToList();
-            var size = PieceCount > 1 ? PieceSize(p, shape) : new Size(ShapeLayout.DesignWidth(shape, spans, Cells(tiles)), ShapeLayout.DesignHeight(shape, spans, roomy, Cells(tiles)) - ShapeLayout.HeaderAndPadding);
+            var size = PieceCount > 1 ? PieceSize(p, shape) : new Size(ColumnsOf(p, shape) * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.Rows(shape, spans, Cells(tiles)) * (roomy ? ShapeLayout.RoomyRow : ShapeLayout.CompactRow));
             if (shown && FormatOf(p).ShowAs == ShowAs.Tiles && ShownArea?.Invoke(p) is { } area) size = FreeLayout.Fit(size, area);
             var boxes = ShapeOf(p, shape) == LayoutShape.Grid ? FreeLayout.FromCells(SpanLayout.Place(spans, Cells(tiles)), ColumnsOf(p, shape), size)
                 : FreeLayout.FromSpans(ShapeLayout.Placed(ShapeOf(p, shape), spans), ColumnsOf(p, shape), size);
@@ -723,6 +723,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Grid columns the panel lays out on: the widest row of a Grid, the sum of a Row, or a Column's width.</summary>
         public int Columns => ShapeLayout.Columns(Usual.Shape, Spans(), Cells(Tiles));
+        internal int FullRowCount => AllTiles() is var all ? ShapeLayout.Rows(Usual.Shape, all.Select(t => t.Span).ToList(), Cells(all)) : 0;
         public int RowCount => ShapeLayout.Rows(Usual.Shape, Spans(), Cells(Tiles));
 
         /// <summary>The places the user gave tiles in a Grid; null when there are none and they follow each other.</summary>
@@ -764,7 +765,9 @@ namespace Wv2Overlay.Ui
                 for (int i = 0; i < tiles.Count; i++) { tiles[i].Placed = placed[i]; tiles[i].SizedByBox = false; }
                 var spots = ShapeOf(p, FormatOf(p).Shape) == LayoutShape.Grid && Cells(tiles) != null ? SpotsOf(p) : null;
                 for (int i = 0; i < tiles.Count; i++) tiles[i].Spot = spots == null ? null : new GridCell(spots[i].Row, spots[i].Column);
-                if (spots != null) foreach (var tile in tiles) tile.Cell ??= tile.Spot;      // a new one stays in the room it was given
+                if (spots == null || tiles.All(t => t.Cell != null)) continue;
+                var open = SpanLayout.PlaceOpen(tiles.Select(t => t.Span).ToList(), Cells(tiles)!);
+                for (int i = 0; i < tiles.Count; i++) tiles[i].Cell ??= new GridCell(open[i].Row, open[i].Column);      // a new one stays in the room it was given
             }
         }
 
@@ -1052,7 +1055,7 @@ namespace Wv2Overlay.Ui
             if (ShapeOf(item.Piece, FormatOf(item.Piece).Shape) == LayoutShape.Grid && FormatOf(item.Piece).ShowAs == ShowAs.Tiles && Cells(tiles) != null)
             {
                 var places = SpanLayout.Resize(tiles.ToList().IndexOf(item), span, SpotsOf(item.Piece), p => GridFits?.Invoke(item.Piece, p) != false);
-                for (int i = 0; i < tiles.Count; i++) tiles[i].Cell = new GridCell(places[i].Row, places[i].Column);
+                KeepPlaces(item.Piece, OpenPlaces(item.Piece), places);
             }
             item.Span = span;
             if (FormatOf(item.Piece).IsFree) ResizeToStandard(item, item.Span);

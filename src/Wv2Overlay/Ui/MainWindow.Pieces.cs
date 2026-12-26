@@ -124,7 +124,8 @@ namespace Wv2Overlay.Ui
                 Canvas = size.Width > 0 ? Custom.AreaOfPiece(Piece) : new Rect(FreeLayout.Empty);
                 size = FreeLayout.Framed(Canvas.Size);
             }
-            else size = size.Width > 0 ? new Size(size.Width, size.Height + ShapeLayout.HeaderAndPadding) : new Size(ShapeLayout.DesignWidthUnits / 4, ShapeLayout.RoomyRow + ShapeLayout.HeaderAndPadding);
+            else size = size.Width <= 0 ? new Size(ShapeLayout.DesignWidthUnits / 4, ShapeLayout.RoomyRow + ShapeLayout.HeaderAndPadding)
+                : Format.Shape == LayoutShape.Grid ? ShapeLayout.GridSize(Custom.ColumnsOf(Piece), Custom.RowsOf(Piece), Format.Roomy) : new Size(size.Width, size.Height + ShapeLayout.HeaderAndPadding);
             (_designWidth, _designHeight) = (size.Width, size.Height);
             _fullDesign = new Size(_designWidth, _designHeight);
             Columns = Custom.ColumnsOf(Piece);
@@ -414,6 +415,64 @@ namespace Wv2Overlay.Ui
             var area = GridOnScreen(panel);
             double w = area.Width / panel.Columns, h = area.Height / panel.Rows;
             return new Rect(area.X + cell.Column * w, area.Y + cell.Row * h, span * w, h);
+        }
+
+        internal Rect VisiblePanel => WithoutRoom;
+        internal Brush PanelFill => PanelBrush;
+
+        /// <summary>The panel as it would be with the tiles of the Grid at these places, on the screen.</summary>
+        internal Rect PanelOnScreen(IReadOnlyList<(int Row, int Column, int Span)> places)
+        {
+            var now = WithoutRoom;
+            if (GridPanel is not { Rows: > 0 } panel || places.Count == 0) return now;
+            var tile = CellOnScreen(default, 1);
+            var (closed, from) = SpanLayout.CloseUp(places);
+            return new Rect(now.X + from.Column * tile.Width, now.Y + from.Row * tile.Height,
+                Math.Max(1, now.Width + (SpanLayout.Width(closed) - panel.Columns) * tile.Width), Math.Max(1, now.Height + (closed.Max(t => t.Row) + 1 - panel.Rows) * tile.Height));
+        }
+
+        /// <summary>Whether the Grid has room on its screen with its tiles at these places. One that is larger than the screen already gets no larger.</summary>
+        internal bool HasRoomFor(IReadOnlyList<(int Row, int Column, int Span)> places)
+        {
+            Rect now = WithoutRoom, to = PanelOnScreen(places), area = PlacementMath.PickArea(now, WorkAreasDip());
+            static bool Fits(double from, double until, double least, double most, double now, double wide) => from >= least - 1.5 && until <= most + 1.5 || now > most - least - 1.5 && wide <= now + 1.5;
+            return Fits(to.Left, to.Right, area.Left, area.Right, now.Width, to.Width) && Fits(to.Top, to.Bottom, area.Top, area.Bottom, now.Height, to.Height);
+        }
+
+        /// <summary>A Grid as it was before a tile was let go, for <see cref="HoldTiles"/>.</summary>
+        internal readonly record struct GridBefore(Rect Shown, Size Usual, Size Cell, int Columns, int Rows, bool HasRow);
+
+        internal GridBefore? BeforeDrop() => ShowsTiles && !IsFree && GridPanel is { Rows: > 0 } panel
+            ? new GridBefore(ShownBounds, UsualSize, CellOnScreen(default, 1).Size, panel.Columns, panel.Rows, !_inPieces) : null;
+
+        /// <summary>The window with its top row, as large as its tiles ask for and not stretched.</summary>
+        private Size UsualSize => new Size(_designWidth * Scale, (_designHeight - (_inPieces ? ShapeLayout.HiddenHeaderSaves : 0)) * Scale);
+
+        /// <summary>After a tile was let go: the window goes around its tiles, which stay where they are on the screen. One at a side of the screen stays there.</summary>
+        /// <param name="from">The row and column of before that come first now.</param>
+        internal void HoldTiles(GridCell from, GridBefore was)
+        {
+            double scale = Scale;
+            if (was.HasRow && _inPieces)      // it became one of several, which have no top row
+            {
+                double row = ShapeLayout.HiddenHeaderSaves * scale;
+                was = was with { Shown = new Rect(was.Shown.X, was.Shown.Y + row, was.Shown.Width, Math.Max(1, was.Shown.Height - row)), Usual = new Size(was.Usual.Width, was.Usual.Height - row) };
+            }
+            var usual = UsualSize;
+            // stretched by the user, new columns and rows are as large as those there were
+            static double Size(double shown, double usualThen, double usualNow, double more) => Math.Abs(shown / usualThen - 1) < 0.02 ? usualNow : Math.Max(1, shown + more);
+            var size = new Size(Size(was.Shown.Width, was.Usual.Width, usual.Width, (Custom.ColumnsOf(Piece) - was.Columns) * was.Cell.Width),
+                Size(was.Shown.Height, was.Usual.Height, usual.Height, (Custom.RowsOf(Piece) - was.Rows) * was.Cell.Height));
+            var areas = WorkAreasDip();
+            var area = PlacementMath.PickArea(was.Shown, areas);
+            bool At(double a, double b) => Math.Abs(a - b) < 2;
+            var side = PlacementMath.Resized(was.Shown, size, area);
+            double x = At(was.Shown.Left, area.Left) || At(was.Shown.Right, area.Right) ? side.X : was.Shown.X + from.Column * was.Cell.Width;
+            double y = At(was.Shown.Top, area.Top) || At(was.Shown.Bottom, area.Bottom) ? side.Y : was.Shown.Y + from.Row * was.Cell.Height;
+            var to = PlacementMath.Clamp(new Rect(new Point(x, y), size), areas, MinWidth, MinHeight);
+            PutAt(to, scale);
+            if (_inPieces) SetPlace(Custom.PlaceOf(Piece) with { Left = to.Left, Top = to.Top, Scale = scale, StretchX = size.Width / usual.Width, StretchY = size.Height / usual.Height });
+            else KeepHome();
         }
 
         /// <summary>Shows the tiles of the Grid in other cells while one is held over them, as far as those are in the window, and with null where they are.</summary>
