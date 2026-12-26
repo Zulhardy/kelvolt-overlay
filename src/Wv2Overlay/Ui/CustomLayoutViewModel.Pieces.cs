@@ -157,6 +157,38 @@ namespace Wv2Overlay.Ui
             return Split(new[] { tile }, place);
         }
 
+        /// <summary>Another piece can be started: there is room for one, and a piece it can look like.</summary>
+        public bool CanAddPiece => CanSplit && AllTiles().Any();
+
+        /// <summary>
+        /// Starts a piece with one reading, which is switched on for it or comes from the piece it is in. Returns its number; -1 when it cannot be. The only reading
+        /// of a piece brings that piece along, as it would be left empty.
+        /// </summary>
+        /// <param name="like">The piece it looks like.</param>
+        public int StartPiece(string id, LayoutPiece place, int like)
+        {
+            if (!CanAddPiece || ComponentCatalog.Find(id) is not { } info) return -1;
+            like = Math.Clamp(like, 0, PieceCount - 1);
+            var tile = AllTiles().FirstOrDefault(t => t.Id == id);
+            if (tile != null && IsAll(new[] { tile }))
+            {
+                if (PieceCount < 2) return -1;
+                SetHidden(tile.Piece, false);
+                SetOwnOpacity(tile.Piece, OwnOpacityOf(like));
+                SetOwn(tile.Piece, OwnOf(like));
+                SetPlace(tile.Piece, place);
+                return tile.Piece;
+            }
+            bool on = tile == null, free = tile != null && FormatOf(tile.Piece).HasFreeTiles;
+            if (tile == null) { Tiles.Add(tile = NewReading(info, like)); Forget(BarOrder.GroupOf(id)); }
+            int made = TakeApart(new[] { tile }, place, like);
+            if (!free || !FormatOf(made).HasFreeTiles) tile.Free = null;      // its place was among other tiles
+            Arranged();
+            if (on) HideOrShowTiles();
+            Touched();
+            return made;
+        }
+
         /// <summary>The same for a whole group of a bar or text, also what is left out of it for now.</summary>
         public int SplitGroup(int piece, string group, LayoutPiece place) => Split(GroupOf(piece, group), place);
 
@@ -187,9 +219,10 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Gives some readings of a piece the next number.</summary>
-        private int TakeApart(IReadOnlyList<CustomItemViewModel> tiles, LayoutPiece place)
+        /// <param name="like">The piece the new one looks like; left out, the one they come from.</param>
+        private int TakeApart(IReadOnlyList<CustomItemViewModel> tiles, LayoutPiece place, int? like = null)
         {
-            int count = PieceCount, from = tiles[0].Piece;
+            int count = PieceCount, from = like ?? tiles[0].Piece;
             if (count == 1 && !(Usual.IsFree && HasPlace(0)))
             {
                 _spots.Clear();

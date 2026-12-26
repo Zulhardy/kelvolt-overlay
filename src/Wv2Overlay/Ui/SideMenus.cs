@@ -37,6 +37,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Asks whether to remove one overlay, and does it.</summary>
         public Action<int>? RemoveOverlay { get; set; }
 
+        /// <summary>Starts another overlay that looks like the one given.</summary>
+        public Action<int>? AddOverlay { get; set; }
+
         /// <summary>Takes a reading off the layout, with a way back: the menu it was done in closes.</summary>
         public Action<string>? RemoveReading { get; set; }
 
@@ -106,10 +109,26 @@ namespace Wv2Overlay.Ui
             if (readings) Overlay!.ShowReadings();
         }
 
+        /// <summary>Opens the menu of an overlay that comes with its first reading. Its box stands beside the one it looks like.</summary>
+        public void ShowNew(NewOverlay made, Rect like)
+        {
+            if (Overlay?.IsNew == true) { Current!.Activate(); return; }
+            _part = made.Box;
+            GoTo(-1);      // no overlay yet
+            _foldedOpen.Clear();
+            _foldedOpen.Add(OverlayPanel.ReadingsKey);
+            _foldedOpen.Add(ComponentGroup.Performance.ToString());      // shows at once how it goes
+            Replace(() =>
+            {
+                _layout.MarkedPiece = _layout.PieceCount;
+                return new OverlayPanel(_overlay, _layout.PieceCount, _options, ResetOverlay, RemoveOverlay, _foldedOpen, FromList, SetUpFps, AddOverlay, made);
+            }, Rect.Union(like, made.Box));
+        }
+
         private void OpenOverlay(int piece, Rect overlay, Point? at = null) => Replace(() =>
         {
             _layout.MarkedPiece = piece;
-            return new OverlayPanel(_overlay, piece, _options, ResetOverlay, RemoveOverlay, _foldedOpen, FromList, SetUpFps);
+            return new OverlayPanel(_overlay, piece, _options, ResetOverlay, RemoveOverlay, _foldedOpen, FromList, SetUpFps, AddOverlay);
         }, overlay, at);
 
         /// <summary>The menu is asked for at an overlay. At another one than before, the place the user gave it no longer counts.</summary>

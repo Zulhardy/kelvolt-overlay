@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — New overlay button
+
+### Added
+- **New overlay**, at the top of the menu of an overlay and in the right-click and tray menus. A box shows where the new overlay goes, and its menu opens with the readings ready to switch on. One that is in another overlay moves over. The new overlay looks like the one you made it from. Close the menu without choosing a reading and nothing changes; **Undo** takes the overlay away again. With four overlays the button is grey. Dragging a tile far away still works.
+
 ## 2026-12-26 — One menu per overlay
 
 ### Added
