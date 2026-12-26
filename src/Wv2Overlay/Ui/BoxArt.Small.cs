@@ -16,13 +16,13 @@ namespace Wv2Overlay.Ui
         private string _painted = "";
 
         /// <summary>True for a design whose picture only changes when a reading does.</summary>
-        private bool Stands => !BoxDesigns.ShowsGraph(Design);
+        private bool Stands => NewDesign == null ? !BoxDesigns.ShowsGraph(Design) : _movingParts.Count == 0;
 
         /// <summary>Everything such a picture depends on, so a poll that changes none of it paints nothing.</summary>
         private string Showing()
         {
             var parts = new List<object?> { Design, Swapped, Box?.Id, Overlay!.Decimals, Overlay.FlowingGraphs, Overlay.Look };
-            if (!BoxDesigns.IsSmall(Design))       // the highest and lowest beside it, and the Hot Spot's lead over the core
+            if (NewDesign != null || !BoxDesigns.IsSmall(Design))       // the highest and lowest beside it, and the Hot Spot's lead over the core
             {
                 foreach (var trend in Box?.Tile?.Trend is { } shown ? new[] { shown } : Overlay.PinTrends.ToArray())
                 {

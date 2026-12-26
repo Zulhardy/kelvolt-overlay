@@ -1,0 +1,246 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Media;
+using Wv2Overlay.Display;
+using Wv2Overlay.Settings;
+
+namespace Wv2Overlay.Ui
+{
+    /// <summary>
+    /// The words on a tile that arranges itself. What does not fit at a readable size is left out: first the unit, then the highest and lowest, then the name.
+    /// </summary>
+    public sealed partial class BoxArt
+    {
+        /// <summary>The largest number on a tile, and the size from which a number gives up its unit rather than shrink further.</summary>
+        private const double LargestNumber = 88, NumberWithUnit = 24;
+
+        /// <summary>The least height for a name above a number.</summary>
+        private const double TwoLines = 33;
+
+        /// <summary>For the tests: keeps <see cref="Written"/>.</summary>
+        internal static bool RecordText { get; set; }
+
+        /// <summary>Every text of the last drawing, with the area its letters cover and its size, in pixels on the screen. Empty unless <see cref="RecordText"/> is on.</summary>
+        internal IReadOnlyList<(string Text, Rect Area, double Size)> Written => _written.SelectMany(layer => layer).ToList();
+
+        private readonly List<(string Text, Rect Area, double Size)>[] _written = { new(), new(), new() };      // the box itself, the meters, the moving lines
+        private int _layer;
+
+        private void StartLayer(int layer)
+        {
+            _layer = layer;
+            _written[layer].Clear();
+        }
+
+        private readonly Dictionary<(string, double, Brush, Brush?, double), FormattedText> _laidOut = new();
+        private readonly Dictionary<string, double> _widths = new();
+
+        /// <summary>
+        /// Text with its capitals centred on <paramref name="y"/>, in the size asked for or, below <see cref="TileLayout.LeastText"/>, not at all.
+        /// The place is on the tile itself: with a transform of your own around it, <see cref="Written"/> would be wrong.
+        /// </summary>
+        /// <param name="first">The colour of the first letter, for the arrow before a number.</param>
+        private void Write(DrawingContext dc, string text, double x, double y, double size, Brush brush, TextAlignment side = TextAlignment.Center, Brush? first = null)
+        {
+            if (text.Length == 0 || !(size >= TileLayout.LeastText)) return;
+            var key = (text, size, brush, first, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            if (!_laidOut.TryGetValue(key, out var f))
+            {
+                f = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, brush, key.PixelsPerDip);
+                if (first != null) f.SetForegroundBrush(first, 0, 1);
+                if (_laidOut.Count >= 600) _laidOut.Clear();
+                _laidOut[key] = f;
+            }
+            var at = new Point(side == TextAlignment.Left ? x : side == TextAlignment.Right ? x - f.Width : x - f.Width / 2, y + size * 0.35 - f.Baseline);
+            dc.DrawText(f, at);
+            if (!RecordText) return;
+            double zoom = Canvas.Zoom, bottom = at.Y + f.Height + f.OverhangAfter;
+            var letters = new Rect(at.X + f.OverhangLeading, bottom - f.Extent, Math.Max(0, f.Width - f.OverhangLeading - f.OverhangTrailing), f.Extent);
+            letters.Scale(zoom, zoom);
+            _written[_layer].Add((text, letters, size * zoom));
+        }
+
+        /// <summary>How wide a text is for each unit of its size.</summary>
+        private double WidthOf(string text)
+        {
+            if (!_widths.TryGetValue(text, out double width))
+            {
+                if (_widths.Count >= 600) _widths.Clear();
+                _widths[text] = width = BarLayout.Measure(text, 100) / 100;
+            }
+            return width;
+        }
+
+        /// <summary>The size at which a text fits a width, and no larger than <paramref name="most"/>.</summary>
+        private double Fit(string text, double width, double most) => text.Length == 0 ? most : Math.Min(most, width / WidthOf(text));
+
+        /// <summary>The names a tile can show, the fullest first. A name the user gave is never swapped for a short one.</summary>
+        private IReadOnlyList<string> NamesOf(TileViewModel t, string id)
+        {
+            var names = new List<string> { t.PinLabel };
+            int pin = id == "pinMax" ? Overlay!.Tiles.ToList().FindIndex(p => p.PinLabel == t.SubText) : -1;
+            if (pin >= 0) names.Insert(0, $"{t.PinLabel} \u00B7 P{pin + 1}");
+            if (ComponentCatalog.Find(id) is { } info && t.PinLabel == info.Title && info.Short != info.Title) names.Add(info.Short);
+            return names;
+        }
+
+        /// <summary>The reading of this tile; for the pins that of the highest one.</summary>
+        private Gauge Reading()
+        {
+            if (Box!.Tile is { Trend: { } trend } tile) return GaugeOf(tile, trend, Box.Id);
+            var pins = PinGauges();
+            int highest = PinStats.Of(pins.Select(p => p.Value).ToList()).MaxIndex;
+            if (highest >= 0) return pins[highest];
+            pins[0].Names = new[] { ComponentCatalog.Find("pins")!.Title };
+            return pins[0];
+        }
+
+        /// <summary>Where the words go on a tile that has nothing else, or has it behind them.</summary>
+        private static Rect PlainArea(double w, double h)
+        {
+            double pad = TileLayout.Place(w, h, false).Pad;
+            return new Rect(pad, pad * 0.4, Math.Max(0, w - pad * 2), Math.Max(0, h - pad * 0.8));
+        }
+
+        /// <summary>The name, the number, and under them the highest and lowest where the tile has room, as large as the area lets them.</summary>
+        /// <param name="ink">The colour of the number; its level's when left out.</param>
+        private void Words(DrawingContext dc, Gauge g, Rect area, Brush? ink = null)
+        {
+            var (width, height, _) = Canvas;
+            double block = Math.Min(area.Height, Math.Max(72, area.Width * 0.8) + 16), strip = Math.Clamp(block * 0.15, 16, 24);
+            if (area.Height < TwoLines + strip || !TileLayout.ShowsHighLow(width, height) || LineBelow(g, area.Width, strip * 0.78) is not { } below)
+            {
+                NameAndNumber(dc, g, area, ink ?? g.Ink, Soft);
+                return;
+            }
+            double top = area.Y + (area.Height - block) / 2, middle = area.X + area.Width / 2, y = top + block - strip / 2;
+            NameAndNumber(dc, g, new Rect(area.X, top, area.Width, block - strip), ink ?? g.Ink, Soft);
+            if (below.Low.Length == 0) { Write(dc, below.Text, middle, y, below.Size, Soft); return; }
+            double left = middle - (WidthOf(below.Text) + BetweenEnds + WidthOf(below.Low)) * below.Size / 2;
+            Write(dc, below.Text, left, y, below.Size, Soft, TextAlignment.Left, HighBrush);
+            Write(dc, below.Low, left + (WidthOf(below.Text) + BetweenEnds) * below.Size, y, below.Size, Soft, TextAlignment.Left, LowBrush);
+        }
+
+        /// <summary><see cref="AlarmFace"/> for a tile that arranges itself; for the pins, those of the pin that alarms.</summary>
+        private void AlarmWords(DrawingContext dc, TileViewModel alarm, Rect area)
+        {
+            double shown = Math.Clamp(2 * alarm.Glow - 1, 0, 1);
+            if (shown <= 0 || alarm.AlarmBrush == null) return;
+            var ink = TextOn(alarm.AlarmBrush);
+            dc.PushOpacity(shown);
+            NameAndNumber(dc, Box!.Tile != null ? Reading() : PinGauges()[Overlay!.Tiles.ToList().IndexOf(alarm)], area, ink, ink);
+            dc.Pop();
+        }
+
+        /// <summary>The space between the highest and the lowest, for each unit of their size.</summary>
+        private const double BetweenEnds = 0.8;
+
+        /// <summary>What stands under the number: the highest and lowest, or why there is no number, or which check fails. Null when there is nothing, or no room.</summary>
+        private (string Text, string Low, double Size)? LineBelow(Gauge g, double width, double most)
+        {
+            if (double.IsNaN(g.Value) || g.Trend == Overlay!.Checks.Trend)
+            {
+                var (note, size) = Shortened(g.Caption, width, most);
+                return note.Length > 0 ? (note, "", size) : null;
+            }
+            foreach (var (high, low) in Ends(g))
+            {
+                double size = Math.Min(most, width / (WidthOf(high) + BetweenEnds + WidthOf(low)));
+                if (size >= TileLayout.LeastText) return (high, low, size);
+            }
+            return null;
+        }
+
+        /// <summary>The highest and lowest as they are written, the fullest first; for the imbalance they are its two pins.</summary>
+        private IEnumerable<(string High, string Low)> Ends(Gauge g)
+        {
+            if (g.Trend == Overlay!.PinImbalance.Trend)
+            {
+                var pins = PinStats.Of(Overlay.Tiles.Select(t => t.Value).ToList());
+                if (pins.MaxIndex < 0) yield break;
+                string high = $"\u25B2 P{pins.MaxIndex + 1}", low = $"\u25BC P{pins.MinIndex + 1}";
+                yield return ($"{high} {Number(g.Trend, pins.MaxA)}", $"{low} {Number(g.Trend, pins.MinA)}");
+                yield return (high, low);
+            }
+            else if (!double.IsNaN(g.Trend.History.Max))
+                yield return ("\u25B2 " + Number(g.Trend, g.Trend.History.Max), "\u25BC " + Number(g.Trend, g.Trend.History.Min));
+        }
+
+        /// <summary>The name above the number, or on one line with it in a low area.</summary>
+        private void NameAndNumber(DrawingContext dc, Gauge g, Rect area, Brush ink, Brush soft)
+        {
+            double w = area.Width, h = area.Height, middle = area.X + w / 2;
+            if (h < TwoLines || Canvas.Height < TileLayout.OneLineBelow)
+            {
+                double most = Math.Clamp(h * 0.95, 12, 26), y = area.Y + h / 2;
+                var (name, size) = NameFor(g, w * 0.5, Math.Clamp(h * 0.62, 11, 16));
+                double left = w - WidthOf(name) * size - 8;
+                if (name.Length == 0 || left < WidthOf(g.Number) * 13) { WriteNumber(dc, g, middle, y, w, most, TextAlignment.Center, ink, soft); return; }
+                Write(dc, name, area.X, y, size, soft, TextAlignment.Left);
+                WriteNumber(dc, g, area.Right, y, left, most, TextAlignment.Right, ink, soft);
+                return;
+            }
+            var (title, titleSize) = NameFor(g, w, Math.Clamp(h * 0.2, 11.5, 20));
+            double above = titleSize * 1.25, room = Math.Min((h - above) * 0.95, LargestNumber), number = NumberFor(g, w, room).Size * 1.02;
+            double top = area.Y + (h - above - number) / 2;
+            Write(dc, title, middle, top + titleSize * 0.6, titleSize, soft);
+            WriteNumber(dc, g, middle, top + above + number / 2, w, room, TextAlignment.Center, ink, soft);
+        }
+
+        /// <summary>The fullest name that fits at a comfortable size, else at the least one, else cut short; empty when not even that fits.</summary>
+        private (string Text, double Size) NameFor(Gauge g, double width, double most)
+        {
+            foreach (double least in new[] { Math.Min(most, 12), TileLayout.LeastText })
+                foreach (string name in g.Names)
+                    if (Fit(name, width, most) is var size && size >= least) return (name, size);
+            return Shortened(g.Names[^1], width, most);
+        }
+
+        /// <summary>A text as large as fits, or cut short with "…" when it would get too small; empty when fewer than three letters would be left.</summary>
+        private (string Text, double Size) Shortened(string text, double width, double most)
+        {
+            double size = Fit(text, width, most);
+            if (size >= TileLayout.LeastText) return (text, size);
+            for (int letters = text.Length - 1; letters >= 3; letters--)
+            {
+                string cut = text[..letters].TrimEnd() + "\u2026";
+                if (WidthOf(cut) * TileLayout.LeastText <= width) return (cut, TileLayout.LeastText);
+            }
+            return ("", 0);
+        }
+
+        /// <summary>The size of a number and what is left of its unit: all of it, just the degree sign, or nothing.</summary>
+        private (string Unit, double Size, double UnitSize) NumberFor(Gauge g, double width, double most)
+        {
+            double number = WidthOf(g.Number);
+            bool measured = !double.IsNaN(g.Value) && g.Unit.Length > 0 && g.Unit != g.Names[0];      // the unit of FPS is its name
+            if (measured)
+                foreach (string unit in g.Unit == "\u00B0C" ? new[] { "\u00B0C", Degree } : new[] { g.Unit })
+                {
+                    double share = unit == Degree ? 0.8 : 0.55, space = SpaceBefore(unit), wide = WidthOf(unit), limit = unit == g.Unit ? most : Math.Min(most, NumberWithUnit);
+                    double size = Math.Min(limit, width / (number + space + share * wide));
+                    if (size * share < TileLayout.LeastText) size = Math.Min(limit, (width - TileLayout.LeastText * wide) / (number + space));      // the unit shrinks no further
+                    if (size >= Math.Min(most, NumberWithUnit)) return (unit, size, Math.Max(size * share, TileLayout.LeastText));
+                }
+            return ("", Math.Min(measured ? Math.Min(most, NumberWithUnit) : most, width / number), 0);
+        }
+
+        private const string Degree = "\u00B0";
+
+        /// <summary>The space between a number and its unit, for each unit of the number's size.</summary>
+        private static double SpaceBefore(string unit) => unit is Degree or "" ? 0 : 0.1;
+
+        private void WriteNumber(DrawingContext dc, Gauge g, double x, double y, double width, double most, TextAlignment side, Brush ink, Brush soft)
+        {
+            var (unit, size, unitSize) = NumberFor(g, width, most);
+            double number = WidthOf(g.Number) * size, space = SpaceBefore(unit) * size, all = number + space + WidthOf(unit) * unitSize;
+            double left = side == TextAlignment.Right ? x - all : x - all / 2;
+            Write(dc, g.Number, left, y, size, ink, TextAlignment.Left);
+            double unitY = unit == Degree ? y - size * 0.08 : y + (size - unitSize) * 0.35;      // the degree sign hangs high, any other unit stands on the number's line
+            Write(dc, unit, left + number + space, unitY, unitSize, unit == Degree ? ink : soft, TextAlignment.Left);
+        }
+    }
+}

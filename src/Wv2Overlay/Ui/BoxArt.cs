@@ -42,6 +42,17 @@ namespace Wv2Overlay.Ui
         public static readonly DependencyProperty SwappedProperty = Register(nameof(Swapped), false);
         public bool Swapped { get => (bool)GetValue(SwappedProperty); set => SetValue(SwappedProperty, value); }
 
+        /// <summary>How large the overlay is drawn; see <see cref="TileLayout.Canvas"/>.</summary>
+        public static readonly DependencyProperty ScaleProperty = Register(nameof(Scale), 1.0);
+        public double Scale { get => (double)GetValue(ScaleProperty); set => SetValue(ScaleProperty, value); }
+
+        private TileDesign? _newDesign;
+        /// <summary>Draws the box in one of the designs that arrange themselves, instead of <see cref="Design"/>. Only until the app switches to them.</summary>
+        internal TileDesign? NewDesign { get => _newDesign; set { _newDesign = value; InvalidateVisual(); } }
+
+        /// <summary>The size such a design is laid out in.</summary>
+        private (double Width, double Height, double Zoom) Canvas => TileLayout.Canvas(ActualWidth, ActualHeight, Scale);
+
         /// <summary>Changes on every glide frame; only a box that shows a graph follows it, and of that box only the moving lines are drawn again.</summary>
         public static readonly DependencyProperty GlideRevisionProperty = DependencyProperty.Register(
             nameof(GlideRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt art && art.RedrawsOnGlide) art.DrawGraphs(); }));
@@ -91,7 +102,7 @@ namespace Wv2Overlay.Ui
         public int GlideRevision { get => (int)GetValue(GlideRevisionProperty); set => SetValue(GlideRevisionProperty, value); }
 
         /// <summary>True when this box's design draws a graph or fans, which move on every glide frame.</summary>
-        public bool RedrawsOnGlide => BoxDesigns.ShowsGraph(Design) || BoxDesigns.ShowsFans(Design);
+        public bool RedrawsOnGlide => NewDesign != null ? _movingParts.Count > 0 : BoxDesigns.ShowsGraph(Design) || BoxDesigns.ShowsFans(Design);
 
         /// <summary>
         /// The lines that glide have a layer of their own on top of the box. Everything else (background, title, numbers, grid) is drawn only when a reading
@@ -113,20 +124,31 @@ namespace Wv2Overlay.Ui
         protected override Visual GetVisualChild(int index) => index == 0 ? _meters : index == 1 ? _moving : throw new ArgumentOutOfRangeException(nameof(index));
 
         /// <summary>Draws the moving lines where they are now; what they need was worked out by the last full drawing of the box.</summary>
-        private void DrawGraphs() => DrawLayer(_moving, _movingParts);
+        private void DrawGraphs() { StartLayer(2); DrawLayer(_moving, _movingParts); }
 
-        private void DrawMeters() => DrawLayer(_meters, _meterParts);
+        private void DrawMeters() { StartLayer(1); DrawLayer(_meters, _meterParts); }
 
         private void DrawLayer(DrawingVisual layer, List<Action<DrawingContext>> parts)
         {
             using var dc = layer.RenderOpen();
             if (parts.Count == 0 || Box == null || Overlay == null || ActualHeight <= 0) return;
-            double scale = ActualHeight / CanvasHeight, opacity = PinsApart ? 1 : Overlay.FadeOf(Box.Tile).Content * DesignLeft(Overlay.AlarmTile(Box.Tile));
-            dc.PushTransform(new ScaleTransform(scale, scale));      // no rounded corners to cut here: every line keeps inside its graph
+            double scale = NewDesign != null ? Canvas.Zoom : ActualHeight / CanvasHeight, opacity = PinsApart ? 1 : Overlay.FadeOf(Box.Tile).Content * DesignLeft(Overlay.AlarmTile(Box.Tile));
+            dc.PushTransform(new ScaleTransform(scale, scale));      // no rounded corners to cut for the old designs: every line keeps inside its graph
+            if (NewDesign != null) dc.PushClip(Outside());
             if (opacity < 1) dc.PushOpacity(opacity);
             foreach (var part in parts) part(dc);
             if (opacity < 1) dc.Pop();
+            if (NewDesign != null) dc.Pop();
             dc.Pop();
+        }
+
+        /// <summary>The outline of a tile that arranges itself, on its own canvas.</summary>
+        private Geometry Outside()
+        {
+            var (width, height, _) = Canvas;
+            var outline = new RectangleGeometry(new Rect(0, 0, width, height), Corner, Corner);
+            outline.Freeze();
+            return outline;
         }
 
         /// <summary>Scales to the canvas and rounds the corners; returns the canvas width. Ends with two pops.</summary>
@@ -188,18 +210,20 @@ namespace Wv2Overlay.Ui
             _movingParts.Clear();
             _meterParts.Clear();
             _glowPainted = GlowNow();
-            _painted = Stands && Box != null && Overlay != null ? Showing() : "";
+            StartLayer(0);
             Paint(dc);
+            _painted = Stands && Box != null && Overlay != null ? Showing() : "";
             DrawMeters();
             DrawGraphs();
         }
 
         /// <summary>True when each pin is a tile of its own, faded by itself.</summary>
-        private bool PinsApart => Design == BoxDesign.PinTiles && Box!.Tile == null;
+        private bool PinsApart => NewDesign == null && Design == BoxDesign.PinTiles && Box!.Tile == null;
 
         private void Paint(DrawingContext dc)
         {
             if (Box == null || Overlay == null || ActualWidth <= 0 || ActualHeight <= 0) return;
+            if (NewDesign is { } design) { PaintTile(dc, design); return; }
             var fade = Overlay.FadeOf(Box.Tile);
             double width = Begin(dc);
             var alarm = Overlay.AlarmTile(Box.Tile);
@@ -243,6 +267,39 @@ namespace Wv2Overlay.Ui
             else if (Design >= BoxDesign.MFill) PaintMedium(dc, width);
             else PaintPanel(Design, 0, width, width);
             dc.Pop(); dc.Pop(); dc.Pop();
+        }
+
+        /// <summary>A tile that arranges itself: background, alarm and fading, as for the other designs, with the design in between.</summary>
+        private void PaintTile(DrawingContext dc, TileDesign design)
+        {
+            var (width, height, zoom) = Canvas;
+            var all = new Rect(0, 0, width, height);
+            var fade = Overlay!.FadeOf(Box!.Tile);
+            var alarm = Overlay.AlarmTile(Box.Tile);
+            dc.PushTransform(new ScaleTransform(zoom, zoom));
+            dc.PushClip(Outside());
+            dc.PushOpacity(fade.Box);
+            dc.DrawRectangle(Look == BoxLook.Flat ? BoxBrush : ShadedBox, null, all);
+            dc.Pop();
+            Glow(dc, alarm, all);
+            AlarmWords(dc, alarm, PlainArea(width, height));
+            double shown = fade.Content * DesignLeft(alarm);
+            if (shown > 0)
+            {
+                dc.PushOpacity(shown);
+                PaintDesign(dc, design, width, height);
+                dc.Pop();
+            }
+            dc.Pop(); dc.Pop();
+        }
+
+        /// <summary>Draws a design on a canvas of this size: what stands still at once, the rest as parts of the meters' or the moving layer.</summary>
+        private void PaintDesign(DrawingContext dc, TileDesign design, double w, double h)
+        {
+            switch (design)
+            {
+                default: Words(dc, Reading(), PlainArea(w, h)); break;      // Number, and whatever has no painter yet
+            }
         }
 
         private string Number(ReadingTrend trend, double v) => Format(trend.Unit, Overlay!.Decimals, v);

@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The narrowest canvas the Large designs are laid out for; a narrower box gets the same design, smaller.</summary>
         private const double NarrowestLarge = 480;
         private static readonly Brush Panel = FaultViewModel.Frozen("#B005080A"), Well = FaultViewModel.Frozen("#730C1C26"), Span = FaultViewModel.Frozen("#59FFFFFF"),
-            Scale = FaultViewModel.Frozen("#B9C9D9"), Pointer = FaultViewModel.Frozen("#FF5A4D");
+            ScaleInk = FaultViewModel.Frozen("#B9C9D9"), Pointer = FaultViewModel.Frozen("#FF5A4D");
 
         /// <summary>The ten designs of a Large box, all of them shapes only a wide box can take.</summary>
         private void PaintLarge(DrawingContext dc, double width)
@@ -151,7 +151,7 @@ namespace Wv2Overlay.Ui
                     Text(dc, Number(g.Trend, g.High), bottom.Right, 95, 10, Dim, rightAligned: true);
                     Text(dc, $"white mark = {word} {Write(g, worst)}", w - 8, 12, 11, Soft, 220, rightAligned: true);
                     Text(dc, g.ValueText, w - 8, 52, 24, g.Ink, 100, rightAligned: true);
-                    Text(dc, Write(g, average), w - 8, 78, 13, Scale, 90, rightAligned: true);
+                    Text(dc, Write(g, average), w - 8, 78, 13, ScaleInk, 90, rightAligned: true);
                     break;
                 }
                 case BoxDesign.LGauge:
@@ -293,7 +293,7 @@ namespace Wv2Overlay.Ui
                         Ring(dc, g, centre, radius, 7);
                         Text(dc, g.ValueText, cx, centre.Y, 13, g.Ink, radius * 1.6);
                         Text(dc, g.Name, cx, 82, 11, Soft);
-                        Text(dc, "highest " + Number(g.Trend, history.Max), cx, 95, 10, Scale, column - 4);
+                        Text(dc, "highest " + Number(g.Trend, history.Max), cx, 95, 10, ScaleInk, column - 4);
                         break;
                     }
                     case BoxDesign.LTuner:
@@ -370,12 +370,12 @@ namespace Wv2Overlay.Ui
                 dc.DrawRectangle(g.ZoneColour(level), null, new Rect(x + from * width, y - 10, (to - from) * width, 10));
                 dc.Pop();
             }
-            dc.DrawLine(new Pen(Scale, 1.5), new Point(x, y), new Point(x + width, y));
+            dc.DrawLine(new Pen(ScaleInk, 1.5), new Point(x, y), new Point(x + width, y));
             for (int i = 0; i <= 50; i++)
             {
                 double at = x + i * width / 50;
                 bool major = i % 5 == 0;
-                dc.DrawLine(new Pen(Scale, major ? 1.5 : 0.8), new Point(at, y), new Point(at, y + (major ? 9 : 5)));
+                dc.DrawLine(new Pen(ScaleInk, major ? 1.5 : 0.8), new Point(at, y), new Point(at, y + (major ? 9 : 5)));
                 if (major) Text(dc, Number(g.Trend, g.Low + (g.High - g.Low) * i / 50), at, y + 19, 10, Dim);
             }
         }

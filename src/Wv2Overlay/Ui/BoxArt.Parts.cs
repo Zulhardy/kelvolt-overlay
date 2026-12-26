@@ -37,8 +37,14 @@ namespace Wv2Overlay.Ui
         private sealed class Gauge
         {
             public required string Name { get; init; }
+            /// <summary>The names a tile that arranges itself chooses from, the fullest first.</summary>
+            public IReadOnlyList<string> Names { get => _names ??= new[] { Name }; set => _names = value; }
+            private IReadOnlyList<string>? _names;
             public string Caption { get; init; } = "";
             public required string ValueText { get; init; }
+            public string Unit => Trend.Unit;
+            /// <summary>The value without its unit.</summary>
+            public string Number => Unit.Length > 0 && ValueText.EndsWith(" " + Unit, StringComparison.Ordinal) ? ValueText[..^(Unit.Length + 1)] : ValueText;
             public double Value { get; init; }
             public double Low { get; init; }
             public double High { get; init; }
@@ -72,6 +78,7 @@ namespace Wv2Overlay.Ui
             return new Gauge
             {
                 Name = t.PinLabel,
+                Names = NamesOf(t, id),
                 Caption = t.SubText,
                 Value = trend.Value,
                 ValueText = clock != null ? WithUnit(trend, trend.Value) : t.ValueText,
@@ -89,6 +96,7 @@ namespace Wv2Overlay.Ui
             return Overlay.Tiles.Select((t, i) => new Gauge
             {
                 Name = "P" + (i + 1),
+                Names = new[] { t.PinLabel, "P" + (i + 1) },
                 Value = t.Value,
                 ValueText = double.IsNaN(t.Value) ? "\u2014" : Format("A", Overlay.Decimals, t.Value),
                 Low = 0,
