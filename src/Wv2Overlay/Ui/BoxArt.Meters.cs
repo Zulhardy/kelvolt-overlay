@@ -49,7 +49,7 @@ namespace Wv2Overlay.Ui
                     double thick = OutlineWidth(w, h), edge = Math.Max(plain.Y, thick);
                     double side = h < 60 ? 12 : Math.Max(plain.X, thick + 3);      // in a low tile the words are level with the round corners
                     var inside = new Rect(side, edge, Math.Max(0, w - side * 2), Math.Max(0, h - edge * 2));
-                    if (h < LowestOutline || WidthOf(g.Number) * TileLayout.LeastText > inside.Width) { Words(dc, g, plain); break; }      // the words need the edge for themselves
+                    if (h < LowestOutline || WidthOf(g.Number) * TileLayout.LeastText > inside.Width || !KeepsName(g, inside, plain)) { Words(dc, g, plain); break; }      // the words need the edge for themselves
                     Words(dc, g, inside);
                     Moving(new Rect(0, 0, w, h));
                     break;
@@ -96,9 +96,9 @@ namespace Wv2Overlay.Ui
         private bool HoldsWords(Gauge g, Rect area)
         {
             double name = WidthOf(g.Names[^1]), number = Widest(g);
-            if (area.Height >= TwoLines && Canvas.Height >= TileLayout.OneLineBelow) return Math.Max(Math.Min(name * 11, 60), number * 12) <= area.Width;
+            if (!OneLine(area)) return Math.Max(Math.Min(name * 11, 60), number * 12) <= area.Width;
             name *= Math.Clamp(area.Height * 0.62, 11, 16);
-            return Math.Max(name * 2, name + 8 + number * 13) <= area.Width;
+            return Math.Max(name * 2, name + NameGap + number * NumberBesideName) <= area.Width;
         }
 
         /// <summary>The width of the number for each unit of its size, or of the top of the scale: a tile must not rearrange itself when 99 becomes 100.</summary>
@@ -126,7 +126,7 @@ namespace Wv2Overlay.Ui
                     var style = g.Style;
                     double left = Headroom(g.Shown(), style.Warning.On ? style.Warning.Limit : null, g.Low, g.High, style.HigherIsWorse);
                     Pill(dc, BoxLook.Flat, Track, r);
-                    Pill(dc, g.Look, g.Colour, new Rect(r.X, r.Y, r.Width * left, r.Height));
+                    FilledTo(dc, g, r, r.Width * left);
                     break;
                 }
                 case TileDesign.Ring:
@@ -149,6 +149,18 @@ namespace Wv2Overlay.Ui
 
         /// <summary>A filled bar with round ends.</summary>
         private static void Pill(DrawingContext dc, BoxLook look, Brush brush, Rect r) => Lit(dc, look, brush, r, Math.Min(r.Width, r.Height) / 2);
+
+        /// <summary>A track with round ends, filled this far from the left. A short fill keeps the shape of the track's end.</summary>
+        private static void FilledTo(DrawingContext dc, Gauge g, Rect track, double length)
+        {
+            if (length <= 0) return;
+            if (length >= track.Height) { Pill(dc, g.Look, g.Colour, new Rect(track.X, track.Y, length, track.Height)); return; }
+            double round = track.Height / 2;
+            var fill = Geometry.Combine(new RectangleGeometry(track, round, round), new RectangleGeometry(new Rect(track.X + length - track.Height, track.Y, track.Height, track.Height), round, round),
+                GeometryCombineMode.Intersect, null);
+            if (g.Look == BoxLook.Glow) dc.DrawGeometry(Halo(g.Colour), new Pen(Halo(g.Colour), 5), fill);
+            dc.DrawGeometry(Shade(g.Look, g.Colour), null, fill);
+        }
 
         /// <summary>The colour blocks behind the number: one in the level's colour or, where low is bad, a band for each zone the reading has reached.</summary>
         private static IEnumerable<(Rect Area, Brush Colour)> Bands(Gauge g, Rect r)

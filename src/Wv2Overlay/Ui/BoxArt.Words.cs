@@ -178,24 +178,41 @@ namespace Wv2Overlay.Ui
         /// <summary>The name above the number, or on one line with it in a low area. The number alone where the name does not fit, and nothing where the number does not.</summary>
         private void NameAndNumber(DrawingContext dc, Gauge g, Rect area, Brush ink, Brush soft)
         {
+            var (name, nameSize) = NameIn(g, area);
             double w = area.Width, h = area.Height, middle = area.X + w / 2, spare = Math.Max(0, Math.Min(area.X, Canvas.Width - area.Right) - 1);
-            if (h < TwoLines || Canvas.Height < TileLayout.OneLineBelow)
+            if (OneLine(area))
             {
                 double most = Math.Clamp(h * 0.95, 12, 26), y = area.Y + h / 2;
-                var (name, size) = NameFor(g, w * 0.5, Math.Clamp(h * 0.62, 11, 16));
-                double left = w - WidthOf(name) * size - 8;
-                if (name.Length == 0 || left < WidthOf(g.Number) * 13) { WriteNumber(dc, NumberFor(g, w, most, spare), middle, y, TextAlignment.Center, ink, soft); return; }
-                Write(dc, name, area.X, y, size, soft, TextAlignment.Left);
-                WriteNumber(dc, NumberFor(g, left, most, 0), area.Right, y, TextAlignment.Right, ink, soft);
+                if (name.Length == 0) { WriteNumber(dc, NumberFor(g, w, most, spare), middle, y, TextAlignment.Center, ink, soft); return; }
+                Write(dc, name, area.X, y, nameSize, soft, TextAlignment.Left);
+                WriteNumber(dc, NumberFor(g, w - WidthOf(name) * nameSize - NameGap, most, 0), area.Right, y, TextAlignment.Right, ink, soft);
                 return;
             }
-            var (title, titleSize) = NameFor(g, w, Math.Clamp(h * 0.2, 11.5, 20));
-            double above = titleSize * 1.25;
+            double above = nameSize * 1.25;
             var number = NumberFor(g, w, Math.Min((h - above) * 0.95, LargestNumber), spare);
             if (number.Text.Length == 0) return;
             double tall = number.Size * 1.02, top = area.Y + (h - above - tall) / 2;
-            Write(dc, title, middle, top + titleSize * 0.6, titleSize, soft);
+            Write(dc, name, middle, top + nameSize * 0.6, nameSize, soft);
             WriteNumber(dc, number, middle, top + above + tall / 2, TextAlignment.Center, ink, soft);
+        }
+
+        /// <summary>On one line: the least space between the name and the number, and the size of the number that the name leaves room for.</summary>
+        private const double NameGap = 8, NumberBesideName = 13;
+
+        private bool OneLine(Rect area) => area.Height < TwoLines || Canvas.Height < TileLayout.OneLineBelow;
+
+        /// <summary>The name as it is written in an area. On one line it shrinks, and is then left out, to leave the number its room.</summary>
+        private (string Text, double Size) NameIn(Gauge g, Rect area)
+        {
+            double w = area.Width, h = area.Height;
+            return OneLine(area) ? NameFor(g, Math.Min(w * 0.5, w - NameGap - WidthOf(g.Number) * NumberBesideName), Math.Clamp(h * 0.62, 11, 16)) : NameFor(g, w, Math.Clamp(h * 0.2, 11.5, 20));
+        }
+
+        /// <summary>Whether the name is as complete here as in the other area; a full name and a short one count the same.</summary>
+        private bool KeepsName(Gauge g, Rect area, Rect other)
+        {
+            string here = NameIn(g, area).Text, there = NameIn(g, other).Text;
+            return g.Names.Contains(here) || !g.Names.Contains(there) && (here.Length > 0 || there.Length == 0);
         }
 
         /// <summary>The fullest name that fits at a comfortable size, else at the least one, else cut short; empty when not even that fits.</summary>
