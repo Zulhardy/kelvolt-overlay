@@ -25,6 +25,7 @@ namespace Wv2Overlay.Ui
         {
             if (Box!.Tile != null || design is >= TileDesign.Flow and <= TileDesign.BehindTheNumber or >= TileDesign.Arrow) return false;
             var (width, height, _) = Canvas;
+            if (HoldsDesign && (design != TileDesign.LowNowHigh || height >= PinLine * 3)) return true;
             if (Box.SizedByBox) (width, height) = TileLayout.WithMargin(width, height, Scale);
             return TileLayout.SixPins(width, height, Box.SizedByBox);
         }
@@ -57,8 +58,17 @@ namespace Wv2Overlay.Ui
             foreach (var grid in TileLayout.PinGrids(w, h, shape))      // the picture has room in another grid before it is left out
             {
                 Arrange(grid);
-                if (design == TileDesign.LowNowHigh && cells[0].Height >= PinLine * 4) { PinLines(dc, pins, texts, cells); return; }
+                if (design == TileDesign.LowNowHigh && cells[0].Height >= PinLine * 4 && !(HoldsDesign && cells[0].Width < 20)) { PinLines(dc, pins, texts, cells); return; }
                 if ((place = PlaceOfPin(design, cells[0].Width, cells[0].Height, texts.Max(WidthOf))) != null) break;
+            }
+            bool narrow = HoldsDesign && (place == null || cells[0].Width < (design == TileDesign.Fill ? 20 : NarrowPin) && design != TileDesign.Outline);
+            if (narrow)      // side by side up to the edges; the name goes before the picture does
+            {
+                cells = Enumerable.Range(0, 6).Select(i => new Rect(2 + i * (w - 4) / 6, 1, (w - 4) / 6, h - 2)).ToArray();
+                (texts, _) = Alike(numbers, cells[0].Width - 1, LargestNumber);
+                if (design == TileDesign.LowNowHigh) { PinLines(dc, pins, texts, cells, named: cells[0].Height >= PinLine * 4); return; }
+                var (wide, high, most) = (cells[0].Width, cells[0].Height, texts.Max(WidthOf));
+                place = (wide >= NarrowPin ? PlaceOfPin(design, wide, high, most) : null) ?? PlaceOfNarrowPin(design, wide, high, most);
             }
             if (place == null) Arrange(TileLayout.PinGrid(w, h));
             double widest = texts.Max(WidthOf);
@@ -79,6 +89,26 @@ namespace Wv2Overlay.Ui
                 cells = PinCells(w, h, grid);
                 (texts, _) = Alike(numbers, cells[0].Width - 3, LargestNumber);
             }
+        }
+
+        /// <summary>A pin narrower than this has no room for a strip of lights or a tube under its name and number.</summary>
+        private const double NarrowPin = 28;
+
+        /// <summary>A pin of the smallest Medium tile: its number and, in the rest of the height, its picture. Its name too where that leaves the picture enough, or the picture is only a strip.</summary>
+        private static PinPlace PlaceOfNarrowPin(TileDesign design, double w, double h, double widest)
+        {
+            double strip = design switch { TileDesign.Number => 0, TileDesign.Marker => 9, _ => 7 };
+            if (design is TileDesign.Number or TileDesign.Marker or TileDesign.Headroom && h - strip - 1 >= PinWords)
+                return NameOverNumber(new Rect(0, 0, w, h - strip - 1), widest) with { Width = w - 1, Picture = strip == 0 ? default : new Rect(1.5, h - strip, w - 3, strip) };
+            double frame = w < NarrowPin ? 5 : 10;      // of both sides together
+            if (design == TileDesign.Outline && widest * TileLayout.LeastText <= w - frame)      // it goes round the number
+                return new PinPlace(w / 2, w - frame, 0, 0, h / 2, Math.Clamp(h - frame, TileLayout.LeastText, 24), new Rect(0.5, 0, w - 1, h));
+            double number = Math.Clamp(Math.Min(h * 0.36, (w - 3) / widest), TileLayout.LeastText, 24), room = h - number * 0.95, name = TileLayout.LeastText;
+            bool named = room - name * 1.1 >= 22;
+            double top = named ? name * 1.1 : 0;
+            room -= top;
+            double high = Math.Min(room, design switch { TileDesign.Marker => 10, TileDesign.Headroom => 8, _ => room }), wide = Math.Min(w - 3, design == TileDesign.Thermometer && high >= 18 ? 10 : 24);
+            return new PinPlace(w / 2, w - 1, name * 0.5, named ? name : 0, h - number * 0.45, number, new Rect((w - wide) / 2, top + (room - high) / 2, wide, high), high >= 18);
         }
 
         /// <summary>The parts of the tile for the six pins, row by row.</summary>
@@ -102,6 +132,7 @@ namespace Wv2Overlay.Ui
             {
                 string format = "F" + decimals;
                 yield return values.Select(v => double.IsNaN(v) ? "\u2014" : v.ToString(format, CultureInfo.InvariantCulture)).ToArray();
+                if (decimals == 1) yield return values.Select(v => double.IsNaN(v) ? "\u2014" : v.ToString(v < 9.95 ? "F1" : "F0", CultureInfo.InvariantCulture)).ToArray();      // 10 is as wide as 9.9
             }
         }
 
@@ -189,6 +220,7 @@ namespace Wv2Overlay.Ui
                 dc.DrawRoundedRectangle(Track, null, r, 3, 3);
                 Lit(dc, g.Look, g.Colour, Along(r, upright, 0, g.Level), 3);
             }
+            else if (design == TileDesign.Outline && r.Width < NarrowPin) SmallFrame(dc, g, r);
             else Meter(dc, design, g, r);
         });
 
@@ -218,15 +250,15 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Four lines for each pin: its name, the lowest, the number now, the highest.</summary>
-        private void PinLines(DrawingContext dc, IReadOnlyList<Gauge> pins, string[] texts, Rect[] cells)
+        private void PinLines(DrawingContext dc, IReadOnlyList<Gauge> pins, string[] texts, Rect[] cells, bool named = true)
         {
-            double line = cells[0].Height / 4, width = cells[0].Width - 3;
+            double line = cells[0].Height / (named ? 4 : 3), width = cells[0].Width - 3;
             double size = Math.Clamp(Math.Min(line * 0.72, width / texts.Max(WidthOf)), TileLayout.LeastText, 17), small = Math.Clamp(size * 0.9, TileLayout.LeastText, 14);
             var (names, nameSize) = Alike(PinNames(pins), width, small);
             for (int i = 0; i < pins.Count; i++)
             {
-                double x = cells[i].X + cells[i].Width / 2, y = cells[i].Y + line / 2;
-                Write(dc, names[i], x, y, nameSize, Soft);
+                double x = cells[i].X + cells[i].Width / 2, y = cells[i].Y + line * (named ? 0.5 : -0.5);
+                if (named) Write(dc, names[i], x, y, nameSize, Soft);
                 Write(dc, texts[i + 6], x, y + line, small, LowBrush);
                 Write(dc, texts[i], x, y + line * 2, size, pins[i].Ink);
                 Write(dc, texts[i + 12], x, y + line * 3, small, HighBrush);
@@ -243,7 +275,7 @@ namespace Wv2Overlay.Ui
             Glide(pins);
             var (columns, rows) = TileLayout.PinGrid(w, h, 0.85);
             double gap = Math.Min(Math.Min(h, ShapeLayout.RoomyRow) * 6 / CanvasHeight, w / 50), wide = (w - gap * (columns - 1)) / columns, high = (h - gap * (rows - 1)) / rows;
-            double unit = high / CanvasHeight, corner = Math.Min(Math.Min(Corner, Corner * unit), wide / 4), room = wide - Math.Clamp(unit * 6, 3, 6);
+            double unit = high / CanvasHeight, corner = Math.Min(Math.Min(Corner, Corner * unit), wide / 4), room = wide - (HoldsDesign && wide < 24 ? 1 : Math.Clamp(unit * 6, 3, 6));
             bool low = high < 44;      // the name and the number would run together at their old places
             double nameY = high * (low ? 0.22 : 18 / CanvasHeight), numberY = high * (low ? 0.68 : 84 / CanvasHeight);
             var (names, _) = Alike(new[] { Overlay!.Tiles.Select(t => t.PinLabel).ToArray(), pins.Select(g => g.Names[^1]).ToArray() }, room, LargestNumber);

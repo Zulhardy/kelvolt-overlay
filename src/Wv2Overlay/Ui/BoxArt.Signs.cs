@@ -65,6 +65,12 @@ namespace Wv2Overlay.Ui
             var (name, size) = h >= NameAboveSign ? NameFor(g, all.Width, Math.Clamp(all.Height * 0.2, 10.5, 20)) : ("", 0);
             if (name.Length == 0 && NameIn(g, all).Text.Length > 0)
             {
+                var narrow = SignIn(h * tall, w * wide * 0.75);
+                if (HoldsDesign && narrow.Height >= LowestSign && NarrowLine(dc, g, new Rect(all.X, all.Y, all.Width - narrow.Width - gap, all.Height)))
+                {
+                    Put(all.Right - narrow.Width, h / 2 - narrow.Height / 2, narrow);
+                    return;
+                }
                 WordsOverBar(dc, g, w, h);
                 return;
             }
@@ -84,6 +90,17 @@ namespace Wv2Overlay.Ui
                 return;
             }
             WordsOverBar(dc, g, w, h);
+        }
+
+        /// <summary>The short name at the least size and the number in what is left of the line; false, and nothing drawn, when that does not fit.</summary>
+        private bool NarrowLine(DrawingContext dc, Gauge g, Rect area)
+        {
+            string name = g.Names[^1];
+            double least = TileLayout.LeastText, room = area.Width - WidthOf(name) * least - NameGap * 0.6, y = area.Y + area.Height / 2;
+            if (room < Widest(g) * least) return false;
+            Write(dc, name, area.X, y, least, Soft, TextAlignment.Left);
+            Write(dc, g.Number, area.Right, y, Fit(g.Number, room, Math.Clamp(area.Height * 0.95, 12, 26)), g.Ink, TextAlignment.Right);
+            return true;
         }
 
         /// <summary>The words, and under them a thin bar for how high the reading is. In a tile hardly higher than its number only the words.</summary>

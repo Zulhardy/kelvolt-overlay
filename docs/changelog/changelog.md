@@ -29,6 +29,14 @@
 ### Removed
 - **Overlay background** in the menu of a tile. It is in the menu of the overlay, with the wrench.
 
+## 2026-12-27 — Small medium tiles show the design you picked
+
+### Fixed
+- **Pins**: a medium or large tile shows all six pins in the smallest overlay too. It used to show only the highest pin, also with **Six tiles**. Where there is no room for the names, the six stand in order, pin 1 on the left. In the lowest tiles **Lowest, now, highest** still shows the highest pin alone.
+- **Flow**, **Wakes up** and **Limit in sight** are graphs in every medium and large tile. In a small overlay most readings had a small sign instead. The graph now goes under the name and number there.
+- **Lowest, now, highest** shows both numbers in every medium and large tile.
+- **Outline** goes round the tile for GPU RAM Temp and GPU RAM Clock too, and in low tiles these two show the picture of every other design instead of a thin line.
+
 ## 2026-12-27 — Drag readings between overlays from either side
 
 ### Changed

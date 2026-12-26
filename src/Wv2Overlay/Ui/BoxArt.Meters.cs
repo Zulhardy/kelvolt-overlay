@@ -49,7 +49,13 @@ namespace Wv2Overlay.Ui
                     double thick = OutlineWidth(w, h), edge = Math.Max(plain.Y, thick + Math.Clamp((h - TileLayout.OneLineBelow) * 0.28, 0, 2.5));      // clear of the edge, where that still leaves two lines
                     double side = h < 60 ? 12 : Math.Max(plain.X, thick + 3);      // in a low tile the words are level with the round corners
                     var inside = new Rect(side, edge, Math.Max(0, w - side * 2), Math.Max(0, h - edge * 2));
-                    if (h < LowestOutline || WidthOf(g.Number) * TileLayout.LeastText > inside.Width || !KeepsName(g, inside, plain)) { PaintSign(dc, design, w, h); break; }      // the words need the edge for themselves
+                    if (h < LowestOutline || WidthOf(g.Number) * TileLayout.LeastText > inside.Width || !KeepsName(g, inside, plain))      // the words need the edge for themselves
+                    {
+                        double close = thick + 6;
+                        if (HoldsDesign && NarrowLine(dc, g, new Rect(close, thick + 2, w - close * 2, h - thick * 2 - 4))) Moving(new Rect(0, 0, w, h));
+                        else PaintSign(dc, design, w, h);
+                        break;
+                    }
                     WordsAlone(dc, g, inside);
                     Moving(new Rect(0, 0, w, h));
                     break;
@@ -343,7 +349,7 @@ namespace Wv2Overlay.Ui
                 if (rule.On && g.Fraction(rule.Limit) is > 0 and < 1 and var at)
                     dc.DrawRectangle(Cached(rule.Color), null, new Rect(X(at) - 1, y - mark, 2, mark * 2));
             if (double.IsNaN(g.Value)) return;
-            double x = Math.Clamp(X(g.Level), r.X + dot, r.Right - dot);
+            double x = Math.Max(r.X + dot, Math.Min(X(g.Level), r.Right - dot));      // Clamp would throw on a scale as narrow as the dot, where rounding can put the ends the wrong way round
             Pill(dc, g.Look, g.Colour, new Rect(x - dot, y - dot, dot * 2, dot * 2));
             dc.DrawEllipse(null, DotEdge, new Point(x, y), dot, dot);
         }
@@ -427,6 +433,15 @@ namespace Wv2Overlay.Ui
             {
                 Now(new Rect(pad, pad * 0.4, w - pad * 2, h - 32 - pad));
                 Ends(w * 0.27, h - 32 * 0.55, 11);
+            }
+            else if (HoldsDesign && h <= 112)      // under the words, on one line
+            {
+                _wordsOnly = true;
+                double line = h * 0.52, y = line + (h - line) * 0.57, size = Math.Clamp(h * 0.3, TileLayout.LeastText, 16), edge = Math.Max(pad, Corner * 0.6);
+                NameAndNumber(dc, g, new Rect(pad, pad * 0.4, w - pad * 2, line - pad * 0.4), g.Ink, Soft);
+                size = Math.Min(size, (w - edge * 2 - 8) / (WidthOf("\u25BC " + low) + WidthOf("\u25B2 " + high)));
+                Write(dc, "\u25BC " + low, edge, y, size, Soft, TextAlignment.Left, LowBrush);
+                Write(dc, "\u25B2 " + high, w - edge, y, size, Soft, TextAlignment.Right, HighBrush);
             }
             else PaintSign(dc, TileDesign.LowNowHigh, w, h);
         }
