@@ -21,8 +21,6 @@ namespace Wv2Overlay.Ui
         private readonly Dictionary<BoxLevel, (SwitchBox On, TextBox Number, Button Square, ColourChoice Choice, Button Reset)> _levels = new();
         private readonly StackPanel _more = new StackPanel { Visibility = Visibility.Collapsed };
         private StackPanel _into;
-        private readonly List<SwitchBox> _extras = new List<SwitchBox>();
-        private Border? _extrasLine;
         private readonly List<Button> _buttons = new List<Button>();
 
         public ReadingOptions(OverlayViewModel overlay, string id)
@@ -42,7 +40,6 @@ namespace Wv2Overlay.Ui
             AlertTick = new SwitchBox { ToolTip = "Used by alert mode, where the overlay stays hidden until a watched reading needs attention" };
             AlarmTick = new SwitchBox();
             AlarmTiming = new AlarmTiming(id);
-            AddExtras();
             _into = this;
             AddAlarm();
             AddLevels();
@@ -80,25 +77,6 @@ namespace Wv2Overlay.Ui
                 AddLine(AlarmTick);
                 AlarmTiming.Attach(overlay);
                 _into.Children.Add(AlarmTiming);
-            }
-
-            void AddExtras()
-            {
-                if (_editor.HasGraph)
-                {
-                    var chips = new WrapPanel();
-                    void Add(string text, string tip, Action<bool> set)
-                    {
-                        var chip = Chip(text, tip);
-                        chip.Click += (_, __) => set(chip.IsChecked == true);
-                        _extras.Add(chip);
-                        chips.Children.Add(chip);
-                    }
-                    Add("Limit lines", "Draw the Warning and Critical numbers as lines on the graph", _editor.SetLimitLines);
-                    Add("Stats strip", "Now, average, highest, lowest and time over Warning under the graph", _editor.SetStatsStrip);
-                    Add("Status timeline", "A thin colour band showing Normal, Warning and Critical over the last minute", _editor.SetTimeline);
-                    _extrasLine = AddLine(Text("On the graph"), chips);
-                }
             }
 
             void AddPresets()
@@ -168,7 +146,6 @@ namespace Wv2Overlay.Ui
         /// <summary>What the alarm does, or why it does nothing now.</summary>
         public TextBlock AlarmNote { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
 
-        public IReadOnlyList<SwitchBox> Extras => _extras;
         public IReadOnlyList<Button> Buttons => _buttons;
         public SwitchBox LevelSwitch(BoxLevel level) => _levels[level].On;
         public TextBox LimitBox(BoxLevel level) => _levels[level].Number;
@@ -308,7 +285,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The colours follow a switch between tiles, bar and text line. Any other change must leave what is being typed alone.</summary>
         private void OnLayout()
         {
-            if (_view != _overlay.ViewOf(_editor.Id)) Refresh(); else { ShowExtras(); ShowAlarm(); }
+            if (_view != _overlay.ViewOf(_editor.Id)) Refresh(); else ShowAlarm();
         }
 
         /// <summary>The switch, and its times only while they do something.</summary>
@@ -321,20 +298,6 @@ namespace Wv2Overlay.Ui
             if (!alerts.On && on && !limit) AlarmNote.Foreground = FaultViewModel.Frozen("#F2C200"); else AlarmNote.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
             AlarmTiming.Visibility = on && limit && !alerts.On ? Visibility.Visible : Visibility.Collapsed;
             AlarmTiming.Refresh();
-        }
-
-        /// <summary>Offers only what the tile's design draws, and nothing on the bar, the text line or for a reading that is off.</summary>
-        private void ShowExtras()
-        {
-            if (_extrasLine == null) return;
-            var layout = _overlay.Custom;
-            var tile = layout.FormatOf(_editor.Id).ShowAs != ShowAs.Tiles ? null : layout.Tiles.FirstOrDefault(t => t.Id == _editor.Id);
-            var (lines, others) = tile == null ? (false, false) : BoxArt.ExtrasOf(tile);
-            lines &= _editor.Style.Warning.On || _editor.Style.Critical.On;      // nothing to draw without a limit
-            static Visibility Seen(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
-            _extras[0].Visibility = Seen(lines);
-            _extras[1].Visibility = _extras[2].Visibility = Seen(others);
-            _extrasLine.Visibility = Seen(lines || others);
         }
 
         private void ShowColours()
@@ -362,13 +325,6 @@ namespace Wv2Overlay.Ui
             Colour.Refresh();
             AlertTick.IsChecked = watched;
             ShowAlarm();
-            if (_extras.Count > 0)
-            {
-                _extras[0].IsChecked = style.LimitLines;
-                _extras[1].IsChecked = style.StatsStrip;
-                _extras[2].IsChecked = style.Timeline;
-                ShowExtras();
-            }
             SumUpMore(watched);
             OrderNote.Text = _editor.OrderNote ?? "";
             OrderNote.Visibility = _editor.OrderNote == null ? Visibility.Collapsed : Visibility.Visible;

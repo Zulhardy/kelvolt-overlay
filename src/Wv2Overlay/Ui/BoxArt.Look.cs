@@ -81,13 +81,5 @@ namespace Wv2Overlay.Ui
 
         private static void Stroke(DrawingContext dc, BoxLook look, Brush brush, double thickness, Point from, Point to) =>
             Stroke(dc, look, new LineGeometry(from, to), new Pen(brush, thickness));
-
-        /// <summary>One segment of a meter: shaded once the reading reaches it, plain and faint until then.</summary>
-        private static void MeterCell(DrawingContext dc, Gauge g, int i, int count, Rect r, double radius = 0)
-        {
-            var brush = Segment(g, i, count);
-            if (i < g.Level * count) Lit(dc, g.Look, brush, r, radius);
-            else dc.DrawRoundedRectangle(brush, null, r, radius, radius);
-        }
     }
 }

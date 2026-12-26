@@ -41,35 +41,35 @@ namespace Wv2Overlay.Settings
         }
 
         /// <summary>What a Medium box showing this becomes, and whether its halves change sides to keep the graph where it was.</summary>
-        public static (Ui.BoxDesign Design, bool Swapped) MapMedium(OldDesign old) => old switch
+        public static (BoxDesign Design, bool Swapped) MapMedium(OldDesign old) => old switch
         {
-            OldDesign.HighLow or OldDesign.Gap => (Ui.BoxDesign.MFillHighLow, false),
-            OldDesign.DialPeak => (Ui.BoxDesign.MLightsHighLow, false),
-            OldDesign.VuPeak => (Ui.BoxDesign.MVuHighLow, false),
-            OldDesign.Dial => (Ui.BoxDesign.MLightsWide, false),
-            OldDesign.Vu or OldDesign.VuValue => (Ui.BoxDesign.MVuWide, false),
-            OldDesign.DialGraph => (Ui.BoxDesign.MLightsGraph, false),
-            OldDesign.GraphDial => (Ui.BoxDesign.MLightsGraph, true),
-            OldDesign.VuGraph => (Ui.BoxDesign.MVuGraph, false),
-            OldDesign.GraphVu => (Ui.BoxDesign.MVuGraph, true),
-            OldDesign.HalfGraphRight or OldDesign.PinBarsGraphRight => (Ui.BoxDesign.MFillGraph, false),
-            OldDesign.HalfGraphLeft or OldDesign.PinBarsGraphLeft => (Ui.BoxDesign.MFillGraph, true),
-            OldDesign.BarGraphRight => (Ui.BoxDesign.MSolidGraph, false),
-            OldDesign.BarGraphLeft => (Ui.BoxDesign.MSolidGraph, true),
-            OldDesign.Graph or OldDesign.PinLines => (Ui.BoxDesign.MGraph, false),
-            OldDesign.Headline => (Ui.BoxDesign.MNumber, false),
-            _ => (Ui.BoxDesign.MFill, false),
+            OldDesign.HighLow or OldDesign.Gap => (BoxDesign.MFillHighLow, false),
+            OldDesign.DialPeak => (BoxDesign.MLightsHighLow, false),
+            OldDesign.VuPeak => (BoxDesign.MVuHighLow, false),
+            OldDesign.Dial => (BoxDesign.MLightsWide, false),
+            OldDesign.Vu or OldDesign.VuValue => (BoxDesign.MVuWide, false),
+            OldDesign.DialGraph => (BoxDesign.MLightsGraph, false),
+            OldDesign.GraphDial => (BoxDesign.MLightsGraph, true),
+            OldDesign.VuGraph => (BoxDesign.MVuGraph, false),
+            OldDesign.GraphVu => (BoxDesign.MVuGraph, true),
+            OldDesign.HalfGraphRight or OldDesign.PinBarsGraphRight => (BoxDesign.MFillGraph, false),
+            OldDesign.HalfGraphLeft or OldDesign.PinBarsGraphLeft => (BoxDesign.MFillGraph, true),
+            OldDesign.BarGraphRight => (BoxDesign.MSolidGraph, false),
+            OldDesign.BarGraphLeft => (BoxDesign.MSolidGraph, true),
+            OldDesign.Graph or OldDesign.PinLines => (BoxDesign.MGraph, false),
+            OldDesign.Headline => (BoxDesign.MNumber, false),
+            _ => (BoxDesign.MFill, false),
         };
 
         /// <summary>What a Large box showing this becomes.</summary>
-        public static Ui.BoxDesign MapLarge(OldDesign old) => old switch
+        public static BoxDesign MapLarge(OldDesign old) => old switch
         {
-            OldDesign.Standard or OldDesign.Solid or OldDesign.PinsColumns or OldDesign.PinsBars => Ui.BoxDesign.LLevel,
-            OldDesign.HighLow or OldDesign.Gap or OldDesign.PinsVolts => Ui.BoxDesign.LLowNowHigh,
-            OldDesign.VuValue or OldDesign.Vu or OldDesign.VuPeak => Ui.BoxDesign.LPeakHold,
-            OldDesign.Dial or OldDesign.DialPeak => Ui.BoxDesign.LRev,
-            OldDesign.Headline => Ui.BoxDesign.LReadout,
-            _ => Ui.BoxDesign.LGraphSpent,
+            OldDesign.Standard or OldDesign.Solid or OldDesign.PinsColumns or OldDesign.PinsBars => BoxDesign.LLevel,
+            OldDesign.HighLow or OldDesign.Gap or OldDesign.PinsVolts => BoxDesign.LLowNowHigh,
+            OldDesign.VuValue or OldDesign.Vu or OldDesign.VuPeak => BoxDesign.LPeakHold,
+            OldDesign.Dial or OldDesign.DialPeak => BoxDesign.LRev,
+            OldDesign.Headline => BoxDesign.LReadout,
+            _ => BoxDesign.LGraphSpent,
         };
 
         /// <summary>The colour these boxes started with before they turned green; a saved style that still has it was never chosen.</summary>
@@ -77,11 +77,11 @@ namespace Wv2Overlay.Settings
             new System.Collections.Generic.Dictionary<string, string> { ["fps"] = "#FFCA28", ["fpsLow1"] = "#FFD54F", ["fpsLow01"] = "#FFE082", ["avgVoltage"] = "#D99A00" };
 
         /// <summary>What a Small box showing this becomes.</summary>
-        public static Ui.BoxDesign MapSmall(OldDesign old) => old switch
+        public static BoxDesign MapSmall(OldDesign old) => old switch
         {
-            OldDesign.Dial => Ui.BoxDesign.SLights,
-            OldDesign.Vu => Ui.BoxDesign.SVu,
-            _ => Ui.BoxDesign.SFill,
+            OldDesign.Dial => BoxDesign.SLights,
+            OldDesign.Vu => BoxDesign.SVu,
+            _ => BoxDesign.SFill,
         };
     }
 }

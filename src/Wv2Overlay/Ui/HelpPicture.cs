@@ -174,7 +174,7 @@ namespace Wv2Overlay.Ui
                 Move(power.Holder, SlotB.X, SlotB.Y);
             }
             if (frame == 2) { Point(Left + SlotC.X + 14, Top + SlotC.Y + 14, true); return "Large"; }
-            if (frame >= 3) Set(power, AlertShape.Small, 1);
+            if (frame >= 3) Set(power, AlertShape.Small, TileDesign.Ring);
             if (frame == 3) { Point(Left + SlotB.X + TileWidth - 7, Top + SlotB.Y + 44, true); return "Another design"; }
             if (frame == 4) { Point(330, SceneHeight - 16, true); return "✓ Saved"; }
             Point(Left + SlotA.X + 80, Top + SlotA.Y + 30, false);
@@ -435,11 +435,10 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        private void Set((Canvas Holder, BoxArt Art, TextBlock Size, FrameworkElement Buttons) tile, AlertShape shape, int design = 0)
+        private void Set((Canvas Holder, BoxArt Art, TextBlock Size, FrameworkElement Buttons) tile, AlertShape shape, TileDesign design = TileDesign.Fill)
         {
             string id = _tiles.First(t => t.Value.Art == tile.Art).Key;
-            int span = new AlertLook(shape).Span;
-            var box = _sample.AlertBox(id, new AlertLook(shape, BoxDesigns.For(id, span, design).ToString()), _sample);
+            var box = _sample.AlertBox(id, new AlertLook(shape, design.ToString()), _sample);
             (tile.Art.Box, tile.Art.Design) = (box, box.Design);
             tile.Size.Text = shape.ToString()[..1];
             tile.Art.InvalidateVisual();

@@ -86,11 +86,11 @@ namespace Wv2Overlay.Ui
             var (shape, pad, words, picture) = TileLayout.Place(w, h, Swapped);
             if (shape != TileShape.Compact)
                 return picture.Width >= NarrowestBar && picture.Height >= LowestGraph && (shape == TileShape.Tall || HoldsWords(g, words)) ? (words, picture, false) : null;
-            double inside = w - pad * 2;
+            double inside = Math.Max(0, w - pad * 2);
             foreach (double above in new[] { WordsAbove, WordsInTwoLines })
             {
                 double top = above + 3 - AxisText * TopNumber;
-                picture = new Rect(pad, top, Math.Max(0, inside), Math.Max(0, h - top - pad * 0.8));
+                picture = new Rect(pad, top, inside, Math.Max(0, h - top - pad * 0.8));
                 if (h < 60 || AxisIn(g, picture) is not { Size: AxisText } axis) break;
                 words = new Rect(pad, pad * 0.4, Math.Max(0, inside - axis.Room - 4), above);      // the top number stands beside the words
                 if (HeadHolds(g, words)) return (words, picture, true);

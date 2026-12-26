@@ -372,7 +372,7 @@ namespace Wv2Overlay.Ui
         public bool NeedsGlide => (_visible && Custom.Tiles.Any(t => Custom.FormatOf(t.Piece).ShowAs == ShowAs.Tiles && Moves(t.Design)))
             || (_stripVisible && AlertBoxes.Any(t => !t.IsText && !t.IsBar && Moves(t.Design)));
 
-        private bool Moves(BoxDesign design) => BoxDesigns.ShowsGraph(design) || (BoxDesigns.ShowsFans(design) && FanTrends.Any(f => f.Value > 0));
+        private bool Moves(TileDesign design) => BoxDesigns.ShowsGraph(design) || (BoxDesigns.ShowsFans(design) && FanTrends.Any(f => f.Value > 0));
 
         /// <summary>Counts FPS readings: four a second, so only their own boxes redraw on them.</summary>
         public int FpsRevision { get => _fpsRevision; private set => Set(ref _fpsRevision, value); }
@@ -753,6 +753,9 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>What stands under the name: a fan that stands still while others turn, or else the percentage.</summary>
+        /// <summary>A fan stands still while others turn, which the caption then says.</summary>
+        public bool FanStopped => FanTrends.Any(f => f.Value == 0) && FanTrends.Any(f => f.Value > 0);
+
         private static string FanNote(GpuSensorReading reading)
         {
             var speeds = reading.FanRpms ?? Array.Empty<double>();

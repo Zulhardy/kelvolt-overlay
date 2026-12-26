@@ -283,6 +283,9 @@ namespace Wv2Overlay.Ui
             }
         }
 
+        /// <summary>The current that fills a pin's tile.</summary>
+        private const double FullPin = 10;
+
         /// <summary>How far the middle of the capitals is below the middle of a line, by which the original tiles place their text, for each unit of its size.</summary>
         private const double MiddleOfLine = 0.064;
     }

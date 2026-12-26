@@ -32,7 +32,7 @@ namespace Wv2Overlay.Ui
             var amps = Overlay!.Tiles.Select(t => t.Value).ToArray();
             var sides = new GapSides(PinStats.Of(amps), amps);
             bool roomy = h >= GapPictureFromHeight && (w >= GapPictureFromWidth || h >= 100);
-            if (sides.Pins.MaxIndex < 0 || double.IsNaN(g.Value) || !roomy || GapPlace(design, w, h) is not { } place || !HoldsWords(g, place.Words)) { Words(dc, g, PlainArea(w, h), below: true); return; }
+            if (sides.Pins.MaxIndex < 0 || double.IsNaN(g.Value) || !roomy || GapPlace(design, w, h) is not { } place || !HoldsWords(g, place.Words)) { _wordsOnly = true; Words(dc, g, PlainArea(w, h), below: true); return; }
             if (design == TileDesign.Spread) Words(dc, g, place.Words);
             else NameAndNumber(dc, g, place.Words, g.Ink, Soft);      // the picture itself says what each pin carries
             if (design == TileDesign.Ribbon) { Ribbon(g, sides, place.Picture, TileLayout.Place(w, h, Swapped).Shape != TileShape.Compact); return; }
@@ -51,16 +51,16 @@ namespace Wv2Overlay.Ui
                     double wide = w * (w > 420 ? 0.34 : 0.45) - pad, rest = w - wide - pad * 2.5;
                     return (new Rect(Swapped ? w - pad - wide : pad, pad * 0.4, wide, h - pad * 0.8), new Rect(Swapped ? pad : wide + pad * 1.5, pad * 0.5, rest, h - pad));
                 }
-                words = new Rect(pad, pad * 0.6, w - pad * 2, h * 0.46 - pad * 0.6);
-                picture = new Rect(pad, h * 0.46, w - pad * 2, h * 0.54 - pad * 0.6);
+                words = new Rect(pad, pad * 0.6, Math.Max(0, w - pad * 2), h * 0.46 - pad * 0.6);
+                picture = new Rect(pad, h * 0.46, words.Width, h * 0.54 - pad * 0.6);
                 return picture.Height >= 40 && picture.Width >= 52 ? (words, picture) : null;      // narrower the two discs would touch
             }
             if (shape == TileShape.Compact)
             {
                 bool dots = design == TileDesign.Spread;
                 double top = dots ? h * 0.6 : pad * 0.4 + WordsAbove;
-                words = new Rect(pad, pad * 0.4, w - pad * 2, top - pad * 0.4);
-                picture = new Rect(pad, top, w - pad * 2, Math.Max(0, h - top - pad * 0.6));
+                words = new Rect(pad, pad * 0.4, Math.Max(0, w - pad * 2), top - pad * 0.4);
+                picture = new Rect(pad, top, words.Width, Math.Max(0, h - top - pad * 0.6));
             }
             return picture.Height >= LowestGraph && picture.Width >= 72 ? (words, picture) : null;      // the two pins need their names
         }
@@ -162,8 +162,8 @@ namespace Wv2Overlay.Ui
                 d.PushOpacityMask(mask);
                 if (Grid && tags != null) GridLines(d, now, plot);
                 d.DrawGeometry(between, null, Between(above, below));
-                d.DrawGeometry(null, upper, Joined(above));
-                d.DrawGeometry(null, lower, Joined(below));
+                Stroke(d, Look, Joined(above), upper);
+                Stroke(d, Look, Joined(below), lower);
                 d.Pop(); d.Pop();
                 if (top > 0) TopOfAxis(d, state.High.ToString("F1", CultureInfo.InvariantCulture), plot, room, AxisText);
                 if (EndOf(above) is not { } y1 || EndOf(below) is not { } y2) return;

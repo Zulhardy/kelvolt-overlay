@@ -98,28 +98,5 @@ namespace Wv2Overlay.Display
             for (int i = k; i < shown.Count; i++) trimmed.Add(shown[i]);
             return trimmed;
         }
-
-        /// <summary>
-        /// The level of each stretch of the minute ending at <paramref name="now"/>, as fractions of the window (0 the left edge, 1 the right): the same axis as
-        /// the graph above it. A sample lasts until the next one, or until <paramref name="now"/>; adjacent stretches of one level join and gaps stay empty.
-        /// </summary>
-        public static IReadOnlyList<(double From, double To, BoxLevel Level)> Bands(ReadingHistory history, BoxStyle style, TimeSpan now, TimeSpan? span = null)
-        {
-            var bands = new List<(double From, double To, BoxLevel Level)>();
-            var samples = history.Samples;
-            double window = (span ?? ReadingHistory.Window).TotalSeconds;
-            double Fraction(TimeSpan t) => Math.Min(1, Math.Max(0, 1 - (now - t).TotalSeconds / window));
-            for (int i = 0; i < samples.Count && samples[i].At < now; i++)
-            {
-                if (double.IsNaN(samples[i].Value)) continue;
-                var end = i + 1 < samples.Count && samples[i + 1].At < now ? samples[i + 1].At : now;
-                double from = Fraction(samples[i].At), to = Fraction(end);
-                if (to <= from) continue;
-                var level = BoxStyles.Classify(style, samples[i].Value);
-                if (bands.Count > 0 && bands[^1].Level == level && Math.Abs(bands[^1].To - from) < 1e-9) bands[^1] = (bands[^1].From, to, level);
-                else bands.Add((from, to, level));
-            }
-            return bands;
-        }
     }
 }

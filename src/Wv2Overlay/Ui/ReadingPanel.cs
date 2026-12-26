@@ -275,7 +275,7 @@ namespace Wv2Overlay.Ui
             FadeAutoButton.IsEnabled = tile.Fade != null;
             _fadeNote.Show(tile.Fade != null);
             for (int i = 0; i < Sizes.Length; i++) Mark(_sizes[i], tile.SizeText == Sizes[i].Letter);
-            int count = BoxDesigns.Count(Id, tile.Shown);
+            int count = BoxDesigns.Count(Id);
             DesignText.Text = $"{Math.Min(tile.Variant, count - 1) + 1} of {count}";
         }
 

@@ -14,6 +14,14 @@ namespace Wv2Overlay.Settings
         [System.Text.Json.Serialization.JsonIgnore]
         public bool HasFreeTiles => IsFree || FreeTiles;
 
+        /// <summary>This, with what an overlay has for itself.</summary>
+        public PieceFormat With(OwnFormat? own)
+        {
+            var (shape, shows) = (own?.Shape ?? (HasFreeTiles ? LayoutShape.Free : Shape), own?.ShowAs ?? ShowAs);
+            bool waits = shape == LayoutShape.Free && shows != ShowAs.Tiles;      // its tiles have free places, but it is a bar or text now
+            return new PieceFormat(waits ? LayoutShape.Grid : shape, shows, own?.Roomy ?? Roomy, waits);
+        }
+
         /// <summary>Only what goes together: a bar and text cannot be placed freely.</summary>
         public PieceFormat Clean()
         {

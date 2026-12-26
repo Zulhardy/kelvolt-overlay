@@ -58,6 +58,9 @@ namespace Wv2Overlay.Ui
             return new TilePlace(TileShape.Compact, pad, Area(pad, pad * 0.4, w - pad * 2, h - strip - pad * 1.6), Area(pad, h - pad - strip, w - pad * 2, strip));
         }
 
+        /// <summary>Whether this design has its picture beside the words in a tile of this size, so that they can change sides. The scales go there sooner.</summary>
+        public static bool IsBeside(TileDesign design, double w, double h) => BoxDesigns.HasPicture(design) && w / h > (design == TileDesign.Balance ? 1.6 : WideFrom);
+
         private static Rect Area(double x, double y, double w, double h) => new Rect(x, y, Math.Max(0, w), Math.Max(0, h));
 
         /// <summary>Whether the highest and lowest have room under the number.</summary>

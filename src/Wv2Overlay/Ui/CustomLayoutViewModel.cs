@@ -27,25 +27,29 @@ namespace Wv2Overlay.Ui
         public int Line { get; set; }
 
         private bool _swapped;
-        /// <summary>The two halves of a Medium design are the other way round.</summary>
+        /// <summary>The picture is on the left of the words.</summary>
         public bool Swapped { get => _swapped; set => Set(ref _swapped, value); }
-        public bool CanSwap => BoxDesigns.CanSwap(Design);
+        public bool CanSwap => BoxDesigns.HasPicture(Design) && IsWide;
+
+        private bool? _wide;
+        /// <summary>The tile has its picture beside the words, as its drawing last found; before that, by its size.</summary>
+        public bool IsWide { get => _wide ?? Shown >= 6; set { if (_wide == value) return; _wide = value; Raise(nameof(CanSwap)); } }
 
         private int _variant;
 
-        /// <summary>Which of the designs the box's size offers is chosen: 0 the first, 1 the second, 2 the third where there is one (see <see cref="BoxDesigns"/>).</summary>
+        /// <summary>Which of the reading's designs is chosen, counted from 0 (see <see cref="BoxDesigns"/>).</summary>
         public int Variant { get => _variant; set { if (Set(ref _variant, value)) { Raise(nameof(Design)); Raise(nameof(CanSwap)); Raise(nameof(IsAlt)); } } }
 
         /// <summary>True when the second design is chosen.</summary>
         public bool IsAlt { get => _variant == 1; set => Variant = value ? 1 : 0; }
 
-        public BoxDesign Design => BoxDesigns.For(Id, Shown, _variant);
-        public bool HasChoice => BoxDesigns.HasChoice(Id, Shown);
+        public TileDesign Design => BoxDesigns.For(Id, _variant);
+        public bool HasChoice => BoxDesigns.HasChoice(Id);
 
         private int? _placed;
 
         /// <summary>The size the layout shape gives the box (a Column makes every box the column's width); null until the layout has placed it.</summary>
-        public int? Placed { get => _placed; set { if (Set(ref _placed, value)) { Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(CanSwap)); Raise(nameof(HasChoice)); RaiseSize(); } } }
+        public int? Placed { get => _placed; set { if (Set(ref _placed, value)) { Raise(nameof(Shown)); Raise(nameof(CanSwap)); RaiseSize(); } } }
 
         private Rect? _free;
 
@@ -97,7 +101,7 @@ namespace Wv2Overlay.Ui
         public string Title { get; }
         /// <summary>Null for the pins block, which renders from <see cref="OverlayViewModel.Tiles"/>.</summary>
         public TileViewModel? Tile { get; }
-        public int Span { get => _span; set { if (Set(ref _span, value)) { _placed = null; Raise(nameof(SizeText)); Raise(nameof(SizeTip)); Raise(nameof(Shown)); Raise(nameof(Design)); Raise(nameof(CanSwap)); Raise(nameof(HasChoice)); } } }
+        public int Span { get => _span; set { if (Set(ref _span, value)) { _placed = null; Raise(nameof(SizeText)); Raise(nameof(SizeTip)); Raise(nameof(Shown)); Raise(nameof(CanSwap)); } } }
     }
 
     /// <summary>The user-arranged layout: the ordered tiles.</summary>
@@ -1086,12 +1090,12 @@ namespace Wv2Overlay.Ui
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);
             if (item == null || !item.HasChoice) return;
-            int count = BoxDesigns.Count(item.Id, item.Shown);
+            int count = BoxDesigns.Count(item.Id);
             item.Variant = ((Math.Min(item.Variant, count - 1) + step) % count + count) % count;
             Touched();
         }
 
-        /// <summary>Changes the two halves of a Medium design over.</summary>
+        /// <summary>Puts the picture on the other side of the words.</summary>
         public void SwapSides(string id)
         {
             var item = Tiles.FirstOrDefault(t => t.Id == id);

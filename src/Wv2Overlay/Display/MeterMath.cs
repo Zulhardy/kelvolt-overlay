@@ -30,25 +30,6 @@ namespace Wv2Overlay.Display
             return zones;
         }
 
-        /// <summary>The average over the last minute, gaps left out; NaN when there is nothing to average.</summary>
-        public static double Average(ReadingHistory history)
-        {
-            double sum = 0;
-            int count = 0;
-            foreach (var v in LastMinute(history)) { sum += v; count++; }
-            return count == 0 ? double.NaN : sum / count;
-        }
-
-        /// <summary>How many of the last minute's readings fell in each of <paramref name="bins"/> equal steps from low to high.</summary>
-        public static int[] TimeSpent(ReadingHistory history, int bins, double low, double high)
-        {
-            var counts = new int[bins];
-            double step = (high - low) / bins;
-            foreach (var v in LastMinute(history))
-                counts[step > 0 ? (int)Math.Clamp((v - low) / step, 0, bins - 1) : 0]++;
-            return counts;
-        }
-
         /// <summary>The positions of the highest and lowest of these pin currents; -1 for both when none can be read.</summary>
         public static (int High, int Low) PinExtremes(IReadOnlyList<double> amps)
         {
@@ -60,15 +41,6 @@ namespace Wv2Overlay.Display
                 if (low < 0 || amps[i] < amps[low]) low = i;
             }
             return (high, low);
-        }
-
-        private static IEnumerable<double> LastMinute(ReadingHistory history)
-        {
-            var samples = history.Samples;
-            if (samples.Count == 0) yield break;
-            var from = samples[^1].At - ReadingHistory.Window;
-            foreach (var (at, v) in samples)
-                if (at >= from && !double.IsNaN(v)) yield return v;
         }
     }
 }

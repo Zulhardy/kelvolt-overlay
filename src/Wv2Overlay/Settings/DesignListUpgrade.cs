@@ -6,7 +6,7 @@ namespace Wv2Overlay.Settings
 {
     /// <summary>
     /// A box's saved design is its position in the list the arrows step through, so taking a design out of that list moves the ones after it.
-    /// Several readings stood just before the headline number: a box that showed it gets the plain graph, and later positions move down one.
+    /// Each step moves the positions on by one list. The last leaves the lists for each size (<see cref="OldBoxDesigns"/>) for the one list there is now.
     /// </summary>
     public static class DesignListUpgrade
     {
@@ -20,8 +20,8 @@ namespace Wv2Overlay.Settings
                 if (from < 2) layout = MoveSmall(layout);
                 if (from < 3) layout = MoveMedium(layout);
                 if (from < 4) layout = MoveLarge(layout);
-                if (from is 3 or 4) layout = MovePins(layout, from);       // the steps above already count in the newest lists
-                return layout;
+                if (from is 3 or 4) layout = MovePins(layout, from);       // the steps above already count in the lists of step 5
+                return ToOneList(layout);
             }
             return s with
             {
@@ -62,8 +62,18 @@ namespace Wv2Overlay.Settings
             bool large = shown >= ComponentCatalog.Columns;
             if (item.Id != "pins" || shown < 6 || (large && from < 4) || item.Chosen == 0) return item;
             int next = item.Chosen + 1;
-            return At(item, next < BoxDesigns.Count(item.Id, shown) ? next : 0);      // past the end is where the tiles stood while they were last
+            return At(item, next < OldBoxDesigns.Options(item.Id, shown).Length ? next : 0);      // past the end is where the tiles stood while they were last
         });
+
+        /// <summary>Step 5 to 6: one list for every size. A tile gets the closest design to the one it showed; so do the readings that wait switched off on a bar.</summary>
+        private static CustomLayoutSettings ToOneList(CustomLayoutSettings layout) =>
+            Move(layout, Newest) with { BarOff = layout.BarOff?.Select(i => Newest(i, i.Span)).ToArray() };
+
+        private static LayoutItem Newest(LayoutItem item, int shown)
+        {
+            var old = OldBoxDesigns.For(item.Id, shown, item.Chosen);
+            return At(item, Math.Max(0, Array.IndexOf(BoxDesigns.Options(item.Id), OldBoxDesigns.Map(old)))) with { Swapped = item.Swapped && OldBoxDesigns.CouldSwap(old) };
+        }
 
         /// <summary>The pins as six filled tiles, which Medium and Large still offer.</summary>
         private static bool WasPinTiles(LayoutItem item, int shown) => item.Id == "pins" && Old(item, shown) == OldDesign.Standard;
@@ -71,13 +81,23 @@ namespace Wv2Overlay.Settings
         /// <summary>Changes each item, given the size it is drawn at.</summary>
         private static CustomLayoutSettings Move(CustomLayoutSettings layout, Func<LayoutItem, int, LayoutItem> change)
         {
-            var spans = ShapeLayout.Placed(layout.Shape, layout.Items.Select(i => i.Span).ToArray());
-            return layout with
+            var items = layout.Items.ToArray();
+            foreach (var piece in items.Select((item, at) => (item, at)).GroupBy(i => i.item.Piece).Select(g => g.ToArray()).ToArray())
             {
-                // in the Free shape a box's width says which size it is drawn at
-                Items = layout.Items.Select((item, n) => change(item,
-                    layout.Shape == LayoutShape.Free && item.Box != null && layout.FreeWidth > 0 ? FreeLayout.SpanFor(item.Box.W * layout.FreeWidth) : spans[n])).ToArray(),
-            };
+                var shape = ShapeOf(layout, piece[0].item.Piece);
+                var spans = ShapeLayout.Placed(shape, piece.Select(i => i.item.Span).ToArray());
+                for (int n = 0; n < piece.Length; n++)      // in the Free shape a box's width says which size it is drawn at
+                    items[piece[n].at] = change(piece[n].item, shape == LayoutShape.Free && piece[n].item.Box is { } box && layout.FreeWidth > 0 ? FreeLayout.SpanFor(box.W * layout.FreeWidth) : spans[n]);
+            }
+            return layout with { Items = items };
+        }
+
+        /// <summary>How the tiles of a piece are arranged: its own way, or that of the layout.</summary>
+        private static LayoutShape ShapeOf(CustomLayoutSettings layout, int piece)
+        {
+            var own = layout.Pieces is { Length: > 1 } pieces && piece >= 0 && piece < pieces.Length ? pieces[piece] : null;
+            if (layout.Format.With(own?.Format) is not { ShowAs: ShowAs.Tiles } format) return LayoutShape.Grid;
+            return format.Shape == LayoutShape.Grid && own?.Stands == true ? LayoutShape.Column : format.Shape;
         }
 
         private static OldDesign Old(LayoutItem item, int shown)
@@ -86,7 +106,7 @@ namespace Wv2Overlay.Settings
             return old[Math.Min(item.Chosen, old.Length - 1)];
         }
 
-        private static LayoutItem To(LayoutItem item, int shown, BoxDesign design) => At(item, Math.Max(0, Array.IndexOf(BoxDesigns.Options(item.Id, shown), design)));
+        private static LayoutItem To(LayoutItem item, int shown, BoxDesign design) => At(item, Math.Max(0, Array.IndexOf(OldBoxDesigns.Options(item.Id, shown), design)));
 
         private static LayoutItem At(LayoutItem item, int position) => item with { Variant = position, Alt = position == 1 };
 

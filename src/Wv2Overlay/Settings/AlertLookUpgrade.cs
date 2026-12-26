@@ -18,7 +18,7 @@ namespace Wv2Overlay.Settings
                 foreach (var info in ComponentCatalog.All) alerts = alerts.WithLook(info.Id, new AlertLook(AlertShape.Text));
             else if (s.Library() is { Length: > 0 } layouts && layouts[Math.Clamp(s.ActiveCustom, 0, layouts.Length - 1)].Layout is { } layout && (layout.TextLine || layout.Bar))
                 foreach (var item in layout.Items)      // tiles were asked for, where the layout alone would now give text
-                    alerts = alerts.WithLook(item.Id, new AlertLook(AlertLook.ShapeOf(item.Span), BoxDesigns.For(item.Id, item.Span, item.Chosen).ToString()));
+                    alerts = alerts.WithLook(item.Id, new AlertLook(AlertLook.ShapeOf(item.Span), BoxDesigns.For(item.Id, item.Chosen).ToString()));
             return s with { Alerts = alerts };
         }
     }

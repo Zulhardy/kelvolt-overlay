@@ -85,6 +85,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The names a tile can show, the fullest first. A name the user gave is never swapped for a short one.</summary>
         private IReadOnlyList<string> NamesOf(TileViewModel t, string id)
         {
+            if (id == "gpuFan" && Overlay!.FanStopped) return new[] { t.SubText, "Stopped" };      // more important than the name
             var names = new List<string> { t.PinLabel };
             int pin = id == "pinMax" ? PinStats.Of(Overlay!.Tiles.Select(p => p.Value).ToList()).MaxIndex : -1;
             if (pin >= 0) names.Insert(0, $"{t.PinLabel} \u00B7 P{pin + 1}");

@@ -10,8 +10,6 @@ namespace Wv2Overlay.Ui
 {
     public sealed partial class BoxArt
     {
-        /// <summary>The narrowest canvas the Medium and Large fans are laid out for; a narrower box gets the same design, smaller.</summary>
-        private const double NarrowestFans = 230;
 
         private const int Blades = 9;
         private static readonly Geometry FirstBlade = Blade(0), OtherBlades = RestOfTheBlades();
@@ -19,10 +17,6 @@ namespace Wv2Overlay.Ui
         /// <summary>How far each fan has turned, in whole turns, and when that was worked out.</summary>
         private double[] _turned = Array.Empty<double>();
         private TimeSpan? _turnedAt;
-
-        /// <summary>True when the design has a part for each fan of a card with several.</summary>
-        private bool FansApart => Box!.Id == "gpuFan" && Overlay!.FanTrends.Count > 1
-            && Design is BoxDesign.MFill or BoxDesign.MVuWide or BoxDesign.LLevel or BoxDesign.LPeakHold;
 
         /// <summary>One blade of a fan with a radius of 50 around 0,0.</summary>
         private static Geometry Blade(int i)
@@ -79,51 +73,6 @@ namespace Wv2Overlay.Ui
             }).ToList();
         }
 
-        private void AimFans(List<Gauge> fans)
-        {
-            Aim(fans.Select(f => f.Value).ToArray());
-            for (int i = 0; i < fans.Count; i++) { int at = i; fans[i].Shown = () => _glide!.At(at, Step); }
-        }
-
-        /// <summary>Where the fans of a design stand, and how big they are.</summary>
-        private static (Point[] Centres, double Radius) FanPlaces(BoxDesign design, int count, double w)
-        {
-            if (design == BoxDesign.SFan) return (new[] { new Point(w * 0.27, 68) }, Math.Min(31, w * 0.23));
-            double left = design == BoxDesign.MFan ? 92 : 20, room = design == BoxDesign.MFan ? w - left - 4 : Math.Min(count * 88, w * 0.52), step = room / count;
-            double radius = design == BoxDesign.MFan ? Math.Min(34, step / 2 - 1.5) : Math.Min(32, step / 2 - 4);
-            return (Enumerable.Range(0, count).Select(i => new Point(left + (i + 0.5) * step, design == BoxDesign.MFan ? 41 : 42)).ToArray(), radius);
-        }
-
-        /// <summary>The spinning fans: the fastest in a Small box, all of them in a Medium one, and the card with its fans in a Large one.</summary>
-        private void PaintFans(double width)
-        {
-            var (design, fastest, fans) = (Design, FastestFan(), FanGauges());
-            if (design == BoxDesign.SFan) fans = new List<Gauge> { fastest };
-            AimFans(fans);
-            double narrowest = design == BoxDesign.SFan ? Narrowest : design == BoxDesign.LFan ? NarrowestLarge : NarrowestFans;
-            double shrink = Math.Min(1, width / narrowest), w = Math.Max(width, narrowest);
-            var (centres, radius) = FanPlaces(design, fans.Count, w);
-            void Fitted(DrawingContext dc, Action draw)
-            {
-                dc.PushClip(new RectangleGeometry(new Rect(0, 0, width, CanvasHeight), Corner, Corner));
-                dc.PushTransform(new TranslateTransform(0, CanvasHeight * (1 - shrink) / 2));
-                dc.PushTransform(new ScaleTransform(shrink, shrink));
-                draw();
-                dc.Pop(); dc.Pop(); dc.Pop();
-            }
-            _meterParts.Add(dc => Fitted(dc, () =>
-            {
-                if (design == BoxDesign.LFan) Card(dc, centres, radius);
-                for (int i = 0; i < fans.Count; i++) FanRing(dc, fans[i], centres[i], radius);
-                FanWords(dc, design, fastest, fans, centres, w);
-            }));
-            _movingParts.Add(dc => Fitted(dc, () =>
-            {
-                TurnFans(fans);
-                for (int i = 0; i < fans.Count; i++) FanBlades(dc, fans[i], centres[i], radius, _turned[i]);
-            }));
-        }
-
         /// <summary>
         /// Every fan of the card, each with its speed, on a tile that arranges itself; the fastest alone where they do not all fit. The words are about the fastest.
         /// </summary>
@@ -143,7 +92,7 @@ namespace Wv2Overlay.Ui
             if (group.Card is { } card) Card(dc, card);
             if (fans.Count > 1)
                 for (int i = 0; i < fans.Count; i++) Write(dc, Number(fans[i].Trend, fans[i].Value), centres[i].X, centres[i].Y + group.SpeedBelow, group.SpeedSize, fans[i].Ink);
-            AimFans(fans);
+            Glide(fans);
             _meterParts.Add(d => { for (int i = 0; i < fans.Count; i++) FanRing(d, fans[i], centres[i], radius); });
             _movingParts.Add(d =>
             {
@@ -186,106 +135,5 @@ namespace Wv2Overlay.Ui
 
         private static readonly Brush Bracket = FaultViewModel.Frozen("#5C7185"), Shroud = FaultViewModel.Frozen("#16293A"), Contacts = FaultViewModel.Frozen("#C9A24B");
         private static readonly Pen ShroudEdge = Fixed(new Pen(FaultViewModel.Frozen("#4C6579"), 1.5));
-
-        /// <summary>The graphics card the fans sit on.</summary>
-        private static void Card(DrawingContext dc, Point[] centres, double radius)
-        {
-            var body = new Rect(new Point(14, 5), new Point(centres[^1].X + radius + 7, 94));
-            dc.DrawRectangle(Contacts, null, new Rect(body.X + body.Width * 0.12, body.Bottom, Math.Min(92, body.Width * 0.6), 6));
-            dc.DrawRectangle(Bracket, null, new Rect(8, 8, 6, 88));
-            dc.DrawRoundedRectangle(Shroud, ShroudEdge, body, 7, 7);
-        }
-
-        private void FanWords(DrawingContext dc, BoxDesign design, Gauge fastest, List<Gauge> fans, Point[] centres, double w)
-        {
-            var history = fastest.Trend.History;
-            string Bare(Gauge g) => Number(g.Trend, g.Value);
-            if (design == BoxDesign.SFan)
-            {
-                double x = w * 0.73;
-                bool named = fastest.Caption.Length > 0;
-                Text(dc, fastest.Name, w / 2, named ? 12 : 15, BoxText.Title, Brushes.White, w - 8);
-                if (named) Text(dc, fastest.Caption, w / 2, 27, BoxText.Caption, Soft, w - 8);
-                Text(dc, Bare(fastest), x, 63, BoxText.Value, fastest.Ink, w * 0.44);
-                Text(dc, fastest.Trend.Unit, x, 84, 12, Soft, w * 0.44);
-                return;
-            }
-            for (int i = 0; i < fans.Count; i++) Text(dc, Bare(fans[i]), centres[i].X, design == BoxDesign.MFan ? 90 : 84, design == BoxDesign.MFan ? 16 : 14, fans[i].Ink, 60);
-            if (design == BoxDesign.MFan)
-            {
-                LargeHead(dc, fastest, 82);
-                Text(dc, "HIGHEST", 8, 45, 9.5, Dim, 82, leftAligned: true);
-                Text(dc, Write(fastest, history.Max), 8, 58, 13, Brushes.White, 82, leftAligned: true);
-                Text(dc, "LOWEST", 8, 77, 9.5, Dim, 82, leftAligned: true);
-                Text(dc, Write(fastest, history.Min), 8, 90, 13, Brushes.White, 82, leftAligned: true);
-                return;
-            }
-            double left = centres[^1].X + 32 + 7 + 18, right = w - 98;
-            Text(dc, fastest.Name, left, 14, 15, Brushes.White, right - left, leftAligned: true);
-            if (fastest.Caption.Length > 0) Text(dc, fastest.Caption, left, 29, 11, Soft, right - left, leftAligned: true);
-            Text(dc, fastest.ValueText, left, 68, 35, fastest.Ink, right - left, leftAligned: true);
-            Text(dc, "HIGHEST", w - 10, 20, 10, Dim, 88, rightAligned: true);
-            Text(dc, Write(fastest, history.Max), w - 10, 36, 16, Brushes.White, 88, rightAligned: true);
-            Text(dc, "LOWEST", w - 10, 62, 10, Dim, 88, rightAligned: true);
-            Text(dc, Write(fastest, history.Min), w - 10, 78, 16, Brushes.White, 88, rightAligned: true);
-        }
-
-        private Rect[] FanTileAreas(double width)
-        {
-            int count = Overlay!.FanTrends.Count;
-            double gap = Math.Min(6, width / 50), tile = (width - (count - 1) * gap) / count;
-            return Enumerable.Range(0, count).Select(i => new Rect(i * (tile + gap), 0, tile, CanvasHeight)).ToArray();
-        }
-
-        /// <summary>A fill, a row of bars or a level for each fan of a card with several. On a card with one, these designs are the same as for any other reading.</summary>
-        private void PaintEachFan(double width)
-        {
-            var (design, fastest, fans) = (Design, FastestFan(), FanGauges());
-            AimFans(fans);
-            if (design == BoxDesign.MFill)
-            {
-                var areas = FanTileAreas(width);
-                _meterParts.Add(dc =>
-                {
-                    for (int i = 0; i < fans.Count; i++)
-                    {
-                        dc.PushClip(new RectangleGeometry(areas[i], Corner, Corner));
-                        dc.PushTransform(new TranslateTransform(areas[i].X, 0));
-                        Small(dc, fans[i], BoxDesign.SFill, areas[i].Width, CanvasHeight);
-                        dc.Pop(); dc.Pop();
-                    }
-                });
-                return;
-            }
-            bool medium = design == BoxDesign.MVuWide;
-            double narrowest = medium ? NarrowestFans : NarrowestLarge, shrink = Math.Min(1, width / narrowest), w = Math.Max(width, narrowest);
-            _meterParts.Add(dc =>
-            {
-                dc.PushClip(new RectangleGeometry(new Rect(0, 0, width, CanvasHeight), Corner, Corner));
-                dc.PushTransform(new TranslateTransform(0, CanvasHeight * (1 - shrink) / 2));
-                dc.PushTransform(new ScaleTransform(shrink, shrink));
-                double top = 38;
-                if (medium)
-                {
-                    Text(dc, fastest.Name, 8, 16, 15, Brushes.White, w * 0.4, leftAligned: true);
-                    Text(dc, fastest.Caption, 8 + Math.Min(w * 0.4, fastest.Name.Length * 8.6) + 10, 17, 11, Soft, w * 0.3, leftAligned: true);
-                    top = 32;
-                }
-                else LargeHead(dc, fastest);
-                Text(dc, fastest.Trend.Unit, w - 8, medium ? 17 : 14, 11, Soft, rightAligned: true);
-                double row = (100 - top) / fans.Count, tall = Math.Min(28, row - 4), x = medium ? 22 : 50, wide = w - x - 58;
-                for (int i = 0; i < fans.Count; i++)
-                {
-                    double y = top + i * row + (row - tall) / 2, middle = y + tall / 2;
-                    var bar = new Rect(x, y, wide, tall);
-                    Text(dc, medium ? $"{i + 1}" : fans[i].Name, 8, middle, Math.Min(12, row), Soft, x - 10, leftAligned: true);
-                    if (medium) Segments(dc, fans[i], bar, 30);
-                    else if (design == BoxDesign.LLevel) Bar(dc, fans[i], bar);
-                    else Held(dc, fans[i], bar, 56, fans[i].Trend.History.Max > 0 ? fans[i].Trend.History.Max : double.NaN);
-                    Text(dc, Number(fans[i].Trend, fans[i].Value), w - 8, middle, Math.Min(16, row), fans[i].Ink, 48, rightAligned: true);
-                }
-                dc.Pop(); dc.Pop(); dc.Pop();
-            });
-        }
     }
 }
