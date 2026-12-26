@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27 — The README says what is coming
+
+### Added
+- **Coming in the next version** in the README: a short list of what is new since 1.11.1 and not in the download yet, with the picture of three overlays.
+
+### Changed
+- The rest of the README describes 1.11.1, the version people can download, with the pictures and the guide of that version. It described features that are not released yet as if they were. The wording is simpler too.
+
 ## 2026-12-27 — A crash with very small tiles
 
 ### Fixed
