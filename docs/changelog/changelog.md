@@ -7,6 +7,7 @@
 
 ### Changed
 - The buttons in the title bar are larger, and the title bar beside an overlay is taller. On a small overlay they no longer shrink below 28 pixels. The title bar on top of an overlay keeps its height, so no saved overlay changes size; a very narrow one still has smaller buttons.
+- The wrench beside an overlay, and the number above it, are larger too: 34 pixels instead of 24.
 - The help picture about moving and resizing tiles shows the menu of a tile.
 
 ### Removed
