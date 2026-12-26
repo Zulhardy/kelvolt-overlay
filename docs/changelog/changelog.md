@@ -7,7 +7,7 @@
 - The blue frame still shows which overlay the menu is about. Click a tile in another overlay and the menu goes there. Hidden overlays stay hidden.
 
 ### Fixed
-- The title bar beside an overlay no longer grows when you stretch the overlay. Beside a wide bar or text line it could be more than twice as large as beside a grid.
+- The title bar beside an overlay has one size, as high as that of a Windows 11 window, and its buttons are as large as before beside a small overlay. It used to grow with the overlay: beside a wide bar or text line it could be more than twice as large as beside a grid.
 
 ## 2026-12-27 — A grid of any size
 
