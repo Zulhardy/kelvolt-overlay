@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — Slider handles are easier to grab
+
+### Changed
+- The handle of every slider is a wide pill, twice as wide as the small circle it was. A click just beside it still grabs it, and it turns light blue under the mouse.
+
 ## 2026-12-26 — New overlay button
 
 ### Added

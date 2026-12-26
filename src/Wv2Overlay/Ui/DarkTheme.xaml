@@ -420,16 +420,23 @@
                             <RepeatButton Style="{StaticResource SliderSide}" Background="#3A4859" Command="Slider.IncreaseLarge"/>
                         </Track.IncreaseRepeatButton>
                         <Track.Thumb>
-                            <Thumb x:Name="Knob" BorderBrush="Transparent">
+                            <Thumb x:Name="Knob" Width="28" Height="18" Background="White" BorderBrush="Transparent">
                                 <Thumb.Template>
                                     <ControlTemplate TargetType="Thumb">
-                                        <Ellipse Width="14" Height="14" Fill="White" Stroke="{TemplateBinding BorderBrush}" StrokeThickness="2"/>
+                                        <Grid>
+                                            <!-- Reaches 4 past the pill on every side, so a near miss still grabs it -->
+                                            <Border Margin="-4" Background="Transparent"/>
+                                            <Border CornerRadius="9" Background="{TemplateBinding Background}"/>
+                                            <Border CornerRadius="9" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2"/>
+                                        </Grid>
                                     </ControlTemplate>
                                 </Thumb.Template>
                             </Thumb>
                         </Track.Thumb>
                     </Track>
                     <ControlTemplate.Triggers>
+                        <Trigger SourceName="Knob" Property="IsMouseOver" Value="True"><Setter TargetName="Knob" Property="Background" Value="#A9DEF4"/></Trigger>
+                        <Trigger SourceName="Knob" Property="IsDragging" Value="True"><Setter TargetName="Knob" Property="Background" Value="#A9DEF4"/></Trigger>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Knob" Property="BorderBrush" Value="{x:Static ui:SpotLight.Brush}"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
