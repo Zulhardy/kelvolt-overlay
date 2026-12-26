@@ -400,6 +400,8 @@ namespace Wv2Overlay.Ui
             }
         }
 
+        private const double BarBetween = 54;      // room for the title bar
+
         /// <summary>Everything at its starting size, the pieces below each other from the starting place.</summary>
         internal void Reset(Point start)
         {
@@ -407,7 +409,7 @@ namespace Wv2Overlay.Ui
             {
                 w.StayHere();
                 _custom.SetPlace(w.Piece, new LayoutPiece(start.X, start.Y, Scale: 1));
-                start.Y += w.ShownBounds.Height + 46;      // the title bar fits between
+                start.Y += w.ShownBounds.Height + BarBetween;
             }
         }
 
@@ -419,7 +421,7 @@ namespace Wv2Overlay.Ui
             _custom.SetPlace(piece, new LayoutPiece(start.X, start.Y, Scale: 1));
             var others = Windows.Where(w => w != window && w.IsShown).Select(w => w.ShownBounds).OrderBy(b => b.Top).ToList();
             var at = window.ShownBounds;
-            foreach (var other in others) if (at.IntersectsWith(other)) at.Y = other.Bottom + 46;
+            foreach (var other in others) if (at.IntersectsWith(other)) at.Y = other.Bottom + BarBetween;
             if (at.Top != window.ShownBounds.Top) _custom.SetPlace(piece, _custom.PlaceOf(piece) with { Top = at.Top });
         }
 

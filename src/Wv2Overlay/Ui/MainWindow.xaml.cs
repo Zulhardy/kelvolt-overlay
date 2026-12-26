@@ -603,42 +603,6 @@ namespace Wv2Overlay.Ui
             return null;
         }
 
-        private void OnSizeClick(object sender, RoutedEventArgs e)
-        {
-            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.CycleSize(item.Id);
-            e.Handled = true;
-        }
-
-        private void OnOpacityClick(object sender, RoutedEventArgs e)
-        {
-            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.CycleOpacity(item.Id);
-            e.Handled = true;
-        }
-
-        private void OnStyleClick(object sender, RoutedEventArgs e)
-        {
-            var button = (System.Windows.Controls.Button)sender;
-            if (button.DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.ToggleStyle(item.Id, int.Parse((string)button.Tag));
-            e.Handled = true;
-        }
-
-        private void OnSwapClick(object sender, RoutedEventArgs e)
-        {
-            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.SwapSides(item.Id);
-            e.Handled = true;
-        }
-
-        private void OnRemoveClick(object sender, RoutedEventArgs e)
-        {
-            if (((System.Windows.Controls.Button)sender).DataContext is CustomItemViewModel item)
-                ((OverlayViewModel)DataContext).Custom.SetEnabled(item.Id, false);
-            e.Handled = true;
-        }
-
         private Point _pressPoint;
 
         // ---- A click on a reading, in every style -------------------------------------------------------
@@ -682,11 +646,11 @@ namespace Wv2Overlay.Ui
             if (!IsDragGesture(_pressedAt, OnScreen(e))) Dispatcher.BeginInvoke(() => ReadingClicked?.Invoke(id));      // once the press has been let go of
         }
 
-        /// <summary>The reading under the pointer; null for a button, a grip, the header and empty space.</summary>
+        /// <summary>The reading under the pointer; null for a grip, the header and empty space.</summary>
         private string? ReadingAt(MouseEventArgs e)
         {
             var on = e.OriginalSource as DependencyObject;
-            if (IsInsideButton(on) || on is System.Windows.Shapes.Shape { Tag: string }) return null;      // the grips are shapes with a name
+            if (on is System.Windows.Shapes.Shape { Tag: string }) return null;      // the grips are shapes with a name
             return Format.ShowAs switch
             {
                 ShowAs.Bar => CustomBar.ReadingAt(e.GetPosition(CustomBar)),
@@ -754,19 +718,13 @@ namespace Wv2Overlay.Ui
             Math.Abs(now.X - pressed.X) >= SystemParameters.MinimumHorizontalDragDistance ||
             Math.Abs(now.Y - pressed.Y) >= SystemParameters.MinimumVerticalDragDistance;
 
-        private static bool IsInsideButton(DependencyObject? d)
-        {
-            while (d != null) { if (d is System.Windows.Controls.Primitives.ButtonBase) return true; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d); }
-            return false;
-        }
-
         private TileDrag? _tileDrag;
         private bool _mayTake;      // one press takes a tile once: after Esc the button is still down
 
         private void OnItemMouseMove(object sender, MouseEventArgs e)
         {
             var vm = (OverlayViewModel)DataContext;
-            if (_tileDrag != null || !_mayTake || !vm.Edits(Piece) || e.LeftButton != MouseButtonState.Pressed || IsInsideButton(e.OriginalSource as DependencyObject)
+            if (_tileDrag != null || !_mayTake || !vm.Edits(Piece) || e.LeftButton != MouseButtonState.Pressed
                 || !IsDragGesture(_pressPoint, e.GetPosition(this)) || FindItem((DependencyObject)sender) is not { } item) return;
             var source = (FrameworkElement)sender;
             _mayTake = false;

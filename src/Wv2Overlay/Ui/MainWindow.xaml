@@ -106,26 +106,7 @@
                             <Grid x:Name="EditLayer" IsHitTestVisible="True" Background="#01000000"
                                   Visibility="{Binding TakesTiles, ElementName=Root, Converter={StaticResource BoolToVis}}">
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
-                                <!-- the buttons show only while the mouse is over the box, so they never hide the readings -->
-                                <Grid x:Name="EditButtons" Visibility="Hidden">
-                                <ui:TileButtons Spread="True" VerticalAlignment="Top" Margin="0,6,0,0">
-                                    <!-- one button that steps Small, Medium, Large and round again: at most three clicks to reach any size -->
-                                    <Button Content="{Binding SizeText}" ToolTip="{Binding SizeTip}" Click="OnSizeClick" Padding="7,0" FontSize="10" FontWeight="SemiBold" Cursor="Hand"/>
-                                    <Button Content="&#x2715;" ToolTip="Remove from layout" Click="OnRemoveClick" Padding="5,0" FontSize="10" Foreground="#FFE06060" Cursor="Hand"/>
-                                </ui:TileButtons>
-                                <!-- a narrow one has no room for the opacity, which is in its menu too -->
-                                <ui:TileButtons VerticalAlignment="Bottom" Margin="0,0,0,8">
-                                    <!-- steps back and forward through the designs the box's size offers, so one that was skipped past is a click away -->
-                                    <StackPanel x:Name="StyleButtons" Orientation="Horizontal" Visibility="Collapsed" Cursor="Hand">
-                                        <Button Content="&#x25C0;" Tag="-1" ToolTip="Previous design" Click="OnStyleClick" Padding="5,0" Margin="0,0,2,0" FontSize="10"/>
-                                        <Button Content="&#x25B6;" Tag="1" ToolTip="Next design" Click="OnStyleClick" Padding="5,0" FontSize="10"/>
-                                        <Button x:Name="SwapButton" Content="&#x21C4;" ToolTip="Swap sides" Visibility="Collapsed" Click="OnSwapClick" Padding="5,0" Margin="6,0,0,0" FontSize="10"/>
-                                    </StackPanel>
-                                    <Button Content="{Binding OpacityText}" ContentStringFormat="&#x25D0; {0}" ToolTip="{Binding OpacityTip}"
-                                            Click="OnOpacityClick" Padding="5,0" FontSize="10" FontWeight="SemiBold" Cursor="Hand" Margin="6,0,0,0"/>
-                                </ui:TileButtons>
-                                </Grid>
-                                <!-- Free layout: drag a side or a corner to resize the box. On top of the buttons and reaching just past the box, so they are easy to get hold of; in a small box they are smaller, so it can still be dragged -->
+                                <!-- Free layout: drag a side or a corner to resize the box. Reaching just past the box, so they are easy to get hold of; in a small box they are smaller, so it can still be dragged -->
                                 <Grid x:Name="Grips" Visibility="Collapsed" Margin="-5">
                                     <Grid.ColumnDefinitions><ColumnDefinition MaxWidth="21"/><ColumnDefinition Width="2*"/><ColumnDefinition MaxWidth="21"/></Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition MaxHeight="21"/><RowDefinition Height="2*"/><RowDefinition MaxHeight="21"/></Grid.RowDefinitions>
@@ -150,17 +131,10 @@
                         </Grid>
                         <DataTemplate.Triggers>
                             <Trigger SourceName="EditLayer" Property="IsMouseOver" Value="True">
-                                <Setter TargetName="EditButtons" Property="Visibility" Value="Visible"/>
                                 <Setter TargetName="Corners" Property="Visibility" Value="Visible"/>
                             </Trigger>
                             <DataTrigger Binding="{Binding IsFree, ElementName=Root}" Value="True">
                                 <Setter TargetName="Grips" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding CanSwap}" Value="True">
-                                <Setter TargetName="SwapButton" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding HasChoice}" Value="True">
-                                <Setter TargetName="StyleButtons" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>

@@ -123,16 +123,11 @@ What each reading is and where it comes from is in [Readings and supported cards
 
 Click a reading while the menu of its overlay is open, right-click it at any time, or click its name under **Readings** in the menu of its overlay. Its menu has three tabs:
 
-- **Look:** name, size, design and colour.
+- **Look:** name, size, design, sides and colour.
 - **See-through:** the opacity of the tile, and of the overlay it is in.
 - **Alarm:** the [alarm](#alarm) switch, and the Warning and Critical limits.
 
-While the menu of its overlay is open, move the mouse over a tile for quick buttons:
-
-- **S / M / L** steps through a quarter, half and full row.
-- **◀ ▶** step through the designs.
-- **◐** sets this tile's own opacity. The six pins count as one tile. A narrow tile has no room for this button; the opacity is under **See-through** in its menu.
-- **⇄** swaps the words and the picture. It shows when they are beside each other.
+The six pins count as one tile. **Swap sides**, under **Look**, puts the picture on the other side of the words; it is grey while they are not beside each other. To remove a tile, click **Remove** in its menu or switch it off under **Readings**.
 
 What counts where:
 

@@ -42,10 +42,10 @@ namespace Wv2Overlay.Ui
             {
                 new HelpTopic("Move and resize tiles", new[]
                 {
-                    "Point at the overlay and click the wrench beside it. Then point at a tile: its buttons appear.",
+                    "Point at the overlay and click the wrench beside it.",
                     "Drag a tile to move it. Far from the others it becomes an overlay of its own.",
-                    "Click its size button to go through Small, Medium and Large.",
-                    "Click ◀ or ▶ for another design, ◐ to make the tile see-through, or ✕ to remove it.",
+                    "Click a tile to open its menu. Under **Look** you pick its size and design.",
+                    "The same menu makes the tile see-through or removes it.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
                 }, "Only the overlay whose menu is open can be changed. With **Freeform** beside **Arrange** you put its tiles anywhere, and drag a side or corner for any size.", Scene: HelpScene.Tiles, Words: "bigger smaller size order arrange"),
                 new HelpTopic("Lock it for your game", new[]
@@ -190,7 +190,7 @@ namespace Wv2Overlay.Ui
                 {
                     "Look at the bottom left of this window. It shows how much processor and memory this app uses right now.",
                     "Open the **Appearance** menu and set **Graph motion** to **Balanced** or **Off**. Moving graphs are most of the work.",
-                    "Show fewer graphs: click the wrench beside the overlay, then ◀ or ▶ on a tile to pick a design without one.",
+                    "Show fewer graphs: click the wrench beside the overlay, then a tile, and pick a **Design** without one.",
                 }, "With **Off**, the graphs still update each time a new reading arrives.", SettingsPage.Appearance, Words: "CPU slow performance"),
                 new HelpTopic("FPS is empty", new[]
                 {

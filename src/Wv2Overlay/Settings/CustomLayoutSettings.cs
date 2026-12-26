@@ -56,7 +56,7 @@ namespace Wv2Overlay.Settings
     {
         public const int Columns = 12, MaxNameLength = 16;
 
-        /// <summary>The columns an S box takes. New boxes start here, so they match what the size button calls Small.</summary>
+        /// <summary>The columns an S box takes. New boxes start here, so they match what the menu calls Small.</summary>
         public const int Small = 3;
         public const string DefaultExternal1 = "Probe 1 Temp", DefaultExternal2 = "Probe 2 Temp";
 

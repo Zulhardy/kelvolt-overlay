@@ -11,12 +11,12 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <DockPanel Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='10,6'}">
+    <DockPanel Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='10,3'}">
         <!-- a place that plainly moves the overlay, whenever that can be moved: while its menu is open a press on a reading takes that reading; first, so that it always has its room -->
         <Border x:Name="Grip" x:FieldModifier="public" DockPanel.Dock="Left" Cursor="SizeAll" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#17A9E1" VerticalAlignment="Center"
                 AutomationProperties.Name="Move" ToolTip="Drag here to move the overlay"
                 Visibility="{Binding CanMove, Converter={StaticResource BoolToVis}}"
-                Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
+                Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
                 Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='0,0'}">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
                 <Path Data="M0,0h2v2h-2z M5,0h2v2h-2z M0,5h2v2h-2z M5,5h2v2h-2z M0,10h2v2h-2z M5,10h2v2h-2z" Fill="#CFD8E3" Stretch="Uniform" VerticalAlignment="Center"
@@ -30,8 +30,8 @@
         <Viewbox x:Name="HeaderButtons" DockPanel.Dock="Right" StretchDirection="DownOnly" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='2,0'}">
             <ui:IconButton x:Name="CloseIcon" AutomationProperties.Name="Close KelVolt Overlay" Margin="0,0,10,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
                     MouseLeftButtonDown="OnCloseIconDown">
                 <Border.Style>
                     <Style TargetType="Border">
@@ -48,7 +48,7 @@
                     </Style>
                 </Border.Style>
                 <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=11}"/>
+                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=14}"/>
             </ui:IconButton>
             <!-- where the pins come from: glowing green while something is connected, red with words when not -->
             <Grid x:Name="Dot" VerticalAlignment="Center" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}"
@@ -101,15 +101,15 @@
                 </TextBlock.Style>
             </TextBlock>
             <ui:IconButton x:Name="EditIcon" AutomationProperties.Name="Settings" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#7F93A8"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
                     MouseLeftButtonDown="OnEditIconDown" ToolTip="Settings">
                 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=13}"/>
+                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=17}"/>
             </ui:IconButton>
             <ui:IconButton x:Name="AlertIcon" AutomationProperties.Name="Alert mode" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
                     MouseLeftButtonDown="OnAlertIconDown">
                 <Border.Style>
                     <Style TargetType="Border">
@@ -130,12 +130,12 @@
                     <Viewbox.Style>
                         <!-- The bell grows and fills while it counts down, so the number in it can be read. -->
                         <Style TargetType="Viewbox">
-                            <Setter Property="Width" Value="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=15}"/>
-                            <Setter Property="Height" Value="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=15}"/>
+                            <Setter Property="Width" Value="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=19}"/>
+                            <Setter Property="Height" Value="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=19}"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding HidingSoon}" Value="True">
-                                    <Setter Property="Width" Value="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=20}"/>
-                                    <Setter Property="Height" Value="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=20}"/>
+                                    <Setter Property="Width" Value="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=25}"/>
+                                    <Setter Property="Height" Value="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=25}"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -177,8 +177,8 @@
                 </Viewbox>
             </ui:IconButton>
             <ui:IconButton x:Name="HideIcon" AutomationProperties.Name="Hide the overlay" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
                     MouseLeftButtonDown="OnHideIconDown">
                 <Border.Style>
                     <Style TargetType="Border">
@@ -187,11 +187,11 @@
                     </Style>
                 </Border.Style>
                 <TextBlock Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=13}"/>
+                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=17}"/>
             </ui:IconButton>
             <ui:IconButton x:Name="LockIcon" AutomationProperties.Name="Lock or unlock the overlay" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
                     MouseLeftButtonDown="OnLockIconDown">
                 <Border.Style>
                     <Style TargetType="Border">
@@ -208,7 +208,7 @@
                     </Style>
                 </Border.Style>
                 <TextBlock FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=12}">
+                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=16}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Text" Value="&#xE785;"/>
@@ -227,8 +227,8 @@
         </Viewbox>
         <!-- the app icon, from Assets/AppMark.xaml -->
         <Image x:Name="AppIcon" Source="{StaticResource AppMark}" DockPanel.Dock="Left" VerticalAlignment="Center" HorizontalAlignment="Left" AutomationProperties.Name="KelVolt Overlay"
-               Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"
-               Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=22}"/>
+               Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+               Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"/>
         <TextBlock x:Name="NameLabel" Text="{Binding HeaderName}" Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='7,0'}" Foreground="#CFD8E3" FontWeight="SemiBold"
                    FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=14}"
                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"

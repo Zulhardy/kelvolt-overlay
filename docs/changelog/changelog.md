@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-26 — A larger title bar, and tiles without buttons
+
+### Added
+- **Swap sides**, under **Look** in the menu of a tile, puts the picture on the other side of the words.
+
+### Changed
+- The buttons in the title bar are larger, and the title bar beside an overlay is taller. On a small overlay they no longer shrink below 28 pixels. The title bar on top of an overlay keeps its height, so no saved overlay changes size; a very narrow one still has smaller buttons.
+- The help picture about moving and resizing tiles shows the menu of a tile.
+
+### Removed
+- The small buttons on a tile (size, design, opacity, swap and remove). Click the tile: its menu has all of them.
+
 ## 2026-12-26 — Easier to take hold of a tile
 
 ### Added
@@ -7,8 +19,7 @@
 
 ### Changed
 - In Freeform the panel gives the tiles extra room while the menu of the overlay is open, and hugs them closely again when it closes. No tile moves on the screen.
-- Every side and corner of a Freeform tile sizes it; before, only the right side, the bottom and the corner between them did. The corners turn blue on the tile you point at, and the buttons of a tile keep clear of them.
-- A tile too narrow for the opacity button leaves it out. The opacity is under **See-through** in the menu of the tile.
+- Every side and corner of a Freeform tile sizes it; before, only the right side, the bottom and the corner between them did. The corners turn blue on the tile you point at.
 
 ### Fixed
 - Dragging the corner of a Freeform tile often sized the whole overlay instead.
