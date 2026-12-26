@@ -165,7 +165,8 @@ A layout can be split into up to four overlays, each in its own place and size, 
 
 ![A game with three overlays: FPS, 1% low and frame time at the top, graphics card readings at the left and processor readings at the right](../images/overlay-separate.png)
 
-- **Split:** open the menu of the overlay with the wrench beside it and drag a tile far away from the others. It becomes an overlay of its own.
+- **New overlay:** click the wrench beside an overlay and then **New overlay**, or right-click it or the tray icon and choose **New overlay…**. A box shows where it goes. Switch on the readings you want in it; one from another overlay moves over. Without any reading, no overlay is made.
+- **Split by dragging:** open the menu of the overlay with the wrench beside it and drag a tile far away from the others. It becomes an overlay of its own.
 - **Combine:** drop one overlay on another by its **Move** handle and click **Yes**. It takes the look of the one it lands on. Or right-click and choose **Combine into one overlay**.
 - **Move a reading:** open the menu of the overlay you want it in, click **Readings** and switch it on there. Or use the numbers in the menu of the reading.
 - **Hide:** right-click an overlay and choose **Hide overlay 2**. It keeps its place. **Show overlay 2**, in the same menu or that of the tray icon, brings it back.

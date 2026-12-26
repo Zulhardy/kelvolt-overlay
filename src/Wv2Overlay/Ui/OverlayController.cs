@@ -97,9 +97,10 @@ namespace Wv2Overlay.Ui
                 Combine: Combine,
                 HideOverlay: HideOverlay,
                 RemoveOverlay: RemoveOverlay,
-                Readings: OpenReadings));
+                Readings: OpenReadings,
+                NewOverlay: piece => AddOverlay(piece ?? _vm.Custom.NewPiece)));
 
-            _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, KeepPlace = _window.KeepPlace, SetUpFps = SetUpFps,
+            _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, AddOverlay = AddOverlay, KeepPlace = _window.KeepPlace, SetUpFps = SetUpFps,
                 RemoveReading = id => { _window.Pieces.RemoveReading(id, _window.Pointer()); SaveNow(); } };
             _menus.Changed += FollowMenu;
             _menus.Ended += LetGo;
@@ -557,6 +558,18 @@ namespace Wv2Overlay.Ui
             _menus.ShowOverlay(piece, PlaceOf(_window.Pieces.Windows[piece]), readings);
         });
 
+        /// <summary>The menu of an overlay that comes with the first reading switched on there. Until then a box stands in its place, beside the overlay it was asked for at.</summary>
+        private void AddOverlay(int like) => OpenMenu(() =>
+        {
+            if (!_vm.Custom.CanAddPiece) return;
+            if (_menus.Current == null) ForgetFailedFps();
+            var windows = _window.Pieces.Windows;
+            var from = windows[Math.Min(like, windows.Count - 1)];
+            var size = new System.Windows.Size(NewOverlayBox.WideAs, NewOverlayBox.HighAs);
+            var at = PlacementMath.NewSpot(PlaceOf(from), size, windows.Where(w => w.IsShown).Select(PlaceOf).ToList(), MainWindow.WorkAreasDip());
+            _menus.ShowNew(new NewOverlay(from.Piece, new LayoutPiece(at.X, at.Y, Scale: from.Scale), new System.Windows.Rect(at, size)), PlaceOf(from));
+        });
+
         /// <summary>That the FPS permission was refused is old news once a menu or Settings opens again.</summary>
         private void ForgetFailedFps() { if (_vm.FpsChange == FpsChange.Failed) _vm.FpsChange = FpsChange.None; }
 
@@ -861,7 +874,7 @@ namespace Wv2Overlay.Ui
         private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShownByAll, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1,
             _vm.Custom.PieceCount < 2 ? null : Enumerable.Range(0, _vm.Custom.PieceCount).Select(p => new OverlayState(_vm.Custom.IsHidden(p), _vm.Custom.CanHide(p), _vm.Custom.FormatOf(p).ShowAs)).ToList(),
-            HeldBySettings: _editor != null && _vm.KeepShown);
+            HeldBySettings: _editor != null && _vm.KeepShown, CanAdd: _vm.Custom.CanAddPiece);
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
         private bool WaitsForAnswer()

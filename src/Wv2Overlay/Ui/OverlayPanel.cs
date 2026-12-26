@@ -8,6 +8,9 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
+    /// <summary>An overlay about to be made: which one it looks like, where it goes, and the box that stands there until it has a reading.</summary>
+    public sealed record NewOverlay(int Like, LayoutPiece Place, Rect Box);
+
     /// <summary>
     /// The menu of one overlay: how see-through it is, what it is shown as, how it is arranged, its place and size, and which readings are in it. While it is
     /// open the tiles of that overlay can be dragged and changed on the screen, or its bar and text arranged. Settings has what goes for all overlays.
@@ -17,7 +20,7 @@ namespace Wv2Overlay.Ui
         private readonly CustomLayoutViewModel _layout;
         private readonly IOverlayOptions? _options;
         private readonly List<Button> _showAs = new(), _arrange = new();
-        private readonly Border _arrangeLine, _byHandLine, _groupsCard, _number;
+        private readonly Border _arrangeLine, _byHandLine, _groupsCard, _looksCard, _number;
         private readonly TextBlock _arrangeNote = Small();
         private readonly TextBlock _numberText = new TextBlock { FontWeight = FontWeights.Bold, Foreground = FaultViewModel.Frozen("#0B131B"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _readingsNote = Small();
@@ -27,6 +30,8 @@ namespace Wv2Overlay.Ui
         private IReadOnlyList<string> _held;      // its readings, to know it again when the numbers change
         private int _count;
         private readonly (int Piece, int Count) _opened;
+        private readonly NewOverlay? _new;
+        private bool _starting;
 
         private static readonly (string Name, ShowAs What)[] Looks = { ("Tiles", ShowAs.Tiles), ("Bar", ShowAs.Bar), ("Text line", ShowAs.Text) };
         private static readonly (string Name, LayoutShape Shape)[] Shapes = { ("Grid", LayoutShape.Grid), ("Column", LayoutShape.Column), ("Row", LayoutShape.Row), ("Freeform", LayoutShape.Free) };
@@ -35,8 +40,10 @@ namespace Wv2Overlay.Ui
         /// <param name="remove">Asks whether to remove this overlay, and does it.</param>
         /// <param name="open">What is folded open in it. The caller keeps it, for coming back from the menu of a reading.</param>
         /// <param name="openReading">Opens the menu of a reading.</param>
+        /// <param name="addOverlay">Opens the menu of another overlay that looks like this one.</param>
+        /// <param name="made">For an overlay that is not there yet: it comes with its first reading.</param>
         public OverlayPanel(OverlayViewModel overlay, int piece, IOverlayOptions? options = null, Action<int>? reset = null, Action<int>? remove = null, ISet<string>? open = null,
-            Action<string>? openReading = null, Action? setUpFps = null)
+            Action<string>? openReading = null, Action? setUpFps = null, Action<int>? addOverlay = null, NewOverlay? made = null)
         {
             _overlay = overlay;
             _open = open ?? new HashSet<string>();
@@ -45,6 +52,8 @@ namespace Wv2Overlay.Ui
             _count = _layout.PieceCount;
             Piece = piece;
             _opened = (piece, _count);
+            _new = made;
+            IsNew = made != null;
             _held = _layout.ReadingsOf(piece);
 
             BackgroundLine = new OpacityLine("Background opacity", OverlaySettings.MinOpacity, "this overlay", value =>
@@ -74,6 +83,9 @@ namespace Wv2Overlay.Ui
 
             RemoveButton = new Button { Content = "Remove", ToolTip = "Take it out of the layout, with its readings", Foreground = FaultViewModel.Frozen("#FF8A80") };
             RemoveButton.Click += (_, __) => remove?.Invoke(Piece);
+            NewButton = new Button { Content = "New overlay" };
+            ToolTipService.SetShowOnDisabled(NewButton, true);
+            NewButton.Click += (_, __) => addOverlay?.Invoke(Piece);
             HideButton = new Button { MinWidth = 64 };
             HideButton.Click += (_, __) => _layout.SetHidden(Piece, !_layout.IsHidden(Piece));
             _number = new Border
@@ -81,13 +93,15 @@ namespace Wv2Overlay.Ui
                 Width = 22, Height = 22, CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 9, 0), Background = FaultViewModel.Frozen("#17A9E1"), VerticalAlignment = VerticalAlignment.Center, Child = _numberText,
             };
             var all = new StackPanel();
-            all.Children.Add(Card(lines));
+            all.Children.Add(_looksCard = Card(lines));
             Groups.Attach(overlay);
             all.Children.Add(_groupsCard = Card(new StackPanel { Children = { new TextBlock { Text = "Groups on the bar", Margin = new Thickness(0, 7, 0, 0) }, Small("Drag one here, or on the bar by its name"), Groups } }));
             List = new ReadingsList(overlay, _open, id => openReading?.Invoke(id), setUpFps);
-            all.Children.Add(Card(MakeReadings()));
+            var readings = Card(MakeReadings());
+            if (made == null) all.Children.Add(readings); else all.Children.Insert(0, readings);      // what else there is comes below, so the switch just clicked stays under the pointer
             Build(_number, all);
-            PutBesideName(RemoveButton, HideButton);
+            PutBesideName(NewButton, RemoveButton, HideButton);
+            if (addOverlay == null) NewButton.Visibility = Visibility.Collapsed;
             List.Scroll = Scroll;
 
             _layout.Changed += Refresh;
@@ -96,6 +110,8 @@ namespace Wv2Overlay.Ui
             if (_options != null) _options.Changed += Refresh;
             Closed += (_, __) =>
             {
+                Box?.Close();
+                Box = null;
                 _layout.MarkedGroup = null;
                 _layout.Changed -= Refresh;
                 _overlay.StylesChanged -= Refresh;
@@ -147,6 +163,15 @@ namespace Wv2Overlay.Ui
         public Button ResetButton { get; }
         public Button RemoveButton { get; }
 
+        /// <summary>Makes another overlay; grey when there are as many as there can be.</summary>
+        public Button NewButton { get; }
+
+        /// <summary>The overlay is not there yet: it has no reading.</summary>
+        public bool IsNew { get; private set; }
+
+        /// <summary>Stands where the new overlay goes, until that is there.</summary>
+        public NewOverlayBox? Box { get; private set; }
+
         /// <summary>Hides this overlay, or shows it again.</summary>
         public Button HideButton { get; }
 
@@ -160,16 +185,46 @@ namespace Wv2Overlay.Ui
         protected override void Undone()
         {
             (Piece, _count) = _opened;
+            IsNew = _new != null;
             if (_layout.MarkedPiece != null) _layout.MarkedPiece = Piece;
             Refresh();
         }
 
         private bool IsByHand => _layout.FormatOf(Piece).ShowAs == ShowAs.Text && _layout.IsArranged(Piece);
 
+        /// <summary>The first reading was switched on: now there is an overlay.</summary>
+        private void Start(string id)
+        {
+            _starting = true;
+            int made;
+            try { made = _layout.StartPiece(id, _new!.Place, _new.Like); }
+            finally { _starting = false; }
+            if (made >= 0)
+            {
+                IsNew = false;
+                (Piece, _count) = (made, _layout.PieceCount);
+                _layout.MarkedPiece = _layout.ActivePiece = _layout.NewPiece = made;
+            }
+            Refresh();
+        }
+
+        private void ShowBox()
+        {
+            if (!IsNew) { Box?.Close(); Box = null; }
+            else if (Box == null) { Box = new NewOverlayBox(_new!.Box); Box.Show(); ClickThrough.Set(Box, true); }
+        }
+
         /// <summary>Overlays came or went, so the numbers may mean others now: finds this one by its readings.</summary>
         private bool FindAgain()
         {
             if (_layout.PieceCount == _count) return true;
+            if (IsNew)
+            {
+                if (!_layout.CanAddPiece) return false;
+                Piece = _count = _layout.PieceCount;
+                if (_layout.MarkedPiece != null) _layout.MarkedPiece = Piece;
+                return true;
+            }
             var now = _held.Select(_layout.PieceOf).Where(p => p >= 0).GroupBy(p => p).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key == Piece).FirstOrDefault();
             if (now == null) return false;
             (Piece, _count) = (now.Key, _layout.PieceCount);
@@ -179,14 +234,20 @@ namespace Wv2Overlay.Ui
 
         private void Refresh()
         {
-            if (IsClosing || IsUndoing) return;
+            if (IsClosing || IsUndoing || _starting) return;
             if (!FindAgain()) { Close(); return; }
             _held = _layout.ReadingsOf(Piece);
             static Visibility When(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
             bool several = _count > 1;
-            Heading = several ? $"Overlay {Piece + 1}" : "Overlay";
+            Heading = IsNew ? "New overlay" : several ? $"Overlay {Piece + 1}" : "Overlay";
             _numberText.Text = (Piece + 1).ToString();
-            _number.Visibility = When(several);
+            _number.Visibility = When(several && !IsNew);
+            _looksCard.Visibility = When(!IsNew);      // it looks like the one it was asked for at
+            NewButton.IsEnabled = _layout.CanAddPiece;
+            NewButton.ToolTip = _layout.CanSplit ? "Make another overlay and choose its readings" : "Up to four overlays";
+            if (IsNew) NewButton.Visibility = Visibility.Collapsed; else if (_new != null) NewButton.Visibility = Visibility.Visible;
+            List.StartWith = IsNew ? Start : null;
+            ShowBox();
 
             RemoveButton.Visibility = HideButton.Visibility = When(_layout.CanRemove(Piece));      // the last one on screen stays
             bool hidden = _layout.IsHidden(Piece);
@@ -202,10 +263,10 @@ namespace Wv2Overlay.Ui
             _arrangeLine.Visibility = When(format.ShowAs != ShowAs.Bar);
             _byHandLine.Visibility = When(format.ShowAs != ShowAs.Tiles && _layout.IsArranged(Piece));
             _arrangeNote.Text = format.ShowAs == ShowAs.Text ? "Drag a group or reading to move it" : format.IsFree ? "Drag a tile, or its side or corner" : "Drag its tiles to move them";
-            _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar);
+            _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar && !IsNew);
             if (ShowsGroups) Groups.Refresh();
 
-            _readingsNote.Text = $"{_held.Count} in this overlay";
+            _readingsNote.Text = IsNew ? "Switch on what you want in it" : $"{_held.Count} in this overlay";
             _readingsMark.IsOpen = _open.Contains(ReadingsKey);
             AutomationProperties.SetName(ReadingsButton, ShowsReadings ? "Readings, open" : "Readings, closed");
             List.Visibility = When(ShowsReadings);

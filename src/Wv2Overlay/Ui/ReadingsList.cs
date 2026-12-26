@@ -94,6 +94,9 @@ namespace Wv2Overlay.Ui
         /// <summary>The reading that lit up last, until it is back in the overlay.</summary>
         public string? Lit => _lit?.Id;
 
+        /// <summary>Takes the first reading of an overlay that is not there yet; null for any other.</summary>
+        public Action<string>? StartWith { get; set; }
+
         public ReadingRow Row(string id) => _rows[id];
 
         /// <summary>The readings in the overlay, in order.</summary>
@@ -137,6 +140,7 @@ namespace Wv2Overlay.Ui
                 UpdateLayout();
                 _lit = (id, SpotLight.On(_rows[id]));
             }
+            else if (StartWith is { } start) start(id);
             else if (_layout.IsEnabled(id)) _layout.MoveTo(id, _piece);
             else _layout.SetEnabled(id, true, _piece);
         }
@@ -182,7 +186,8 @@ namespace Wv2Overlay.Ui
             if (_lit is { } lit && _layout.PieceOf(lit.Id) == piece) { lit.Light?.Remove(); _lit = null; }      // it is back
             var held = _rows.Values.FirstOrDefault(r => r.Switch.IsKeyboardFocused);
             var here = _layout.ReadingsOf(piece);
-            foreach (var (id, row) in _rows) row.Refresh(piece, last: here.Count == 1 && here[0] == id);
+            bool only = _layout.AllTiles().Count() == 1;      // a new overlay cannot take it either: the other would be empty
+            foreach (var (id, row) in _rows) row.Refresh(piece, last: (here.Count == 1 && here[0] == id) || (only && _layout.IsEnabled(id)));
             Fill(_here, here);
             bool left = false;
             foreach (var (card, _, more, rows, ids) in _categories.Values)

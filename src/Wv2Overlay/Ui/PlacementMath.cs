@@ -104,6 +104,21 @@ namespace Wv2Overlay.Ui
             return new Point(area.Right - size.Width, y);
         }
 
+        /// <summary>Where another overlay starts: beside the one it was asked for at (right, left, below, above), or else beside any other, where it covers none. With no room at all it goes in the middle.</summary>
+        public static Point NewSpot(Rect from, Size size, IReadOnlyList<Rect> all, IReadOnlyList<Rect> workAreas)
+        {
+            const double gap = 46;      // the title bar, or the number and wrench, fit between
+            if (workAreas.Count == 0) return new Point(from.Right + gap, from.Top);
+            Rect area = PickArea(from, workAreas);
+            IEnumerable<Point> Beside(Rect r) => new[]
+            {
+                new Point(r.Right + gap, r.Top), new Point(r.Left - gap - size.Width, r.Top), new Point(r.Left, r.Bottom + gap), new Point(r.Left, r.Top - gap - size.Height),
+            };
+            foreach (var at in all.Prepend(from).SelectMany(Beside).Select(p => new Rect(p, size)))
+                if (area.Contains(at) && !all.Append(from).Any(at.IntersectsWith)) return at.TopLeft;
+            return new Point(area.Left + (area.Width - size.Width) / 2, area.Top + (area.Height - size.Height) / 2);
+        }
+
         /// <summary>Where on a screen a Free starting shape belongs: the middle of its edge.</summary>
         public static Point ShapeSpot(FreeStart start, Size window, Rect area)
         {
