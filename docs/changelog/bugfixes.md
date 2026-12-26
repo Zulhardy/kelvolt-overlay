@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-27 — A tile with almost no height or width stopped the app
+
+- Problem: `ArgumentException` inside `BoxArt.OnRender` while an overlay was dragged by its corner, switched its layout or was exchanged for another. Found by the random click robot.
+- Root cause: two separate mistakes. **Lowest, now, highest**, and the round pictures (Ring, Lights, Needle, Spinning fan), take the space at the edges, never less than 4, from the height without a limit; under 3.2 high that gave a `Rect` of negative height. In **Marker**, `MarkedScale` used `Math.Clamp` between the two ends of the scale; on a scale just as wide as its dot, rounding could put the ends the wrong way round (6 and 5.999999999999999), which `Clamp` refuses. That one also happened in a narrow, high tile, such as 12 by 62.
+- Fix: one guard for all designs, in `BoxArt.PaintDesign`: a tile lower than `TileLayout.LeastHeight` (8, too low for any digit) shows only its background. `MarkedScale` uses `Math.Max` and `Math.Min`, which give the same place and never throw.
+- Tests (local only): `TinyTileTests.Every_design_can_be_drawn_at_any_size`: every design of every reading, from 0.5 to 640 wide and high, with and without readings and during an alarm. 11,508 pictures from before and after are the same, except those that crashed before.
+- Regression risk: low. The lowest tile the app makes is 15.5 high.
+
 ## 2026-12-27 — The title bar grew with a stretched bar or text line
 
 - Problem: beside a wide bar or text line the title bar was much larger than beside a grid.

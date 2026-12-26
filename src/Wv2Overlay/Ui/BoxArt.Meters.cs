@@ -343,7 +343,7 @@ namespace Wv2Overlay.Ui
                 if (rule.On && g.Fraction(rule.Limit) is > 0 and < 1 and var at)
                     dc.DrawRectangle(Cached(rule.Color), null, new Rect(X(at) - 1, y - mark, 2, mark * 2));
             if (double.IsNaN(g.Value)) return;
-            double x = Math.Clamp(X(g.Level), r.X + dot, r.Right - dot);
+            double x = Math.Max(r.X + dot, Math.Min(X(g.Level), r.Right - dot));      // Clamp would throw on a scale as narrow as the dot, where rounding can put the ends the wrong way round
             Pill(dc, g.Look, g.Colour, new Rect(x - dot, y - dot, dot * 2, dot * 2));
             dc.DrawEllipse(null, DotEdge, new Point(x, y), dot, dot);
         }

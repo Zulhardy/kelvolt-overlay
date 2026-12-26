@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 — A crash with very small tiles
+
+### Fixed
+- KelVolt could stop while you dragged an overlay very small, switched its layout or changed overlays. For a moment a tile had almost no height or width, and some designs could not be drawn that small. Such a tile now shows only its background. All other tiles look as before.
+
 ## 2026-12-27 — Drag readings between overlays from either side
 
 ### Changed
