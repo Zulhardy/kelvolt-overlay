@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-26 — Tiles in a grid stay where you put them
+
+### Changed
+- In a Grid a tile goes where you let it go: beside, below or in a gap. A blue frame shows the place. The other tiles stay where they are, also when that leaves a gap.
+- Let go on another tile, the two change places. A tile that does not fit there goes down instead.
+- A layout you never rearranged looks as before.
+
+## 2026-12-26 — The blue line in a column
+
+### Fixed
+- While you drag a tile in a column, the blue line lies above or below a tile instead of beside it, and the upper or lower half of the tile under the pointer decides where yours goes.
+
+## 2026-12-26 — Tiles make way for the one you hold
+
+### Changed
+- In Freeform the other tiles step aside for the tile you drag, so it fits between two others however close they stand. They are back in their places when you move on. In a row or column tiles change places the same way. Esc puts everything back.
+
 ## 2026-12-26 — Tiles that are easier to tell apart
 
 ### Added

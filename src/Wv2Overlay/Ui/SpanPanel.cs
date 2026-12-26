@@ -22,16 +22,37 @@ namespace Wv2Overlay.Ui
 
         public int Columns { get => (int)GetValue(ColumnsProperty); set => SetValue(ColumnsProperty, value); }
 
+        /// <summary>The cell a tile has for itself, row * 12 + column; -1 when it follows the one before it. All tiles of a panel have one, or none.</summary>
+        public static readonly DependencyProperty CellProperty = DependencyProperty.RegisterAttached(
+            "Cell", typeof(int), typeof(SpanPanel),
+            new FrameworkPropertyMetadata(-1, FrameworkPropertyMetadataOptions.AffectsParentMeasure | FrameworkPropertyMetadataOptions.AffectsParentArrange));
+
+        public static int GetCell(DependencyObject d) => (int)d.GetValue(CellProperty);
+        public static void SetCell(DependencyObject d, int value) => d.SetValue(CellProperty, value);
+
+        /// <summary>The rows there are at least: while a tile is held, a row that came free stays.</summary>
+        public static readonly DependencyProperty LeastRowsProperty = DependencyProperty.Register(
+            nameof(LeastRows), typeof(int), typeof(SpanPanel), new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange));
+
+        public int LeastRows { get => (int)GetValue(LeastRowsProperty); set => SetValue(LeastRowsProperty, value); }
+
+        public int Rows => RowsOf(Place());
+        private int RowsOf(IReadOnlyList<(int Row, int Column, int Span)> placed) => System.Math.Max(LeastRows, placed.Select(p => p.Row + 1).DefaultIfEmpty(0).Max());
+
         public static int GetSpan(DependencyObject d) => (int)d.GetValue(SpanProperty);
         public static void SetSpan(DependencyObject d, int value) => d.SetValue(SpanProperty, value);
 
-        private IReadOnlyList<(int Row, int Column, int Span)> Place() =>
-            SpanLayout.Place(InternalChildren.Cast<UIElement>().Select(c => GetSpan(c)).ToList(), Columns);
+        private IReadOnlyList<(int Row, int Column, int Span)> Place()
+        {
+            var children = InternalChildren.Cast<UIElement>().ToList();
+            return children.Any(c => GetCell(c) >= 0) ? children.Select(c => (GetCell(c) / SpanLayout.Columns, GetCell(c) % SpanLayout.Columns, GetSpan(c))).ToList()
+                : SpanLayout.Place(children.Select(c => GetSpan(c)).ToList(), Columns);
+        }
 
         protected override Size MeasureOverride(Size availableSize)
         {
             var placed = Place();
-            int rows = placed.Count == 0 ? 0 : placed[placed.Count - 1].Row + 1;
+            int rows = RowsOf(placed);
             double width = double.IsInfinity(availableSize.Width) ? 520 : availableSize.Width;
             double rowH = rows == 0 ? 0 : double.IsInfinity(availableSize.Height) ? DefaultRowHeight : availableSize.Height / rows;
             double colW = width / Columns;
@@ -43,7 +64,7 @@ namespace Wv2Overlay.Ui
         protected override Size ArrangeOverride(Size finalSize)
         {
             var placed = Place();
-            int rows = placed.Count == 0 ? 0 : placed[placed.Count - 1].Row + 1;
+            int rows = RowsOf(placed);
             double rowH = rows == 0 ? 0 : finalSize.Height / rows;
             double colW = finalSize.Width / Columns;
             for (int i = 0; i < placed.Count; i++)

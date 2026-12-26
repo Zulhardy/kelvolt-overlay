@@ -28,17 +28,17 @@ namespace Wv2Overlay.Ui
             return spans.Select(_ => width).ToList();
         }
 
-        public static int Rows(LayoutShape shape, IReadOnlyList<int> spans) =>
-            SpanLayout.RowCount(Placed(shape, spans), Columns(shape, spans));
+        public static int Rows(LayoutShape shape, IReadOnlyList<int> spans, IReadOnlyList<int?>? cells = null) =>
+            shape == LayoutShape.Grid && cells != null ? SpanLayout.Place(spans, cells).Select(p => p.Row + 1).DefaultIfEmpty(0).Max() : SpanLayout.RowCount(Placed(shape, spans), Columns(shape, spans));
 
         public static double DesignWidth(LayoutShape shape, IReadOnlyList<int> spans) =>
             Columns(shape, spans) * DesignWidthUnits / SpanLayout.Columns;
 
         /// <summary>A Grid keeps its old height rule (a 150 minimum); a Row or Column is exactly as tall as its lines.</summary>
-        public static double DesignHeight(LayoutShape shape, IReadOnlyList<int> spans, bool roomy)
+        public static double DesignHeight(LayoutShape shape, IReadOnlyList<int> spans, bool roomy, IReadOnlyList<int?>? cells = null)
         {
             double unit = roomy ? RoomyRow : CompactRow;
-            int rows = Rows(shape, spans);
+            int rows = Rows(shape, spans, cells);
             return shape == LayoutShape.Grid ? Math.Max(150, 40 + rows * unit + 8) : HeaderAndPadding + rows * unit;
         }
 

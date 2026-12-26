@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 
 namespace Wv2Overlay.Ui
@@ -9,8 +11,10 @@ namespace Wv2Overlay.Ui
         public const double IndicatorWidth = 4;
 
         /// <summary>Index in the list of the OTHER tiles at which the dragged tile would be inserted.</summary>
-        public static int InsertIndex(IReadOnlyList<Rect> others, Point p)
+        /// <param name="column">The tiles stand one above the other, so the upper and the lower half count.</param>
+        public static int InsertIndex(IReadOnlyList<Rect> others, Point p, bool column = false)
         {
+            if (column) return others.Count(t => p.Y > t.Top + t.Height / 2);
             int index = 0;
             foreach (var t in others)
             {
@@ -21,10 +25,15 @@ namespace Wv2Overlay.Ui
             return index;
         }
 
-        /// <summary>A thin bar marking the insertion point: after the previous tile when the pointer is in its row, else before the next one.</summary>
-        public static Rect IndicatorRect(IReadOnlyList<Rect> others, int index, Point p)
+        /// <summary>A thin bar marking the insertion point: after the previous tile when the pointer is in its row, else before the next one. In a column it lies above or below a tile.</summary>
+        public static Rect IndicatorRect(IReadOnlyList<Rect> others, int index, Point p, bool column = false)
         {
             if (others.Count == 0) return Rect.Empty;
+            if (column)
+            {
+                var beside = others[Math.Max(0, index - 1)];
+                return new Rect(beside.Left, index > 0 ? beside.Bottom + 1 : beside.Top - IndicatorWidth - 1, beside.Width, IndicatorWidth);
+            }
             if (index > 0)
             {
                 var prev = others[index - 1];

@@ -1,5 +1,29 @@
 # Bug fixes
 
+## 2026-12-26 — Moving a tile in a grid moved the others too
+
+- Problem: a tile could only go to the left or right of another one, and every tile after it moved along.
+- Root cause: a Grid had only an order; `SpanLayout.Place` filled the rows from it.
+- Fix: a tile can have a cell of its own (`LayoutItem.Cell`, saved with the layout). `SpanLayout.Drop` finds where a tile lands and what makes way, and `CustomLayoutViewModel.PutInGrid` keeps it. The order of the list still follows the places, for a Row, a Column and older versions of the app.
+- Tests (local only): `SpanLayoutTests` (5,000 random grids), `PieceWindowTests.In_a_grid_*`. Four older tests expected the row to move along and were changed.
+- Regression risk: medium. A new optional field in the settings file; without it a Grid is laid out as before.
+
+## 2026-12-26 — The blue line stood beside the tiles of a column
+
+- Problem: dragging a tile in a column showed the blue line at the side of a tile, and its left or right half decided whether the tile went before or after it.
+- Root cause: `DropPosition` only knew rows that are read from left to right.
+- Fix: `InsertIndex` and `IndicatorRect` take `column`, given by `CustomLayoutViewModel.IsColumn`: a Column, a Grid that stands at the side of the screen, or a Grid with only Large tiles.
+- Tests (local only): `DropPositionTests.In_a_column_the_line_lies_above_or_below_a_tile`, `PieceWindowTests.In_a_column_the_line_lies_flat_and_the_tile_lands_there`.
+- Regression risk: low. Rows work as before; grids are in the entry above.
+
+## 2026-12-26 — A Freeform tile could not go between two others
+
+- Problem: a tile dragged to the right of another one jumped below it when the next tile was closer than its own width.
+- Root cause: `PieceLayout.Against` only looks for a place where the tile covers no other; the others never moved for it.
+- Fix: `PieceLayout.MakeWay` also considers the places next to, over and under each tile, and pushes what is there along the row or column. While the tile is held only the window shows it (`MainWindow.ShowMadeWay`); the layout changes when the tile is let go. It is always counted from the places at rest, so nothing drifts.
+- Tests (local only): `PieceLayoutTests` (rows, columns, blocks, a gap that is too narrow, and 3,000 random shapes in which nothing may overlap or come loose), `FreeformWindowTests.The_others_make_way_for_the_tile_in_hand` and `Another_overlay_makes_way_too`.
+- Regression risk: medium. Letting a tile go over another one in Freeform now moves that one instead of landing beside it.
+
 ## 2026-12-26 — Small tiles without their picture, graphs without their axis, and lights that missed a limit
 
 - Problem: Flow, Wakes up and Limit in sight showed only the number in small tiles. In an overlay made smaller, Ring, Lights, Needle and others did too, and medium graphs lost their axis. Segments and Lights could show no yellow or red past a limit. Headroom drew spikes with Glow.

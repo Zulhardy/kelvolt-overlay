@@ -235,14 +235,14 @@ namespace Wv2Overlay.Ui
             while (_put.Count < count) _put.Add(false);
             _put.Add(false);      // taken out of a hidden one, it is there to be seen
             bool lines = tiles.Any(t => t.Line != tiles[0].Line);      // a group keeps the lines the user gave it
-            foreach (var tile in tiles) (tile.Piece, tile.Row, tile.Line) = (count, lines ? 0 : null, lines ? tile.Line : 0);
+            foreach (var tile in tiles) (tile.Piece, tile.Row, tile.Line, tile.Cell) = (count, lines ? 0 : null, lines ? tile.Line : 0, null);
             _spots.Add(new Spot(place, null));
             if (_tileSpots.Count > 0) _tileSpots.Add(null);
             return count;
         }
 
         /// <param name="at">Its position among the readings showing in the piece.</param>
-        /// <param name="box">Its place in Free, among the boxes of the piece, as <see cref="Landing"/> gives it; null for any place against the others.</param>
+        /// <param name="box">Where it is let go in Free, among the boxes of the piece, which make way for it; null for any place against the others.</param>
         public void Join(string id, int piece, int at, Rect? box = null)
         {
             var tile = Tiles.FirstOrDefault(t => t.Id == id);
@@ -253,6 +253,8 @@ namespace Wv2Overlay.Ui
             if (free && !FormatOf(tile.Piece).IsFree) tile.Free = new Rect(SizeInFree(id, piece));
             else if (AnyOwnFormat && !free && tile.Piece != piece) tile.Free = null;      // its place was among other tiles
             if (tile.Piece != piece) (tile.Row, tile.Line) = (null, 0);      // it goes to the end there
+            if (!free && at < others.Count) foreach (var t in AllTiles().Where(t => t.Piece == piece)) t.Cell = null;      // the order is what counts there
+            if (!stays) tile.Cell = null;
             tile.Piece = piece;
             if (others.Count > 0)
             {
@@ -264,11 +266,51 @@ namespace Wv2Overlay.Ui
                 if (free && tile.Free is Rect own)
                 {
                     var around = Bounds(others);
-                    tile.Free = Landing(id, piece, box ?? new Rect(new Point(around.X, around.Bottom), own.Size));
+                    var places = MakeWay(id, piece, box ?? new Rect(new Point(around.X, around.Bottom), own.Size));
+                    foreach (var t in AllTiles()) if (places.TryGetValue(t.Id, out var place)) t.Free = place;
                 }
             }
             Renumber();
             Arranged(tile);
+            Touched();
+        }
+
+        /// <summary>Whether the tiles of a piece have places side by side and below each other, where one can be put without moving the rest.</summary>
+        public bool IsGrid(int piece) => ShapeOf(piece, FormatOf(piece).Shape) == LayoutShape.Grid && !IsColumn(piece);
+
+        /// <summary>Where the tiles of a Grid piece are.</summary>
+        private IReadOnlyList<(int Row, int Column, int Span)> SpotsOf(int piece)
+        {
+            var tiles = TilesOf(piece);
+            return SpanLayout.Place(tiles.Select(t => t.Span).ToList(), Cells(tiles));
+        }
+
+        /// <summary>The cells the tiles of a Grid piece would have with one let go there, by id, also of rows that come free. Changes nothing.</summary>
+        /// <param name="column">Its left side in columns, and its top in rows.</param>
+        public IReadOnlyDictionary<string, int> CellsWith(string id, int piece, double column, double row)
+        {
+            var spots = TilesOf(piece).Zip(SpotsOf(piece)).ToList();
+            var others = spots.Where(s => s.First.Id != id).ToList();
+            var home = spots.Where(s => s.First.Id == id).Select(s => ((int, int, int)?)s.Second).FirstOrDefault();
+            var places = SpanLayout.Drop(column, row, Tiles.First(t => t.Id == id).Span, others.Select(s => s.Second).ToList(), home);
+            return others.Select(s => s.First.Id).Prepend(id).Zip(places).ToDictionary(p => p.First, p => p.Second.Row * SpanLayout.Columns + p.Second.Column);
+        }
+
+        /// <summary>Lets a tile go in a Grid piece, with the cells <see cref="CellsWith"/> gave.</summary>
+        public void PutInGrid(string id, int piece, IReadOnlyDictionary<string, int> cells)
+        {
+            var tile = Tiles.FirstOrDefault(t => t.Id == id);
+            if (tile == null || piece < 0 || piece >= PieceCount) return;
+            if (tile.Piece != piece) (tile.Piece, tile.Free, tile.Row, tile.Line) = (piece, AnyOwnFormat ? null : tile.Free, null, 0);
+            var own = TilesOf(piece).ToList();
+            foreach (var t in own) t.Cell = cells[t.Id];
+            // the list keeps the order they are read in, which is what a Row, a Column and older versions go by
+            var order = own.Zip(SpotsOf(piece)).OrderBy(t => t.Second.Row).ThenBy(t => t.Second.Column).ToList();
+            foreach (var (t, spot) in order) t.Cell = spot.Row * SpanLayout.Columns + spot.Column;
+            var slots = own.Select(t => Tiles.IndexOf(t)).OrderBy(i => i).ToList();
+            for (int i = 0; i < order.Count; i++) Tiles.Move(Tiles.IndexOf(order[i].First), slots[i]);
+            Renumber();
+            Arranged();
             Touched();
         }
 
@@ -279,7 +321,7 @@ namespace Wv2Overlay.Ui
             if (from < 0 || piece == from || piece < 0 || piece >= PieceCount) return;
             if (Tiles.Any(t => t.Id == id)) { Join(id, piece, TilesOf(piece).Count); return; }
             var tile = AllTiles().First(t => t.Id == id);      // left out for now
-            (tile.Piece, tile.Free, tile.Row, tile.Line) = (piece, null, null, 0);
+            (tile.Piece, tile.Free, tile.Row, tile.Line, tile.Cell) = (piece, null, null, 0, null);
             Renumber();
             Arranged();
             Touched();
@@ -308,7 +350,7 @@ namespace Wv2Overlay.Ui
             }
             var order = Tiles.OrderBy(t => t.Piece).ToList();
             for (int i = 0; i < order.Count; i++) Tiles.Move(Tiles.IndexOf(order[i]), i);
-            foreach (var tile in all.Where(t => t.Piece > 0)) (tile.Piece, tile.Row, tile.Line) = (0, null, 0);
+            foreach (var tile in all.Where(t => t.Piece > 0)) (tile.Piece, tile.Row, tile.Line, tile.Cell) = (0, null, 0, null);
             for (int i = 0; i < _barOff.Count; i++) _barOff[i] = _barOff[i] with { Piece = 0 };
             Renumber();
             Arranged();
@@ -348,7 +390,7 @@ namespace Wv2Overlay.Ui
                 int at = before ? Tiles.IndexOf(others[0]) : Tiles.IndexOf(others[^1]) + 1;
                 foreach (var tile in own) Tiles.Insert(at++, tile);
             }
-            foreach (var tile in moved) (tile.Piece, tile.Row, tile.Line) = (into, null, 0);
+            foreach (var tile in moved) (tile.Piece, tile.Row, tile.Line, tile.Cell) = (into, null, 0, null);
             for (int i = 0; i < _barOff.Count; i++) if (_barOff[i].Piece == piece) _barOff[i] = _barOff[i] with { Piece = into };
             if (!IsHidden(piece) && IsHidden(into)) _put[into] = false;
             _activePiece = into;
@@ -359,8 +401,17 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Where a reading let go at a place in Free would end up: against another reading of that piece, covering none.</summary>
-        public Rect Landing(string id, int piece, Rect wanted) =>
-            PieceLayout.Against(wanted, FreeBoxes(AllTiles().Where(t => t.Piece == piece && t.Id != id)), snap: true);
+        public Rect Landing(string id, int piece, Rect wanted) => MakeWay(id, piece, wanted)[id];
+
+        /// <summary>The places a piece in Free would have with a reading let go at that place: its own, and those of the others, which make way for it. Changes nothing.</summary>
+        public IReadOnlyDictionary<string, Rect> MakeWay(string id, int piece, Rect wanted)
+        {
+            var all = AllTiles();
+            var others = all.Where(t => t.Piece == piece && t.Id != id && t.Free != null).ToList();
+            var home = all.FirstOrDefault(t => t.Id == id && t.Piece == piece)?.Free;
+            var places = PieceLayout.MakeWay(wanted, FreeBoxes(others), home);
+            return others.Select(t => t.Id).Prepend(id).Zip(places).ToDictionary(p => p.First, p => p.Second);
+        }
 
         /// <summary>The part of the free area a piece covers.</summary>
         public Rect AreaOfPiece(int piece) => Bounds(TilesOf(piece));
@@ -374,7 +425,7 @@ namespace Wv2Overlay.Ui
             if (tiles.Count == 0) return new Size();
             if (shape == LayoutShape.Free) return Bounds(tiles).Size;
             var spans = tiles.Select(t => t.Span).ToList();
-            return new Size(ColumnsOf(piece, shape) * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.Rows(ShapeOf(piece, shape), spans) * (FormatOf(piece).Roomy ? ShapeLayout.RoomyRow : ShapeLayout.CompactRow));
+            return new Size(ColumnsOf(piece, shape) * ShapeLayout.DesignWidthUnits / SpanLayout.Columns, ShapeLayout.Rows(ShapeOf(piece, shape), spans, Cells(tiles)) * (FormatOf(piece).Roomy ? ShapeLayout.RoomyRow : ShapeLayout.CompactRow));
         }
 
         /// <summary>The design size of the window of a piece shown as a bar or as text, which the view model knows how to measure.</summary>
@@ -419,6 +470,7 @@ namespace Wv2Overlay.Ui
             var shape = ShapeOf(piece, own);
             int full = ShapeLayout.Columns(shape, spans);
             if (shape != LayoutShape.Grid || PieceCount < 2 || spans.Count == 0) return full;
+            if (Cells(TilesOf(piece)) != null) return SpotsOf(piece).Max(s => s.Column + s.Span);
             int widest = 0, row = 0;
             foreach (int span in spans)
             {
@@ -430,6 +482,10 @@ namespace Wv2Overlay.Ui
 
         /// <summary>A Grid piece at the left or right side of the screen has its tiles one above the other.</summary>
         private LayoutShape ShapeOf(int piece, LayoutShape own) => own == LayoutShape.Grid && PieceCount > 1 && PlaceOf(piece).Stands ? LayoutShape.Column : own;
+
+        /// <summary>Whether the tiles of a piece stand one above the other: a Column, a Grid at the side of the screen, or one with only Large tiles.</summary>
+        public bool IsColumn(int piece) => ShapeOf(piece, FormatOf(piece).Shape) is var shape
+            && (shape == LayoutShape.Column || shape == LayoutShape.Grid && TilesOf(piece).All(t => t.Span >= SpanLayout.Columns));
 
         private static List<Rect> FreeBoxes(IEnumerable<CustomItemViewModel> tiles) => tiles.Where(t => t.Free != null).Select(t => t.Box).ToList();
 

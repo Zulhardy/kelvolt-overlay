@@ -34,9 +34,13 @@ namespace Wv2Overlay.Ui
         /// <summary>The boxes of a Grid, Row or Column at the places they are drawn now; the rows share the canvas height.</summary>
         public static IReadOnlyList<Rect> FromSpans(IReadOnlyList<int> spans, int columns, Size canvas)
         {
-            var placed = SpanLayout.Place(spans, columns);
+            return FromCells(SpanLayout.Place(spans, columns), columns, canvas);
+        }
+
+        public static IReadOnlyList<Rect> FromCells(IReadOnlyList<(int Row, int Column, int Span)> placed, int columns, Size canvas)
+        {
             if (placed.Count == 0) return new List<Rect>();
-            double w = canvas.Width / columns, h = canvas.Height / (placed[placed.Count - 1].Row + 1);
+            double w = canvas.Width / columns, h = canvas.Height / (placed.Max(p => p.Row) + 1);
             return placed.Select(p => new Rect(p.Column * w, p.Row * h, p.Span * w, h)).ToList();
         }
 
