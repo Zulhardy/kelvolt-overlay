@@ -119,10 +119,10 @@ namespace Wv2Overlay.Ui
                 {
                     "Point at the overlay and click the wrench beside it, or right-click it and choose **Overlay 2 settings**, or whichever number it has.",
                     "Change **Background opacity**, **Show as** or **Arrange**. With several overlays, only this one changes.",
-                    "Drag its tiles on the overlay to put them in order.",
+                    "Drag its tiles on the overlay to put them where you want them. Drag a tile past the side of a grid and the grid grows. Further away it becomes its own overlay.",
                     "Click **Readings** and switch on what you want in it. One that is in another overlay moves here.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
-                }, "To change every overlay at once, use the **Layout** and **Appearance** menus in Settings.", Words: "wrench menu add reading move number tick bar grid row column"),
+                }, "Move a grid to the left or right side of the screen and KelVolt asks whether to switch to a column. Move it away and the grid comes back. To change every overlay at once, use the **Layout** and **Appearance** menus in Settings.", Words: "wrench menu wider larger grow shrink side add reading move number tick bar grid row column"),
                 new HelpTopic("Hide or remove one of several overlays", new[]
                 {
                     "Right-click the overlay and choose **Hide overlay 2**, or whichever number it has. It goes away and keeps its place.",

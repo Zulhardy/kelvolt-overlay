@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-27 — A grid of any size
+
+### Added
+- A grid is remembered. Make the overlay a Column, a Row, Freeform, a Bar or Text and choose **Grid** again: every tile is back in its place, also after a restart.
+- **Switch to Column?** With several overlays, KelVolt asks this when you move a grid to the left or right side of the screen. **Yes** puts the tiles below each other, row by row; away from the side the grid comes back. **No** keeps the grid. Before, it became a column without asking.
+
+### Changed
+- A **Grid** is no longer always four small tiles wide. Drag a tile past any side and the grid grows there; the larger panel shows before you let go. Drag it back and the grid shrinks. The other tiles stay where they are and keep their size. Further away the tile still becomes its own overlay.
+- A grid is as wide as its tiles, without an empty strip beside them, and one with a single row is lower than before.
+- A grid with only large tiles is a real grid: a tile can go beside another.
+- In a column at the side of the screen, a tile dragged beside another makes it a grid.
+
 ## 2026-12-26 — Larger numbers in medium and large tiles
 
 ### Changed
