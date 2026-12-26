@@ -55,7 +55,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Changes on every glide frame; only a box that shows a graph follows it, and of that box only the moving lines are drawn again.</summary>
         public static readonly DependencyProperty GlideRevisionProperty = DependencyProperty.Register(
-            nameof(GlideRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt art && art.RedrawsOnGlide) art.DrawGraphs(); }));
+            nameof(GlideRevision), typeof(int), typeof(BoxArt), new PropertyMetadata(0, (d, _) => { if (d is BoxArt art && art.RedrawsOnGlide) art.NextFrame(); }));
 
         /// <summary>Changes on every step of a tile's alarm; only a box whose colour changed with it is drawn again.</summary>
         public static readonly DependencyProperty AlarmRevisionProperty = DependencyProperty.Register(
@@ -126,6 +126,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Draws the moving lines where they are now; what they need was worked out by the last full drawing of the box.</summary>
         private void DrawGraphs() { StartLayer(2); DrawLayer(_moving, _movingParts); }
 
+        private void NextFrame() { _framed = Overlay?.Now(); DrawGraphs(); }
+
         private void DrawMeters() { StartLayer(1); DrawLayer(_meters, _meterParts); }
 
         private void DrawLayer(DrawingVisual layer, List<Action<DrawingContext>> parts)
@@ -133,12 +135,12 @@ namespace Wv2Overlay.Ui
             using var dc = layer.RenderOpen();
             if (parts.Count == 0 || Box == null || Overlay == null || ActualHeight <= 0) return;
             double scale = NewDesign != null ? Canvas.Zoom : ActualHeight / CanvasHeight, opacity = PinsApart ? 1 : Overlay.FadeOf(Box.Tile).Content * DesignLeft(Overlay.AlarmTile(Box.Tile));
-            dc.PushTransform(new ScaleTransform(scale, scale));      // no rounded corners to cut for the old designs: every line keeps inside its graph
-            if (NewDesign != null) dc.PushClip(Outside());
+            dc.PushTransform(new ScaleTransform(scale, scale));      // only the meters are cut to the rounded corners: every line keeps inside its graph
+            if (layer == _meters && NewDesign != null) dc.PushClip(Outside());
             if (opacity < 1) dc.PushOpacity(opacity);
             foreach (var part in parts) part(dc);
             if (opacity < 1) dc.Pop();
-            if (NewDesign != null) dc.Pop();
+            if (layer == _meters && NewDesign != null) dc.Pop();
             dc.Pop();
         }
 
@@ -299,6 +301,7 @@ namespace Wv2Overlay.Ui
             switch (design)
             {
                 case >= TileDesign.Fill and <= TileDesign.LowNowHigh and not TileDesign.Number: PaintMeter(dc, design, w, h); break;
+                case >= TileDesign.Flow and <= TileDesign.BehindTheNumber: PaintGraph(dc, design, w, h); break;
                 default: Words(dc, Reading(), PlainArea(w, h)); break;      // Number, and whatever has no painter yet
             }
         }
@@ -505,12 +508,11 @@ namespace Wv2Overlay.Ui
         /// <summary>The upright grid lines of a flowing graph, which move and bunch up as the readings do.</summary>
         private void MovingGrid(DrawingContext d, TimeSpan now, double x0, double x1, double y0, double y1)
         {
-            var pen = new Pen(GridBrush, 1);
             double seconds = now.TotalSeconds, window = FlowingGraph.Window.TotalSeconds;
             for (double at = Math.Floor(seconds / FlowingGraph.GridSeconds) * FlowingGraph.GridSeconds; at > seconds - window; at -= FlowingGraph.GridSeconds)
             {
                 double x = x1 - FlowingGraph.Position((seconds - at) / window) * (x1 - x0);
-                d.DrawLine(pen, new Point(x, y0), new Point(x, y1));
+                d.DrawLine(GridPen, new Point(x, y0), new Point(x, y1));
             }
         }
 

@@ -163,7 +163,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>The smallest of 1, 2, 5 times a power of ten that is at least <paramref name="raw"/>.</summary>
-        private static double NiceStep(double raw)
+        internal static double NiceStep(double raw)
         {
             double power = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(raw, 1e-9))));
             foreach (double m in new[] { 1.0, 2.0, 5.0, 10.0 }) if (m * power >= raw - 1e-12) return m * power;
