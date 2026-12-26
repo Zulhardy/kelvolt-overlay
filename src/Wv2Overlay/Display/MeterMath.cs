@@ -29,18 +29,5 @@ namespace Wv2Overlay.Display
             }
             return zones;
         }
-
-        /// <summary>The positions of the highest and lowest of these pin currents; -1 for both when none can be read.</summary>
-        public static (int High, int Low) PinExtremes(IReadOnlyList<double> amps)
-        {
-            int high = -1, low = -1;
-            for (int i = 0; i < amps.Count; i++)
-            {
-                if (double.IsNaN(amps[i])) continue;
-                if (high < 0 || amps[i] > amps[high]) high = i;
-                if (low < 0 || amps[i] < amps[low]) low = i;
-            }
-            return (high, low);
-        }
     }
 }
