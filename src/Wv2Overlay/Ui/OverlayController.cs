@@ -539,7 +539,7 @@ namespace Wv2Overlay.Ui
 
         private static System.Windows.Rect PlaceOf(MainWindow w) => new System.Windows.Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);
 
-        /// <summary>A reading was clicked on the overlay whose menu is open: its own menu opens in that place.</summary>
+        /// <summary>A reading was clicked on the screen while the menu of an overlay is open: its own menu opens.</summary>
         private void OpenReading(string id) { if (_vm.Edits(_vm.Custom.PieceOf(id))) OpenReadingSettings(id); }
 
         /// <summary>The menu of a reading, beside the overlay.</summary>

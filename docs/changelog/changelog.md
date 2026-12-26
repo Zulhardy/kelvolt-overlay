@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27 — Drag readings between overlays from either side
+
+### Changed
+- While the menu of an overlay is open, the tiles of every overlay can be dragged, so you can bring a reading in from another overlay. Before, only the tiles of the overlay itself could be dragged. Bars and text work the same way.
+- The blue frame still shows which overlay the menu is about. Click a tile in another overlay and the menu goes there. Hidden overlays stay hidden.
+
 ## 2026-12-27 — A grid of any size
 
 ### Added

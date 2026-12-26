@@ -174,7 +174,7 @@ namespace Wv2Overlay.Ui
                 if (!Line.IsEmpty) dc.DrawRoundedRectangle(Blue, null, Line, 1.5, 1.5);
             }
             else if (_hover is { } hover) Box(hover);
-            else if (custom.MarkedGroup is { } marked) Box((marked, null));
+            else if (custom.MarkedGroup is { } marked && (custom.MarkedPiece ?? _piece()) == _piece()) Box((marked, null));
 
             void Box((string, string?) what)
             {
