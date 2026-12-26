@@ -12,12 +12,12 @@ namespace Wv2Overlay.Ui
         public const double HiddenHeaderSaves = 28, HiddenHeaderPad = 6;
         public const double DesignWidthUnits = 520, RoomyRow = 78, CompactRow = 56, HeaderAndPadding = 48;
 
-        /// <summary>Grid is always 12 columns; a Row is as many columns as its boxes add up to; a Column is as wide as its widest box.</summary>
-        public static int Columns(LayoutShape shape, IReadOnlyList<int> spans) => shape switch
+        /// <summary>Grid is as wide as its widest row: rows of up to 12 columns, or where the user put its tiles; a Row is as many columns as its boxes add up to; a Column is as wide as its widest box.</summary>
+        public static int Columns(LayoutShape shape, IReadOnlyList<int> spans, IReadOnlyList<GridCell?>? cells = null) => shape switch
         {
             LayoutShape.Row => spans.Count == 0 ? SpanLayout.Columns : spans.Sum(Clamp),
             LayoutShape.Column => spans.Count == 0 ? SpanLayout.Columns : spans.Max(Clamp),
-            _ => SpanLayout.Columns,
+            _ => spans.Count == 0 ? SpanLayout.Columns : SpanLayout.Width(SpanLayout.Place(spans, cells)),
         };
 
         /// <summary>The size each box is laid out and drawn at: its own, except in a Column where every box takes the column's width.</summary>
@@ -28,19 +28,15 @@ namespace Wv2Overlay.Ui
             return spans.Select(_ => width).ToList();
         }
 
-        public static int Rows(LayoutShape shape, IReadOnlyList<int> spans, IReadOnlyList<int?>? cells = null) =>
-            shape == LayoutShape.Grid && cells != null ? SpanLayout.Place(spans, cells).Select(p => p.Row + 1).DefaultIfEmpty(0).Max() : SpanLayout.RowCount(Placed(shape, spans), Columns(shape, spans));
+        public static int Rows(LayoutShape shape, IReadOnlyList<int> spans, IReadOnlyList<GridCell?>? cells = null) =>
+            shape == LayoutShape.Grid && cells != null ? SpanLayout.Place(spans, cells).Select(p => p.Row + 1).DefaultIfEmpty(0).Max() : SpanLayout.RowCount(Placed(shape, spans), shape == LayoutShape.Grid ? SpanLayout.Columns : Columns(shape, spans));
 
-        public static double DesignWidth(LayoutShape shape, IReadOnlyList<int> spans) =>
-            Columns(shape, spans) * DesignWidthUnits / SpanLayout.Columns;
+        public static double DesignWidth(LayoutShape shape, IReadOnlyList<int> spans, IReadOnlyList<GridCell?>? cells = null) =>
+            Columns(shape, spans, cells) * DesignWidthUnits / SpanLayout.Columns;
 
-        /// <summary>A Grid keeps its old height rule (a 150 minimum); a Row or Column is exactly as tall as its lines.</summary>
-        public static double DesignHeight(LayoutShape shape, IReadOnlyList<int> spans, bool roomy, IReadOnlyList<int?>? cells = null)
-        {
-            double unit = roomy ? RoomyRow : CompactRow;
-            int rows = Rows(shape, spans, cells);
-            return shape == LayoutShape.Grid ? Math.Max(150, 40 + rows * unit + 8) : HeaderAndPadding + rows * unit;
-        }
+        /// <summary>Exactly as tall as its lines.</summary>
+        public static double DesignHeight(LayoutShape shape, IReadOnlyList<int> spans, bool roomy, IReadOnlyList<GridCell?>? cells = null) =>
+            HeaderAndPadding + Rows(shape, spans, cells) * (roomy ? RoomyRow : CompactRow);
 
         private static int Clamp(int span) => Math.Min(SpanLayout.Columns, Math.Max(1, span));
     }

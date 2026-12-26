@@ -382,6 +382,18 @@ namespace Wv2Overlay.Ui
 
         internal Rect Bounds => new Rect(Left, Top, ActualWidth, ActualHeight);
 
+        /// <summary>What a menu beside this overlay stays clear of: a Grid whose first row is not full yet gets wider with each reading switched on there, and the switch must stay under the pointer.</summary>
+        internal Rect PlaceForMenu
+        {
+            get
+            {
+                var tiles = Custom.TilesOf(Piece);
+                int columns = Custom.ColumnsOf(Piece);
+                if (!ShowsTiles || IsFree || !Custom.IsGrid(Piece) || columns >= SpanLayout.Columns || tiles.Any(t => t.Cell != null)) return Bounds;
+                return PlacementMath.Resized(Bounds, new Size(Bounds.Width * SpanLayout.Columns / columns, Bounds.Height), PlacementMath.PickArea(Bounds, WorkAreasDip()));
+            }
+        }
+
         private SpanPanel? GridPanel => _own.Count == 0 && _inPieces ? null
             : CustomItems.ItemContainerGenerator.ContainerFromIndex(0) is { } first ? VisualTreeHelper.GetParent(first) as SpanPanel : null;
 
@@ -396,20 +408,20 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Where a cell is on the screen, which can be below or beside the window: that grows when the tile is let go.</summary>
-        internal Rect CellOnScreen(int cell, int span)
+        internal Rect CellOnScreen(GridCell cell, int span)
         {
             if (GridPanel is not { Rows: > 0 } panel) return Bounds;
             var area = GridOnScreen(panel);
             double w = area.Width / panel.Columns, h = area.Height / panel.Rows;
-            return new Rect(area.X + cell % SpanLayout.Columns * w, area.Y + cell / SpanLayout.Columns * h, span * w, h);
+            return new Rect(area.X + cell.Column * w, area.Y + cell.Row * h, span * w, h);
         }
 
         /// <summary>Shows the tiles of the Grid in other cells while one is held over them, as far as those are in the window, and with null where they are.</summary>
-        internal void ShowCells(IReadOnlyDictionary<string, int>? cells)
+        internal void ShowCells(IReadOnlyDictionary<string, GridCell>? cells)
         {
             if (GridPanel is not { } panel) return;
             var shown = (_inPieces ? _own : Custom.Tiles).Select((t, i) => (Tile: t, Box: CustomItems.ItemContainerGenerator.ContainerFromIndex(i))).Where(t => t.Box != null).ToList();
-            if (cells != null && shown.Any(t => !cells.TryGetValue(t.Tile.Id, out int c) || c / SpanLayout.Columns >= panel.Rows || c % SpanLayout.Columns + t.Tile.Span > panel.Columns)) cells = null;
+            if (cells != null && shown.Any(t => !cells.TryGetValue(t.Tile.Id, out var c) || c.Row < 0 || c.Row >= panel.Rows || c.Column < 0 || c.Column + t.Tile.Span > panel.Columns)) cells = null;
             if (cells != null) panel.LeastRows = panel.Rows; else panel.ClearValue(SpanPanel.LeastRowsProperty);
             foreach (var (tile, box) in shown)
                 if (cells != null) SpanPanel.SetCell(box, cells[tile.Id]); else box.ClearValue(SpanPanel.CellProperty);

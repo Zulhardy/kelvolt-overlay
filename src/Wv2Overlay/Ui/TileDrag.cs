@@ -83,7 +83,7 @@ namespace Wv2Overlay.Ui
         public DragHint Hint { get; } = new DragHint();
 
         private int _at;
-        private IReadOnlyDictionary<string, int>? _cells;      // of the tiles in the target, when that is a Grid
+        private IReadOnlyDictionary<string, GridCell>? _cells;      // of the tiles in the target, when that is a Grid
         private Rect _wanted, _landing;      // among the boxes of the target
 
         public void Move(Point pointer)

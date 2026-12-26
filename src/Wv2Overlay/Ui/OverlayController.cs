@@ -52,9 +52,11 @@ namespace Wv2Overlay.Ui
             // A saved height that is far taller than the saved layout needs means the layout was lost
             // (e.g. the file was rewritten by an older build): fall back to that layout's own height.
             var full = vm.Custom.FullDesignSize;
-            double height = MainWindow.SensibleHeight(settings.Height, settings.Width, full.Width, full.Height);
+            var saved = new Rect(settings.Left, settings.Top, settings.Width, settings.Height);
+            if (!settings.TightGrid && vm.Custom.Shape == LayoutShape.Grid && vm.Custom.ShowAs == ShowAs.Tiles) saved = MainWindow.AroundTiles(saved, full);
+            double height = MainWindow.SensibleHeight(saved.Height, saved.Width, full.Width, full.Height);
             var window = new MainWindow(vm);
-            window.StartAt(new Rect(settings.Left, settings.Top, settings.Width, height));
+            window.StartAt(new Rect(saved.Left, saved.Top, saved.Width, height));
             return window;
         }
 
@@ -459,7 +461,7 @@ namespace Wv2Overlay.Ui
             LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
             HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates,
             GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
-            PinSource: _vm.PinSource); }
+            PinSource: _vm.PinSource, TightGrid: true); }
 
         public void SaveNow()
         {
@@ -529,8 +531,8 @@ namespace Wv2Overlay.Ui
             SaveNow();
         }
 
-        private System.Windows.Rect WindowPlace => PlaceOf(_vm.Custom.ChosenReading is { } id ? _window.Pieces.WindowOf(id) ?? _window.Pieces.Lead
-            : _vm.Custom.MarkedPiece is { } piece && piece < _window.Pieces.Windows.Count ? _window.Pieces.Windows[piece] : _window.Pieces.Lead);
+        private System.Windows.Rect WindowPlace => (_vm.Custom.ChosenReading is { } id ? _window.Pieces.WindowOf(id) ?? _window.Pieces.Lead
+            : _vm.Custom.MarkedPiece is { } piece && piece < _window.Pieces.Windows.Count ? _window.Pieces.Windows[piece] : _window.Pieces.Lead).PlaceForMenu;
 
         /// <summary>The menu open beside the overlay, for tests.</summary>
         public SideMenus Menus => _menus;
@@ -545,7 +547,7 @@ namespace Wv2Overlay.Ui
         {
             if (_window.Pieces.WindowOf(id) is not { } on || on.AreaOf(id) is not { } area) return;
             area.Offset(on.Left, on.Top);
-            _menus.ShowReading(id, area, PlaceOf(on));
+            _menus.ShowReading(id, area, on.PlaceForMenu);
         });
 
         /// <summary>The menu of one overlay: how it looks, what is in it and where it is.</summary>
@@ -555,7 +557,7 @@ namespace Wv2Overlay.Ui
         {
             piece = Math.Min(piece, _window.Pieces.Windows.Count - 1);
             if (_menus.Current == null) ForgetFailedFps();
-            _menus.ShowOverlay(piece, PlaceOf(_window.Pieces.Windows[piece]), readings);
+            _menus.ShowOverlay(piece, _window.Pieces.Windows[piece].PlaceForMenu, readings);
         });
 
         /// <summary>The menu of an overlay that comes with the first reading switched on there. Until then a box stands in its place, beside the overlay it was asked for at.</summary>

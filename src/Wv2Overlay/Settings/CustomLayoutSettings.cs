@@ -5,9 +5,9 @@ using System.Linq;
 namespace Wv2Overlay.Settings
 {
     /// <summary>One component in the Custom layout: its catalogue id and how many of the 12 columns it spans.</summary>
-    /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity. Fade says whether its text and bars fade along; null follows the global switch. Piece is the number of the separate piece it is in (see <see cref="LayoutPieces"/>). Cell is the place the user gave it in a Grid, row * 12 + column; null when it follows the tile before it.</summary>
+    /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity. Fade says whether its text and bars fade along; null follows the global switch. Piece is the number of the separate piece it is in (see <see cref="LayoutPieces"/>). GridRow and GridColumn are the place the user gave it in a Grid; null when it follows the tile before it. Cell is the same in one number, row * 12 + column, and only read: it is from before a Grid could be wider.</summary>
     /// <summary>Alt is the second design of a box (kept so older settings files and versions still read); Variant is the design's position when a box offers three (0 = first).</summary>
-    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null, bool Swapped = false, bool? Fade = null, int Piece = 0, int? Row = null, int Line = 0, int? Cell = null)
+    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null, bool Swapped = false, bool? Fade = null, int Piece = 0, int? Row = null, int Line = 0, int? Cell = null, int? GridRow = null, int? GridColumn = null)
     {
         /// <summary>The design position this item asks for: Variant, or 1 when only the older Alt flag is set.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -175,6 +175,11 @@ namespace Wv2Overlay.Settings
             return clean.Count > 0 ? clean : null;
         }
 
+        /// <summary>The place in a Grid, no further away than every reading at Large side by side.</summary>
+        private static (int Row, int Column)? CleanPlace(LayoutItem item) =>
+            item.GridRow is { } row && item.GridColumn is { } column ? (Math.Clamp(row, 0, 99), Math.Clamp(column, 0, Columns * All.Count))
+            : item.Cell is { } cell ? Math.DivRem(Math.Clamp(cell, 0, 100 * Columns - 1), Columns) : null;
+
         private static List<LayoutItem> CleanItems(IEnumerable<LayoutItem?> from)
         {
             var seen = new HashSet<string>();
@@ -183,8 +188,9 @@ namespace Wv2Overlay.Settings
             {
                 if (item?.Id == null || Find(item.Id) == null || !seen.Add(item.Id)) continue;
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
+                var at = CleanPlace(item);
                 items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box), item.Swapped, item.Fade, item.Piece, item.Row is { } row ? Math.Clamp(row, 0, 99) : null, Math.Clamp(item.Line, 0, 99),
-                    item.Cell is { } cell ? Math.Clamp(cell, 0, 100 * Columns - 1) : null));
+                    null, at?.Row, at?.Column));
             }
             return items;
         }

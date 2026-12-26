@@ -276,7 +276,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Whether the tiles of a piece have places side by side and below each other, where one can be put without moving the rest.</summary>
-        public bool IsGrid(int piece) => ShapeOf(piece, FormatOf(piece).Shape) == LayoutShape.Grid && !IsColumn(piece);
+        public bool IsGrid(int piece) => ShapeOf(piece, FormatOf(piece).Shape) == LayoutShape.Grid;
 
         /// <summary>Where the tiles of a Grid piece are.</summary>
         private IReadOnlyList<(int Row, int Column, int Span)> SpotsOf(int piece)
@@ -285,33 +285,47 @@ namespace Wv2Overlay.Ui
             return SpanLayout.Place(tiles.Select(t => t.Span).ToList(), Cells(tiles));
         }
 
-        /// <summary>The cells the tiles of a Grid piece would have with one let go there, by id, also of rows that come free. Changes nothing.</summary>
+        /// <summary>Whether a Grid piece has room on its screen with its tiles at those places; null while there is no screen to ask.</summary>
+        public Func<int, IReadOnlyList<(int Row, int Column, int Span)>, bool>? GridFits { get; set; }
+
+        /// <summary>The cells the tiles of a Grid piece would have with one let go there, by id, also before its first row and column. Changes nothing. Null when there is no room.</summary>
         /// <param name="column">Its left side in columns, and its top in rows.</param>
-        public IReadOnlyDictionary<string, int> CellsWith(string id, int piece, double column, double row)
+        public IReadOnlyDictionary<string, GridCell>? CellsWith(string id, int piece, double column, double row)
         {
             var spots = TilesOf(piece).Zip(SpotsOf(piece)).ToList();
             var others = spots.Where(s => s.First.Id != id).ToList();
             var home = spots.Where(s => s.First.Id == id).Select(s => ((int, int, int)?)s.Second).FirstOrDefault();
-            var places = SpanLayout.Drop(column, row, Tiles.First(t => t.Id == id).Span, others.Select(s => s.Second).ToList(), home);
-            return others.Select(s => s.First.Id).Prepend(id).Zip(places).ToDictionary(p => p.First, p => p.Second.Row * SpanLayout.Columns + p.Second.Column);
+            var places = SpanLayout.Drop(column, row, Tiles.First(t => t.Id == id).Span, others.Select(s => s.Second).ToList(), home, p => GridFits?.Invoke(piece, p) != false);
+            return places == null ? null : others.Select(s => s.First.Id).Prepend(id).Zip(places).ToDictionary(p => p.First, p => new GridCell(p.Second.Row, p.Second.Column));
         }
 
-        /// <summary>Lets a tile go in a Grid piece, with the cells <see cref="CellsWith"/> gave.</summary>
-        public void PutInGrid(string id, int piece, IReadOnlyDictionary<string, int> cells)
+        /// <summary>Lets a tile go in a Grid piece, with the cells <see cref="CellsWith"/> gave. Returns the row and column of those that come first now.</summary>
+        public GridCell PutInGrid(string id, int piece, IReadOnlyDictionary<string, GridCell> cells)
         {
             var tile = Tiles.FirstOrDefault(t => t.Id == id);
-            if (tile == null || piece < 0 || piece >= PieceCount) return;
+            if (tile == null || piece < 0 || piece >= PieceCount) return default;
             if (tile.Piece != piece) (tile.Piece, tile.Free, tile.Row, tile.Line) = (piece, AnyOwnFormat ? null : tile.Free, null, 0);
             var own = TilesOf(piece).ToList();
-            foreach (var t in own) t.Cell = cells[t.Id];
-            // the list keeps the order they are read in, which is what a Row, a Column and older versions go by
-            var order = own.Zip(SpotsOf(piece)).OrderBy(t => t.Second.Row).ThenBy(t => t.Second.Column).ToList();
-            foreach (var (t, spot) in order) t.Cell = spot.Row * SpanLayout.Columns + spot.Column;
-            var slots = own.Select(t => Tiles.IndexOf(t)).OrderBy(i => i).ToList();
-            for (int i = 0; i < order.Count; i++) Tiles.Move(Tiles.IndexOf(order[i].First), slots[i]);
+            var (places, from) = SpanLayout.CloseUp(own.Select(t => (cells[t.Id].Row, cells[t.Id].Column, t.Span)).ToList());
+            foreach (var left in AllTiles().Where(t => t.Piece == piece && !own.Contains(t) && t.Cell != null))      // left out for now: it moves along
+                left.Cell = new GridCell(Math.Max(0, left.Cell!.Value.Row - Math.Min(0, from.Row)), Math.Max(0, left.Cell!.Value.Column - from.Column));
+            for (int i = 0; i < own.Count; i++) own[i].Cell = new GridCell(places[i].Row, places[i].Column);
+            InReadingOrder(piece);
             Renumber();
             Arranged();
             Touched();
+            return from;
+        }
+
+        /// <summary>Puts the list in the order the tiles of a Grid are read in, which is what a Row, a Column and older versions go by. Tiles that stand as usual need no cells then.</summary>
+        private void InReadingOrder(int piece)
+        {
+            var own = TilesOf(piece).ToList();
+            var order = own.Zip(SpotsOf(piece)).OrderBy(t => t.Second.Row).ThenBy(t => t.Second.Column).Select(t => t.First).ToList();
+            var slots = own.Select(t => Tiles.IndexOf(t)).OrderBy(i => i).ToList();
+            for (int i = 0; i < order.Count; i++) Tiles.Move(Tiles.IndexOf(order[i]), slots[i]);
+            if (AllTiles().Count(t => t.Piece == piece) == own.Count && own.All(t => t.Cell != null) && SpanLayout.IsUsual(own.Select(t => t.Span).ToList(), own.Select(t => t.Cell).ToList()))
+                foreach (var t in own) t.Cell = null;
         }
 
         /// <summary>Moves a reading to the end of another piece, as it is. A piece that loses its last reading goes away.</summary>
@@ -461,31 +475,20 @@ namespace Wv2Overlay.Ui
             _tileSpots[piece] = null;
         }
 
-        /// <summary>Grid columns a piece is laid out on. One of several Grid pieces is only as wide as its widest row; its rows break where they would in a full grid.</summary>
+        /// <summary>Grid columns a piece is laid out on. A Grid is as wide as its widest row.</summary>
         public int ColumnsOf(int piece) => ColumnsOf(piece, FormatOf(piece).Shape);
 
         private int ColumnsOf(int piece, LayoutShape own)
         {
-            var spans = TilesOf(piece).Select(t => t.Span).ToList();
-            var shape = ShapeOf(piece, own);
-            int full = ShapeLayout.Columns(shape, spans);
-            if (shape != LayoutShape.Grid || PieceCount < 2 || spans.Count == 0) return full;
-            if (Cells(TilesOf(piece)) != null) return SpotsOf(piece).Max(s => s.Column + s.Span);
-            int widest = 0, row = 0;
-            foreach (int span in spans)
-            {
-                row = row + span > full ? span : row + span;
-                widest = Math.Max(widest, row);
-            }
-            return Math.Min(full, widest);
+            var tiles = TilesOf(piece);
+            return ShapeLayout.Columns(ShapeOf(piece, own), tiles.Select(t => t.Span).ToList(), Cells(tiles));
         }
 
         /// <summary>A Grid piece at the left or right side of the screen has its tiles one above the other.</summary>
         private LayoutShape ShapeOf(int piece, LayoutShape own) => own == LayoutShape.Grid && PieceCount > 1 && PlaceOf(piece).Stands ? LayoutShape.Column : own;
 
-        /// <summary>Whether the tiles of a piece stand one above the other: a Column, a Grid at the side of the screen, or one with only Large tiles.</summary>
-        public bool IsColumn(int piece) => ShapeOf(piece, FormatOf(piece).Shape) is var shape
-            && (shape == LayoutShape.Column || shape == LayoutShape.Grid && TilesOf(piece).All(t => t.Span >= SpanLayout.Columns));
+        /// <summary>Whether the tiles of a piece stand one above the other: a Column, or a Grid at the side of the screen.</summary>
+        public bool IsColumn(int piece) => ShapeOf(piece, FormatOf(piece).Shape) == LayoutShape.Column;
 
         private static List<Rect> FreeBoxes(IEnumerable<CustomItemViewModel> tiles) => tiles.Where(t => t.Free != null).Select(t => t.Box).ToList();
 

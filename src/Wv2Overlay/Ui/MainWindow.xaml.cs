@@ -72,6 +72,10 @@ namespace Wv2Overlay.Ui
             UpdateScale();
         }
 
+        /// <summary>The window of a Grid from before it was as wide as its tiles: it was four S tiles wide then and at least 150 high. The tiles keep their size, and a side of the screen it was at.</summary>
+        public static Rect AroundTiles(Rect saved, Size design) => PlacementMath.Resized(saved,
+            new Size(saved.Width * design.Width / DesignWidth, saved.Height * design.Height / Math.Max(150, design.Height)), PlacementMath.PickArea(saved, WorkAreasDip()));
+
         /// <summary>The saved height, unless it is far taller than the layout needs at that width: then the layout's own height.</summary>
         public static double SensibleHeight(double saved, double width, double designWidth, double designHeight)
         {

@@ -5,7 +5,7 @@ using System.Windows.Controls;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>Lays children out on a 12-column grid by their <see cref="SpanProperty"/>; rows share the height equally.</summary>
+    /// <summary>Lays children out in columns by their <see cref="SpanProperty"/>; rows share the height equally.</summary>
     public sealed class SpanPanel : Panel
     {
         public const double DefaultRowHeight = 78;
@@ -14,7 +14,7 @@ namespace Wv2Overlay.Ui
             "Span", typeof(int), typeof(SpanPanel),
             new FrameworkPropertyMetadata(4, FrameworkPropertyMetadataOptions.AffectsParentMeasure | FrameworkPropertyMetadataOptions.AffectsParentArrange));
 
-        /// <summary>How many columns the panel divides its width into: 12 for a Grid, the boxes added up for a Row, the column's width for a Column.</summary>
+        /// <summary>How many columns the panel divides its width into: the widest row of a Grid, the boxes added up for a Row, the column's width for a Column.</summary>
         public static readonly DependencyProperty ColumnsProperty = DependencyProperty.Register(
             nameof(Columns), typeof(int), typeof(SpanPanel),
             new FrameworkPropertyMetadata(SpanLayout.Columns, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange),
@@ -22,13 +22,13 @@ namespace Wv2Overlay.Ui
 
         public int Columns { get => (int)GetValue(ColumnsProperty); set => SetValue(ColumnsProperty, value); }
 
-        /// <summary>The cell a tile has for itself, row * 12 + column; -1 when it follows the one before it. All tiles of a panel have one, or none.</summary>
+        /// <summary>The cell a tile has for itself; null when it follows the one before it. All tiles of a panel have one, or none.</summary>
         public static readonly DependencyProperty CellProperty = DependencyProperty.RegisterAttached(
-            "Cell", typeof(int), typeof(SpanPanel),
-            new FrameworkPropertyMetadata(-1, FrameworkPropertyMetadataOptions.AffectsParentMeasure | FrameworkPropertyMetadataOptions.AffectsParentArrange));
+            "Cell", typeof(GridCell?), typeof(SpanPanel),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsParentMeasure | FrameworkPropertyMetadataOptions.AffectsParentArrange));
 
-        public static int GetCell(DependencyObject d) => (int)d.GetValue(CellProperty);
-        public static void SetCell(DependencyObject d, int value) => d.SetValue(CellProperty, value);
+        public static GridCell? GetCell(DependencyObject d) => (GridCell?)d.GetValue(CellProperty);
+        public static void SetCell(DependencyObject d, GridCell? value) => d.SetValue(CellProperty, value);
 
         /// <summary>The rows there are at least: while a tile is held, a row that came free stays.</summary>
         public static readonly DependencyProperty LeastRowsProperty = DependencyProperty.Register(
@@ -45,7 +45,7 @@ namespace Wv2Overlay.Ui
         private IReadOnlyList<(int Row, int Column, int Span)> Place()
         {
             var children = InternalChildren.Cast<UIElement>().ToList();
-            return children.Any(c => GetCell(c) >= 0) ? children.Select(c => (GetCell(c) / SpanLayout.Columns, GetCell(c) % SpanLayout.Columns, GetSpan(c))).ToList()
+            return children.Any(c => GetCell(c) != null) ? children.Select(c => (GetCell(c)?.Row ?? 0, GetCell(c)?.Column ?? 0, GetSpan(c))).ToList()
                 : SpanLayout.Place(children.Select(c => GetSpan(c)).ToList(), Columns);
         }
 
