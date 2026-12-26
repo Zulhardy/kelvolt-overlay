@@ -80,7 +80,7 @@ namespace Wv2Overlay.Ui
         {
             var fastest = FastestFan();
             var place = TileLayout.Place(w, h, Swapped);
-            if (PictureFor(TileDesign.SpinningFan, fastest, w, h) is not { } at) { Words(dc, fastest, PlainArea(w, h)); return; }
+            if (PictureFor(TileDesign.SpinningFan, fastest, w, h) is not { } at) { PaintSign(dc, TileDesign.SpinningFan, w, h); return; }
             Words(dc, fastest, at.Words);
             var fans = FanGauges();
             if (place.Shape == TileShape.Compact || TileLayout.Fans(fans.Count, place, h) is not { } group)

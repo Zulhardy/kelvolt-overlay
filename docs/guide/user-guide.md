@@ -210,14 +210,14 @@ Pictures turn yellow and red at the reading's Warning and Critical limits.
 | Segments | A row of blocks |
 | Thermometer | A tube with a bulb |
 | Marker | A dot on a line, with the limits marked |
-| Headroom | A bar for how much is left before the Warning limit |
+| Headroom | A bar for how much is left before the Warning limit. Past the limit the whole bar turns yellow or red, and larger tiles say by how much |
 | Ring | A round meter |
 | Lights | A round meter of small lights |
 | Needle | A gauge with a needle |
 | Lowest, now, highest | The number between the lowest and the highest |
-| Flow | A graph of the last minute |
-| Wakes up | A graph that stays faint and brightens when the reading jumps |
-| Limit in sight | A graph that shows the limit as the reading gets near it |
+| Flow | A graph of the last minute. In a small tile: an arrow that shows if it rises or falls |
+| Wakes up | Columns: small and grey while the reading is calm, coloured when it moves towards its limits. In a small tile: steps that fill up |
+| Limit in sight | A white line with your Warning and Critical zones always in view. In a small tile: a traffic light |
 | Behind the number | A graph behind the number, through the whole tile |
 
 ![Small tiles: the six pins with outlines, lights, headroom and a thermometer](../images/overlay-compact.png)
@@ -228,11 +228,15 @@ Pictures turn yellow and red at the reading's Warning and Critical limits.
 
 Three readings also have designs of their own, which come first:
 
-- **Pins:** a tile for each pin that fills with its current. The other designs show all six pins too, except the graphs, where the highest pin has the number and the other five are faint lines. A very small Freeform tile shows only the highest pin.
+- **Pins:** **Six tiles** is a tile for each pin that fills with its current. The other designs show all six pins too, except the graphs, where the highest pin has the number and the other five are faint lines (Wakes up shows only the highest pin). A very small Freeform tile shows only the highest pin.
 - **Imbalance:** **Balance** is a pair of scales with the highest and the lowest pin, **Spread** puts the six pins on a line, and **Ribbon** shows the highest and the lowest over the last minute with the gap filled in.
-- **GPU Fan:** every fan of your card, each with its own speed. Small tiles show the fastest. They turn faster as the real fans do, but slower than in real life. If one fan stands still while others turn, the tile says so in place of its name.
+- **GPU Fan:** **Spinning fans** shows every fan of your card, each with its own speed. Small tiles show the fastest. They turn faster as the real fans do, but slower than in real life. If one fan stands still while others turn, the tile says so in place of its name.
 
-**Graphs** have a line at the right with a tag for the current value, and the number at the top changes with the scale. FPS and Frame Time have a faint second line for the 1% low and the average.
+The menu of a tile shows the name of its design, such as "Ring · 8 of 15".
+
+**Small tiles** have no room for the graphs of Flow, Wakes up and Limit in sight, so they show an arrow, steps and a traffic light. The arrow points up or down when the reading rose or fell in the last 15 seconds, and is grey when it is steady. Any design shows a smaller picture, or just a thin bar, when you make its tile very small.
+
+**Graphs** have a line at the right with a tag for the current value, and the number at the top changes with the scale. FPS and Frame Time have a faint second line for the 1% low and the average in Flow and Limit in sight.
 A graph shows the last minute. With Flowing graphs off, it shows the last 5 to 60 seconds, depending on how often the reading updates.
 
 Highest and lowest count from when the overlay starts; unlock the overlay and double-click a tile to reset them.

@@ -223,7 +223,10 @@ namespace Wv2Overlay.Ui
         public ReadingOptions? Options { get; }
         public TextBlock LimitsNote { get; } = Small("Limits are global: the same in every layout.");
         public IReadOnlyList<Button> SizeButtons => _sizes;
-        public TextBlock DesignText { get; } = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = 48 };
+        public TextBlock DesignText { get; } = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = DesignWidth };
+
+        /// <summary>Room for the longest name, so the arrows stay under the mouse while it steps through the designs.</summary>
+        internal const double DesignWidth = 196;
         public Button PreviousDesign { get; }
         public Button NextDesign { get; }
         public Button SwapButton { get; }
@@ -283,7 +286,8 @@ namespace Wv2Overlay.Ui
             _fadeNote.Show(tile.Fade != null);
             for (int i = 0; i < Sizes.Length; i++) Mark(_sizes[i], tile.SizeText == Sizes[i].Letter);
             int count = BoxDesigns.Count(Id);
-            DesignText.Text = $"{Math.Min(tile.Variant, count - 1) + 1} of {count}";
+            string name = BoxDesigns.Name(BoxDesigns.At(BoxDesigns.For(Id, tile.Variant), tile.Shown));      // in a small tile the name of its sign
+            DesignText.Text = $"{name} \u00B7 {Math.Min(tile.Variant, count - 1) + 1} of {count}";
         }
 
         protected override void Undone() => Refresh();

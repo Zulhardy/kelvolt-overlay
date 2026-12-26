@@ -207,6 +207,7 @@ namespace Wv2Overlay.Ui
             foreach (var t in tiles) parts.AddRange(new object?[] { t.PinLabel, t.SubText, t.ValueText, t.Value, t.BoxOpacity, t.ContentOpacity, t.Glow, t.AlarmBrush, t.Trend?.Value });
             if (Box?.Id == "gpuFan") foreach (var fan in Overlay.FanTrends) { parts.Add(fan.Value); parts.Add(fan.History.Max); }
             if (Box?.Id == "checks") foreach (var check in Overlay.Faults) parts.Add(check.StateText);
+            if (Design == TileDesign.Flow && Box != null) parts.Add(Direction(Reading()));
             parts.Add(Overlay.StyleOf(Box?.Tile == null ? "pins" : Box.Id));
             return string.Join("|", parts);
         }
@@ -225,7 +226,7 @@ namespace Wv2Overlay.Ui
         private void Paint(DrawingContext dc)
         {
             if (Box == null || Overlay == null || ActualWidth <= 0 || ActualHeight <= 0) return;
-            var design = Design;
+            var design = BoxDesigns.At(Design, Box.Shown);
             var (width, height, zoom) = Canvas;
             var all = new Rect(0, 0, width, height);
             var fade = Overlay.FadeOf(Box.Tile);
@@ -265,6 +266,7 @@ namespace Wv2Overlay.Ui
                 case >= TileDesign.Balance and <= TileDesign.Ribbon: PaintGap(dc, design, w, h); break;
                 case TileDesign.SpinningFan: PaintSpinningFans(dc, w, h); break;
                 case TileDesign.Checks: PaintChecks(dc, w, h); break;
+                case >= TileDesign.Arrow and <= TileDesign.TrafficLight: PaintSign(dc, design, w, h); break;
                 default: Words(dc, Reading(), PlainArea(w, h)); break;
             }
         }

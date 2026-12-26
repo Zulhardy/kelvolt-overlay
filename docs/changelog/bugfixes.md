@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-26 — Small tiles without their picture, graphs without their axis, and lights that missed a limit
+
+- Problem: Flow, Wakes up and Limit in sight showed only the number in small tiles. In an overlay made smaller, Ring, Lights, Needle and others did too, and medium graphs lost their axis. Segments and Lights could show no yellow or red past a limit. Headroom drew spikes with Glow.
+- Root cause: a small tile is 121 by 70 at most, and 76 by 50 in an overlay at 0.63 of its size. A picture without room was left out, and the axis was left out below a fixed width. The tests drew small tiles at full overlay size only. A light took the colour of the zone its own middle is in, so a reading just past a limit lit no light in that zone. The light around a very short Headroom bar was drawn with pointed corners.
+- Fix: small tiles draw a sign in place of the three graphs (`BoxDesigns.At`), and every design without room for its picture draws a small one or a thin bar (`BoxArt.PaintSign`). The axis depends on the room the plot has (`BoxArt.AxisIn`). The last lit light has the colour of the reading (`BoxArt.LightColour`). The light has round corners, and a short bar is at least 4 wide.
+- Tests (local only): `TileSweepTests` (every reading and design in S, M and L from half size to one and a half, and seven readings in Freeform from the least size), `TileSignTests`, `TileGraphTests.A_medium_tile_keeps_its_axis_in_a_smaller_overlay`, `TileMeterTests.Every_reading_has_its_picture_in_the_default_small_tile`, `TileMeterTests.Past_the_warning_lights_and_headroom_show_its_colour`.
+- Regression risk: medium. Words and pictures in small tiles share the room a little differently, also where a longer short name makes a ring slightly smaller.
+
 ## 2026-12-26 — The corner of a Freeform tile was hard to take hold of
 
 - Problem: dragging the corner of a tile often sized the whole overlay instead, and the design buttons were in the way.

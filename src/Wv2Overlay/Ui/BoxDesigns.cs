@@ -19,6 +19,23 @@ namespace Wv2Overlay.Ui
         /// <summary>The design at this position in <see cref="Options"/>; the last one for a position past the end.</summary>
         public static TileDesign For(string id, int variant) => Options(id) is var options ? options[Math.Clamp(variant, 0, options.Length - 1)] : default;
 
+        /// <summary>What a design is drawn as: a small tile has no room for a graph beside its words, so it has a sign in that place.</summary>
+        /// <param name="span">The size the tile is laid out at.</param>
+        public static TileDesign At(TileDesign design, int span) => span >= 6 ? design : Sign(design) ?? design;
+
+        /// <summary>The sign that stands in for a graph; null for any other design.</summary>
+        public static TileDesign? Sign(TileDesign design) => design switch
+        {
+            TileDesign.Flow => TileDesign.Arrow, TileDesign.WakesUp => TileDesign.Steps, TileDesign.LimitInSight => TileDesign.TrafficLight, _ => null,
+        };
+
+        /// <summary>What the menus call a design.</summary>
+        public static string Name(TileDesign design) => design switch
+        {
+            TileDesign.LowNowHigh => "Lowest, now, highest", TileDesign.WakesUp => "Wakes up", TileDesign.LimitInSight => "Limit in sight", TileDesign.BehindTheNumber => "Behind the number",
+            TileDesign.OriginalPins => "Six tiles", TileDesign.SpinningFan => "Spinning fans", TileDesign.TrafficLight => "Traffic light", _ => design.ToString(),
+        };
+
         public static int Count(string id) => Options(id).Length;
 
         public static bool HasChoice(string id) => Count(id) > 1;
@@ -31,6 +48,6 @@ namespace Wv2Overlay.Ui
 
         /// <summary>True for a design with a picture beside its words, which can change sides.</summary>
         public static bool HasPicture(TileDesign design) => design is not (TileDesign.Fill or TileDesign.Number or TileDesign.Outline or TileDesign.LowNowHigh or TileDesign.BehindTheNumber
-            or TileDesign.OriginalPins or TileDesign.Checks);
+            or TileDesign.OriginalPins or TileDesign.Checks or >= TileDesign.Arrow);
     }
 }

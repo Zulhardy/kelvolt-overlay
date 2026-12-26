@@ -23,7 +23,7 @@ namespace Wv2Overlay.Ui
         /// <summary>True when the tile shows all six pins; the graphs and a tile with too little room show the highest one.</summary>
         private bool ShowsSixPins(TileDesign design)
         {
-            if (Box!.Tile != null || design is >= TileDesign.Flow and <= TileDesign.BehindTheNumber) return false;
+            if (Box!.Tile != null || design is >= TileDesign.Flow and <= TileDesign.BehindTheNumber or >= TileDesign.Arrow) return false;
             var (width, height, _) = Canvas;
             if (Box.SizedByBox) (width, height) = TileLayout.WithMargin(width, height, Scale);
             return TileLayout.SixPins(width, height, Box.SizedByBox);
@@ -62,7 +62,7 @@ namespace Wv2Overlay.Ui
             }
             if (place == null) Arrange(TileLayout.PinGrid(w, h));
             double widest = texts.Max(WidthOf);
-            var at = place ?? NameOverNumber(new Rect(0, 0, cells[0].Width, cells[0].Height), widest);
+            var at = place ?? NameOverNumber(new Rect(0, 0, cells[0].Width, Math.Max(0, cells[0].Height - (design == TileDesign.Number ? 0 : 3))), widest);      // a thin bar still fits under them
             var (names, nameSize) = Alike(PinNames(pins), at.Width, at.NameSize);
             double size = Math.Min(at.NumberSize, at.Width / widest);
             for (int i = 0; i < pins.Count; i++)
@@ -70,6 +70,7 @@ namespace Wv2Overlay.Ui
                 var (g, cell) = (pins[i], cells[i]);
                 Write(dc, names[i], cell.X + at.Middle, cell.Y + at.NameY, nameSize, Soft);
                 Write(dc, texts[i], cell.X + at.Middle, cell.Y + at.NumberY, size, g.Ink);
+                if (place == null && design != TileDesign.Number) ThinBar(dc, g, new Rect(cell.X + Math.Max(0, cell.Width) * 0.14, cell.Bottom - 2, Math.Max(0, cell.Width) * 0.72, 2));
                 if (at.Picture.Width > 0) PinPicture(design, g, Rect.Offset(at.Picture, cell.X, cell.Y), at.Upright);
             }
 
@@ -121,7 +122,7 @@ namespace Wv2Overlay.Ui
         /// <param name="widest">The width of the widest number for each unit of its size.</param>
         private static PinPlace NameOverNumber(Rect area, double widest)
         {
-            double name = Math.Clamp(area.Height * 0.3, TileLayout.LeastText, 16), width = area.Width - 3;
+            double name = Math.Clamp(area.Height * 0.3, TileLayout.LeastText, 16), width = Math.Max(area.Width - 7, Math.Min(area.Width - 3, widest * TileLayout.LeastText));      // apart from the next pin where they can be
             double number = Math.Clamp(Math.Min(Math.Min(area.Height * 0.56, (area.Height - name * 1.15) / 1.05), width / widest), TileLayout.LeastText, 30);
             double top = area.Y + (area.Height - name * 1.15 - number * 1.05) / 2;
             return new PinPlace(area.X + area.Width / 2, width, top + name * 0.58, name, top + name * 1.15 + number * 0.52, number);

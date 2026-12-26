@@ -32,7 +32,12 @@ namespace Wv2Overlay.Ui
             var amps = Overlay!.Tiles.Select(t => t.Value).ToArray();
             var sides = new GapSides(PinStats.Of(amps), amps);
             bool roomy = h >= GapPictureFromHeight && (w >= GapPictureFromWidth || h >= 100);
-            if (sides.Pins.MaxIndex < 0 || double.IsNaN(g.Value) || !roomy || GapPlace(design, w, h) is not { } place || !HoldsWords(g, place.Words)) { _wordsOnly = true; Words(dc, g, PlainArea(w, h), below: true); return; }
+            if (sides.Pins.MaxIndex < 0 || double.IsNaN(g.Value) || !roomy || GapPlace(design, w, h) is not { } place || !HoldsWords(g, place.Words))
+            {
+                if (sides.Pins.MaxIndex < 0 || double.IsNaN(g.Value)) { _wordsOnly = true; Words(dc, g, PlainArea(w, h), below: true); }
+                else PaintSign(dc, design, w, h);
+                return;
+            }
             if (design == TileDesign.Spread) Words(dc, g, place.Words);
             else NameAndNumber(dc, g, place.Words, g.Ink, Soft);      // the picture itself says what each pin carries
             if (design == TileDesign.Ribbon) { Ribbon(g, sides, place.Picture, TileLayout.Place(w, h, Swapped).Shape != TileShape.Compact); return; }
