@@ -289,7 +289,14 @@ namespace Wv2Overlay.Ui
                 note.Margin = new Thickness(0, 0, 0, 4);
                 note.Visibility = When(text.Length > 0);
             }
-            Say(PinsNote, _overlay.PinsFrom != PinsFrom.None ? "" : $"No pin source. Total Power, Total Current and Average Voltage come from {_overlay.ToolName}; the others stay empty.");
+            Say(PinsNote, _overlay.PinsFrom != PinsFrom.None ? "" : "No WireView or pin sensor found. Total Power, Total Current and Average Voltage need GPU-Z, HWiNFO64 or AIDA64 running. Pins, Pin Max and Imbalance need a WireView or a card with pin sensors.");
+            if (PinsNote.Text.Length > 0)
+            {
+                var get = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Get one or pick yours")) { ToolTip = "Open it in Settings" };
+                get.Click += (_, __) => _overlay.OpenSetting(GlobalSetting.ReadingSources);
+                PinsNote.Inlines.Add(new System.Windows.Documents.LineBreak());
+                PinsNote.Inlines.Add(get);
+            }
             Say(BoardNote, !_overlay.WireViewConnected ? "These come only from a WireView connected over USB" : _overlay.WireViewModel?.StartsWith("WireView II") == true ? "A WireView II has no probes" : "");
         }
 

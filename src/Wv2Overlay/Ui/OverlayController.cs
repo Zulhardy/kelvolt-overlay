@@ -681,6 +681,7 @@ namespace Wv2Overlay.Ui
         public void Deploy()
         {
             bool fresh = (Undeployed || _firstRunPending) && !_vm.Custom.PlacedByStart;
+            bool made = Undeployed || _firstRunPending;
             _undeployed = null;
             Release();
             _choice = VisibleChoice.Shown;
@@ -690,7 +691,8 @@ namespace Wv2Overlay.Ui
             SetLocked(false);
             EndFirstRun();
             _window.UpdateLayout();
-            SayDrag();
+            if (made && _teachMove) SayDrag();      // only a new layout needs showing how
+            else { _hintTimer?.Stop(); _hint?.Say(null, default); }
         }
 
         private void Arrange()

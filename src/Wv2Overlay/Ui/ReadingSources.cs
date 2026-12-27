@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using Wv2Overlay.Hardware;
 using Wv2Overlay.Settings;
 
@@ -33,6 +36,18 @@ namespace Wv2Overlay.Ui
             Children.Add(PinPanel);
             Children.Add(SideMenu.Line("GPU readings", GpuSourceText, SideMenu.Small("From the driver of your graphics card, or from Windows"), IconArt.Chip));
             Children.Add(SideMenu.Line("GPU tool", HotSpotBox, SideMenu.Small("For Hot Spot, and for power readings when there is no pin source"), IconArt.Chip));
+            var get = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
+            get.Inlines.Add("No program yet? Download one: ");
+            foreach (var (name, url, cost) in new[] { ("GPU-Z", "https://www.techpowerup.com/gpuz/", " (free), "), ("HWiNFO64", "https://www.hwinfo.com/download/", " (free, sharing stops after 12 hours) or "),
+                ("AIDA64", "https://www.aida64.com/downloads", " (paid).") })
+            {
+                var link = new Hyperlink(new Run(name)) { Tag = url, ToolTip = url };
+                link.Click += (_, __) => { try { Process.Start(new ProcessStartInfo((string)link.Tag) { UseShellExecute = true }); } catch { } };
+                ToolLinks.Add(link);
+                get.Inlines.Add(link);
+                get.Inlines.Add(cost);
+            }
+            Children.Add(new SettingLine { Child = get, Icon = IconArt.Info });
             Children.Add(FpsUndoLine);
         }
 
@@ -53,6 +68,9 @@ namespace Wv2Overlay.Ui
 
         public PinSourcePanel PinPanel { get; } = new PinSourcePanel();
         public ComboBox HotSpotBox { get; }
+
+        /// <summary>Where to download each GPU tool; the address is in the tag.</summary>
+        public List<Hyperlink> ToolLinks { get; } = new();
 
         /// <summary>The driver the GPU readings come from, or Windows.</summary>
         public TextBlock GpuSourceText { get; } = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
