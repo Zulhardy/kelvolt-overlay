@@ -38,7 +38,7 @@ namespace Wv2Overlay.Ui
         {
             _wordsOnly = true;      // nothing to swap
             var g = Reading();
-            if (design < TileDesign.Arrow) Glide(new[] { g });
+            if (design is not (TileDesign.Arrow or TileDesign.Steps or TileDesign.TrafficLight or TileDesign.SixBars)) Glide(new[] { g });      // six bars glide with the pins
             var all = PlainArea(w, h);
             bool gapOnly = design is TileDesign.Balance or TileDesign.Spread or TileDesign.Ribbon;      // these name the two pins wherever they can
             var (shape, tall, wide) = SignShape(design);
@@ -130,6 +130,9 @@ namespace Wv2Overlay.Ui
                 case TileDesign.Steps: Steps(dc, g, r); break;
                 case TileDesign.TrafficLight: TrafficLight(dc, g, r); break;
                 case TileDesign.LowNowHigh: Between(dc, g, r); break;
+                case >= TileDesign.Peak and <= TileDesign.HistoryStrip: HistorySign(dc, design, g, r); break;
+                case >= TileDesign.Blocks and <= TileDesign.FrameBars: KindSign(dc, design, g, r); break;
+                case >= TileDesign.SixBars and <= TileDesign.Connector: PinGapSign(dc, design, g, r); break;
                 case TileDesign.Outline: _meterParts.Add(d => SmallFrame(d, g, r)); break;
                 case TileDesign.SpinningFan: _meterParts.Add(d => { var at = new Point(r.X + r.Width / 2, r.Y + r.Height / 2); FanRing(d, g, at, r.Height / 2); FanBlades(d, g, at, r.Height / 2, 0); }); break;
                 case TileDesign.Balance or TileDesign.Spread or TileDesign.Ribbon: GapSign(dc, design, g, r); break;
@@ -186,11 +189,8 @@ namespace Wv2Overlay.Ui
         /// <summary>1 when the reading rises, -1 when it falls, 0 when it is steady or there is nothing to compare it with.</summary>
         private static int Direction(Gauge g)
         {
-            var seen = g.Trend.History.Samples.Where(s => !double.IsNaN(s.Value)).ToList();
-            if (seen.Count < 2 || double.IsNaN(g.Value)) return 0;
-            var then = seen[^1].At - TimeSpan.FromSeconds(ArrowSeconds);
-            int from = Math.Clamp(seen.FindLastIndex(s => s.At <= then), 0, seen.Count - 2);
-            double change = seen[^1].Value - seen[from].Value, least = (g.High > g.Low ? g.High - g.Low : 1) * ArrowTurns;
+            double change = ChangeOver(g.Trend.History), least = ScaleSpan(g) * ArrowTurns;
+            if (double.IsNaN(g.Value)) return 0;
             return change >= least ? 1 : change <= -least ? -1 : 0;
         }
 

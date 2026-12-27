@@ -20,10 +20,11 @@ namespace Wv2Overlay.Ui
         /// <summary>The least height of the row of a pin whose bar lies between its name and its number, and of a line of Lowest, now, highest.</summary>
         private const double PinRow = 14, PinLine = 11;
 
-        /// <summary>True when the tile shows all six pins; the graphs and a tile with too little room show the highest one.</summary>
+        /// <summary>True when the tile shows all six pins; the graphs, the history strip and a tile with too little room show the highest one.</summary>
         private bool ShowsSixPins(TileDesign design)
         {
-            if (Box!.Tile != null || design is >= TileDesign.Flow and <= TileDesign.BehindTheNumber or >= TileDesign.Arrow) return false;
+            if (Box!.Tile != null || design is >= TileDesign.Flow and <= TileDesign.BehindTheNumber || design >= TileDesign.Arrow
+                && design is not (TileDesign.Peak or TileDesign.Average or TileDesign.Change or TileDesign.ColourTile)) return false;
             var (width, height, _) = Canvas;
             if (HoldsDesign && (design != TileDesign.LowNowHigh || height >= PinLine * 3)) return true;
             if (Box.SizedByBox) (width, height) = TileLayout.WithMargin(width, height, Scale);
@@ -46,7 +47,7 @@ namespace Wv2Overlay.Ui
             {
                 TileDesign.Fill or TileDesign.Segments => 0.1,      // columns side by side
                 TileDesign.LowNowHigh => 0.5,
-                TileDesign.Thermometer or TileDesign.Marker or TileDesign.Headroom => 0.62,
+                TileDesign.Thermometer or TileDesign.Marker or TileDesign.Headroom or TileDesign.Peak or TileDesign.Average or TileDesign.Change => 0.62,
                 TileDesign.Outline => 1.2,
                 TileDesign.Ring or TileDesign.Lights or TileDesign.Needle => 1.5,
                 _ => TileLayout.PinShape,
@@ -72,15 +73,22 @@ namespace Wv2Overlay.Ui
             }
             if (place == null) Arrange(TileLayout.PinGrid(w, h));
             double widest = texts.Max(WidthOf);
-            var at = place ?? NameOverNumber(new Rect(0, 0, cells[0].Width, Math.Max(0, cells[0].Height - (design == TileDesign.Number ? 0 : 3))), widest);      // a thin bar still fits under them
+            bool thin = design is not (TileDesign.Number or TileDesign.ColourTile);
+            var at = place ?? NameOverNumber(new Rect(0, 0, cells[0].Width, Math.Max(0, cells[0].Height - (thin ? 3 : 0))), widest);      // a thin bar still fits under them
             var (names, nameSize) = Alike(PinNames(pins), at.Width, at.NameSize);
             double size = Math.Min(at.NumberSize, at.Width / widest);
             for (int i = 0; i < pins.Count; i++)
             {
                 var (g, cell) = (pins[i], cells[i]);
-                Write(dc, names[i], cell.X + at.Middle, cell.Y + at.NameY, nameSize, Soft);
-                Write(dc, texts[i], cell.X + at.Middle, cell.Y + at.NumberY, size, g.Ink);
-                if (place == null && design != TileDesign.Number) ThinBar(dc, g, new Rect(cell.X + Math.Max(0, cell.Width) * 0.14, cell.Bottom - 2, Math.Max(0, cell.Width) * 0.72, 2));
+                var (soft, ink) = (Soft, g.Ink);
+                if (design == TileDesign.ColourTile && !double.IsNaN(g.Value) && cell.Width > 2 && cell.Height > 2)      // the pin's whole part, under its words
+                {
+                    Lit(dc, g.Look, g.Colour, Rect.Inflate(cell, -1, -1), Math.Min(4, cell.Width / 4));
+                    soft = ink = TextOn(g.Colour);
+                }
+                Write(dc, names[i], cell.X + at.Middle, cell.Y + at.NameY, nameSize, soft);
+                Write(dc, texts[i], cell.X + at.Middle, cell.Y + at.NumberY, size, ink);
+                if (place == null && thin) ThinBar(dc, g, new Rect(cell.X + Math.Max(0, cell.Width) * 0.14, cell.Bottom - 2, Math.Max(0, cell.Width) * 0.72, 2));
                 if (at.Picture.Width > 0) PinPicture(design, g, Rect.Offset(at.Picture, cell.X, cell.Y), at.Upright);
             }
 
@@ -97,8 +105,8 @@ namespace Wv2Overlay.Ui
         /// <summary>A pin of the smallest Medium tile: its number and, in the rest of the height, its picture. Its name too where that leaves the picture enough, or the picture is only a strip.</summary>
         private static PinPlace PlaceOfNarrowPin(TileDesign design, double w, double h, double widest)
         {
-            double strip = design switch { TileDesign.Number => 0, TileDesign.Marker => 9, _ => 7 };
-            if (design is TileDesign.Number or TileDesign.Marker or TileDesign.Headroom && h - strip - 1 >= PinWords)
+            double strip = design switch { TileDesign.Number or TileDesign.ColourTile => 0, TileDesign.Marker => 9, _ => 7 };
+            if (design is TileDesign.Number or TileDesign.ColourTile or TileDesign.Marker or TileDesign.Headroom && h - strip - 1 >= PinWords)
                 return NameOverNumber(new Rect(0, 0, w, h - strip - 1), widest) with { Width = w - 1, Picture = strip == 0 ? default : new Rect(1.5, h - strip, w - 3, strip) };
             double frame = w < NarrowPin ? 5 : 10;      // of both sides together
             if (design == TileDesign.Outline && widest * TileLayout.LeastText <= w - frame)      // it goes round the number
@@ -174,7 +182,9 @@ namespace Wv2Overlay.Ui
                 }
                 case TileDesign.Marker: return OverStrip(9);
                 case TileDesign.Headroom: return OverStrip(Math.Clamp(h * 0.16, 6, 12));
-                case TileDesign.Fill or TileDesign.Segments or TileDesign.Thermometer:
+                case TileDesign.Change: return OverStrip(Math.Clamp(h * 0.24, 8, 22));
+                case TileDesign.ColourTile: return h >= PinWords && w >= least + 3 ? NameOverNumber(new Rect(0, 0, w, h), widest) : null;
+                case TileDesign.Fill or TileDesign.Segments or TileDesign.Thermometer or TileDesign.Peak or TileDesign.Average:
                 {
                     double name = Math.Clamp(h * 0.16, TileLayout.LeastText, 16), number = Math.Clamp(Math.Min(h * 0.22, (w - 3) / widest), TileLayout.LeastText, 24);
                     double wide = design switch { TileDesign.Fill => w * 0.76, TileDesign.Segments => w * 0.5, _ => Math.Clamp(w * 0.34, 9, 18) };
@@ -213,7 +223,9 @@ namespace Wv2Overlay.Ui
         /// <summary>The meter of one pin, on the layer that glides.</summary>
         private void PinPicture(TileDesign design, Gauge g, Rect r, bool upright) => _meterParts.Add(dc =>
         {
-            if (design == TileDesign.Segments) LightRow(dc, g, r, upright);
+            if (design == TileDesign.ColourTile) return;      // the part is filled, under the words
+            if (design is TileDesign.Peak or TileDesign.Average or TileDesign.Change) PinHistory(dc, design, g, r, upright);
+            else if (design == TileDesign.Segments) LightRow(dc, g, r, upright);
             else if (design == TileDesign.Thermometer) Tube(dc, g, r, upright);
             else if (design == TileDesign.Fill)
             {

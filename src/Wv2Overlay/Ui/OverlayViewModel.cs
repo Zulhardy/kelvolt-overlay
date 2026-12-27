@@ -395,10 +395,11 @@ namespace Wv2Overlay.Ui
         public bool FlowingGraphs { get => _flowingGraphs; set { if (Set(ref _flowingGraphs, value)) Repaint(); } }
 
         /// <summary>True while a box on screen shows a graph that should glide, or a turning fan: in the Custom layout or in an alert.</summary>
-        public bool NeedsGlide => (_visible && Custom.Tiles.Any(t => Custom.FormatOf(t.Piece).ShowAs == ShowAs.Tiles && Moves(BoxDesigns.At(t.Design, t.Shown))))
-            || (_stripVisible && AlertBoxes.Any(t => !t.IsText && !t.IsBar && Moves(BoxDesigns.At(t.Design, t.Shown))));
+        public bool NeedsGlide => (_visible && Custom.Tiles.Any(t => Custom.FormatOf(t.Piece).ShowAs == ShowAs.Tiles && Moves(BoxDesigns.At(t.Design, t.Shown), t.Id)))
+            || (_stripVisible && AlertBoxes.Any(t => !t.IsText && !t.IsBar && Moves(BoxDesigns.At(t.Design, t.Shown), t.Id)));
 
-        private bool Moves(TileDesign design) => BoxDesigns.ShowsGraph(design) || (BoxDesigns.ShowsFans(design) && FanTrends.Any(f => f.Value > 0));
+        private bool Moves(TileDesign design, string id) => BoxDesigns.ShowsGraph(design) || (BoxDesigns.ShowsFans(design) && FanTrends.Any(f => f.Value > 0))
+            || (FlowingGraphs && BoxDesigns.Flows(design) && id != "ramClock");
 
         /// <summary>Counts FPS readings: four a second, so only their own boxes redraw on them.</summary>
         public int FpsRevision { get => _fpsRevision; private set => Set(ref _fpsRevision, value); }

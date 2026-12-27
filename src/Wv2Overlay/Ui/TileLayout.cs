@@ -11,6 +11,9 @@ namespace Wv2Overlay.Ui
         Fill, Number, Outline, Segments, Thermometer, Marker, Headroom, Ring, Lights, Needle, LowNowHigh,
         Flow, WakesUp, LimitInSight, BehindTheNumber, OriginalPins, Balance, Spread, Ribbon, SpinningFan, Checks,
         Arrow, Steps, TrafficLight,      // what the first three graphs are in a small tile
+        Peak, Average, Change, HistoryStrip, ColourTile,      // what any reading's past and limits can show
+        Blocks, VoltGauge, Cable, SquareWave, FpsBars, FrameBars,      // pictures of one kind of reading
+        SixBars, TwoPins, Connector,      // and of the six pins
     }
 
     /// <summary>Compact: name, number and a small picture. Tall: the picture below the number. Wide: the picture beside it.</summary>

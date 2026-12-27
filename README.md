@@ -49,7 +49,7 @@ We are still working on these. **They are not in the download yet.** The latest 
 - **Up to four overlays.** Drag a tile away to make a new overlay. Drop it on another overlay to join them. Each one can be tiles, a bar or text.
 - **A menu for each overlay.** Click the wrench beside an overlay to choose its readings and its look. Click a tile there to change just that tile.
 - **Easier to arrange.** A grid can be any size, and its tiles stay where you put them. In Freeform, the other tiles make way for the one you drag.
-- **Clearer tiles.** Every reading has at least 15 designs at every size. Medium and large tiles have larger numbers.
+- **Clearer tiles.** Almost every reading has 20 designs at every size, each made for what the reading shows. Medium and large tiles have larger numbers.
 - **Alarms you can see and hear.** A reading can pulse when it passes its limit. You can also pick one of three gentle sounds. The sound is off until you pick one.
 - **More hardware.** See the current in each wire with a WireView II, or with some ASUS ROG and Cooler Master cards ([which ones](docs/guide/readings-and-cards.md#which-wireviews-and-cards-work)). We have not tried these on real devices yet. There is also a new reading for the graphics card's fans.
 - **A new look for the menus**, like the settings in Windows 11.

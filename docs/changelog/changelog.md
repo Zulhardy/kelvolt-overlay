@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-27 — Designs that match the reading
+
+### Added
+- Five new designs for every reading that changes, except Imbalance: **Peak**, **Against average**, **Change**, **History strip** and **Colour tile**.
+- A design made for the kind of reading: **Blocks** for loads and memory used, **12 V gauge** for the voltage, **Cable** for current and power, **Square wave** for clocks, **FPS bars** and **Frame bars**.
+- **Two pins** and **Connector** for Imbalance.
+
+### Changed
+- Each reading offers its own list of 20 designs. A design is offered only where the reading has something to show in it.
+- **RAM Clock**, which never changes, offers three: **Number**, **Square wave** and **Colour tile**.
+
+### Removed
+- **Thermometer** on readings that are not temperatures. A tile saved with it takes the design that fits its reading.
+
 ## 2026-12-27 — The KelVolt window
 
 ### Changed
