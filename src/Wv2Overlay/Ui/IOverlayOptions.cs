@@ -34,6 +34,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Ask before an overlay is removed, and before the board is reset.</summary>
         bool AskRemove { get; set; }
         bool AskReset { get; set; }
+        bool AskCombine { get; set; }
         /// <summary>Look for a newer version once after each start, and say so when there is one.</summary>
         bool TellAboutUpdates { get; set; }
         /// <summary>Empty means the hotkey is switched off.</summary>

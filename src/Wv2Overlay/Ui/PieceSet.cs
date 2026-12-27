@@ -262,13 +262,17 @@ namespace Wv2Overlay.Ui
             var before = moved.BeforeDrag ?? _custom.ToSettings();      // undone, the moved one is not left on the other
             string order = OrderShows(onto) ? $"Yes puts the tiles you dropped {(GoesFirst(moved, onto) ? "before" : "after")} the others. " : "";
             string format = moved.Format == onto.Format ? "" : "They take the format of the overlay you dropped them on. ";
-            Ask(new OverlayQuestionWindow("Combine overlays", "Do you want to combine both overlays?", order + format + "No leaves them separate.", () =>
+            void Join()
             {
                 _custom.Combine(moved.Piece, onto.Piece,
                     !onto.Format.IsFree ? null : onto.FromScreen(moved.Format.IsFree ? moved.ToScreen(_custom.AreaOfPiece(moved.Piece)).TopLeft : moved.ShownBounds.TopLeft),
                     before: GoesFirst(moved, onto));
                 OfferUndo(before, pointer);
-            }), new[] { onto.Bounds, moved.Bounds }, pointer);
+            }
+            if (!_custom.AskCombine) { Join(); return; }      // the box with Undo that follows is the way back
+            var question = new OverlayQuestionWindow("Combine overlays", "Do you want to combine both overlays?", order + format + "No leaves them separate.", Join);
+            question.OfferToRemember(yes => { if (yes) _custom.AskCombine = false; });
+            Ask(question, new[] { onto.Bounds, moved.Bounds }, pointer);
         }
 
         /// <summary>Asks whether tiles that were let go at the left or right side of the screen become a column. Until the answer they stay as they are.</summary>

@@ -137,7 +137,8 @@ namespace Wv2Overlay.Ui
             _vm.HotSpotProvider = _hotSpot;
             _vm.PinSource = initial.PinSource;
             _vm.Custom.AtSide = initial.AtSide;
-            _vm.Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.AtSide)) SaveNow(); };
+            _vm.Custom.AskCombine = initial.AskCombine;
+            _vm.Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.AtSide) or nameof(CustomLayoutViewModel.AskCombine)) SaveNow(); };
             _firstRunPending = initial.FirstRunPending;
             _startedWith = _vm.Custom.ActiveIndex;
             _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.PinSource)) SaveNow(); };
@@ -518,7 +519,7 @@ namespace Wv2Overlay.Ui
             LockWhenDone: _lockWhenDone, TeachMove: _teachMove, AskRemove: _askRemove, AskReset: _askReset, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
             HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates,
             GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
-            PinSource: _vm.PinSource, AtSide: _vm.Custom.AtSide, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending); }
+            PinSource: _vm.PinSource, AtSide: _vm.Custom.AtSide, AskCombine: _vm.Custom.AskCombine, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending); }
 
         public void SaveNow()
         {
@@ -952,6 +953,11 @@ namespace Wv2Overlay.Ui
         bool IOverlayOptions.TeachMove { get => _teachMove; set => Keep(ref _teachMove, value); }
         bool IOverlayOptions.AskRemove { get => _askRemove; set => Keep(ref _askRemove, value); }
         bool IOverlayOptions.AskReset { get => _askReset; set => Keep(ref _askReset, value); }
+        bool IOverlayOptions.AskCombine
+        {
+            get => _vm.Custom.AskCombine;
+            set { _vm.Custom.AskCombine = value; OptionsChanged?.Invoke(); }
+        }
 
         private void Keep(ref bool field, bool value)
         {

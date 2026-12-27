@@ -365,6 +365,15 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
+        private bool _askCombine = true;
+
+        /// <summary>Ask before an overlay dropped on another is combined with it.</summary>
+        public bool AskCombine
+        {
+            get => _askCombine;
+            set => Set(ref _askCombine, value);
+        }
+
         private SideColumn _atSide;
 
         /// <summary>The same for every overlay and layout.</summary>

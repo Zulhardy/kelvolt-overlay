@@ -47,6 +47,7 @@ namespace Wv2Overlay.Settings
         bool TeachMove = true,      // the moving picture after a new layout is deployed
         bool AskRemove = true,
         bool AskReset = true,
+        bool AskCombine = true,
         GraphMotion GraphMotion = GraphMotion.Balanced,
         double GpuRamGB = 0,   // the graphics card's memory the saved GPU RAM limits belong to; 0 is not known yet
         bool FlowingGraphs = true,   // a minute on each line graph, newest stretched, smooth lines

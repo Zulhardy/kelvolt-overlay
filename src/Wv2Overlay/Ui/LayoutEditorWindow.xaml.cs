@@ -281,7 +281,7 @@ namespace Wv2Overlay.Ui
                 Choose(button, int.Parse((string)button.Tag) == (int)o.Look);
             foreach (var button in new[] { DoneAsks, DoneLocks, DoneLeaves })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
-            (TipMove.IsChecked, TipRemove.IsChecked, TipReset.IsChecked) = (o.TeachMove, o.AskRemove, o.AskReset);
+            (TipMove.IsChecked, TipRemove.IsChecked, TipReset.IsChecked, TipCombine.IsChecked) = (o.TeachMove, o.AskRemove, o.AskReset, o.AskCombine);
             SyncOpacities();
             Hotkeys.Sync();
             PageAbout.Sync();
@@ -375,6 +375,7 @@ namespace Wv2Overlay.Ui
             bool on = ((CheckBox)sender).IsChecked == true;
             if (sender == TipMove) _options!.TeachMove = on;
             else if (sender == TipRemove) _options!.AskRemove = on;
+            else if (sender == TipCombine) _options!.AskCombine = on;
             else _options!.AskReset = on;
         }
 
