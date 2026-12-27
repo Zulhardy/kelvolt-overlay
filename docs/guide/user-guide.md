@@ -39,7 +39,7 @@ At its right end are the buttons, with the **X** at the far right. They work eve
 | **Gear** | Opens the [KelVolt window](#the-kelvolt-window) |
 | **Bell** | Switches [alert mode](#alert-mode) on or off. Filled yellow is on |
 | **Eye** | Hides the overlay. A small eye stays at the top left of the screen; click it to bring the overlay back |
-| **Padlock** | Locks or unlocks. Solid yellow and closed is locked, blue and open is not |
+| **Padlock** | Locks or unlocks. Solid red and closed is locked, blue and open is not |
 | **X** | Closes the app in two clicks: the first turns it red, the second closes. It asks first if a layout has unsaved changes |
 
 The X stays red for 2 seconds. **Second click on X within**, in the **Controls** menu, changes that to anything from 1 to 10.

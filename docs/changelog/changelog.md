@@ -11,6 +11,7 @@
 ### Added
 - The menu of an overlay has **Tile opacity**, for all its tiles at once.
 - An **X** below the wrench beside an overlay removes that overlay, after asking.
+- The padlock of a locked overlay is solid red, in place of a dark outline on a yellow block.
 - With several overlays, the number beside each is now also its wrench: one button, with a small wrench on it.
 - The bell in the title bar is filled yellow while **Alert mode** is on, and the title bar's buttons are spaced as in a Windows title bar.
 - **Del** takes a reading off the layout while its menu is open, the same as **Remove**, with **Undo** offered.

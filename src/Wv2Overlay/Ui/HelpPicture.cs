@@ -211,7 +211,7 @@ namespace Wv2Overlay.Ui
         {
             if (frame == 1)
             {
-                Paint("lock", Yellow, Yellow, Dark, "\uE1F6");
+                PaintLocked();
                 Point(Left + 200, Top + 110, true);
                 return "Your click goes to the game";
             }
@@ -288,7 +288,7 @@ namespace Wv2Overlay.Ui
         {
             if (frame == 0) { Move(_panel, 180, 34); Point(270, 48, true); return "Drag"; }
             if (frame == 1) { Fade(_side, 1); Move(_side, 240, 62); Point(300, 88, true); return "Pick a layout"; }
-            Paint("lock", Yellow, Yellow, Dark, "\uE1F6");
+            PaintLocked();
             PointAtIcon(2);
             return "Locked";
         }
@@ -301,7 +301,7 @@ namespace Wv2Overlay.Ui
                 case 0: Paint("close", Red, Red, Brushes.White); return "Click again to close";
                 case 1: Paint("bell", Brushes.Transparent, Brushes.Transparent, Yellow); return "Alert mode is on";
                 case 2: Fade(_panel, 0); Fade(_eye, 1); return "Hidden: the small eye brings it back";
-                default: Paint("lock", Yellow, Yellow, Dark, "\uE1F6"); return "Locked";
+                default: PaintLocked(); return "Locked";
             }
         }
 
@@ -337,9 +337,18 @@ namespace Wv2Overlay.Ui
             _icons[name] = (frame, glyph);
         }
 
+        /// <summary>The padlock of a locked overlay, as on the title bar: solid red.</summary>
+        private void PaintLocked()
+        {
+            Paint("lock", Brushes.Transparent, Brushes.Transparent, Words);
+            var shut = new Path { Data = IconArt.Locked, Fill = FaultViewModel.Frozen("#E5483B") };
+            _icons["lock"].Frame.Child = new Viewbox { Width = 12, Height = 12, Child = new Canvas { Width = 24, Height = 24, Children = { shut } } };
+        }
+
         private void Paint(string icon, Brush back, Brush edge, Brush glyph, string? text = null)
         {
             var (frame, drawing) = _icons[icon];
+            frame.Child = drawing;
             (frame.Background, frame.BorderBrush) = (back, edge);
             if (drawing is TextBlock t) { t.Foreground = glyph; if (text != null) t.Text = text; }
             else
