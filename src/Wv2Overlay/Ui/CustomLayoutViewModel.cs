@@ -281,13 +281,16 @@ namespace Wv2Overlay.Ui
         {
             var home = OverlayHome?.Invoke();
             Commit();
+            bool fill = Preset == null && AllTiles().Count == 0 && !IsFreshStart;      // an emptied layout is filled where it stands
             if (IsFreshStart)
             {
                 _saved.RemoveAt(_active);
                 if (_active == _saved.Count) _active--;
             }
-            _saved.Add(new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(name, start.Name), _saved.Select(l => l.Name)), ComponentCatalog.Sanitize(start.Layout)));
-            _active = _saved.Count - 1;
+            var others = _saved.Where((_, i) => !fill || i != _active).Select(l => l.Name);
+            var made = new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(name, start.Name), others), ComponentCatalog.Sanitize(start.Layout));
+            if (fill) _saved[_active] = made;
+            else { _saved.Add(made); _active = _saved.Count - 1; }
             (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
             Load(_saved[_active].Layout);
             LibraryTouched();

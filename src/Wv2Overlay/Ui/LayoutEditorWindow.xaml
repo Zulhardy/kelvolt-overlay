@@ -15,6 +15,9 @@
     <DockPanel>
         <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Edge}" BorderThickness="0,1,0,0" Padding="18,10">
             <DockPanel LastChildFill="False">
+                <Button x:Name="DeployButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Save and deploy" Padding="22,5"
+                        Style="{StaticResource PrimaryButton}" Click="OnDeploy" ToolTip="Save, and put it on your screen"/>
+                <ui:ResetButton x:Name="ResetBoardButton" x:FieldModifier="public" Words="Reset" Click="OnResetBoard" Margin="0,0,14,0" ToolTip="Empty all four squares"/>
                 <Button x:Name="DoneButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Done" Padding="22,5"
                         Style="{StaticResource PrimaryButton}" Click="OnDone"/>
                 <StackPanel x:Name="UnsavedTools" x:FieldModifier="public" Orientation="Horizontal" VerticalAlignment="Center">
@@ -28,7 +31,7 @@
             </DockPanel>
         </Border>
 
-        <ui:GlidingTrack Mark="Side" DockPanel.Dock="Left" Width="190" Padding="8,12">
+        <ui:GlidingTrack x:Name="SideList" Mark="Side" DockPanel.Dock="Left" Width="190" Padding="8,12">
             <DockPanel LastChildFill="False">
                 <RadioButton x:Name="NavAbout" x:FieldModifier="public" DockPanel.Dock="Bottom" Style="{StaticResource NavItem}" GroupName="Pages"
                              Content="About" Tag="{x:Static ui:IconArt.Info}" Checked="OnNav"/>
@@ -65,6 +68,8 @@
                 </StackPanel>
             </DockPanel>
         </ui:GlidingTrack>
+
+        <Border x:Name="ColumnHost" x:FieldModifier="public" DockPanel.Dock="Right" Width="480" Visibility="Collapsed" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource Edge}"/>
 
         <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
             <Grid Margin="22,16,22,12">
@@ -132,91 +137,18 @@
                             </Grid>
                         </Grid>
                     </Border>
-                    <TextBlock Text="Create overlay" Style="{StaticResource CardTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <ui:SettingLine Icon="{x:Static ui:IconArt.List}">
-                                <DockPanel>
-                                    <Button x:Name="NewButton" DockPanel.Dock="Right" Content="New" Click="OnNew"/>
-                                    <TextBlock Text="An empty overlay" VerticalAlignment="Center"/>
-                                </DockPanel>
-                            </ui:SettingLine>
+                    <Button x:Name="CreateButton" x:FieldModifier="public" Content="+ Create" HorizontalAlignment="Left" Margin="0,8,0,4" Click="OnCreate"/>
+                    <ui:BoardView x:Name="Board" x:FieldModifier="public">
+                        <Border x:Name="ReadyCard" Style="{StaticResource CardBox}">
                             <ui:SettingLine Icon="{x:Static ui:IconArt.Layout}">
                                 <StackPanel>
-                                    <TextBlock Text="Start from a ready-made layout"/>
-                                    <TextBlock Text="Makes a new layout and puts it in place. Your other layouts stay as they are" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}"/>
+                                    <TextBlock Text="Start from a ready-made one"/>
                                     <UniformGrid x:Name="StartButtons" x:FieldModifier="public" Rows="1" Margin="-3,8,-3,4"/>
                                 </StackPanel>
                             </ui:SettingLine>
-                        </StackPanel>
-                    </Border>
-                    <TextBlock Text="Show as" Style="{StaticResource CardTitle}"/>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <ui:SettingLine Icon="{x:Static ui:IconArt.Bars}">
-                            <StackPanel>
-                                <Border x:Name="ShowAsLine" x:FieldModifier="public" Margin="0,2,0,6">
-                                    <TextBlock x:Name="ShowAsNote" x:FieldModifier="public" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}"/>
-                                </Border>
-                                <UniformGrid Columns="3" Margin="-4,2,-4,2">
-                                    <Button x:Name="ShowTiles" x:FieldModifier="public" Tag="Tiles" Click="OnShowAs" AutomationProperties.Name="Tiles">
-                                        <StackPanel>
-                                            <Canvas Width="128" Height="44">
-                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#0FA0D8" Canvas.Left="2" Canvas.Top="3"/>
-                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="45" Canvas.Top="3"/>
-                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="88" Canvas.Top="3"/>
-                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="2" Canvas.Top="25"/>
-                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#2ECC71" Canvas.Left="45" Canvas.Top="25"/>
-                                                <Rectangle Width="38" Height="18" RadiusX="2" RadiusY="2" Fill="#5C9DED" Canvas.Left="88" Canvas.Top="25"/>
-                                            </Canvas>
-                                            <TextBlock Text="Tiles" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                                        </StackPanel>
-                                    </Button>
-                                    <Button x:Name="ShowBar" x:FieldModifier="public" Tag="Bar" Click="OnShowAs" AutomationProperties.Name="Bar">
-                                        <StackPanel>
-                                            <Canvas Width="128" Height="44">
-                                                <Rectangle Width="124" Height="16" RadiusX="3" RadiusY="3" Fill="#33445A" Canvas.Left="2" Canvas.Top="15"/>
-                                                <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#2ECC71" Canvas.Left="8" Canvas.Top="20"/>
-                                                <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#26A69A" Canvas.Left="38" Canvas.Top="20"/>
-                                                <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#7E4AC8" Canvas.Left="68" Canvas.Top="20"/>
-                                                <Rectangle Width="22" Height="6" RadiusX="2" RadiusY="2" Fill="#EF6C00" Canvas.Left="98" Canvas.Top="20"/>
-                                            </Canvas>
-                                            <TextBlock Text="Bar" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                                        </StackPanel>
-                                    </Button>
-                                    <Button x:Name="ShowText" x:FieldModifier="public" Tag="Text" Click="OnShowAs" AutomationProperties.Name="Text line">
-                                        <StackPanel>
-                                            <Canvas Width="128" Height="44">
-                                                <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="8"/>
-                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="{DynamicResource Text}" Canvas.Left="80" Canvas.Top="8"/>
-                                                <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="21"/>
-                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="{DynamicResource Text}" Canvas.Left="80" Canvas.Top="21"/>
-                                                <Rectangle Width="50" Height="4" RadiusX="1" RadiusY="1" Fill="#8FA3B8" Canvas.Left="18" Canvas.Top="34"/>
-                                                <Rectangle Width="28" Height="4" RadiusX="1" RadiusY="1" Fill="{DynamicResource Text}" Canvas.Left="80" Canvas.Top="34"/>
-                                            </Canvas>
-                                            <TextBlock Text="Text line" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                                        </StackPanel>
-                                    </Button>
-                                </UniformGrid>
-                            </StackPanel>
-                            </ui:SettingLine>
-                            <ui:SettingLine x:Name="ArrangeLine" x:FieldModifier="public" Icon="{x:Static ui:IconArt.Layout}">
-                                <DockPanel>
-                                    <ui:GlidingTrack DockPanel.Dock="Right" Style="{StaticResource Segments}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Width="60" Click="OnShape"/>
-                                            <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Width="66" Click="OnShape"/>
-                                            <Button x:Name="ShapeRow" Content="Row" Tag="Row" Width="60" Click="OnShape"/>
-                                            <Button x:Name="ShapeFree" Content="Freeform" Tag="Free" Width="80" Click="OnShape"/>
-                                        </StackPanel>
-                                    </ui:GlidingTrack>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Arrange"/>
-                                        <TextBlock x:Name="ArrangeNote" x:FieldModifier="public" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </ui:SettingLine>
-                            <ui:SettingLine x:Name="CompactLine" x:FieldModifier="public" Icon="{x:Static ui:IconArt.Size}">
+                        </Border>
+                        <Border x:Name="CompactLine" x:FieldModifier="public" Style="{StaticResource CardBox}">
+                            <ui:SettingLine Icon="{x:Static ui:IconArt.Size}">
                                 <ui:SwitchBox x:Name="CompactBox" Style="{StaticResource Switch}" Click="OnCompact" AutomationProperties.Name="{Binding Text, ElementName=CompactText}">
                                     <StackPanel>
                                         <TextBlock x:Name="CompactText"/>
@@ -224,8 +156,8 @@
                                     </StackPanel>
                                 </ui:SwitchBox>
                             </ui:SettingLine>
-                        </StackPanel>
-                    </Border>
+                        </Border>
+                    </ui:BoardView>
                 </StackPanel>
 
                 <StackPanel x:Name="PageAppearance" x:FieldModifier="public" Visibility="Collapsed">
