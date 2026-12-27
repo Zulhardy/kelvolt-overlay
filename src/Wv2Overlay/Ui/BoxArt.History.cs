@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Windows;
@@ -212,6 +213,32 @@ namespace Wv2Overlay.Ui
             if (word != null) Label(dc, word, w / 2, all.Bottom - strip / 2, 13, ink, all);
         }
 
+        /// <summary>Peak, Against average and Change for one pin: a column that stands, or where it is low the same lying down.</summary>
+        private static void PinHistory(DrawingContext d, TileDesign design, Gauge g, Rect r, bool upright)
+        {
+            if (design == TileDesign.Change) { Arrow(d, g, r, double.IsNaN(g.Value) ? null : Direction(g)); return; }
+            if (design == TileDesign.Peak)
+            {
+                double peak = g.Trend.History.Max;
+                if (!upright) { PeakTrack(d, g, r, peak); return; }
+                d.DrawRoundedRectangle(Track, null, r, 3, 3);
+                if (g.Level > 0) Lit(d, g.Look, g.Colour, Along(r, true, 0, g.Level), 3);
+                if (!double.IsNaN(peak) && !double.IsNaN(g.Value))
+                    d.DrawRectangle(Brushes.White, null, new Rect(r.X - 1, Math.Max(r.Y, r.Bottom - r.Height * g.Fraction(peak) - 1), r.Width + 2, 2));
+                return;
+            }
+            double average = Average(g.Trend.History);
+            if (!upright) { AverageTrack(d, g, r, average); return; }
+            d.DrawRoundedRectangle(Track, null, r, 3, 3);
+            double middle = r.Y + r.Height / 2, off = g.Shown() - average;
+            if (!double.IsNaN(off))
+            {
+                double length = Math.Clamp(off / (ScaleSpan(g) * AverageReach), -1, 1) * r.Height / 2;
+                Lit(d, g.Look, off >= 0 ? HighBrush : LowBrush, new Rect(r.X, Math.Min(middle, middle - length), r.Width, Math.Abs(length)), 2);
+            }
+            d.DrawRectangle(Brushes.White, null, new Rect(r.X - 2, middle - 1, r.Width + 4, 2));
+        }
+
         /// <summary>The designs above made small, for a tile without room for them.</summary>
         private void HistorySign(DrawingContext dc, TileDesign design, Gauge g, Rect r)
         {
@@ -227,7 +254,13 @@ namespace Wv2Overlay.Ui
         /// <summary>What the picture of one of these designs depends on beside the reading itself.</summary>
         private string HistoryShowing(TileDesign design)
         {
-            var g = Reading();
+            if (design is not (TileDesign.Average or TileDesign.Change or TileDesign.HistoryStrip)) return "";
+            var all = Box!.Tile == null ? PinGauges() : new List<Gauge> { Reading() };
+            return string.Join(";", all.Select(g => HistoryShowing(design, g)));
+        }
+
+        private string HistoryShowing(TileDesign design, Gauge g)
+        {
             var history = g.Trend.History;
             switch (design)
             {
@@ -236,9 +269,8 @@ namespace Wv2Overlay.Ui
                     return Number(g.Trend, average) + " " + Math.Round((g.Value - average) / (ScaleSpan(g) * AverageReach) * 100);
                 case TileDesign.Change:
                     return ChangeWords(g)?.Text + Direction(g);
-                case TileDesign.HistoryStrip:
+                default:
                     return Cells(g, 6) + Cells(g, 20) + Cells(g, 30) + Cells(g, 60);
-                default: return "";
             }
         }
     }
