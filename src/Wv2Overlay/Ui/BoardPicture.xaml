@@ -1,0 +1,36 @@
+<UserControl x:Class="Wv2Overlay.Ui.BoardPicture"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Wv2Overlay.Ui"
+             x:Name="Root" IsHitTestVisible="False" Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/KelVolt;component/Ui/BoxTemplates.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <!-- Drawn by the overlay's own parts at their own size, then shrunk into the square -->
+    <Viewbox StretchDirection="DownOnly">
+        <Border x:Name="Panel" CornerRadius="10" Padding="0,5">
+            <Grid x:Name="Parts">
+                <ui:TextLineArt x:Name="Lines" Margin="6,0" Overlay="{Binding}" Revision="{Binding Revision}" AlarmRevision="{Binding AlarmRevision}"/>
+                <ui:BarArt x:Name="Bar" Margin="6,0" Height="30" VerticalAlignment="Top" Overlay="{Binding}" Revision="{Binding Revision}" AlarmRevision="{Binding AlarmRevision}"/>
+                <ItemsControl x:Name="Tiles" Margin="6,0">
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="ui:SpanPanel.Span" Value="{Binding Shown}"/>
+                            <Setter Property="ui:SpanPanel.Cell" Value="{Binding Spot}"/>
+                            <Setter Property="ui:FreePanel.Box" Value="{Binding Box}"/>
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type ui:CustomItemViewModel}">
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource BoxTemplate}" Focusable="False"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+        </Border>
+    </Viewbox>
+</UserControl>

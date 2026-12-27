@@ -109,6 +109,23 @@ namespace Wv2Overlay.Ui
             ShowStrip(null);      // a bar the user arranged can have more than one row
         }
 
+        /// <summary>The design size of one overlay, its top row included; in Freeform also the part of the free area it covers.</summary>
+        internal static (Size Size, Rect Canvas) DesignOf(CustomLayoutViewModel custom, int piece)
+        {
+            var format = custom.FormatOf(piece);
+            var size = custom.PieceSize(piece);
+            var canvas = new Rect(FreeLayout.Empty);
+            if (format.ShowAs != ShowAs.Tiles) size = custom.StripSize!(piece);
+            else if (format.IsFree)
+            {
+                if (size.Width > 0) canvas = custom.AreaOfPiece(piece);
+                size = FreeLayout.Framed(canvas.Size);
+            }
+            else size = size.Width <= 0 ? new Size(ShapeLayout.DesignWidthUnits / 4, ShapeLayout.RoomyRow + ShapeLayout.HeaderAndPadding)
+                : format.Shape == LayoutShape.Grid ? ShapeLayout.GridSize(custom.ColumnsOf(piece), custom.RowsOf(piece), format.Roomy) : new Size(size.Width, size.Height + ShapeLayout.HeaderAndPadding);
+            return (size, canvas);
+        }
+
         internal void ShowPiece(double scale)
         {
             var place = Custom.PlaceOf(Piece);      // before the top row goes, which it counts
@@ -125,16 +142,9 @@ namespace Wv2Overlay.Ui
             ShowFormat();
             ShowHug(IsFree);
             if (_dragEdge != ResizeEdge.None || _tileDrag != null || _atRest != null) return;   // where it ends is only settled when it is let go
-            var size = Custom.PieceSize(Piece);
+            var (size, canvas) = DesignOf(Custom, Piece);
             ShowStrip(Piece);
-            if (!ShowsTiles) size = Custom.StripSize!(Piece);
-            else if (IsFree)
-            {
-                Canvas = size.Width > 0 ? Custom.AreaOfPiece(Piece) : new Rect(FreeLayout.Empty);
-                size = FreeLayout.Framed(Canvas.Size);
-            }
-            else size = size.Width <= 0 ? new Size(ShapeLayout.DesignWidthUnits / 4, ShapeLayout.RoomyRow + ShapeLayout.HeaderAndPadding)
-                : Format.Shape == LayoutShape.Grid ? ShapeLayout.GridSize(Custom.ColumnsOf(Piece), Custom.RowsOf(Piece), Format.Roomy) : new Size(size.Width, size.Height + ShapeLayout.HeaderAndPadding);
+            if (ShowsTiles && IsFree) Canvas = canvas;
             (_designWidth, _designHeight) = (size.Width, size.Height);
             _fullDesign = new Size(_designWidth, _designHeight);
             Columns = Custom.ColumnsOf(Piece);
