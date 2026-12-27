@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-27 — Resize the alerts in their preview
+
+### Added
+- In the **Alerts** menu, drag the corner of a reading in the preview to make its alert larger or smaller, in every look: **As in layout**, **Small**, **Medium**, **Large**, **Bar** and **Text**. The tiles in your overlays stay as they are.
+- A **Size** slider under the look of each reading sets the same size in percent. The round arrow lets the alert follow the size of the overlay again.
+- Click a reading in the preview and its line comes to the top of **Watch these readings**, with its look and size open.
+
+### Changed
+- The preview shows the alerts as large as they are on the screen, and scrolls when they do not fit.
+- **Use for all readings** also copies the size.
+
 ## 2026-12-27 — Light menus
 
 ### Added

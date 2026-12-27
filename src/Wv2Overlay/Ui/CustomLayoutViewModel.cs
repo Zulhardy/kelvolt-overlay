@@ -66,6 +66,15 @@ namespace Wv2Overlay.Ui
         /// <summary><see cref="Free"/> for binding.</summary>
         public Rect Box => _free ?? new Rect();
 
+        private Rect _alertPlace;
+        private double _alertScale = 1;
+
+        /// <summary>Where an alert is in its window at the size it goes off in; <see cref="Box"/> keeps the size it is laid out in.</summary>
+        public Rect AlertPlace { get => _alertPlace; set => Set(ref _alertPlace, value); }
+
+        /// <summary>How large an alert is on screen.</summary>
+        public double AlertScale { get => _alertScale; set => Set(ref _alertScale, value); }
+
         /// <summary>True for an alert that is written as plain text, as a layout set to "Text line" is.</summary>
         public bool IsText { get; init; }
 

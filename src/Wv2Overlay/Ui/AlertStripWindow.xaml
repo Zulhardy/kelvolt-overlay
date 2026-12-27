@@ -18,8 +18,17 @@
             <DataTemplate x:Key="BarTemplate">
                 <ui:AlertBarArt Box="{Binding}" Overlay="{Binding DataContext, ElementName=Root}" AlarmRevision="{Binding DataContext.AlarmRevision, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"/>
             </DataTemplate>
+            <DataTemplate x:Key="TileTemplate">
+                <!-- as BoxTemplate, but every alert has a size of its own -->
+                <ui:BoxArt Box="{Binding}" Design="{Binding Design}" Swapped="{Binding Swapped}" Scale="{Binding AlertScale}"
+                           Margin="{Binding AlertScale, Converter={StaticResource Pad}, ConverterParameter='3,4'}"
+                           Overlay="{Binding DataContext, ElementName=Root}" Revision="{Binding DataContext.Revision, ElementName=Root}"
+                           FpsRevision="{Binding DataContext.FpsRevision, ElementName=Root}"
+                           AlarmRevision="{Binding DataContext.AlarmRevision, ElementName=Root}"
+                           GlideRevision="{Binding DataContext.GlideRevision, ElementName=Root}"/>
+            </DataTemplate>
             <DataTemplate x:Key="AlertTemplate">
-                <ContentControl x:Name="Look" Content="{Binding}" ContentTemplate="{StaticResource BoxTemplate}" Focusable="False"/>
+                <ContentControl x:Name="Look" Content="{Binding}" ContentTemplate="{StaticResource TileTemplate}" Focusable="False"/>
                 <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding IsText}" Value="True">
                         <Setter TargetName="Look" Property="ContentTemplate" Value="{StaticResource TextTemplate}"/>
@@ -37,7 +46,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemContainerStyle>
             <Style TargetType="ContentPresenter">
-                <Setter Property="ui:FreePanel.Box" Value="{Binding Box}"/>
+                <Setter Property="ui:FreePanel.Box" Value="{Binding AlertPlace}"/>
             </Style>
         </ItemsControl.ItemContainerStyle>
     </ItemsControl>

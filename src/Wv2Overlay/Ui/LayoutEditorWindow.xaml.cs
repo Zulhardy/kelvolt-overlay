@@ -71,10 +71,20 @@ namespace Wv2Overlay.Ui
                 _overlay.StylesChanged += SyncGoingOff;
                 _overlay.StylesChanged += WatchList.Refresh;
                 _overlay.StylesChanged += SyncAlertPicture;
+                _overlay.AlertScreenChanged += WatchList.Refresh;
+                _overlay.AlertScreenChanged += SyncAlertPicture;
+                AlertPicture.Clicked += id =>
+                {
+                    WatchList.BringUp(id);
+                    UpdateLayout();
+                    WatchList.Picker?.BringIntoView();
+                    UpdateLayout();      // scrolls now, or the next line would undo it
+                    AlertPicture.BringIntoView();      // last, so the preview stays in sight
+                };
                 AlertPicture.IsVisibleChanged += (_, __) => SyncAlertPicture();
                 _vm.Changed += SyncAlerts;   // ticking a box changes how many are watched
                 IsVisibleChanged += (_, __) => SyncSpot();
-                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _overlay.GoingOffChanged -= SyncGoingOff; _overlay.StylesChanged -= SyncGoingOff; _vm.Changed -= SyncAlerts; _overlay.StylesChanged -= WatchList.Refresh; _overlay.StylesChanged -= SyncAlertPicture; };
+                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _overlay.GoingOffChanged -= SyncGoingOff; _overlay.StylesChanged -= SyncGoingOff; _vm.Changed -= SyncAlerts; _overlay.StylesChanged -= WatchList.Refresh; _overlay.StylesChanged -= SyncAlertPicture; _overlay.AlertScreenChanged -= WatchList.Refresh; _overlay.AlertScreenChanged -= SyncAlertPicture; };
             }
             if (_options != null)
             {

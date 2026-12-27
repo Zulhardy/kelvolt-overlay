@@ -146,6 +146,7 @@ namespace Wv2Overlay.Ui
             _soundTimer.Tick += (_, __) => { if (!_vm.StepSound()) _soundTimer.Stop(); };
             _vm.ChimeWanted += PlayChime;
             _window.PlaceChanged += ScheduleSave;
+            _window.PlaceChanged += TellAlertScreen;
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
             _vm.StylesChanged += ScheduleSave;   // colours and limits are saved shortly after the last change
             if (_fps != null)
@@ -298,6 +299,7 @@ namespace Wv2Overlay.Ui
                 _alertsWereOn = _announceWaiting = _vm.Alerts.On;
                 _choice = VisibleChoice.Auto;   // switching alert mode starts afresh
             }
+            TellAlertScreen();
             ScheduleSave();
             ApplyVisibility();
         }
@@ -344,6 +346,13 @@ namespace Wv2Overlay.Ui
                 return;
             }
             ShowInCorner(_eye);
+        }
+
+        /// <summary>For the preview of the alerts in Settings, which shows them at their real size.</summary>
+        private void TellAlertScreen()
+        {
+            if (_window.Pieces.Lead is not { } lead) return;
+            _vm.AlertScreen = (lead.Scale, AlertStripWindow.AreaFor(_vm.Alerts, LeadPlace, MainWindow.WorkAreasDip()).Size);
         }
 
         private void ShowBell()
@@ -509,6 +518,7 @@ namespace Wv2Overlay.Ui
             if (!LayoutEditorWindow.OnlyRead(page)) KeepShown();
             ForgetFailedFps();
             _savedChoices = Choices(Snapshot());
+            TellAlertScreen();
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, this, page);
             editor.OverlayWanted += KeepShown;
             editor.ReadingsWanted += OpenReadings;

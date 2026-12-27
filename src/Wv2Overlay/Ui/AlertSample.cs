@@ -79,16 +79,22 @@ namespace Wv2Overlay.Ui
                 id == "totalPower" ? v : 480, temps, FaultStatus: (ushort)(id == "checks" ? 2 : 0));
         }
 
-        /// <summary>An alert's box as the alert window draws it, at its size in design units.</summary>
-        public static FrameworkElement Draw(CustomItemViewModel box, OverlayViewModel readings)
+        /// <summary>An alert's box as the alert window draws it, at 100% or another size.</summary>
+        public static FrameworkElement Draw(CustomItemViewModel box, OverlayViewModel readings, double scale = 1)
         {
             FrameworkElement art = box.IsBar ? new AlertBarArt { Box = box, Overlay = readings }
                 : box.IsText ? new TextLineArt { Box = box, Overlay = readings }
-                : new BoxArt { Box = box, Design = box.Design, Swapped = box.Swapped, Overlay = readings, Margin = new Thickness(3, 4, 3, 4) };      // as in BoxTemplates.xaml
-            art.Width = box.Box.Width - art.Margin.Left - art.Margin.Right;
-            art.Height = box.Box.Height - art.Margin.Top - art.Margin.Bottom;
+                : new BoxArt { Box = box, Design = box.Design, Swapped = box.Swapped, Overlay = readings };
+            Resize(art, box, scale);
             art.IsHitTestVisible = false;
             return art;
+        }
+
+        public static void Resize(FrameworkElement art, CustomItemViewModel box, double scale)
+        {
+            if (art is BoxArt tile) (tile.Scale, tile.Margin) = (scale, new Thickness(3 * scale, 4 * scale, 3 * scale, 4 * scale));      // as in AlertStripWindow.xaml
+            art.Width = box.Box.Width * scale - art.Margin.Left - art.Margin.Right;
+            art.Height = box.Box.Height * scale - art.Margin.Top - art.Margin.Bottom;
         }
     }
 }

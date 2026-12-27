@@ -200,6 +200,16 @@ namespace Wv2Overlay.Ui
         /// <summary>The user changed an alert setting.</summary>
         public event Action? AlertSettingsChanged;
 
+        private (double Scale, System.Windows.Size Room) _alertScreen = (1, new System.Windows.Size(1920, 1040));
+
+        /// <summary>The size of alerts without one of their own, which is the main overlay's, and the screen they appear on.</summary>
+        public (double Scale, System.Windows.Size Room) AlertScreen
+        {
+            get => _alertScreen;
+            set { if (_alertScreen == value) return; _alertScreen = value; AlertScreenChanged?.Invoke(); }
+        }
+        public event Action? AlertScreenChanged;
+
         /// <summary>A link to a global setting was clicked; Settings goes there.</summary>
         public event Action<GlobalSetting>? SettingWanted;
         public void OpenSetting(GlobalSetting setting) => SettingWanted?.Invoke(setting);

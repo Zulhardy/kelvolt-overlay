@@ -464,6 +464,7 @@
                     <StackPanel x:Name="AlertOptions" x:FieldModifier="public" Visibility="Collapsed">
                         <StackPanel x:Name="AlertPreviewPart" x:FieldModifier="public">
                             <TextBlock Text="Preview, if all of these went off" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="Shown at their real size. Click a reading to change its look, or drag its corner to resize it." FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="2,-3,0,7"/>
                             <ui:AlertPreview x:Name="AlertPicture" x:FieldModifier="public"/>
                         </StackPanel>
                         <TextBlock Text="Watch these readings" Style="{StaticResource CardTitle}"/>

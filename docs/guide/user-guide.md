@@ -268,7 +268,9 @@ Alert mode keeps the overlay hidden until a watched reading reaches its Warning 
 ![The Alerts menu in Settings, with the watched readings and what appears](../images/settings-alerts.png)
 
 - **What to watch:** choose the readings and their numbers in the **Alerts** menu. The bell beside a reading in the menu of its overlay does the same. The round arrow puts back the usual number, and the switch turns its Warning off or on.
-- **How it looks:** each reading can alert **As in layout** (the start), as a tile of size **S**, **M** or **L** in any design, as a short **Bar** strip, or as **Text**. **Use for all readings** copies one look to the others, and the preview shows them together. The looks are the same in every layout. With **Show** set to **Everything** they are not used.
+- **How it looks:** each reading can alert **As in layout** (the start), as a tile of size **S**, **M** or **L** in any design, as a short **Bar** strip, or as **Text**. **Use for all readings** copies one look and its size to the others, and the preview shows them together. The looks are the same in every layout. With **Show** set to **Everything** they are not used.
+- **Find a reading:** click it in the preview. Its line comes to the top of the list, with its look open.
+- **How large it is:** the preview shows the alerts at their real size. Point at a reading in it and drag its corner, or use the **Size** slider under its look. The tiles in your overlays do not change. An alert you never resized is as large as your overlay, and the round arrow beside the slider puts that back. Alerts that do not fit on the screen together shrink until they do.
 - **Where:** alerts appear at the top left of the screen, in the order they went off. **Where** moves them to the top center, the top right or a spot of your own.
 - **Wait before showing** (0 to 60 seconds, 0 at the start) is how long a reading must stay past its number first.
 - **Alarm for** (5 seconds at the start) and **Then rest for** (10) are how long the alert pulses and rests. They are the same times as those of the [alarm](#alarm). At Critical it does not rest.

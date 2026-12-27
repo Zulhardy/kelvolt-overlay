@@ -25,6 +25,7 @@ namespace Wv2Overlay.Ui
         private OverlayViewModel? _overlay;
         private string _shown = "";
         private string? _open;      // the reading whose looks are open
+        private string? _first;     // the reading last clicked in the preview, whose line is on top
 
         public AlertWatchList()
         {
@@ -44,6 +45,23 @@ namespace Wv2Overlay.Ui
 
         /// <summary>What is watched, from the top.</summary>
         public IReadOnlyList<string> Ids { get; private set; } = Array.Empty<string>();
+
+        /// <summary>The same in the order of the lines.</summary>
+        public IReadOnlyList<string> Lines => Ids.OrderBy(id => id != _first).ToList();
+
+        /// <summary>Puts the line of a reading on top, right under the preview, with its looks open.</summary>
+        public void BringUp(string id)
+        {
+            if (!_rows.TryGetValue(id, out var row)) return;
+            Commit();
+            _first = id;
+            if (_lines.Children.IndexOf(row.Line) > 0)
+            {
+                _lines.Children.Clear();
+                foreach (var line in Lines) _lines.Children.Add(_rows[line].Line);
+            }
+            if (_open != id) OpenLooks(id);
+        }
 
         /// <summary>What "Add a reading" offers.</summary>
         public IReadOnlyList<string> Offered { get; private set; } = Array.Empty<string>();
@@ -79,7 +97,7 @@ namespace Wv2Overlay.Ui
         {
             Commit();
             var alerts = _overlay!.Alerts;
-            foreach (var id in Ids) alerts = alerts.WithLook(id, look);
+            foreach (var id in Ids) alerts = alerts.WithLook(id, look).WithSize(id, _overlay.Alerts.SizeOf(_open!));
             _overlay.Alerts = alerts;
         }
 
@@ -140,7 +158,7 @@ namespace Wv2Overlay.Ui
             if (_open != null && !Ids.Contains(_open)) OpenLooks(null);
             _lines.Children.Clear();
             foreach (var gone in _rows.Keys.Except(Ids).ToArray()) _rows.Remove(gone);
-            foreach (var id in Ids)
+            foreach (var id in Lines)
             {
                 if (!_rows.TryGetValue(id, out var row)) _rows[id] = row = MakeRow(id);
                 row.Line.SetResourceReference(StyleProperty, "Line");
@@ -165,14 +183,14 @@ namespace Wv2Overlay.Ui
         private void Watch(string id, bool on, Button pressed)
         {
             bool focused = pressed.IsKeyboardFocused;
-            int at = (on ? Offered : Ids).ToList().IndexOf(id);
+            int at = (on ? Offered : Lines).ToList().IndexOf(id);
             Commit();
             _overlay!.SetWatched(id, on);
             if (!focused) return;
             UpdateLayout();
             if (on && Offered.Count > 0) _choices[Offered[Math.Min(at, Offered.Count - 1)]].Focus();
             else if (on) _rows[Ids[^1]].Stop.Focus();
-            else if (Ids.Count > 0) _rows[Ids[Math.Min(at, Ids.Count - 1)]].Stop.Focus();
+            else if (Ids.Count > 0) _rows[Lines[Math.Min(at, Ids.Count - 1)]].Stop.Focus();
             else AddButton.Focus();
         }
 
