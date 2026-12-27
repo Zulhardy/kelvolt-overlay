@@ -223,6 +223,7 @@ namespace Wv2Overlay.Ui
             _saved.Clear();
             _saved.AddRange(_baseline);
             _active = _baselineActive;
+            PlacedByStart = false;
             Load(_saved[_active].Layout);
             LibraryTouched();
             if (_homeBefore is { } home) StartUndone?.Invoke(home);
@@ -251,16 +252,21 @@ namespace Wv2Overlay.Ui
             bool clean = _baseline != null && !HasUnsavedChanges;
             Commit();
             _active = index;
+            PlacedByStart = false;
             (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
             Load(_saved[_active].Layout);
             if (clean) Rebase();      // picking a layout is not an edit, also when it comes from an older version
             LibraryTouched();
         }
 
-        public void New()
+        /// <summary>The layout on screen was made from a ready-made one, which has its own places.</summary>
+        public bool PlacedByStart { get; private set; }
+
+        public void New(string? wanted = null)
         {
             Commit();
-            string name = ComponentCatalog.UniqueLayoutName("Custom " + (_saved.Count - PresetCount + 1), _saved.Select(l => l.Name));
+            PlacedByStart = false;
+            string name = ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(wanted, "Custom " + (_saved.Count - PresetCount + 1)), _saved.Select(l => l.Name));
             _saved.Add(new NamedCustomLayout(name, ComponentCatalog.Blank));
             _active = _saved.Count - 1;
             Load(_saved[_active].Layout);
@@ -271,7 +277,7 @@ namespace Wv2Overlay.Ui
         /// A layout of the user's own that begins as a ready-made one. One made just before and not touched since, or a new one with nothing in it, is
         /// replaced, so the user can look at one after the other.
         /// </summary>
-        public void StartWith(StartLayout start)
+        public void StartWith(StartLayout start, string? name = null)
         {
             var home = OverlayHome?.Invoke();
             Commit();
@@ -280,7 +286,7 @@ namespace Wv2Overlay.Ui
                 _saved.RemoveAt(_active);
                 if (_active == _saved.Count) _active--;
             }
-            _saved.Add(new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(start.Name, _saved.Select(l => l.Name)), ComponentCatalog.Sanitize(start.Layout)));
+            _saved.Add(new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(name, start.Name), _saved.Select(l => l.Name)), ComponentCatalog.Sanitize(start.Layout)));
             _active = _saved.Count - 1;
             (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
             Load(_saved[_active].Layout);
@@ -288,6 +294,7 @@ namespace Wv2Overlay.Ui
             if (home is { } at) { _homeBefore ??= at; StartPlaced?.Invoke(start, at); }
             Commit();
             _fresh = _saved[_active];
+            PlacedByStart = true;
         }
 
         private NamedCustomLayout? _fresh;      // as it was made, once it had its place
@@ -314,6 +321,7 @@ namespace Wv2Overlay.Ui
             Commit();
             string name = ComponentCatalog.UniqueLayoutName(ActiveName + " copy", _saved.Select(l => l.Name));
             var copy = new NamedCustomLayout(name, _saved[_active].Layout);
+            PlacedByStart = false;
             _active = Math.Max(_active + 1, PresetCount);   // below the presets, which stay together
             _saved.Insert(_active, copy);
             Load(_saved[_active].Layout);

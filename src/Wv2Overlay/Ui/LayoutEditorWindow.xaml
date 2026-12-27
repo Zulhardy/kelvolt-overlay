@@ -375,7 +375,7 @@
                                     <ui:SwitchBox x:Name="PcNameBox" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="OnPcName" Margin="10,0,0,0"
                                                   VerticalAlignment="Center" ToolTip="Shows the name in the title bar" AutomationProperties.Name="Show overlay name"/>
                                     <TextBox x:Name="OverlayNameBox" x:FieldModifier="public" DockPanel.Dock="Right" Width="200" MaxLength="32" LostFocus="OnOverlayName" KeyDown="OnOverlayNameKey"
-                                             AutomationProperties.Name="Overlay name" ToolTip="Shown in the title bar (Enter to apply). Clear it to use the PC name."/>
+                                             AutomationProperties.Name="Overlay name" ToolTip="Shown in the title bar (Enter to apply). Clear it to use your layout's name, or the PC name for a preset."/>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="Overlay name"/>
                                         <ui:InfoTip Of="{Binding ElementName=OverlayNameBox}"/>
