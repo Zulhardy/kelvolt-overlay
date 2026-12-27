@@ -6,6 +6,7 @@
 - The **Layout** page of Settings is now **Overlays**.
 - **Arrange** on that page also has **Freeform**, for all overlays at once.
 - Settings is now a normal window called **KelVolt**: it is in the taskbar, can be minimized, maximized and resized, and no longer stays on top of everything. Minimized, it no longer holds the overlay on screen, so **Alert mode** can hide it.
+- The overlay’s title bar has flat, wider buttons as in Windows, with the **X** at the far right. It still takes two clicks.
 - Your saved layouts are a list instead of a drop-down. The loaded one has a tick, with **Rename**, **Duplicate** and **Delete** in its row. **New** and the ready-made layouts are under **Create overlay**.
 
 ## 2026-12-27 — Title bar size and Undo

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,7 +11,7 @@ namespace Wv2Overlay.Ui
     public sealed class HeaderWindow : Window
     {
         /// <summary>The height, as of a Windows 11 window beside every overlay; the least width that holds the handle and the buttons, and the width that has room for the words too.</summary>
-        private const double BarHeight = 32, LeastWidth = 237, WordsWidth = 432;
+        private const double BarHeight = 32, LeastWidth = 247, WordsWidth = 442;
 
         private readonly SolidColorBrush _brush = new(Colors.Black);
         private readonly Border _panel;

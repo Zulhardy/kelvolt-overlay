@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -68,7 +68,7 @@ namespace Wv2Overlay.Ui
             var name = new TextBlock { Text = "Gaming PC", FontSize = 11, Foreground = FaultViewModel.Frozen("#9FB0C3") };
             Place(name, 10, 7);
             _inside.Children.Add(name);
-            string[] icons = { "close", "bell", "eye", "lock" };
+            string[] icons = { "bell", "eye", "lock", "close" };      // X at the far right, as on the overlay
             for (int i = 0; i < icons.Length; i++) AddIcon(icons[i], IconLeft(i));
             if (scene is not (HelpScene.Bar or HelpScene.Colours)) foreach (string id in new[] { "gpuCore", "gpuLoad", "gpuPower" }) AddTile(id);
             if (scene == HelpScene.Colours) AddTile("gpuCore");
@@ -144,10 +144,10 @@ namespace Wv2Overlay.Ui
             Move(_panel, Left, Top);
             Fade(_panel, 1);
             foreach (var part in new FrameworkElement[] { _alert, _bell, _eye, _side }) Fade(part, 0);
-            Paint("close", FaultViewModel.Frozen("#1475AD"), Blue, Brushes.White);
-            Paint("bell", Dark, Grey, Grey);
-            Paint("eye", Dark, Grey, Words);
-            Paint("lock", Dark, Blue, Blue, "\uE785");
+            Paint("close", Brushes.Transparent, Brushes.Transparent, Words);
+            Paint("bell", Brushes.Transparent, Brushes.Transparent, Grey);
+            Paint("eye", Brushes.Transparent, Brushes.Transparent, Words);
+            Paint("lock", Brushes.Transparent, Brushes.Transparent, Blue, "\uE785");
             int i = 0;
             foreach (var tile in _tiles.Values)
             {
@@ -215,14 +215,14 @@ namespace Wv2Overlay.Ui
                 Point(Left + 200, Top + 110, true);
                 return "Your click goes to the game";
             }
-            PointAtIcon(3);
+            PointAtIcon(2);
             return frame == 0 ? "Lock" : "Unlocked";
         }
 
         private string Alerts(int frame)
         {
-            Paint("bell", Dark, Yellow, Yellow);
-            if (frame == 0) { PointAtIcon(1); return "Alert mode is on"; }
+            Paint("bell", Brushes.Transparent, Brushes.Transparent, Yellow);
+            if (frame == 0) { PointAtIcon(0); return "Alert mode is on"; }
             Fade(_bell, 1);
             if (frame == 3) { Point(26, 26, true); return "Back for a moment"; }
             Fade(_panel, 0);
@@ -289,17 +289,17 @@ namespace Wv2Overlay.Ui
             if (frame == 0) { Move(_panel, 180, 34); Point(270, 48, true); return "Drag"; }
             if (frame == 1) { Fade(_side, 1); Move(_side, 240, 62); Point(300, 88, true); return "Pick a layout"; }
             Paint("lock", Yellow, Yellow, Dark, "\uE1F6");
-            PointAtIcon(3);
+            PointAtIcon(2);
             return "Locked";
         }
 
         private string Buttons(int frame)
         {
-            PointAtIcon(frame);
+            PointAtIcon(frame == 0 ? 3 : frame - 1);      // the steps name X first, which stands last
             switch (frame)
             {
                 case 0: Paint("close", Red, Red, Brushes.White); return "Click again to close";
-                case 1: Paint("bell", Dark, Yellow, Yellow); return "Alert mode is on";
+                case 1: Paint("bell", Brushes.Transparent, Brushes.Transparent, Yellow); return "Alert mode is on";
                 case 2: Fade(_panel, 0); Fade(_eye, 1); return "Hidden: the small eye brings it back";
                 default: Paint("lock", Yellow, Yellow, Dark, "\uE1F6"); return "Locked";
             }
@@ -331,7 +331,7 @@ namespace Wv2Overlay.Ui
         private void AddIcon(string name, double left)
         {
             FrameworkElement glyph = name == "bell" ? BellGlyph(13, Grey) : Glyph(name switch { "close" => "\uE711", "eye" => "\uE7B3", _ => "\uE785" }, name == "close" ? 9 : 10, Words);
-            var frame = new Border { Width = 19, Height = 19, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Child = glyph };
+            var frame = new Border { Width = 19, Height = 19, CornerRadius = new CornerRadius(4), Child = glyph };
             Place(frame, left, 6);
             _inside.Children.Add(frame);
             _icons[name] = (frame, glyph);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -29,7 +29,7 @@ namespace Wv2Overlay.Ui
 
         public event Action? CloseRequested, EditRequested, AlertToggleRequested, HideRequested, LockToggleRequested;
 
-        /// <summary>How long the close button waits for its second click before it goes back to blue.</summary>
+        /// <summary>How long the close button waits for its second click before it goes back to plain.</summary>
         public Func<TimeSpan> CloseWait { get; set; } = () => TimeSpan.FromSeconds(Settings.OverlaySettings.DefaultCloseWait);
 
         /// <param name="width">What there is for the row, with its margins.</param>
@@ -52,7 +52,7 @@ namespace Wv2Overlay.Ui
         public IEnumerable<Rect> ButtonsOnScreen()
         {
             if (PresentationSource.FromVisual(this)?.CompositionTarget == null) yield break;
-            foreach (var icon in new FrameworkElement[] { CloseIcon, Dot, EditIcon, AlertIcon, HideIcon, LockIcon }.Where(i => i.IsVisible))
+            foreach (var icon in new FrameworkElement[] { Dot, EditIcon, AlertIcon, HideIcon, LockIcon, CloseIcon }.Where(i => i.IsVisible))
             {
                 var topLeft = icon.PointToScreen(new Point(0, 0));
                 var size = icon.PointToScreen(new Point(icon.ActualWidth, icon.ActualHeight)) - topLeft;   // as drawn: a narrow row shrinks them
@@ -61,7 +61,7 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        /// <summary>The first click turns the blue X red, the second closes: one stray click must not end the app.</summary>
+        /// <summary>The first click turns the X red, the second closes: one stray click must not end the app.</summary>
         private void OnCloseIconDown(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
