@@ -89,7 +89,7 @@ namespace Wv2Overlay.Ui
             UseForAllButton.ToolTip = "Every tile in this overlay gets this opacity. Other overlays stay as they are";
             ToolTipService.SetShowOnDisabled(UseForAllButton, true);
             UseForAllButton.Click += (_, __) => _layout.ShareOpacity(id);
-            TileLine = new OpacityLine("This tile", OverlaySettings.MinBoxOpacity, "this tile", value => _layout.SetOpacity(id, value), () => overlay.OpenSetting(GlobalSetting.TileOpacity), 112, UseForAllButton);
+            TileLine = new OpacityLine("This tile", OverlaySettings.MinBoxOpacity, value => _layout.SetOpacity(id, value), () => overlay.OpenSetting(GlobalSetting.TileOpacity), 112, UseForAllButton);
             AutomationProperties.SetName(TileLine.Slider, "Tile opacity");
             AutomationProperties.SetName(TileLine.Reset, "Reset Tile opacity");
             _all.Children.Add(TileLine);
@@ -101,7 +101,7 @@ namespace Wv2Overlay.Ui
             FadeAutoButton = new ResetButton("Reset Fade its text and bars too", OpacityLine.Again) { Margin = new Thickness(0, 0, 10, 0) };
             FadeAutoButton.Click += (_, __) => _layout.SetFade(id, null);
             var fadeRow = new StackPanel { Orientation = Orientation.Horizontal, Children = { FadeAutoButton, TileFade } };
-            _fadeNote = new SettingNote("this tile", () => overlay.OpenSetting(GlobalSetting.FadeTiles));
+            _fadeNote = new SettingNote(() => overlay.OpenSetting(GlobalSetting.FadeTiles));
             _all.Children.Add(_fadeLine = Line("Fade its text and bars too", fadeRow, _fadeNote, IconArt.Text));
 
             _all.Resources["Line"] = FindResource("ShortLine");      // so all of it is in sight on a laptop

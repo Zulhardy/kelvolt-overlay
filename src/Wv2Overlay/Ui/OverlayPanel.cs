@@ -56,17 +56,17 @@ namespace Wv2Overlay.Ui
             IsNew = made != null;
             _held = _layout.ReadingsOf(piece);
 
-            BackgroundLine = new OpacityLine("Background opacity", OverlaySettings.MinOpacity, "this overlay", value =>
+            BackgroundLine = new OpacityLine("Background opacity", OverlaySettings.MinOpacity, value =>
             {
                 if (_count > 1) _layout.SetOwnOpacity(Piece, value); else if (value is { } v && _options != null) _options.Opacity = v;
             }, () => overlay.OpenSetting(GlobalSetting.BackgroundOpacity));
 
-            TileLine = new OpacityLine("Tile opacity", OverlaySettings.MinBoxOpacity, "this overlay", value =>
+            TileLine = new OpacityLine("All tiles opacity", OverlaySettings.MinBoxOpacity, value =>
             {
                 // the only overlay has the global setting, and its tiles all follow that
                 if (_count > 1) _layout.SetPieceTileOpacity(Piece, value);
                 else { _layout.SetPieceTileOpacity(Piece, null); if (value is { } v && _options != null) _options.BoxOpacity = v; }
-            }, () => overlay.OpenSetting(GlobalSetting.TileOpacity), warning: "Sets every tile in this overlay, also ones you set one by one");
+            }, () => overlay.OpenSetting(GlobalSetting.TileOpacity), warning: "Also changes tiles set one by one");
 
             var looks = Choice(Looks.Select(l => (l.Name, (Action)(() => _layout.SetShowAs(Piece, l.What)))), _showAs);
             var shapes = Choice(Shapes.Select(s => (s.Name, (Action)(() =>

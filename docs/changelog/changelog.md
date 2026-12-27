@@ -9,8 +9,9 @@
 - The overlay’s title bar has flat, wider buttons as in Windows, with the **X** at the far right. It still takes two clicks.
 
 ### Added
-- The menu of an overlay has **Tile opacity**, for all its tiles at once.
+- The menu of an overlay has **All tiles opacity**, for all its tiles at once.
 - An **X** below the wrench beside an overlay removes that overlay, after asking.
+- The notes under a setting in the menus are shorter: a blue **Global setting** link, or **Individual setting**.
 - **Enter** in Settings (after a Help search, on a list or a slider) no longer presses **Done** and closes it.
 - The padlock of a locked overlay is solid red, in place of a dark outline on a yellow block.
 - With several overlays, the number beside each is now also its wrench: one button, with a small wrench on it.
