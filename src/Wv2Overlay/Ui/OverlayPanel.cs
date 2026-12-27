@@ -66,7 +66,7 @@ namespace Wv2Overlay.Ui
                 // the only overlay has the global setting, and its tiles all follow that
                 if (_count > 1) _layout.SetPieceTileOpacity(Piece, value);
                 else { _layout.SetPieceTileOpacity(Piece, null); if (value is { } v && _options != null) _options.BoxOpacity = v; }
-            }, () => overlay.OpenSetting(GlobalSetting.TileOpacity), warning: "Also changes tiles set one by one");
+            }, () => overlay.OpenSetting(GlobalSetting.TileOpacity), warning: "Also changes tiles set individually");
 
             var looks = Choice(Looks.Select(l => (l.Name, (Action)(() => _layout.SetShowAs(Piece, l.What)))), _showAs);
             var shapes = Choice(Shapes.Select(s => (s.Name, (Action)(() =>
