@@ -1,4 +1,5 @@
 <UserControl x:Class="Wv2Overlay.Ui.MoveLesson"
+             xmlns:ui="clr-namespace:Wv2Overlay.Ui"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- How an overlay is moved, drawn small: the pointer rests on it, the bar appears, the bar is dragged. -->
@@ -28,15 +29,12 @@
                 <LinearDoubleKeyFrame KeyTime="0:0:4.8" Value="0"/>
                 <LinearDoubleKeyFrame KeyTime="0:0:6.6" Value="26"/>
             </DoubleAnimationUsingKeyFrames>
-            <!-- the second of resting: a ring that closes -->
-            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Ring" Storyboard.TargetProperty="StrokeDashOffset">
-                <LinearDoubleKeyFrame KeyTime="0:0:1.5" Value="17"/>
-                <LinearDoubleKeyFrame KeyTime="0:0:2.6" Value="0"/>
-            </DoubleAnimationUsingKeyFrames>
-            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Ring" Storyboard.TargetProperty="Opacity">
+            <!-- the second of resting: the two sparks that close in -->
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Ring" Storyboard.TargetProperty="At">
                 <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
-                <DiscreteDoubleKeyFrame KeyTime="0:0:1.5" Value="1"/>
-                <DiscreteDoubleKeyFrame KeyTime="0:0:2.8" Value="0"/>
+                <DiscreteDoubleKeyFrame KeyTime="0:0:1.5" Value="0.01"/>
+                <LinearDoubleKeyFrame KeyTime="0:0:2.6" Value="1"/>
+                <LinearDoubleKeyFrame KeyTime="0:0:2.85" Value="1.25"/>
             </DoubleAnimationUsingKeyFrames>
             <DoubleAnimationUsingKeyFrames Storyboard.TargetName="TheBar" Storyboard.TargetProperty="Opacity">
                 <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
@@ -76,7 +74,7 @@
                 </Canvas>
                 <Canvas>
                     <Canvas.RenderTransform><TranslateTransform x:Name="PointerAt" X="100" Y="10"/></Canvas.RenderTransform>
-                    <Ellipse x:Name="Ring" Width="18" Height="18" Canvas.Left="-7" Canvas.Top="-7" Stroke="#FFD24A" StrokeThickness="3" StrokeDashArray="17 17" Opacity="0"/>
+                    <ui:PointerSparks x:Name="Ring" Canvas.Left="-42" Canvas.Top="-42"/>
                     <Path Data="M0,0 L0,17 L4.5,13 L7.5,19 L10.5,17.5 L7.5,12 L13,12 Z" Fill="White" Stroke="Black" StrokeThickness="1"/>
                 </Canvas>
             </Canvas>

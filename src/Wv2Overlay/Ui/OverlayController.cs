@@ -424,6 +424,18 @@ namespace Wv2Overlay.Ui
 
         private readonly System.Diagnostics.Stopwatch _pointerClock = System.Diagnostics.Stopwatch.StartNew();
         private readonly HeaderReveal _reveal = new HeaderReveal();
+        private SparkWindow? _sparks;
+
+        /// <summary>The sparks around the pointer while they are on the screen, for tests.</summary>
+        internal SparkWindow? Sparks => _sparks is { IsVisible: true } ? _sparks : null;
+
+        private void ShowWait(System.Windows.Point pt)
+        {
+            if (_reveal.Progress > 0)
+                (_sparks ??= new SparkWindow()).Follow(PresentationSource.FromVisual(_window)?.CompositionTarget.TransformFromDevice.Transform(pt) ?? pt, _reveal.Progress, _reveal.Wake);
+            else if (_reveal.Shown) _sparks?.Finish();
+            else _sparks?.Drop();
+        }
         /// <summary>Device pixels a resting hand may wander without the wait starting again.</summary>
         private const double StillWithin = 10;
         private static readonly TimeSpan FadeInGrace = TimeSpan.FromMilliseconds(150);
@@ -459,6 +471,7 @@ namespace Wv2Overlay.Ui
             if (!_window.IsVisible)
             {
                 if (!_reveal.Shown) _reveal.Reset();      // a wait cut short does not carry over to the next time the overlay is up
+                _sparks?.Drop();
                 return;
             }
             if (pointerShowing && !buttonDown) _window.Pieces.PointAt(pt);
@@ -480,6 +493,7 @@ namespace Wv2Overlay.Ui
                 _reveal.Tick(now, resting, keep);
                 if (!was && _reveal.Shown) _shownAt = now;
                 _window.Pieces.SetWake(_reveal.Progress);
+                ShowWait(pt);
                 _window.SetHeaderHidden(!_reveal.Shown);
                 if (!_reveal.Shown)
                 {
@@ -493,6 +507,7 @@ namespace Wv2Overlay.Ui
             {
                 _reveal.Reset();
                 _window.Pieces.SetWake(0);
+                _sparks?.Drop();
                 _window.SetHeaderHidden(false);
             }
             if (_passing) { _passing = false; ApplyClickThrough(); }
