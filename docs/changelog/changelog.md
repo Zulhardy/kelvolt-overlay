@@ -10,7 +10,7 @@
 
 ### Added
 - The menu of an overlay has **All tiles opacity**, for all its tiles at once.
-- An **X** below the wrench beside an overlay removes that overlay, after asking.
+- A **bin** below the wrench beside an overlay removes that overlay, after asking.
 - The notes under a setting in the menus are shorter: a blue **Global setting** link, or **Individual setting**.
 - **Enter** in Settings (after a Help search, on a list or a slider) no longer presses **Done** and closes it.
 - The padlock of a locked overlay is solid red, in place of a dark outline on a yellow block.

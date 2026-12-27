@@ -9,11 +9,11 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>
     /// A small tab at the side of an overlay, so it covers no reading: a button with its number and a small wrench, which opens the menu of that overlay, and
-    /// below that an X that removes it, after asking. The only overlay has a plain wrench. The button is blue while the menu of the overlay is open.
+    /// below that, set apart, a bin that removes it, after asking. The only overlay has a plain wrench. The button is blue while the menu of the overlay is open.
     /// </summary>
     public sealed class NumberTab : Window
     {
-        public const double Side = 34, WideSide = 88, Gap = 3, Low = Side, Tall = 2 * Side + Gap;
+        public const double Side = 34, WideSide = 88, Gap = 10, Low = Side, Tall = 2 * Side + Gap;      // the gap keeps the bin away from the button that is clicked most
         private static readonly Brush Blue = FaultViewModel.Frozen("#17A9E1"), Dark = FaultViewModel.Frozen("#1B2833"), Edge = FaultViewModel.Frozen("#5B7083"), Ink = FaultViewModel.Frozen("#0B131B"), Red = FaultViewModel.Frozen("#C0392B");
         private readonly TextBlock _number = new TextBlock { FontSize = 18, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _hidden = new TextBlock { Text = "Hidden", FontSize = 13, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
@@ -46,8 +46,7 @@ namespace Wv2Overlay.Ui
             Wrench.MouseLeave += (_, __) => { _over = false; Paint(); };
             Wrench.MouseLeftButtonDown += (_, e) => { e.Handled = true; pick(); Dispatcher.BeginInvoke(menu); };      // once the press has been let go of
 
-            var cross = Art(IconArt.Cross, 2);
-            Remove = Button(Sized(cross, 21));
+            Remove = Button(Sized(Art(IconArt.Bin, 1.8), 21));      // a bin: an X reads as "close KelVolt"
             Remove.Margin = new Thickness(0, Gap, 0, 0);
             Remove.MouseEnter += (_, __) => Remove.Background = Remove.BorderBrush = Red;
             Remove.MouseLeave += (_, __) => (Remove.Background, Remove.BorderBrush) = (Dark, Edge);
@@ -91,7 +90,7 @@ namespace Wv2Overlay.Ui
 
         public Border Remove { get; private set; } = null!;
 
-        /// <summary>The side of the tab its X stands at, when the word beside the number makes the button above it wider.</summary>
+        /// <summary>The side of the tab its bin stands at, when the word beside the number makes the button above it wider.</summary>
         public HorizontalAlignment IconSide { set => Remove.HorizontalAlignment = value; }
 
         /// <summary>False for the overlay that has to stay, the only one on screen.</summary>
