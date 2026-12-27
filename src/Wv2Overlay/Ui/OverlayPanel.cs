@@ -22,7 +22,7 @@ namespace Wv2Overlay.Ui
         private readonly List<Button> _showAs = new(), _arrange = new();
         private readonly Border _arrangeLine, _byHandLine, _groupsCard, _looksCard, _number;
         private readonly TextBlock _arrangeNote = Small();
-        private readonly TextBlock _numberText = new TextBlock { FontWeight = FontWeights.Bold, Foreground = FaultViewModel.Frozen("#0B131B"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _numberText = new TextBlock { FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }.Ink("OnAccent");
         private readonly TextBlock _readingsNote = Small();
         private readonly OpenMark _readingsMark = new OpenMark();
         private readonly ISet<string> _open;
@@ -34,7 +34,7 @@ namespace Wv2Overlay.Ui
         private bool _starting;
 
         private static readonly (string Name, ShowAs What)[] Looks = { ("Tiles", ShowAs.Tiles), ("Bar", ShowAs.Bar), ("Text line", ShowAs.Text) };
-        private static readonly (string Name, LayoutShape Shape)[] Shapes = { ("Grid", LayoutShape.Grid), ("Column", LayoutShape.Column), ("Row", LayoutShape.Row), ("Freeform", LayoutShape.Free) };
+        internal static readonly (string Name, LayoutShape Shape)[] Shapes = { ("Grid", LayoutShape.Grid), ("Column", LayoutShape.Column), ("Row", LayoutShape.Row), ("Freeform", LayoutShape.Free) };
 
         /// <param name="reset">Puts this overlay back at its starting place and size.</param>
         /// <param name="remove">Asks whether to remove this overlay, and does it.</param>
@@ -60,7 +60,6 @@ namespace Wv2Overlay.Ui
             {
                 if (_count > 1) _layout.SetOwnOpacity(Piece, value); else if (value is { } v && _options != null) _options.Opacity = v;
             }, () => overlay.OpenSetting(GlobalSetting.BackgroundOpacity));
-            BackgroundLine.SetResourceReference(StyleProperty, "FirstLine");
 
             var looks = Choice(Looks.Select(l => (l.Name, (Action)(() => _layout.SetShowAs(Piece, l.What)))), _showAs);
             var shapes = Choice(Shapes.Select(s => (s.Name, (Action)(() =>
@@ -76,12 +75,12 @@ namespace Wv2Overlay.Ui
 
             var lines = new StackPanel();
             if (_options != null) lines.Children.Add(BackgroundLine);
-            lines.Children.Add(Line("Show as", looks));
-            lines.Children.Add(_arrangeLine = Line("Arrange", shapes, _arrangeNote));
-            lines.Children.Add(_byHandLine = Line("Arranged by you", ArrangementReset, Small("It keeps this shape wherever you put it")));
-            if (reset != null) lines.Children.Add(Line("Position and size", ResetButton));
+            lines.Children.Add(Line("Show as", looks, icon: IconArt.Bars));
+            lines.Children.Add(_arrangeLine = Line("Arrange", shapes, _arrangeNote, IconArt.Layout));
+            lines.Children.Add(_byHandLine = Line("Arranged by you", ArrangementReset, Small("It keeps this shape wherever you put it"), IconArt.Layout));
+            if (reset != null) lines.Children.Add(Line("Position and size", ResetButton, icon: IconArt.Size));
 
-            RemoveButton = new Button { Content = "Remove", ToolTip = "Take it out of the layout, with its readings", Foreground = FaultViewModel.Frozen("#FF8A80") };
+            RemoveButton = new Button { Content = "Remove", ToolTip = "Take it out of the layout, with its readings" }.Ink("Danger");
             RemoveButton.Click += (_, __) => remove?.Invoke(Piece);
             NewButton = new Button { Content = "New overlay" };
             ToolTipService.SetShowOnDisabled(NewButton, true);
@@ -90,14 +89,15 @@ namespace Wv2Overlay.Ui
             HideButton.Click += (_, __) => _layout.SetHidden(Piece, !_layout.IsHidden(Piece));
             _number = new Border
             {
-                Width = 22, Height = 22, CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 9, 0), Background = FaultViewModel.Frozen("#17A9E1"), VerticalAlignment = VerticalAlignment.Center, Child = _numberText,
+                Width = 22, Height = 22, CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center, Child = _numberText,
             };
+            _number.SetResourceReference(Border.BackgroundProperty, "Accent");
             var all = new StackPanel();
             all.Children.Add(_looksCard = Card(lines));
             Groups.Attach(overlay);
-            all.Children.Add(_groupsCard = Card(new StackPanel { Children = { new TextBlock { Text = "Groups on the bar", Margin = new Thickness(0, 7, 0, 0) }, Small("Drag one here, or on the bar by its name"), Groups } }));
+            all.Children.Add(_groupsCard = Card(new SettingLine { Icon = IconArt.List, Child = new StackPanel { Children = { new TextBlock { Text = "Groups on the bar" }, Small("Drag one here, or on the bar by its name"), Groups } } }));
             List = new ReadingsList(overlay, _open, id => openReading?.Invoke(id), setUpFps);
-            var readings = Card(MakeReadings());
+            var readings = Card(new SettingLine { Child = MakeReadings() });
             if (made == null) all.Children.Add(readings); else all.Children.Insert(0, readings);      // what else there is comes below, so the switch just clicked stays under the pointer
             SettingsButton = new Button { Content = "\u2699  Settings", ToolTip = "Opens Settings, which is for all overlays", Visibility = openSettings == null ? Visibility.Collapsed : Visibility.Visible };
             AutomationProperties.SetName(SettingsButton, "Settings");
@@ -131,7 +131,7 @@ namespace Wv2Overlay.Ui
             DockPanel.SetDock(_readingsNote, Dock.Right);
             _readingsNote.VerticalAlignment = VerticalAlignment.Center;
             var line = new DockPanel { Children = { _readingsMark, _readingsNote, new TextBlock { Text = "Readings", VerticalAlignment = VerticalAlignment.Center } } };
-            ReadingsButton = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 5, 0, 5) };
+            ReadingsButton = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             ReadingsButton.SetResourceReference(StyleProperty, "OpenLine");
             ReadingsButton.Click += (_, __) => { if (!_open.Remove(ReadingsKey)) _open.Add(ReadingsKey); Refresh(); };
             return new StackPanel { Children = { ReadingsButton, List } };

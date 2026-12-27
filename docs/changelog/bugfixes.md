@@ -1,5 +1,22 @@
 # Bug fixes
 
+## 2026-12-27 — A sound without anything to see
+
+- Problem: with alert mode and an alarm sound on, KelVolt chimed while nothing on the overlay pulsed, also after every Warning was switched off. Only removing Frame Time from the watched readings stopped it.
+- Root cause: alert mode used the Warning number of a watched reading without looking at its switch (`WatchedReadings`, `FirstLimit`), and tiles did not pulse at all in alert mode (`AimAlarms` returned at once). With a menu open the normal overlay shows, so nothing told which reading it was. A hidden overlay was also heard beside one on screen.
+- Fix: a level that is off never counts; with only Critical on, that is where it alerts. `AlertsInSight` is the one list behind the sound, the pulse (`AimAlerts`) and **Going off now** (`GoingOff`). Adding a reading to the list with both levels off switches its Warning on.
+- Tests (local only): `AlarmSoundTests.Whatever_is_heard_can_be_seen`, `A_level_that_is_off_is_silent`, `A_hidden_overlay_is_silent_beside_one_that_is_not`, `The_page_names_what_goes_off_and_opens_its_menu`.
+- Regression risk: medium. A reading watched since an older version with its Warning off, such as GPU Fan, no longer alerts until it is switched on; the list says so and has the switch. `BoxStyles.Upgrade` changes a saved GPU RAM Clock of exactly 1440 and 1800 to the new limits.
+
+## 2026-12-27 — Medium tiles in a small overlay did not show the design in the menu
+
+- Problem: in an overlay at half size a medium Pins tile showed one pin in every design. For most other readings Flow, Wakes up, Limit in sight and Lowest, now, highest were small signs; with a long name (GPU RAM Temp, GPU RAM Clock) Outline was too.
+- Root cause: what a tile shows depended only on its pixels. Under a limit it fell back to what a small tile shows (`BoxArt.ShowsSixPins`, `PaintSign`), without looking at whether the user chose Medium. `TileSweepTests` accepted a sign as the picture of a design.
+- Fix: `TileLayout.HoldsDesign` is true for a Medium or Large tile from 102 x 23 on. There the pins stand side by side (`PlaceOfNarrowPin`), a graph goes under the words (`GraphUnderWords`), the lowest and highest go on a second line, and a long name shrinks to the least size (`NarrowLine`). Pin currents of 10 A and more lose their decimal before the others do.
+- `MarkedScale` no longer throws on a scale as narrow as its dot; the same line is on `fix/tiny-tile-crash`.
+- Tests (local only): `SmallestMediumTests`; pictures from `SmallestMediumSheet`.
+- Regression risk: medium. Small tiles are as before; Freeform tiles from 217 wide count as Medium.
+
 ## 2026-12-27 — A tile with almost no height or width stopped the app
 
 - Problem: `ArgumentException` inside `BoxArt.OnRender` while an overlay was dragged by its corner, switched its layout or was exchanged for another. Found by the random click robot.

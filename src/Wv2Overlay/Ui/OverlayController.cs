@@ -60,9 +60,13 @@ namespace Wv2Overlay.Ui
             return window;
         }
 
-        public OverlayController(MainWindow window, OverlayViewModel vm, SettingsStore store, OverlaySettings initial, FpsMonitor? fps = null)
+        public OverlayController(MainWindow window, OverlayViewModel vm, SettingsStore store, OverlaySettings initial, FpsMonitor? fps = null, WindowsColours? windowsColours = null)
         {
             _window = window; _vm = vm; _store = store;
+            _menuColours = initial.MenuColours;
+            _windowsColours = windowsColours;
+            if (_windowsColours != null) _windowsColours.Changed += OnWindowsColours;
+            UseMenuColours();
             _fps = fps;
             _fpsSetupRequested = initial.FpsSetupRequested;
             _opacity = initial.Opacity;
@@ -100,7 +104,9 @@ namespace Wv2Overlay.Ui
                 HideOverlay: HideOverlay,
                 RemoveOverlay: RemoveOverlay,
                 Readings: OpenReadings,
-                NewOverlay: piece => AddOverlay(piece ?? _vm.Custom.NewPiece)));
+                NewOverlay: piece => AddOverlay(piece ?? _vm.Custom.NewPiece),
+                SettingsPage: page => { OpenSettings(page); if (_question == null) _editor?.ShowPage(page); },
+                ArrangeTiles: ArrangeTiles));
 
             _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, AddOverlay = AddOverlay, OpenSettings = OpenEditor, KeepPlace = _window.KeepPlace, SetUpFps = SetUpFps,
                 RemoveReading = id => { _window.Pieces.RemoveReading(id, _window.Pointer()); SaveNow(); } };
@@ -108,13 +114,15 @@ namespace Wv2Overlay.Ui
             _menus.Ended += LetGo;
             _window.Pieces.MenuWanted += OpenOverlaySettings;
             _window.AddReadingRequested += OpenReadings;
+            _vm.ReadingWanted += OpenReadingSettings;
             _vm.SettingWanted += setting =>
             {
                 OpenSettings(LayoutEditorWindow.PageOf(setting));
                 _editor?.ShowSetting(setting);
             };
 
-            _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
+            _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true };
+            _tray.MouseUp += (_, e) => { if (e.Button == MouseButtons.Right) _menu.ShowFromTray(Cursor.Position); };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
 
             _window.SetPanelOpacity(_opacity);
@@ -125,8 +133,8 @@ namespace Wv2Overlay.Ui
             _vm.PinSource = initial.PinSource;
             _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.PinSource)) SaveNow(); };
             ApplyClickThrough();
-            _menu.Strip.Opened += (_, __) => _window.Pieces.SetMenuOpen(true);
-            _menu.Strip.Closed += (_, __) => _window.Pieces.SetMenuOpen(false);
+            _menu.Opened += () => _window.Pieces.SetMenuOpen(true);
+            _menu.Closed += () => _window.Pieces.SetMenuOpen(false);
             _window.MenuRequested += id => _menu.ShowAt(Cursor.Position, id == null ? null : (id, _vm.Custom.TitleOf(id)), _vm.Custom.ShowsPieces ? _vm.Custom.ActivePiece : 0);
 
             _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -141,6 +149,7 @@ namespace Wv2Overlay.Ui
             _soundTimer.Tick += (_, __) => { if (!_vm.StepSound()) _soundTimer.Stop(); };
             _vm.ChimeWanted += PlayChime;
             _window.PlaceChanged += ScheduleSave;
+            _window.PlaceChanged += TellAlertScreen;
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
             _vm.StylesChanged += ScheduleSave;   // colours and limits are saved shortly after the last change
             if (_fps != null)
@@ -293,6 +302,7 @@ namespace Wv2Overlay.Ui
                 _alertsWereOn = _announceWaiting = _vm.Alerts.On;
                 _choice = VisibleChoice.Auto;   // switching alert mode starts afresh
             }
+            TellAlertScreen();
             ScheduleSave();
             ApplyVisibility();
         }
@@ -339,6 +349,13 @@ namespace Wv2Overlay.Ui
                 return;
             }
             ShowInCorner(_eye);
+        }
+
+        /// <summary>For the preview of the alerts in Settings, which shows them at their real size.</summary>
+        private void TellAlertScreen()
+        {
+            if (_window.Pieces.Lead is not { } lead) return;
+            _vm.AlertScreen = (lead.Scale, AlertStripWindow.AreaFor(_vm.Alerts, LeadPlace, MainWindow.WorkAreasDip()).Size);
         }
 
         private void ShowBell()
@@ -408,7 +425,7 @@ namespace Wv2Overlay.Ui
             if (HidesHeader)
             {
                 _reveal.Wake = TimeSpan.FromSeconds(_wakeSeconds);
-                bool held = _vm.IsEditing || _window.Pieces.IsDragging || _menu.Strip.Visible;
+                bool held = _vm.IsEditing || _window.Pieces.IsDragging || _menu.IsOpen;
                 bool keep = held || _countdown.Active || KeepsTitle(now);   // the countdown is in the top row
                 bool was = _reveal.Shown;
                 bool resting = _window.Pieces.IsUnder(pt);
@@ -461,7 +478,7 @@ namespace Wv2Overlay.Ui
             LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
             HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates,
             GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
-            PinSource: _vm.PinSource, TightGrid: true); }
+            PinSource: _vm.PinSource, TightGrid: true, MenuColours: _menuColours); }
 
         public void SaveNow()
         {
@@ -504,6 +521,7 @@ namespace Wv2Overlay.Ui
             if (!LayoutEditorWindow.OnlyRead(page)) KeepShown();
             ForgetFailedFps();
             _savedChoices = Choices(Snapshot());
+            TellAlertScreen();
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, this, page);
             editor.OverlayWanted += KeepShown;
             editor.ReadingsWanted += OpenReadings;
@@ -739,6 +757,28 @@ namespace Wv2Overlay.Ui
                 OptionsChanged?.Invoke();
             }
         }
+        private MenuColours _menuColours;
+        private readonly WindowsColours? _windowsColours;      // null, as in most tests, counts as dark
+
+        private void UseMenuColours() => MenuTheme.Use(_menuColours == MenuColours.Light || _menuColours == MenuColours.SameAsWindows && _windowsColours is { IsLight: true });
+
+        private void OnWindowsColours()
+        {
+            UseMenuColours();
+            OptionsChanged?.Invoke();
+        }
+
+        MenuColours IOverlayOptions.MenuColours
+        {
+            get => _menuColours;
+            set
+            {
+                _menuColours = value;
+                UseMenuColours();
+                ScheduleSave();
+                OptionsChanged?.Invoke();
+            }
+        }
         GraphMotion IOverlayOptions.GraphMotion
         {
             get => _graphMotion;
@@ -875,8 +915,8 @@ namespace Wv2Overlay.Ui
 
         private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShownByAll, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1,
-            _vm.Custom.PieceCount < 2 ? null : Enumerable.Range(0, _vm.Custom.PieceCount).Select(p => new OverlayState(_vm.Custom.IsHidden(p), _vm.Custom.CanHide(p), _vm.Custom.FormatOf(p).ShowAs)).ToList(),
-            HeldBySettings: _editor != null && _vm.KeepShown, CanAdd: _vm.Custom.CanAddPiece);
+            _vm.Custom.PieceCount < 2 ? null : Enumerable.Range(0, _vm.Custom.PieceCount).Select(p => new OverlayState(_vm.Custom.IsHidden(p), _vm.Custom.CanHide(p), _vm.Custom.FormatOf(p).ShowAs, _vm.Custom.FormatOf(p).Shape)).ToList(),
+            HeldBySettings: _editor != null && _vm.KeepShown, CanAdd: _vm.Custom.CanAddPiece, Shape: _vm.Custom.ShapeOfAll);
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
         private bool WaitsForAnswer()
@@ -960,6 +1000,14 @@ namespace Wv2Overlay.Ui
             Notice?.Close();
             Notice = null;
         }
+
+        /// <summary>Tiles in this arrangement, for one overlay or for all of them, also when it was a bar or text.</summary>
+        private void ArrangeTiles(LayoutShape shape, int? piece) => ChangeLayout(() =>
+        {
+            var layout = _vm.Custom;
+            if (piece is { } one) { layout.SetShowAs(one, ShowAs.Tiles); layout.SetShape(one, shape); }
+            else { layout.ShowAllAs(ShowAs.Tiles); layout.ArrangeAll(shape); }
+        });
 
         /// <summary>From the menu: the overlay it was opened on, or all of them from the tray icon. With Settings open it is one more change to save there.</summary>
         public void ShowLayoutAs(ShowAs what, int? piece = null) => ChangeLayout(() =>
@@ -1071,6 +1119,7 @@ namespace Wv2Overlay.Ui
 
         public void Dispose()
         {
+            if (_windowsColours != null) { _windowsColours.Changed -= OnWindowsColours; _windowsColours.Dispose(); }
             _menus.Close();
             _endFirstStart?.Invoke();
             _endUpdateWait?.Invoke();

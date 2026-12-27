@@ -1,5 +1,76 @@
 # Changelog
 
+## 2026-12-27 — Resize the alerts in their preview
+
+### Added
+- In the **Alerts** menu, drag the corner of a reading in the preview to make its alert larger or smaller, in every look: **As in layout**, **Small**, **Medium**, **Large**, **Bar** and **Text**. The tiles in your overlays stay as they are.
+- A **Size** slider under the look of each reading sets the same size in percent. The round arrow lets the alert follow the size of the overlay again.
+- Click a reading in the preview and its line comes to the top of **Watch these readings**, with its look and size open.
+
+### Changed
+- The preview shows the alerts as large as they are on the screen, and scrolls when they do not fit.
+- **Use for all readings** also copies the size.
+
+## 2026-12-27 — New right-click menu
+
+### Added
+- Point at **Settings** in the right-click menu and its pages slide out: **Layout**, **Appearance**, **Alerts** and **Controls**. A click on **Settings** itself opens Settings as before.
+- Point at **Tiles** under **Show as** in that menu to choose **Grid**, **Column**, **Row** or **Freeform**. It works from a bar or text too, in one click.
+
+### Changed
+- The right-click menu, also that of the tray icon, has the look of the other menus and is dark or light as they are.
+- The layout in use has a tick instead of a dot.
+
+## 2026-12-27 — Light menus
+
+### Added
+- **Menu colours** in the **Appearance** menu: **Dark**, **Light** or **Same as Windows**. All open menus change at once. The overlay stays dark.
+- A sun or moon at the top right of Settings switches the menus to light or dark in one click.
+
+### Changed
+- The menus follow the colour Windows has for apps, unless you choose one yourself. If your Windows is light, they are light after the update.
+- A reading chosen under **Also show** has a blue edge, so it is easier to tell from the others.
+
+### Fixed
+- The note under **Volume** is no longer cut off.
+
+## 2026-12-27 — You always see what sets off the sound
+
+### Added
+- **Going off now** at the top of the **Alerts** menu names every reading that is past a limit. Click its name to open its menu.
+- **All alarm settings** in the menu of a tile opens the **Alerts** menu in one click.
+- **Timing** in alert mode also has the pulse and the rest, so you no longer have to leave alert mode to change them.
+- Every reading under **Watch these readings** has a switch for its Warning, and says so when it is off.
+
+### Changed
+- In alert mode the reading that alerts pulses and rests as an alarm does, as a tile, a **Bar** or **Text**, also while a menu or Settings is open.
+- **Use for all** beside the opacity of a tile changes only the tiles in the same overlay.
+- GPU RAM Clock on NVIDIA cards warns from 2100 MHz instead of 1440, so a card at its usual speed does not. The old usual limits change with it; other numbers you typed stay.
+
+### Fixed
+- A Warning or Critical that is switched off no longer alerts or makes a sound in alert mode.
+- A reading in a hidden overlay makes no sound while another overlay is on screen.
+
+## 2026-12-27 — New look for the menus
+
+### Added
+- An icon in front of almost every setting, in Settings and in the menus beside the overlay.
+
+### Changed
+- Every menu and question has the look of the Windows 11 settings: each setting in a card of its own, larger notes, one style for buttons, switches and boxes. The right-click menu follows later.
+- The menu of a tile is one page, without tabs: **Look**, **Alarm** and **See-through** are below each other. You type its name at the top, and **Use for all** is beside the slider. Click another tile and its menu opens scrolled to the same place.
+
+### Removed
+- **Overlay background** in the menu of a tile. It is in the menu of the overlay, with the wrench.
+
+## 2026-12-27 — Small medium tiles show the design you picked
+
+### Fixed
+- **Pins**: a medium or large tile shows all six pins in the smallest overlay too. It used to show only the highest pin, also with **Six tiles**. Where there is no room for the names, the six stand in order, pin 1 on the left. In the lowest tiles **Lowest, now, highest** still shows the highest pin alone.
+- **Flow**, **Wakes up** and **Limit in sight** are graphs in every medium and large tile. In a small overlay most readings had a small sign instead. The graph now goes under the name and number there.
+- **Lowest, now, highest** shows both numbers in every medium and large tile.
+- **Outline** goes round the tile for GPU RAM Temp and GPU RAM Clock too, and in low tiles these two show the picture of every other design instead of a thin line.
+
 ## 2026-12-27 — The README says what is coming
 
 ### Added

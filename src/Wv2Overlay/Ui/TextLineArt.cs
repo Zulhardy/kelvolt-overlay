@@ -88,7 +88,9 @@ namespace Wv2Overlay.Ui
         private void DrawAlarms()
         {
             using var dc = Alarms.Begin();
-            if (Overlay is not { AlarmGlows: true } vm || ActualWidth <= 0 || !IsText) return;
+            if (Overlay is not { AlarmGlows: true } vm || ActualWidth <= 0) return;
+            if (Box != null) { DrawAlert(dc, vm, Box, alarms: true); return; }
+            if (!IsText) return;
             var (plan, s) = Placed(vm);
             dc.PushTransform(new ScaleTransform(s, s));
             for (int i = 0; i < plan.Items.Count; i++)
@@ -211,22 +213,31 @@ namespace Wv2Overlay.Ui
             if (tight) dc.Pop();
         }
 
-        private void DrawAlert(DrawingContext dc, OverlayViewModel vm, CustomItemViewModel box)
+        /// <param name="alarms">Draws only the values that pulse, on their blocks.</param>
+        private void DrawAlert(DrawingContext dc, OverlayViewModel vm, CustomItemViewModel box, bool alarms = false)
         {
             if (box.Box.Width <= 0) return;
             double s = ActualWidth / box.Box.Width;
             dc.PushTransform(new ScaleTransform(s, s));
             var fade = vm.FadeOf(box.Tile);
-            dc.PushOpacity(fade.Box);
-            dc.DrawRoundedRectangle(PanelBrush, null, new Rect(1, 1, box.Box.Width - 2, box.Box.Height - 2), 6, 6);
-            dc.Pop();
-            dc.PushOpacity(fade.Content);
+            if (!alarms)
+            {
+                dc.PushOpacity(fade.Box);
+                dc.DrawRoundedRectangle(PanelBrush, null, new Rect(1, 1, box.Box.Width - 2, box.Box.Height - 2), 6, 6);
+                dc.Pop();
+            }
+            dc.PushOpacity(alarms ? 1 : fade.Content);
             var readings = TextReadings.Of(vm, box, box.Ink).ToList();
             double line = box.Box.Height / Math.Max(1, (readings.Count + TextLineLayout.AlertPerLine - 1) / TextLineLayout.AlertPerLine);
             for (int i = 0; i < readings.Count; i++)
             {
                 var r = readings[i];
                 var cell = new Rect(i % TextLineLayout.AlertPerLine * TextLineLayout.AlertCellWidth + 2, i / TextLineLayout.AlertPerLine * line, TextLineLayout.AlertCellWidth - 4, line);
+                if (alarms)
+                {
+                    if ((box.Id == "pins" ? vm.Tiles[i] : vm.TileOf(box.Id)) is { } tile) DrawCell(dc, cell, r.Label, r.Value, r.Ink, (box.Id, i, tile, s));
+                    continue;
+                }
                 if (i % TextLineLayout.AlertPerLine > 0) dc.DrawRectangle(LineBrush, null, new Rect(cell.X - 2, cell.Y + 6, 1, line - 12));
                 DrawCell(dc, cell, r.Label, r.Value, r.Ink);
             }
@@ -237,7 +248,7 @@ namespace Wv2Overlay.Ui
         private FormattedText Shadow(string text, double size, double dpi) =>
             new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, ShadowBrush, dpi);
 
-        private void DrawCell(DrawingContext dc, Rect cell, string label, string value, Brush valueBrush)
+        private void DrawCell(DrawingContext dc, Rect cell, string label, string value, Brush valueBrush, (string Id, int At, TileViewModel Tile, double Scale)? alarm = null)
         {
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
             var l = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 13, LabelBrush, dpi);
@@ -251,6 +262,12 @@ namespace Wv2Overlay.Ui
             double mid = cell.Top + cell.Height / 2;
             var lp = new Point(cell.Left + 6, mid - l.Height / 2);
             var vp = new Point(cell.Right - 6 - v.Width, mid - v.Height / 2);
+            if (alarm is { } a)
+            {
+                double tall = Math.Min(20, cell.Height - 4);
+                Alarms.Add(dc, a.Id, a.At, a.Tile, new Rect(vp.X - 4, mid - tall / 2, v.Width + 8, tall), a.Scale, on => { v.SetForegroundBrush(on(valueBrush)); dc.DrawText(v, vp); });
+                return;
+            }
             dc.DrawText(Shadow(label, ls, dpi), new Point(lp.X + 1, lp.Y + 1));
             dc.DrawText(Shadow(value, vs, dpi), new Point(vp.X + 1, vp.Y + 1));
             dc.DrawText(l, lp);

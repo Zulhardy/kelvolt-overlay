@@ -250,6 +250,9 @@ namespace Wv2Overlay.Ui
             if (shown > 0) Box.IsWide = !_wordsOnly && !ShowsSixPins(design) && TileLayout.IsBeside(design, width, height);
         }
 
+        /// <summary>A Medium or Large tile, which shows what its design is called in the smallest overlay too.</summary>
+        private bool HoldsDesign => TileLayout.HoldsDesign(Canvas.Width, Canvas.Height, Box!.Shown);
+
         /// <summary>The last drawing had no room for the picture of the design.</summary>
         private bool _wordsOnly;
 

@@ -61,7 +61,7 @@ namespace Wv2Overlay
             var window = OverlayController.CreateWindow(vm, _fps, settings);
             window.Show();
             window.EnforceOnScreen();
-            _controller = new OverlayController(window, vm, store, settings, _fps);
+            _controller = new OverlayController(window, vm, store, settings, _fps, new WindowsColours());
             if (store.FirstStart)
             {
                 _controller.ResetPosition();      // the size of the preset

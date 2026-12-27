@@ -14,7 +14,6 @@ namespace Wv2Overlay.Ui
     /// <summary>Where the pins come from, in Settings: what was found, a choice when there are two, and the way to report a card.</summary>
     public partial class PinSourcePanel : UserControl
     {
-        private static readonly Brush Good = FaultViewModel.Frozen("#7BE08F");
         private OverlayViewModel? _overlay;
         private bool _syncing;
 
@@ -45,7 +44,7 @@ namespace Wv2Overlay.Ui
             if (_overlay == null) return;
             FoundText.Text = Found(_overlay);
             bool works = _overlay.WireViewConnected || _overlay.CardPinsWork;
-            FoundText.Foreground = works ? Good : (Brush)FindResource("Secondary");
+            FoundText.Ink(works ? "Good" : "Secondary");
             // also while the WireView of a choice made earlier is unplugged, or there would be no way back
             bool choice = _overlay.PinCard != null && (_overlay.WireViewConnected || _overlay.PinSource != PinSource.Automatic);
             SourceBox.Visibility = choice ? Visibility.Visible : Visibility.Collapsed;

@@ -16,20 +16,19 @@ namespace Wv2Overlay.Ui
         public static readonly DependencyProperty OfProperty =
             DependencyProperty.Register(nameof(Of), typeof(FrameworkElement), typeof(InfoTip), new PropertyMetadata(null));
 
-        private readonly TextBlock _text = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 280, FontSize = 12, Foreground = FaultViewModel.Frozen("#DFE7EF") };
+        private readonly TextBlock _text = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 280, FontSize = 12 }.Ink("Text");
         private readonly Popup _popup;
         private DateTime _closed;
 
         public InfoTip()
         {
+            var box = new Border { Child = _text, Padding = new Thickness(10, 7, 10, 8), CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1) };
+            box.SetResourceReference(BackgroundProperty, "Card");
+            box.SetResourceReference(BorderBrushProperty, "Edge");
             _popup = new Popup
             {
                 PlacementTarget = this, Placement = PlacementMode.Bottom, VerticalOffset = 4, StaysOpen = false, AllowsTransparency = true,
-                Child = new Border
-                {
-                    Child = _text, Padding = new Thickness(10, 7, 10, 8), CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1),
-                    Background = FaultViewModel.Frozen("#22303F"), BorderBrush = FaultViewModel.Frozen("#3A4859"),
-                },
+                Child = box,
             };
             _popup.Closed += (_, __) => _closed = DateTime.UtcNow;
             Unloaded += (_, __) => _popup.IsOpen = false;

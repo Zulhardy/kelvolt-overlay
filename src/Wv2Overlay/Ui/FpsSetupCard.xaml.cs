@@ -12,8 +12,6 @@ namespace Wv2Overlay.Ui
         /// <summary>Also covers an account that is already in the group: Windows refuses to add it again, and signing in again is all that is missing.</summary>
         public const string FailedNote = "That didn't go through. Try again and choose Yes. Still stuck? Sign out of Windows and back in first.";
 
-        public static readonly Brush FailedColour = FaultViewModel.Frozen("#FFB4A8");
-
         public event Action? SetUpClicked;
 
         public FpsSetupCard()
@@ -30,7 +28,7 @@ namespace Wv2Overlay.Ui
             TitleText.Text = status == SetupStatus.Unavailable ? "FPS is not available on this PC" : allowed ? "Set up FPS: one step left" : "Set up FPS in two steps";
             OneText.Text = allowed ? "Allowed in Windows" : "Allow it in Windows";
             OneNote.Text = failed ? FailedNote : "Windows asks once. Nothing is installed.";
-            OneNote.Foreground = failed ? FailedColour : (Brush)FindResource("Muted");
+            OneNote.Ink(failed ? "Danger" : "Secondary");
             OneNote.Visibility = SetUpButton.Visibility = When(!allowed);
             SetUpButton.Content = failed ? "Try again" : "Set up FPS";
             OneNumber.Text = allowed ? "\u2713" : "1";
@@ -41,12 +39,10 @@ namespace Wv2Overlay.Ui
 
         private void Mark(Border circle, TextBlock number, TextBlock text, bool current)
         {
-            var yellow = (Brush)FindResource("Yellow");
-            var muted = (Brush)FindResource("Muted");
-            circle.Background = current ? yellow : Brushes.Transparent;
-            circle.BorderBrush = current ? yellow : muted;
-            number.Foreground = current ? (Brush)FindResource("OnYellow") : muted;
-            text.Foreground = current ? (Brush)FindResource("Text") : muted;
+            if (current) circle.SetResourceReference(BackgroundProperty, "Warning"); else circle.Background = Brushes.Transparent;
+            circle.SetResourceReference(BorderBrushProperty, current ? "Warning" : "Secondary");
+            number.Ink(current ? "OnWarning" : "Secondary");
+            text.Ink(current ? "Text" : "Secondary");
         }
 
         private static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;

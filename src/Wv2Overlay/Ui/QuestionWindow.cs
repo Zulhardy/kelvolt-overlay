@@ -1,13 +1,10 @@
-using System;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Interop;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>A dark question with two or three answers. Closing it without a button is the same as the last one, which changes nothing.</summary>
+    /// <summary>A question with two or three answers. Closing it without a button is the same as the last one, which changes nothing.</summary>
     public sealed class QuestionWindow : Window
     {
         /// <param name="note">What the answers do.</param>
@@ -15,7 +12,7 @@ namespace Wv2Overlay.Ui
         /// <param name="no">Null for a question with only yes and Cancel.</param>
         public QuestionWindow(string title, string question, string note, string yes = "Yes", string? no = "No", bool danger = false)
         {
-            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/KelVolt;component/Ui/DarkTheme.xaml", UriKind.Relative) });
+            MenuTheme.AttachWindow(this);
             Title = title;
             Width = 420;
             SizeToContent = SizeToContent.Height;
@@ -23,9 +20,6 @@ namespace Wv2Overlay.Ui
             ShowInTaskbar = false;
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
-            SetResourceReference(BackgroundProperty, "Back");
-            SetResourceReference(ForegroundProperty, "Text");
-            DarkTitle.On(this);
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Close(); } };
 
             QuestionText = new TextBlock { Text = question, FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
@@ -42,7 +36,7 @@ namespace Wv2Overlay.Ui
             YesButton = Add(yes, true);
             if (no != null) NoButton = Add(no, false);
             CancelButton = Add("Cancel", null);
-            if (danger) { YesButton.Foreground = FaultViewModel.Frozen("#FF8A80"); CancelButton.IsDefault = true; }
+            if (danger) { YesButton.Ink("Danger"); CancelButton.IsDefault = true; }
             else { YesButton.SetResourceReference(StyleProperty, "PrimaryButton"); YesButton.IsDefault = true; }
 
             var all = new StackPanel { Margin = new Thickness(18, 16, 18, 16) };
@@ -60,21 +54,5 @@ namespace Wv2Overlay.Ui
         public Button YesButton { get; }
         public Button? NoButton { get; }
         public Button CancelButton { get; }
-    }
-
-    /// <summary>Makes the strip Windows draws above a window as dark as the window.</summary>
-    public static class DarkTitle
-    {
-        private const int DarkMode = 20, CaptionColour = 35;
-
-        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
-
-        public static void On(Window window) => window.SourceInitialized += (_, __) =>
-        {
-            var handle = new WindowInteropHelper(window).Handle;
-            int on = 1, colour = 0x201911;      // #111920, as Windows writes it; Windows 10 does not know this one and keeps its own dark grey
-            DwmSetWindowAttribute(handle, DarkMode, ref on, sizeof(int));
-            DwmSetWindowAttribute(handle, CaptionColour, ref colour, sizeof(int));
-        };
     }
 }

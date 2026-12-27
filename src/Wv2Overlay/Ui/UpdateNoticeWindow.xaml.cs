@@ -13,6 +13,7 @@ namespace Wv2Overlay.Ui
         public UpdateNoticeWindow(string version)
         {
             InitializeComponent();
+            MenuTheme.AttachWindow(this);
             Message.Text = $"KelVolt Overlay {version} is available. You have {AboutInfo.Version}.";
             SourceInitialized += (_, __) => ClickThrough.KeepFocusElsewhere(this);
             SizeChanged += (_, __) =>

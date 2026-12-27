@@ -17,7 +17,7 @@ namespace Wv2Overlay.Ui
 
         private const double Bar = 24, Gap = 5, Names = 56, SoundSeconds = 0.6;
         private static readonly Brush DimYellow = FaultViewModel.Frozen("#8F7A1C"), Yellow = FaultViewModel.Frozen("#F2C200"),
-            DimRed = FaultViewModel.Frozen("#7A2E2A"), Red = FaultViewModel.Frozen("#E5483B"), NameBrush = FaultViewModel.Frozen("#8FA3B8");
+            DimRed = FaultViewModel.Frozen("#7A2E2A"), Red = FaultViewModel.Frozen("#E5483B");
         private static readonly Typeface Face = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
         private (int Warning, int Critical) _repeats = (AlertSettings.DefaultRepeat, AlertSettings.DefaultRepeat);
@@ -27,7 +27,14 @@ namespace Wv2Overlay.Ui
         {
             Height = 2 * Bar + Gap;
             Margin = new Thickness(0, 6, 0, 0);
+            SetResourceReference(NameInkProperty, "Secondary");
         }
+
+        public static readonly DependencyProperty NameInkProperty = DependencyProperty.Register(nameof(NameInk), typeof(Brush), typeof(RepeatPicture),
+            new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        /// <summary>The colour of the names in front of the bars, also when the menus change from dark to light.</summary>
+        public Brush NameInk { get => (Brush)GetValue(NameInkProperty); set => SetValue(NameInkProperty, value); }
 
         /// <summary>Seconds between the sounds of each level.</summary>
         public (int Warning, int Critical) Repeats { get => _repeats; set { _repeats = value; InvalidateVisual(); } }
@@ -48,7 +55,7 @@ namespace Wv2Overlay.Ui
         private void Draw(DrawingContext dc, double top, Chime level, int repeat, Brush sound, Brush quiet)
         {
             FormattedText Write(string s, Brush brush) => new FormattedText(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 11.5, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-            var name = Write(level.ToString(), NameBrush);
+            var name = Write(level.ToString(), NameInk);
             dc.DrawText(name, new Point(0, top + (Bar - name.Height) / 2));
 
             double width = ActualWidth - Names, second = width / Span;

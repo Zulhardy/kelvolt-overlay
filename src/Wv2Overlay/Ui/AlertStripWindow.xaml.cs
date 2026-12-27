@@ -47,13 +47,13 @@ namespace Wv2Overlay.Ui
         public UIElement? Container(string id) =>
             Shown.LastOrDefault(b => b.Id == id) is { } box ? Boxes.ItemContainerGenerator.ContainerFromItem(box) as UIElement : null;
 
-        /// <summary>The box templates size their text by this, as in the overlay.</summary>
+        /// <summary>The size of the alerts without a size of their own.</summary>
         public double Scale { get => (double)GetValue(ScaleProperty); private set => SetValue(ScaleProperty, value); }
 
         /// <summary>What the boxes take up in design units.</summary>
         public Size CanvasSize { get => (Size)GetValue(CanvasSizeProperty); private set => SetValue(CanvasSizeProperty, value); }
 
-        /// <summary>Arranges the alert's boxes at the overlay's size and puts them where the user wants alerts: on the overlay's screen, or at a spot of their own. They never cover the corner bell: where they would, they start beside it.</summary>
+        /// <summary>Arranges the alert's boxes, each at its own size or else the overlay's, and puts them where the user wants alerts: on the overlay's screen, or at a spot of their own. They never cover the corner bell: where they would, they start beside it.</summary>
         public void Place(double scale, Rect overlay, Rect bell, IReadOnlyList<Rect> workAreas)
         {
             if (_vm.AlertBoxes.Count == 0 || workAreas.Count == 0) return;
@@ -63,7 +63,7 @@ namespace Wv2Overlay.Ui
             var arrived = TakeBoxes(fresh);
 
             Point? own = _vm.Alerts.OwnSpot;
-            var area = PlacementMath.PickArea(_vm.Alerts.Place == AlertPlace.Own && own is Point p ? new Rect(p, new Size(1, 1)) : overlay, workAreas);
+            var area = AreaFor(_vm.Alerts, overlay, workAreas);
             var (placed, at, size) = Fit(area, scale);
             if (new Rect(at.Spot, size).IntersectsWith(bell))
             {
@@ -78,7 +78,11 @@ namespace Wv2Overlay.Ui
             _placedFor = placedFor;
             var offset = at.Spot - window.TopLeft;
             for (int i = 0; i < _order.Count; i++)
-                _order[i].Free = new Rect(placed[i].TopLeft + offset / at.Scale, placed[i].Size);
+            {
+                _order[i].Free = new Rect(placed[i].TopLeft + offset / at.Scale, _order[i].Box.Size);
+                _order[i].AlertPlace = new Rect(_order[i].Box.TopLeft, placed[i].Size);
+                _order[i].AlertScale = at.Scale * placed[i].Width / _order[i].Box.Width;
+            }
             Scale = at.Scale;
             CanvasSize = new Size(window.Width / at.Scale, window.Height / at.Scale);
             Width = window.Width; Height = window.Height;
@@ -95,6 +99,10 @@ namespace Wv2Overlay.Ui
         }
 
         private const double BellGap = 4;
+
+        /// <summary>The screen alerts appear on: the overlay's, or the one with the user's own spot.</summary>
+        public static Rect AreaFor(AlertSettings alerts, Rect overlay, IReadOnlyList<Rect> workAreas) =>
+            PlacementMath.PickArea(alerts.Place == AlertPlace.Own && alerts.OwnSpot is Point p ? new Rect(p, new Size(1, 1)) : overlay, workAreas);
 
         /// <summary>Takes over the alert's boxes in their order; those no longer in it keep their place while they fade away. Returns the new ones.</summary>
         private HashSet<CustomItemViewModel> TakeBoxes(bool fresh)
@@ -147,8 +155,9 @@ namespace Wv2Overlay.Ui
         private (IReadOnlyList<Rect> Placed, (Point Spot, double Scale) At, Size Size) Fit(Rect area, double scale)
         {
             var alerts = _vm.Alerts;
-            var sizes = _order.Select(b => b.Box.Size).ToList();
-            scale = Math.Min(scale, Math.Min(area.Width / sizes.Max(s => s.Width), area.Height / sizes.Max(s => s.Height)));
+            var (each, shared) = AlertLayout.Scales(_order, alerts, scale, area.Size);
+            scale = shared;
+            var sizes = _order.Zip(each, (b, own) => new Size(b.Box.Width * own / shared, b.Box.Height * own / shared)).ToList();
             var (placed, total) = AlertLayout.Arrange(sizes, area.Width / scale, alerts.Place);
             scale = Math.Min(scale, area.Height / total.Height);
             var size = new Size(total.Width * scale, total.Height * scale);

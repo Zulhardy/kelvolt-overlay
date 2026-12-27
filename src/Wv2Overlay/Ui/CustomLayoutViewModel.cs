@@ -66,6 +66,15 @@ namespace Wv2Overlay.Ui
         /// <summary><see cref="Free"/> for binding.</summary>
         public Rect Box => _free ?? new Rect();
 
+        private Rect _alertPlace;
+        private double _alertScale = 1;
+
+        /// <summary>Where an alert is in its window at the size it goes off in; <see cref="Box"/> keeps the size it is laid out in.</summary>
+        public Rect AlertPlace { get => _alertPlace; set => Set(ref _alertPlace, value); }
+
+        /// <summary>How large an alert is on screen.</summary>
+        public double AlertScale { get => _alertScale; set => Set(ref _alertScale, value); }
+
         /// <summary>True for an alert that is written as plain text, as a layout set to "Text line" is.</summary>
         public bool IsText { get; init; }
 
@@ -1076,6 +1085,20 @@ namespace Wv2Overlay.Ui
             foreach (var tile in AllTiles()) tile.Opacity = null;
             Touched();
         }
+
+        /// <summary>Gives the other tiles in a tile's overlay the same opacity: its own, or the setting for all tiles when it follows that.</summary>
+        public void ShareOpacity(string id)
+        {
+            var tile = Tiles.FirstOrDefault(t => t.Id == id);
+            if (tile == null) return;
+            foreach (var other in OthersWith(tile)) other.Opacity = tile.Opacity;
+            Touched();
+        }
+
+        /// <summary>True when a tile in the same overlay has another opacity.</summary>
+        public bool CanShareOpacity(string id) => Tiles.FirstOrDefault(t => t.Id == id) is { } tile && OthersWith(tile).Any(t => t.Opacity != tile.Opacity);
+
+        private IEnumerable<CustomItemViewModel> OthersWith(CustomItemViewModel tile) => Tiles.Where(t => t != tile && t.Piece == tile.Piece);
 
         /// <param name="fade">Null puts it back on the setting for all tiles.</param>
         public void SetFade(string id, bool? fade)

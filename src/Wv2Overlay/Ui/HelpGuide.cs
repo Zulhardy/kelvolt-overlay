@@ -74,7 +74,7 @@ namespace Wv2Overlay.Ui
                 {
                     "Click the wrench beside the overlay, then **Readings**, and click the small wrench beside a reading that is on, or its name.",
                     "Pick its colour.",
-                    "Click **Alarm**. For **Warning** and **Critical**, type the number where each starts.",
+                    "Under **Alarm**, for **Warning** and **Critical**, type the number where each starts.",
                 }, "Saved straight away. Limits are global, the same in every layout; tiles, the bar and the text line each have their own colours. **Reset to default** puts back the usual ones, and the alarm.",
                     Scene: HelpScene.Colours, Words: "color red yellow", Readings: true),
                 new HelpTopic("Arrange the bar", new[]
@@ -92,15 +92,15 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Make a reading pulse when it is too high", new[]
                 {
                     "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
-                    "Choose **Alarm** and switch on the **Alarm** switch. Past its Warning number the tile, or the number on a bar or in text, pulses in yellow, and past Critical in red and twice as fast.",
+                    "Under **Alarm**, switch on the **Alarm** switch. Past its Warning number the tile, or the number on a bar or in text, pulses in yellow, and past Critical in red and twice as fast.",
                     "Click **Timing** to change how long it waits, pulses and rests. The round arrow beside it uses the global setting again.",
-                }, "The **Alerts** menu has the times for every reading, and **All on** and **All off**. The pins have their alarm on from the start. While it rests, it keeps its colour until the reading is back to normal. With **Alert mode** on, its alerts are used instead.", SettingsPage.Alerts, Words: "alarm warning blink flash hot yellow red"),
+                }, "The **Alerts** menu has the times for every reading, and **All on** and **All off**. The pins have their alarm on from the start. While it rests, it keeps its colour until the reading is back to normal. With **Alert mode** on, the readings it watches pulse instead.", SettingsPage.Alerts, Words: "alarm warning blink flash hot yellow red"),
                 new HelpTopic("Hear a sound when something is too high", new[]
                 {
                     "Open the **Alerts** menu.",
                     "Beside **Alarm sound**, pick **Glass chime**, **Wooden tap** or **Soft pulse**. You hear the Warning sound and then the Critical one.",
                     "Drag **Volume** until it is right for your speakers or headphones, best with a game running.",
-                }, "It repeats until the reading is back to normal, with one sound for Warning and another for Critical. Click **Repeat** below **Volume** to set how often each repeats; let go of a slider to hear it. It goes with the alarms, or with **Alert mode** when that is on. A hidden overlay is silent. **Off** switches it off.", SettingsPage.Alerts, Words: "sound alarm volume loud quiet mute beep chime noise audio"),
+                }, "The reading that sets it off pulses, and the top of the **Alerts** menu names it under **Going off now**. It repeats until the reading is back to normal, with one sound for Warning and another for Critical. Click **Repeat** below **Volume** to set how often each repeats; let go of a slider to hear it. It goes with the alarms, or with **Alert mode** when that is on. A hidden overlay is silent. **Off** switches it off.", SettingsPage.Alerts, Words: "sound alarm volume loud quiet mute beep chime noise audio"),
                 new HelpTopic("Start from a ready-made layout", new[]
                 {
                     "Open the **Layout** menu.",

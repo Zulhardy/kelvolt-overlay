@@ -22,7 +22,7 @@ The pictures show example readings.
 - **Resize:** drag any edge or corner; text and tiles scale. The overlay always stays inside the screen.
 - **Lock:** click the padlock, or press **Ctrl+Alt+L**. Clicks then pass through to the game. Unlock it the same way, or from the tray icon.
 - **Hide or show:** left-click the tray icon, or press **Ctrl+Alt+O**.
-- **Menu:** right-click the overlay or the tray icon. It has the connection status, **Layout**, hide/show, **Lock overlay**, **Alert mode**, **Readings…**, **Settings…**, **Help**, **Reset position and size** and **Quit**. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
+- **Menu:** right-click the overlay or the tray icon. It has the connection status, **Layout**, hide/show, **Lock overlay**, **Alert mode**, **Readings…**, **Settings**, **Help**, **Reset position and size** and **Quit**. Point at **Settings** and its pages slide out: **Layout**, **Appearance**, **Alerts** and **Controls**. Under **Show as**, point at **Tiles** to choose **Grid**, **Column**, **Row** or **Freeform**, also when the overlay is a bar or text now. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
 
 ### The title bar
 
@@ -69,7 +69,7 @@ shows **WireView Pro 2** if it finds a WireView within a few seconds, otherwise 
 
 ### Making your own
 
-Right-click the overlay and choose **Settings…**. In the **Layout** menu:
+Right-click the overlay and choose **Settings**. In the **Layout** menu:
 
 - **New**, **Duplicate**, **Delete** and **Rename** manage your layouts. The three presets cannot be renamed or deleted, but you can change them, and **Restore preset** puts one back.
 - **Start from a ready-made layout** has **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
@@ -123,11 +123,11 @@ What each reading is and where it comes from is in [Readings and supported cards
 
 ## Changing a tile
 
-Click a reading while the menu of its overlay is open, right-click it at any time, or click its name under **Readings** in the menu of its overlay. Its menu has three tabs:
+Click a reading while the menu of its overlay is open, right-click it at any time, or click its name under **Readings** in the menu of its overlay. Everything is on one page. You type its name at the top. Below that are:
 
-- **Look:** name, size, design, sides and colour.
-- **See-through:** the opacity of the tile, and of the overlay it is in.
-- **Alarm:** the [alarm](#alarm) switch, and the Warning and Critical limits.
+- **Look:** size, design, sides and colour.
+- **Alarm:** the [alarm](#alarm) switch, and the Warning and Critical limits. **All alarm settings** beside it opens the **Alerts** menu in Settings.
+- **See-through:** the opacity of the tile. **Use for all** gives it to every tile in the same overlay. That of the overlay is in the menu of the overlay.
 
 The six pins count as one tile. **Swap sides**, under **Look**, puts the picture on the other side of the words; it is grey while they are not beside each other. To remove a tile, click **Remove** in its menu or switch it off under **Readings**.
 
@@ -179,6 +179,7 @@ same again, use **Show as** and **Arrange** in the **Layout** menu in Settings.
 
 All of these are in the **Appearance** menu in Settings.
 
+- **Menu colours** makes the menus **Dark** or **Light**. **Same as Windows** (the default) follows the colour Windows has for apps, also when you change it there. The sun or moon at the top right of Settings switches between light and dark in one click. The overlay itself stays dark.
 - **Background opacity** and **Tile opacity** fade the panel and the tiles separately. They are global; a single tile or overlay can have its own, and the round arrow beside it goes back to the global setting.
 - **Fade all tiles' text and bars** fades those too. Without it they stay solid.
 - **Style** shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft light around meters and lines).
@@ -245,6 +246,9 @@ Highest and lowest count from when the overlay starts; unlock the overlay and do
 
 ## Alerts
 
+What you hear, you also see: a reading that sets off a sound pulses on the overlay. The top of the **Alerts** menu names it under **Going off now**; click the name to open its menu.
+A **Warning** or **Critical** that is switched off never alerts and makes no sound.
+
 There are two kinds, and only one is in use at a time. Both can have an [alarm sound](#alarm-sound).
 
 ### Alarm
@@ -259,14 +263,17 @@ With tiles the whole tile pulses; on a bar or text line, a block of colour behin
 
 ### Alert mode
 
-Alert mode keeps the overlay hidden until a watched reading reaches its Warning number. Switch it on with the bell in the title bar, in the right-click menu or in the **Alerts** menu in Settings.
+Alert mode keeps the overlay hidden until a watched reading reaches its Warning number, or its Critical one when Warning is off. Switch it on with the bell in the title bar, in the right-click menu or in the **Alerts** menu in Settings.
 
 ![The Alerts menu in Settings, with the watched readings and what appears](../images/settings-alerts.png)
 
-- **What to watch:** choose the readings and their numbers in the **Alerts** menu. The bell beside a reading in the menu of its overlay does the same. The round arrow puts back the usual number.
-- **How it looks:** each reading can alert **As in layout** (the start), as a tile of size **S**, **M** or **L** in any design, as a short **Bar** strip, or as **Text**. **Use for all readings** copies one look to the others, and the preview shows them together. The looks are the same in every layout. With **Show** set to **Everything** they are not used.
+- **What to watch:** choose the readings and their numbers in the **Alerts** menu. The bell beside a reading in the menu of its overlay does the same. The round arrow puts back the usual number, and the switch turns its Warning off or on.
+- **How it looks:** each reading can alert **As in layout** (the start), as a tile of size **S**, **M** or **L** in any design, as a short **Bar** strip, or as **Text**. **Use for all readings** copies one look and its size to the others, and the preview shows them together. The looks are the same in every layout. With **Show** set to **Everything** they are not used.
+- **Find a reading:** click it in the preview. Its line comes to the top of the list, with its look open.
+- **How large it is:** the preview shows the alerts at their real size. Point at a reading in it and drag its corner, or use the **Size** slider under its look. The tiles in your overlays do not change. An alert you never resized is as large as your overlay, and the round arrow beside the slider puts that back. Alerts that do not fit on the screen together shrink until they do.
 - **Where:** alerts appear at the top left of the screen, in the order they went off. **Where** moves them to the top center, the top right or a spot of your own.
 - **Wait before showing** (0 to 60 seconds, 0 at the start) is how long a reading must stay past its number first.
+- **Alarm for** (5 seconds at the start) and **Then rest for** (10) are how long the alert pulses and rests. They are the same times as those of the [alarm](#alarm). At Critical it does not rest.
 - **Keep showing for** (1 to 60 seconds, 5 at the start) is how long the alert stays once the reading is back to normal.
 
 **To peek while it waits,** click the small bell in the corner of the screen. The overlay shows for 5 seconds, counted down in the bell; **Hide again after**, under **Timing**, changes that.
@@ -278,7 +285,7 @@ Pick **Glass chime**, **Wooden tap** or **Soft pulse** beside **Alarm sound** in
 
 - It repeats until the reading is back to normal, with one sound for Warning and another for Critical. With **Timing** set to **Don't repeat**, Warning stops when the pulsing does.
 - It follows the alerts you have: the readings with their alarm on, or in alert mode the ones it watches.
-- While you have hidden the overlay it is silent.
+- While you have hidden the overlay it is silent. With several overlays, a hidden one is.
 - **Repeat** opens two sliders that set how often each of them repeats, from 1 to 10 seconds (2 at the start). Let go of one to hear its sound twice, that far apart; the timeline below shows both. The round arrow puts back the usual times.
 - **Volume** changes only this sound. Try it with a game running.
 

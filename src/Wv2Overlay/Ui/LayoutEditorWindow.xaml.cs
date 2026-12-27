@@ -45,6 +45,7 @@ namespace Wv2Overlay.Ui
                 return prompt.Answer;
             };
             InitializeComponent();
+            MenuTheme.AttachWindow(this);
             AddStartButtons();
             _shortest = Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
             _savedTimer.Tick += (_, __) => HideSaved();
@@ -63,18 +64,31 @@ namespace Wv2Overlay.Ui
                 Sources.Attach(_overlay);
                 Closed += (_, __) => Sources.Stop();
                 SharedTiming.Attach(_overlay);
+                AlertPulse.Attach(_overlay);
                 SyncAlerts();
                 _overlay.AlertSettingsChanged += SyncAlerts;
+                _overlay.GoingOffChanged += SyncGoingOff;
+                _overlay.StylesChanged += SyncGoingOff;
                 _overlay.StylesChanged += WatchList.Refresh;
                 _overlay.StylesChanged += SyncAlertPicture;
+                _overlay.AlertScreenChanged += WatchList.Refresh;
+                _overlay.AlertScreenChanged += SyncAlertPicture;
+                AlertPicture.Clicked += id =>
+                {
+                    WatchList.BringUp(id);
+                    UpdateLayout();
+                    WatchList.Picker?.BringIntoView();
+                    UpdateLayout();      // scrolls now, or the next line would undo it
+                    AlertPicture.BringIntoView();      // last, so the preview stays in sight
+                };
                 AlertPicture.IsVisibleChanged += (_, __) => SyncAlertPicture();
                 _vm.Changed += SyncAlerts;   // ticking a box changes how many are watched
                 IsVisibleChanged += (_, __) => SyncSpot();
-                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _vm.Changed -= SyncAlerts; _overlay.StylesChanged -= WatchList.Refresh; _overlay.StylesChanged -= SyncAlertPicture; };
+                Closed += (_, __) => { _overlay.AlertSettingsChanged -= SyncAlerts; _overlay.GoingOffChanged -= SyncGoingOff; _overlay.StylesChanged -= SyncGoingOff; _vm.Changed -= SyncAlerts; _overlay.StylesChanged -= WatchList.Refresh; _overlay.StylesChanged -= SyncAlertPicture; _overlay.AlertScreenChanged -= WatchList.Refresh; _overlay.AlertScreenChanged -= SyncAlertPicture; };
             }
             if (_options != null)
             {
-                NavAppearance.Visibility = NavControls.Visibility = Visibility.Visible;
+                NavAppearance.Visibility = NavControls.Visibility = LookButton.Visibility = Visibility.Visible;
                 Hotkeys.Attach(_options);
                 PageAbout.Attach(_options);
                 Closed += (_, __) => Hotkeys.Stop();
@@ -196,7 +210,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The page a global setting is on.</summary>
         public static SettingsPage PageOf(GlobalSetting setting) => setting switch
         {
-            GlobalSetting.AlarmTiming => SettingsPage.Alerts,
+            GlobalSetting.AlarmTiming or GlobalSetting.Alarms => SettingsPage.Alerts,
             GlobalSetting.ReadingSources => SettingsPage.Controls,
             _ => SettingsPage.Appearance,
         };
@@ -207,6 +221,7 @@ namespace Wv2Overlay.Ui
             ShowPage(PageOf(setting));
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
+            if (setting == GlobalSetting.Alarms) return;      // all of the page
             UpdateLayout();
             FrameworkElement line = setting switch { GlobalSetting.BackgroundOpacity => PanelLine, GlobalSetting.TileOpacity => BoxLine, GlobalSetting.FadeTiles => FadeLine, GlobalSetting.ReadingSources => Sources, _ => SharedTiming };
             line.BringIntoView(new Rect(0, -60, line.ActualWidth, line.ActualHeight + 80));      // with the heading above it
@@ -246,6 +261,12 @@ namespace Wv2Overlay.Ui
             if (!OverlayNameBox.IsKeyboardFocused) OverlayNameBox.Text = o.OverlayName;   // a name still being typed stays
             foreach (var button in new[] { Decimals1, Decimals2, Decimals3 })
                 Choose(button, int.Parse((string)button.Tag) == o.Decimals);
+            foreach (var button in new[] { ColoursWindows, ColoursDark, ColoursLight })
+                Choose(button, int.Parse((string)button.Tag) == (int)o.MenuColours);
+            string other = MenuTheme.IsLight ? "Dark menus" : "Light menus";
+            LookButton.Content = IconArt.Icon(MenuTheme.IsLight ? IconArt.Moon : IconArt.Sun, 18);
+            LookButton.ToolTip = other;
+            System.Windows.Automation.AutomationProperties.SetName(LookButton, other);
             foreach (var button in new[] { MotionSmooth, MotionBalanced, MotionOff })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.GraphMotion);
             foreach (var button in new[] { LookFlat, LookDepth, LookGlow })
@@ -340,6 +361,16 @@ namespace Wv2Overlay.Ui
             SyncOptions();
         }
 
+        private void OnColours(object sender, RoutedEventArgs e) => SetColours((Settings.MenuColours)int.Parse((string)((Button)sender).Tag));
+
+        private void OnLookButton(object sender, RoutedEventArgs e) => SetColours(MenuTheme.IsLight ? Settings.MenuColours.Dark : Settings.MenuColours.Light);
+
+        private void SetColours(Settings.MenuColours colours)
+        {
+            _options!.MenuColours = colours;
+            SyncOptions();
+        }
+
         private void OnMotion(object sender, RoutedEventArgs e)
         {
             _options!.GraphMotion = (Settings.GraphMotion)int.Parse((string)((Button)sender).Tag);
@@ -369,12 +400,14 @@ namespace Wv2Overlay.Ui
         {
             var alerts = _overlay!.Alerts;
             SyncHelpTimes();
+            SyncGoingOff();
             AlertBox.IsChecked = alerts.On;
             AlertOptions.Visibility = alerts.On ? Visibility.Visible : Visibility.Collapsed;
             TileAlarms.Visibility = alerts.On ? Visibility.Collapsed : Visibility.Visible;      // alert mode takes over, so only one of them is ever in use
             var alarms = _overlay.BoxesOnScreen().Where(id => Settings.AlertSettings.CanAlarm(id)).ToList();
             AlarmCount.Text = $"On for {alarms.Count(alerts.AlarmOn)} of {alarms.Count} readings. Click a reading to switch only its own";
             SharedTiming.Refresh();
+            AlertPulse.Refresh();
             SoundBox.SelectedIndex = (int)alerts.Sound;
             bool sounds = alerts.Sound != Settings.AlarmSound.Off;
             SoundPlay.IsEnabled = sounds;
@@ -396,11 +429,30 @@ namespace Wv2Overlay.Ui
             PeekSlider.Value = alerts.PeekSeconds;
             DelaySlider.Value = alerts.DelaySeconds;
             StaySlider.Value = alerts.StaySeconds;
-            TimingReset.IsEnabled = (alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds) != (Settings.AlertSettings.DefaultDelay, Settings.AlertSettings.DefaultStay, Settings.AlertSettings.DefaultPeek);
-            TimingNow.Text = $"wait {Seconds.Text(alerts.DelaySeconds)}, keep {Seconds.Text(alerts.StaySeconds)}, hide again after {Seconds.Text(alerts.PeekSeconds)}";
+            var pulse = alerts.SharedAlarm;
+            var usual = new Settings.AlarmTimes();
+            TimingReset.IsEnabled = (pulse.Pulse, pulse.Rest) != (usual.Pulse, usual.Rest) || (alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds) != (Settings.AlertSettings.DefaultDelay, Settings.AlertSettings.DefaultStay, Settings.AlertSettings.DefaultPeek);
+            TimingNow.Text = $"wait {alerts.DelaySeconds}, pulse {pulse.Pulse}, {(pulse.Rest == 0 ? "no rest" : pulse.Rest == Settings.AlarmTimes.Once ? "once" : "rest " + pulse.Rest)}, keep {alerts.StaySeconds}, hide after {alerts.PeekSeconds} seconds";
             WatchList.Refresh();
             SyncAlsoShow();
             SyncAlertPicture();
+        }
+
+        /// <summary>Names the readings that are past a limit now or just were, so nobody has to search for what sets off the sound. Each name opens its menu.</summary>
+        private void SyncGoingOff()
+        {
+            var ids = _overlay!.GoingOff;
+            GoingOffLine.Visibility = ids.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            GoingOffText.Inlines.Clear();
+            foreach (var id in ids)
+            {
+                var reading = new BoxStyleEditor(_overlay, id);
+                var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(reading.Title)) { ToolTip = "Open the menu of this reading" };
+                link.Click += (_, __) => _overlay.OpenReading(id);
+                if (GoingOffText.Inlines.Count > 0) GoingOffText.Inlines.Add(new System.Windows.Documents.LineBreak());
+                GoingOffText.Inlines.Add(link);
+                GoingOffText.Inlines.Add(id == "checks" ? ": a check has failed" : $" went {(reading.HigherIsWorse ? "above" : "below")} {reading.LimitText(reading.Style.Warning.On ? Wv2Overlay.Display.BoxLevel.Warning : Wv2Overlay.Display.BoxLevel.Critical)} {reading.Unit}");
+            }
         }
 
         /// <summary>Drawn only while it can be seen: a layout being dragged changes many times a second.</summary>
@@ -575,7 +627,8 @@ namespace Wv2Overlay.Ui
         private void OnTimingReset(object sender, RoutedEventArgs e)
         {
             if (_overlay != null)
-                _overlay.Alerts = _overlay.Alerts with { DelaySeconds = Settings.AlertSettings.DefaultDelay, StaySeconds = Settings.AlertSettings.DefaultStay, PeekSeconds = Settings.AlertSettings.DefaultPeek };
+                _overlay.Alerts = _overlay.Alerts with { DelaySeconds = Settings.AlertSettings.DefaultDelay, StaySeconds = Settings.AlertSettings.DefaultStay, PeekSeconds = Settings.AlertSettings.DefaultPeek,
+                    Alarm = new Settings.AlarmTimes(_overlay.Alerts.SharedAlarm.Wait) };
         }
 
         private void OnPeek(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -757,8 +810,8 @@ namespace Wv2Overlay.Ui
                             screen.Children.Add(tile);
                         }
                 var picture = new StackPanel();
-                picture.Children.Add(new Border { Width = 74, Height = 46, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1), BorderBrush = FaultViewModel.Frozen("#3A4859"), Background = FaultViewModel.Frozen("#0B131B"), Child = screen });
-                picture.Children.Add(new TextBlock { Text = start.Name, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
+                picture.Children.Add(new Border { Width = 74, Height = 46, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent, Background = FaultViewModel.Frozen("#0B131B"), Child = screen });      // a sample of the overlay, dark as it is
+                picture.Children.Add(new TextBlock { Text = start.Name, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
                 var button = new Button { Content = picture, Style = (Style)FindResource("Picture"), Padding = new Thickness(2, 7, 2, 7), Margin = new Thickness(3, 0, 3, 0) };
                 System.Windows.Automation.AutomationProperties.SetName(button, start.Name);
                 button.Click += (_, __) =>

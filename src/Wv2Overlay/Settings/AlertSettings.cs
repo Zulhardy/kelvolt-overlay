@@ -18,7 +18,8 @@ namespace Wv2Overlay.Settings
         Dictionary<string, AlertLook>? Looks = null,   // by reading; one that is not in it alerts as the layout shows it
         AlarmTimes? Alarm = null,   // of every tile without times of its own; absent means the usual ones
         Dictionary<string, TileAlarm>? TileAlarms = null,   // by reading, what it has of its own
-        AlarmSound Sound = AlarmSound.Off, int SoundVolume = AlertSettings.DefaultVolume, int WarningRepeat = AlertSettings.DefaultRepeat, int CriticalRepeat = AlertSettings.DefaultRepeat)   // of tile alarms and alert mode alike
+        AlarmSound Sound = AlarmSound.Off, int SoundVolume = AlertSettings.DefaultVolume, int WarningRepeat = AlertSettings.DefaultRepeat, int CriticalRepeat = AlertSettings.DefaultRepeat,   // of tile alarms and alert mode alike
+        Dictionary<string, double>? Sizes = null)   // by reading, how large its alert is on screen; one that is not in it is as large as the overlay
     {
         /// <summary>How long the corner bell shows the overlay before it hides again, in seconds.</summary>
         public const int DefaultPeek = 5, MinPeek = 3, MaxPeek = 60;
@@ -34,6 +35,9 @@ namespace Wv2Overlay.Settings
 
         /// <summary>From the start of one alarm sound to the start of the next, in seconds.</summary>
         public const int DefaultRepeat = 2, MinRepeat = 1, MaxRepeat = 10;
+
+        /// <summary>The size of an alert, where 1 is 100%.</summary>
+        public const double MinSize = 0.5, MaxSize = 4;
 
         /// <summary>The user's own spot, once they have picked one.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -52,7 +56,7 @@ namespace Wv2Overlay.Settings
                 Math.Clamp(DelaySeconds, 0, MaxDelay), Math.Clamp(StaySeconds, MinStay, MaxStay), AsText, CleanLooks(Looks),
                 Alarm?.Clean() is { } times && times != new AlarmTimes() ? times : null, CleanAlarms(TileAlarms),
                 Enum.IsDefined(typeof(AlarmSound), Sound) ? Sound : AlarmSound.Off, Math.Clamp(SoundVolume, MinVolume, MaxVolume),
-                Math.Clamp(WarningRepeat, MinRepeat, MaxRepeat), Math.Clamp(CriticalRepeat, MinRepeat, MaxRepeat));
+                Math.Clamp(WarningRepeat, MinRepeat, MaxRepeat), Math.Clamp(CriticalRepeat, MinRepeat, MaxRepeat), CleanSizes(Sizes));
         }
 
         /// <summary>An overloaded pin can damage the connector, so the pins have their alarm on from the start.</summary>
@@ -111,6 +115,23 @@ namespace Wv2Overlay.Settings
             var looks = Looks == null ? new Dictionary<string, AlertLook>() : new Dictionary<string, AlertLook>(Looks);
             if (look?.For(id) is { } known) looks[id] = known; else looks.Remove(id);
             return this with { Looks = looks.Count == 0 ? null : looks };
+        }
+
+        /// <summary>The size the user gave a reading's alert; null while it follows the overlay.</summary>
+        public double? SizeOf(string id) => Sizes != null && Sizes.TryGetValue(id, out double size) ? size : null;
+
+        /// <summary>These settings with another size for one reading's alert; null lets it follow the overlay again.</summary>
+        public AlertSettings WithSize(string id, double? size)
+        {
+            var sizes = Sizes == null ? new Dictionary<string, double>() : new Dictionary<string, double>(Sizes);
+            if (size is { } s) sizes[id] = s; else sizes.Remove(id);
+            return this with { Sizes = CleanSizes(sizes) };
+        }
+
+        private static Dictionary<string, double>? CleanSizes(Dictionary<string, double>? sizes)
+        {
+            var kept = sizes?.Where(s => ComponentCatalog.Find(s.Key) != null && double.IsFinite(s.Value)).ToDictionary(s => s.Key, s => Math.Round(Math.Clamp(s.Value, MinSize, MaxSize), 2));
+            return kept is { Count: > 0 } ? kept : null;
         }
 
         private static Dictionary<string, AlertLook>? CleanLooks(Dictionary<string, AlertLook>? looks)

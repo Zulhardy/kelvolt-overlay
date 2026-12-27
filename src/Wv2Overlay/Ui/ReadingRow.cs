@@ -14,7 +14,7 @@ namespace Wv2Overlay.Ui
         private readonly string _id;
         private readonly TextBlock _name = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly TextBlock _plain = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        private readonly Border _square = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center };
+        private readonly Border _square = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(1) };
         private readonly TextBlock _elsewhere = SideMenu.Small();
         private readonly StackPanel _off;
         private readonly Button _wrench;
@@ -105,6 +105,7 @@ namespace Wv2Overlay.Ui
             _plainCategory.Visibility = When(here && OpenButton == null);
             Colour = _overlay.ShownStyleOf(_id).Normal;
             _square.Background = FaultViewModel.Frozen(Colour);
+            _square.SetResourceReference(Border.BorderBrushProperty, "KnobEdge");
             AutomationProperties.SetName(Switch, $"Show {Title}" + (Elsewhere.Length > 0 ? $", in overlay {at + 1}" : ""));
             AutomationProperties.SetName(Bell, $"Watch {Title} in alert mode");
             if (OpenButton != null) AutomationProperties.SetName(OpenButton, Title + " settings");

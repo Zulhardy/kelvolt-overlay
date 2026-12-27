@@ -5,11 +5,8 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="DarkTheme.xaml"/>
+                <ResourceDictionary Source="MenuStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-            <SolidColorBrush x:Key="Yellow" Color="#F2C200"/>
-            <SolidColorBrush x:Key="OnYellow" Color="#0F141A"/>
-            <SolidColorBrush x:Key="Muted" Color="#CFC9A8"/>
             <Style x:Key="Step" TargetType="Border">
                 <Setter Property="DockPanel.Dock" Value="Left"/>
                 <Setter Property="Width" Value="24"/>
@@ -20,10 +17,10 @@
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
-    <Border Background="#3A3720" BorderBrush="{StaticResource Yellow}" BorderThickness="1" CornerRadius="6" Padding="14,10" Margin="0,0,0,10">
+    <Border Background="{DynamicResource WarningBack}" BorderBrush="{DynamicResource Warning}" BorderThickness="1" CornerRadius="6" Padding="14,10" Margin="0,0,0,10">
         <StackPanel>
             <DockPanel>
-                <TextBlock Text="&#x26A0;" Foreground="{StaticResource Yellow}" FontSize="17" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <TextBlock Text="&#x26A0;" Foreground="{DynamicResource Warning}" FontSize="17" Margin="0,0,8,0" VerticalAlignment="Center"/>
                 <TextBlock x:Name="TitleText" x:FieldModifier="public" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center"/>
             </DockPanel>
             <StackPanel x:Name="Steps">
@@ -32,10 +29,10 @@
                         <TextBlock x:Name="OneNumber" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <Button x:Name="SetUpButton" x:FieldModifier="public" DockPanel.Dock="Right" Padding="14,5" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"
-                            Background="{StaticResource Yellow}" BorderBrush="{StaticResource Yellow}" Foreground="{StaticResource OnYellow}" Click="OnSetUp"/>
+                            Background="{DynamicResource Warning}" BorderBrush="{DynamicResource Warning}" Foreground="{DynamicResource OnWarning}" Click="OnSetUp"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="OneText" x:FieldModifier="public" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="OneNote" x:FieldModifier="public" FontSize="11" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="OneNote" x:FieldModifier="public" FontSize="12" TextWrapping="Wrap"/>
                     </StackPanel>
                 </DockPanel>
                 <DockPanel Margin="0,10,0,0">
@@ -44,13 +41,13 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="TwoText" x:FieldModifier="public" Text="Sign out of Windows and back in" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="TwoNote" Text="FPS starts working after that." FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TwoNote" Text="FPS starts working after that." FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </DockPanel>
-                <Border BorderBrush="#5E5830" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,6,0,0">
+                <Border BorderBrush="{DynamicResource ControlEdge}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,6,0,0">
                     <StackPanel>
                         <Button x:Name="WhyButton" x:FieldModifier="public" HorizontalAlignment="Left" Padding="4,2" Margin="-5,0,0,0" BorderBrush="Transparent"
-                                Foreground="{StaticResource Yellow}" Click="OnWhy" AutomationProperties.Name="Why is this required?">
+                                Foreground="{DynamicResource Warning}" Click="OnWhy" AutomationProperties.Name="Why is this required?">
                             <StackPanel Orientation="Horizontal">
                                 <ui:OpenMark x:Name="WhyMark"/>
                                 <TextBlock Text="Why is this required?" VerticalAlignment="Center"/>

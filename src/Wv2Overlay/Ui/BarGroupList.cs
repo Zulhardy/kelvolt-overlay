@@ -103,8 +103,8 @@ namespace Wv2Overlay.Ui
         public void Mark(bool first, bool held)
         {
             _divider.Visibility = first ? Visibility.Hidden : Visibility.Visible;
-            _frame.BorderBrush = held ? (Brush)FindResource("Accent") : Brushes.Transparent;
-            _frame.Background = held ? (Brush)FindResource("Hover") : Brushes.Transparent;
+            if (held) _frame.SetResourceReference(Border.BorderBrushProperty, "Accent"); else _frame.BorderBrush = Brushes.Transparent;
+            if (held) _frame.SetResourceReference(Border.BackgroundProperty, "Hover"); else _frame.Background = Brushes.Transparent;
         }
 
         public void Refresh()
@@ -113,7 +113,7 @@ namespace Wv2Overlay.Ui
             bool on = _vm.IsGroupOn(Group);
             ReadingsText.Text = string.Join(", ", _vm.GroupList(Group).Select(_vm.TitleOf));
             ReadingsText.SetResourceReference(TextBlock.ForegroundProperty, on ? "Text" : "Secondary");
-            _name.Foreground = Square.Background = FaultViewModel.Frozen(_overlay.GroupColourOf(Group));
+            Square.Background = FaultViewModel.Frozen(_overlay.GroupColourOf(Group));
             _name.Opacity = Square.Opacity = on ? 1 : 0.5;
             Colour.Refresh();
             Switch.IsChecked = on;

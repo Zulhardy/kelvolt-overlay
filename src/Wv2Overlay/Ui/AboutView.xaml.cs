@@ -48,18 +48,13 @@ namespace Wv2Overlay.Ui
         {
             CheckButton.IsEnabled = false;
             StatusLine.Visibility = Visibility.Visible;
-            StatusText.Foreground = Brushes.LightGray;
+            StatusText.Ink("Secondary");
             StatusText.Text = "Checking…";
             DownloadLine.Visibility = Visibility.Collapsed;
             ShowNotes(null, "");
             var s = await _check(AboutInfo.Version);
             StatusText.Text = s.Message;
-            StatusText.Foreground = s.State switch
-            {
-                UpdateState.Available => new SolidColorBrush(Color.FromRgb(0xF2, 0xC2, 0x00)),
-                UpdateState.UpToDate => new SolidColorBrush(Color.FromRgb(0x2E, 0xCC, 0x71)),
-                _ => new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x3B)),
-            };
+            StatusText.Ink(s.State switch { UpdateState.Available => "Warning", UpdateState.UpToDate => "Good", _ => "Danger" });
             _downloadUrl = s.State == UpdateState.Available ? s.Url : null;
             DownloadLine.Visibility = _downloadUrl != null ? Visibility.Visible : Visibility.Collapsed;
             ShowNotes(s.Notes, s.Details);
@@ -86,12 +81,12 @@ namespace Wv2Overlay.Ui
 
         private UIElement Line(Credit credit)
         {
-            var link = new Hyperlink(new Run(credit.Project)) { Foreground = new SolidColorBrush(Color.FromRgb(0x5D, 0xAD, 0xE2)), ToolTip = "Opens " + credit.Url.Replace("https://", "") + " in your browser" };
+            var link = new Hyperlink(new Run(credit.Project)) { ToolTip = "Opens " + credit.Url.Replace("https://", "") + " in your browser" };
             link.Click += (_, __) => Open(credit.Url);
             var name = new TextBlock(link);
             if (credit.Author.Length > 0) name.Inlines.Add(new Run(" by " + credit.Author));
-            var what = new TextBlock { Text = credit.What, FontSize = 11, Foreground = (Brush)FindResource("Secondary"), TextWrapping = TextWrapping.Wrap };
-            return new Border { Style = (Style)FindResource("Line"), Child = new StackPanel { Children = { name, what } } };
+            var what = new TextBlock { Text = credit.What, FontSize = 12, TextWrapping = TextWrapping.Wrap }.Ink("Secondary");
+            return new Border { Style = (Style)FindResource("SubLine"), Child = new StackPanel { Children = { name, what } } };
         }
 
         private static UIElement Line(NoteLine line, bool first)

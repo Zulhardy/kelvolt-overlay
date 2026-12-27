@@ -38,8 +38,14 @@ namespace Wv2Overlay.Ui
         {
             var (warning, critical) = AlertsOn ? AudibleAlerts() : AudibleAlarms();
             (_warningHeard, _criticalHeard) = (warning.Count > 0, critical.Count > 0);
+            var now = AlertsOn ? AlertsInSight().ToArray() : AlarmTiles().Where(t => _alarms.Started(t.Key) != null).Select(t => t.Id).Distinct().ToArray();
+            if (!now.SequenceEqual(GoingOff)) { GoingOff = now; GoingOffChanged?.Invoke(); }
             StepSound();
         }
+
+        /// <summary>The readings that are past a limit now, with or without a sound: what the Alerts page names as the cause.</summary>
+        public IReadOnlyList<string> GoingOff { get; private set; } = Array.Empty<string>();
+        public event Action? GoingOffChanged;
 
         /// <summary>Sounds again when it is time to; false when there is nothing to be heard. Readings come too seldom to keep the beat.</summary>
         public bool StepSound()
@@ -66,8 +72,7 @@ namespace Wv2Overlay.Ui
 
         private (HashSet<string> Warning, HashSet<string> Critical) AudibleAlerts()
         {
-            _watchedCritical.Update(WatchedReadings().Where(r => StyleOf(r.Id).Critical.On).Select(r => r with { Limit = StyleOf(r.Id).Critical.Limit }).ToList(), Now());
-            var warning = AlertShowing && (_visible || _stripVisible) ? _monitor.Ids.ToHashSet() : new HashSet<string>();
+            var warning = AlertShowing && (_visible || _stripVisible) ? AlertsInSight().ToHashSet() : new HashSet<string>();
             return (warning, _watchedCritical.Ids.Where(warning.Contains).ToHashSet());
         }
     }

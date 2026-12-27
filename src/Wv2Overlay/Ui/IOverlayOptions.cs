@@ -5,6 +5,8 @@ namespace Wv2Overlay.Ui
     /// <summary>The app-wide settings the layout editor offers beside the tray menu. Setting one applies and saves it at once.</summary>
     public interface IOverlayOptions
     {
+        /// <summary>Dark or light menus, or the same as Windows.</summary>
+        Settings.MenuColours MenuColours { get; set; }
         double Opacity { get; set; }
         double BoxOpacity { get; set; }
         bool FadeBoxContent { get; set; }

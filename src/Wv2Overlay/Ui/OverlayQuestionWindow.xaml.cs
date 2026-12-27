@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
         {
             _yes = yes;
             InitializeComponent();
-            DarkTitle.On(this);
+            MenuTheme.AttachWindow(this);
             (Title, QuestionText.Text, Note.Text) = (title, question, note);
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         }

@@ -12,6 +12,9 @@ namespace Wv2Overlay.Settings
     /// <summary>How boxes are shaded: today's flat colours, shaded ones, or shaded with a soft light around them.</summary>
     public enum BoxLook { Flat = 0, Depth = 1, Glow = 2 }
 
+    /// <summary>The colours of the menus: those Windows has for apps, or always dark or light. The overlay itself is always dark.</summary>
+    public enum MenuColours { SameAsWindows = 0, Dark = 1, Light = 2 }
+
     public sealed record OverlaySettings(
         double Left,
         double Top,
@@ -47,7 +50,8 @@ namespace Wv2Overlay.Settings
         bool TellAboutUpdates = true,   // ask GitHub at each start whether there is a newer version
         System.Collections.Generic.Dictionary<string, string>? GroupColours = null,   // only the groups of the bar and text line whose colour the user changed
         PinSource PinSource = PinSource.Automatic,
-        bool TightGrid = false)   // the window was saved around a Grid as wide as its tiles; older versions always made it four S tiles wide
+        bool TightGrid = false,   // the window was saved around a Grid as wide as its tiles; older versions always made it four S tiles wide
+        MenuColours MenuColours = MenuColours.SameAsWindows)
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);
 

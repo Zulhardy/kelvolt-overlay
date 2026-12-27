@@ -14,19 +14,20 @@ namespace Wv2Overlay.Ui
     /// The times of the alarms in one line that opens: three sliders and a picture of one round. On the Alerts page they are everyone's; in a
     /// reading's options they follow the global ones until one is moved.
     /// </summary>
-    public sealed class AlarmTiming : StackPanel
+    public class AlarmTiming : StackPanel
     {
         private readonly string? _id;
         private OverlayViewModel? _overlay;
         private bool _showing;
-        private readonly StackPanel _body = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(18, 0, 0, 8) };
+        private readonly StackPanel _body = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(OpenMark.Room, 4, 0, 6) };
         private readonly OpenMark _arrow = new OpenMark();
         private readonly List<(Slider Slider, TextBlock Value)> _lines = new List<(Slider, TextBlock)>();
 
         /// <summary>For every reading, on the Alerts page.</summary>
         public AlarmTiming() : this(null) { }
 
-        public AlarmTiming(string? id)
+        /// <param name="inAlertMode">Only the pulse and the rest, as lines among the other times of alert mode, which has a wait of its own.</param>
+        public AlarmTiming(string? id, bool inAlertMode = false)
         {
             _id = id;
             Summary.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
@@ -47,7 +48,7 @@ namespace Wv2Overlay.Ui
             DockPanel.SetDock(AutoButton, Dock.Right);
             head.Children.Add(AutoButton);
             head.Children.Add(OpenButton);
-            Children.Add(head);
+            if (!inAlertMode) Children.Add(head);
             if (id != null)      // under the line that opens, so a click on the link does not open it
             {
                 Note = new SettingNote("this reading", () => _overlay?.OpenSetting(GlobalSetting.AlarmTiming), "Alerts menu") { Margin = new Thickness(OpenMark.Room, -3, 0, 7) };
@@ -60,14 +61,19 @@ namespace Wv2Overlay.Ui
             RestSlider = Add("Then rest for", "Before it pulses again", 0, AlarmTimes.Once, (own, v) => own with { Rest = v }, (times, v) => times with { Rest = v });
             Picture = new AlarmPicture();
             _body.Children.Add(Picture);
-            var note = new TextBlock { Text = "At Critical it pulses twice as fast, without a rest", FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) };
+            var note = new TextBlock { Text = "At Critical it pulses twice as fast, without a rest", FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) };
             note.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
             _body.Children.Add(note);
+            if (!inAlertMode) return;
+            _body.Children[0].Visibility = Picture.Visibility = Visibility.Collapsed;
+            _body.Margin = new Thickness(0);
+            _body.Visibility = Visibility.Visible;
+            note.Margin = new Thickness(0, 0, 0, 7);
         }
 
         public Button OpenButton { get; }
         public Button AutoButton { get; }
-        public TextBlock Summary { get; } = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
+        public TextBlock Summary { get; } = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap };
         /// <summary>For one reading: whether it has times of its own.</summary>
         public SettingNote? Note { get; }
         public Slider WaitSlider { get; }
@@ -133,7 +139,7 @@ namespace Wv2Overlay.Ui
             value.Width = 78;
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             words.Children.Add(new TextBlock { Text = name });
-            var small = new TextBlock { Text = hint, FontSize = 11, TextWrapping = TextWrapping.Wrap };
+            var small = new TextBlock { Text = hint, FontSize = 12, TextWrapping = TextWrapping.Wrap };
             small.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
             words.Children.Add(small);
             var dock = new DockPanel();
@@ -143,11 +149,17 @@ namespace Wv2Overlay.Ui
             dock.Children.Add(slider);
             dock.Children.Add(words);
             var line = new Border { Child = dock };
-            line.SetResourceReference(StyleProperty, _lines.Count == 0 ? "FirstLine" : "Line");
+            line.SetResourceReference(StyleProperty, "SubLine");
             _body.Children.Add(line);
             _lines.Add((slider, value));
             return slider;
         }
+    }
+
+    /// <summary>The pulse and the rest among the times of alert mode. They are the same ones as those of the alarms.</summary>
+    public sealed class AlertPulseTimes : AlarmTiming
+    {
+        public AlertPulseTimes() : base(null, inAlertMode: true) { }
     }
 
     /// <summary>One round of an alarm as a bar: the wait, the pulsing and the rest, and for one reading a line that shows where its alarm is now.</summary>

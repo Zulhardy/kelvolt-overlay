@@ -1,11 +1,11 @@
 <UserControl x:Class="Wv2Overlay.Ui.HelpView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Foreground="#DFE7EF">
+             Foreground="{DynamicResource Text}">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/KelVolt;component/Ui/DarkTheme.xaml"/>
+                <ResourceDictionary Source="/KelVolt;component/Ui/MenuStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -14,26 +14,26 @@
             <TextBlock Text="Help" Style="{StaticResource PageTitle}"/>
             <Grid Margin="0,4,0,4">
                 <TextBox x:Name="SearchBox" x:FieldModifier="public" Padding="8,6" AutomationProperties.Name="Search the help" TextChanged="OnSearch"/>
-                <TextBlock x:Name="SearchHint" Text="Search, for example: lock, FPS, colour" Foreground="{StaticResource Secondary}" Margin="12,0,0,0"
+                <TextBlock x:Name="SearchHint" Text="Search, for example: lock, FPS, colour" Foreground="{DynamicResource Secondary}" Margin="12,0,0,0"
                            VerticalAlignment="Center" IsHitTestVisible="False"/>
             </Grid>
             <StackPanel x:Name="Host"/>
-            <TextBlock x:Name="NothingText" x:FieldModifier="public" Text="Nothing found for that." Foreground="{StaticResource Secondary}" Margin="2,12,0,12" Visibility="Collapsed"/>
+            <TextBlock x:Name="NothingText" x:FieldModifier="public" Text="Nothing found for that." Foreground="{DynamicResource Secondary}" Margin="2,12,0,12" Visibility="Collapsed"/>
         </StackPanel>
         <StackPanel x:Name="TopicPage" Visibility="Collapsed">
-            <Button x:Name="BackButton" x:FieldModifier="public" Content="‹ All topics" HorizontalAlignment="Left" Padding="12,3" Margin="0,0,0,10" Click="OnBack"/>
+            <Button x:Name="BackButton" x:FieldModifier="public" Content="‹ All topics" HorizontalAlignment="Left" Margin="0,0,0,10" Click="OnBack"/>
             <TextBlock x:Name="TopicTitle" x:FieldModifier="public" Style="{StaticResource PageTitle}" TextWrapping="Wrap"/>
             <Border x:Name="PictureHost" Margin="0,6,0,0"/>
             <DockPanel x:Name="PlayRow" Margin="0,8,0,2">
-                <Button x:Name="PlayButton" x:FieldModifier="public" DockPanel.Dock="Right" Padding="12,3" MinWidth="76" Click="OnPlay"/>
-                <TextBlock Text="Click a step to see it." Foreground="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                <Button x:Name="PlayButton" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="76" Click="OnPlay"/>
+                <TextBlock Text="Click a step to see it." Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"/>
             </DockPanel>
             <StackPanel x:Name="StepHost" Margin="0,4,0,0"/>
             <Button x:Name="PageButton" x:FieldModifier="public" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Padding="14,5" Margin="0,8,0,4" Click="OnPage"/>
         </StackPanel>
-        <Border Style="{StaticResource CardBox}" Margin="0,14,0,10">
-            <DockPanel MinHeight="44">
-                <Button x:Name="IssuesButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Open GitHub" Padding="12,3" VerticalAlignment="Center"
+        <Border Style="{StaticResource Line}" Margin="0,14,0,10">
+            <DockPanel>
+                <Button x:Name="IssuesButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Open GitHub" VerticalAlignment="Center"
                         ToolTip="Opens the project's Issues page in your browser" Click="OnIssuesClick"/>
                 <TextBlock Text="Report a problem or suggest something" TextWrapping="Wrap" VerticalAlignment="Center"/>
             </DockPanel>

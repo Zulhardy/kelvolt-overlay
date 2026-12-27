@@ -73,7 +73,7 @@ namespace Wv2Overlay.Settings
 
         /// <summary>The scale of the GPU RAM clock and where its yellow and red begin. AMD and Intel count the clock differently: about 2500 MHz is normal there, while NVIDIA cards stay under 2000.</summary>
         public static (double Top, double Warning, double Critical) MemoryClockRange(Hardware.GpuBrand brand) =>
-            brand is Hardware.GpuBrand.Amd or Hardware.GpuBrand.Intel ? (3500, 2700, 3200) : (2000, 1440, 1800);
+            brand is Hardware.GpuBrand.Amd or Hardware.GpuBrand.Intel ? (3500, 2700, 3200) : (2500, 2100, 2300);      // a GDDR7 card at its usual speed shows 1750 to 1875, overclocked about 2000
 
         private static Entry MemoryClock(Hardware.GpuBrand brand)
         {
@@ -109,6 +109,11 @@ namespace Wv2Overlay.Settings
             var e = id == "vramUsed" ? VramUsed(cardGB) : Table.TryGetValue(id, out var found) ? found : Fallback;
             return new BoxStyle(e.Normal, new LevelRule(e.On, e.Warning, WarningColour), new LevelRule(e.On, e.Critical, CriticalColour), e.HigherIsWorse);
         }
+
+        /// <summary>A style is saved whole, so a new colour also kept the usual GPU RAM Clock limits of older versions, which a card at its usual speed passes. Those become today's.</summary>
+        public static BoxStyle Upgrade(string id, BoxStyle style) =>
+            id == "gpuMemoryClock" && style is { Warning.Limit: 1440, Critical.Limit: 1800 } && Default(id) is var now
+                ? style with { Warning = style.Warning with { Limit = now.Warning.Limit }, Critical = style.Critical with { Limit = now.Critical.Limit } } : style;
 
         /// <summary>Repairs a style read from a file: a missing style or rule, a bad colour or a limit that is not a number gives the default's value; the direction always comes from the box.</summary>
         public static BoxStyle Clean(string id, BoxStyle? style, double cardGB = 0)

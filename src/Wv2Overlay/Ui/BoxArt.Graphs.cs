@@ -76,10 +76,26 @@ namespace Wv2Overlay.Ui
             if (measured && design == TileDesign.BehindTheNumber && h >= LowestOutline && w >= NarrowestBar) { GraphBehindWords(g, faint, w, h); return; }
             if (!measured) { Words(dc, g, PlainArea(w, h)); return; }
             if (design == TileDesign.BehindTheNumber) { WordsOverBar(dc, g, w, h); return; }
-            if (GraphPlace(g, w, h) is not { } place) { PaintSign(dc, BoxDesigns.Sign(design)!.Value, w, h); return; }
+            if (GraphPlace(g, w, h) is not { } place)
+            {
+                if (HoldsDesign) { GraphUnderWords(dc, design, g, faint, w, h); return; }
+                PaintSign(dc, BoxDesigns.Sign(design)!.Value, w, h);
+                return;
+            }
             if (place.Head && g.Names[0].StartsWith(PinMaxAt, StringComparison.Ordinal)) g.Names = new[] { g.Names[0], "Max " + g.Names[0][PinMaxAt.Length..], g.Names[^1] };      // keeps its pin in the little room there is
             Words(dc, g, place.Words);
             Graph(design, g, faint, place.Picture);
+        }
+
+        /// <summary>In a Medium tile too narrow for a graph beside the words: those on one line, and the graph under them over the whole width.</summary>
+        private void GraphUnderWords(DrawingContext dc, TileDesign design, Gauge g, IReadOnlyList<ReadingTrend> faint, double w, double h)
+        {
+            _wordsOnly = true;      // nothing to swap
+            var area = PlainArea(w, h);
+            double line = Math.Clamp(h * 0.5, 13, WordsAbove), edge = Math.Max(area.X, Corner * 0.6);
+            var words = new Rect(area.X, area.Y, area.Width, line - area.Y);
+            if (KeepsName(g, words, area) || !NarrowLine(dc, g, words)) NameAndNumber(dc, g, words, g.Ink, Soft);
+            Graph(design, g, faint, new Rect(edge, line + 2, w - edge * 2, h - line - 4));      // clear of the tail of a p
         }
 
         /// <summary>What <see cref="NamesOf"/> puts before the pin of Pin Max.</summary>

@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:options="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
+                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="options">
+    <!-- The colours of the menus while they are light; the same names as in MenuColours.Dark.xaml. The overlay itself has its own. -->
+    <SolidColorBrush x:Key="Back" Color="#F3F3F3" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Card" Color="#FCFCFC" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Hover" Color="#E9E9E9" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Input" Color="#FFFFFF" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Track" Color="#E9E9E9" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Chosen" Color="#FFFFFF" options:Freeze="True"/>
+    <SolidColorBrush x:Key="ButtonFace" Color="#F0F0F0" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Edge" Color="#E2E2E2" options:Freeze="True"/>
+    <SolidColorBrush x:Key="ControlEdge" Color="#868686" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Off" Color="#868686" options:Freeze="True"/>
+    <SolidColorBrush x:Key="KnobEdge" Color="#40000000" options:Freeze="True"/>
+    <SolidColorBrush x:Key="KnobHover" Color="#D6EBFF" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Text" Color="#1A1A1A" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Secondary" Color="#5C5C5C" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Accent" Color="#0067C0" options:Freeze="True"/>
+    <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Warning" Color="#7A5300" options:Freeze="True"/>
+    <SolidColorBrush x:Key="OnWarning" Color="#FFFFFF" options:Freeze="True"/>
+    <SolidColorBrush x:Key="WarningBack" Color="#FFF4CE" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Danger" Color="#B3261E" options:Freeze="True"/>
+    <SolidColorBrush x:Key="Good" Color="#0F6B0F" options:Freeze="True"/>
+    <SolidColorBrush x:Key="FocusRing" Color="#1A1A1A" options:Freeze="True"/>
+</ResourceDictionary>

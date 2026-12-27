@@ -137,6 +137,12 @@ namespace Wv2Overlay.Ui
         /// </summary>
         public static bool SixPins(double w, double h, bool free) => free ? !(w < 100 || h < 50 || w < 165 && h < 115) : PinGrids(w, h).Any();
 
+        /// <summary>
+        /// The least a Medium tile is painted at in the smallest overlay. From here on a Medium or Large tile shows what its design is called: all six pins, and graphs in place of signs.
+        /// </summary>
+        private const double MediumWidth = 102, MediumHeight = 23;
+        public static bool HoldsDesign(double w, double h, int span) => span >= 6 && w >= MediumWidth && h >= MediumHeight;
+
         /// <summary>The size of a tile in the layout, from what is painted of it: with the margin of BoxTemplates.xaml, which shrinks with a smaller overlay.</summary>
         public static (double Width, double Height) WithMargin(double w, double h, double scale)
         {
