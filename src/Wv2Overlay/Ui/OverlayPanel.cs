@@ -34,7 +34,7 @@ namespace Wv2Overlay.Ui
         private bool _starting;
 
         private static readonly (string Name, ShowAs What)[] Looks = { ("Tiles", ShowAs.Tiles), ("Bar", ShowAs.Bar), ("Text line", ShowAs.Text) };
-        private static readonly (string Name, LayoutShape Shape)[] Shapes = { ("Grid", LayoutShape.Grid), ("Column", LayoutShape.Column), ("Row", LayoutShape.Row), ("Freeform", LayoutShape.Free) };
+        internal static readonly (string Name, LayoutShape Shape)[] Shapes = { ("Grid", LayoutShape.Grid), ("Column", LayoutShape.Column), ("Row", LayoutShape.Row), ("Freeform", LayoutShape.Free) };
 
         /// <param name="reset">Puts this overlay back at its starting place and size.</param>
         /// <param name="remove">Asks whether to remove this overlay, and does it.</param>

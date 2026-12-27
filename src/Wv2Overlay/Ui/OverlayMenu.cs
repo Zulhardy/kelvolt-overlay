@@ -1,56 +1,25 @@
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.Linq;
-using System.Windows.Forms;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Threading;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
     public sealed record MenuState(bool Visible, bool Locked, IReadOnlyList<string> CustomNames, int PresetCount, int ActiveCustom,
-        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs? ShowAs = Settings.ShowAs.Tiles, bool CanCombine = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false, bool CanAdd = true);
+        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs? ShowAs = Settings.ShowAs.Tiles, bool CanCombine = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false, bool CanAdd = true, LayoutShape? Shape = LayoutShape.Grid);
 
     /// <summary>One of several overlays in the menu. The last one on the screen can be neither hidden nor removed.</summary>
-    public sealed record OverlayState(bool Hidden, bool CanHide, ShowAs ShowAs = ShowAs.Tiles);
+    public sealed record OverlayState(bool Hidden, bool CanHide, ShowAs ShowAs = ShowAs.Tiles, LayoutShape Shape = LayoutShape.Grid);
 
     /// <summary>What the right-click menu does.</summary>
     public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible, Action ToggleLock, Action ToggleAlerts,
-        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null, Action<int>? OverlaySettings = null, Action<ShowAs, int?>? ShowAs = null, Action? Combine = null, Action<int, bool>? HideOverlay = null, Action<int>? RemoveOverlay = null, Action? Readings = null, Action<int?>? NewOverlay = null);
-
-    /// <summary>A menu item that also shows its current value on the right.</summary>
-    public sealed class ValueMenuItem : ToolStripMenuItem
-    {
-        private const int ArrowSpace = 24;   // at 96 DPI
-        private string _value = "";
-        public ValueMenuItem(string text) : base(text) { }
-
-        /// <summary>
-        /// Held as the shortcut text, which is what makes the drop-down reserve a column for it.
-        /// </summary>
-        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public string Value
-        {
-            get => _value;
-            set
-            {
-                if (_value == value) return;
-                _value = value;
-                ShortcutKeyDisplayString = value;
-                Owner?.PerformLayout();
-                Invalidate();
-            }
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            base.OnPaint(e);
-            if (!HasDropDownItems) return;   // Windows draws shortcut text itself, but not beside a submenu arrow
-            int right = ArrowSpace * (Owner?.DeviceDpi ?? 96) / 96;
-            TextRenderer.DrawText(e.Graphics, _value, Font, new Rectangle(0, 0, Width - right, Height), DarkMenuRenderer.Secondary,
-                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-        }
-    }
+        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null, Action<int>? OverlaySettings = null, Action<ShowAs, int?>? ShowAs = null, Action? Combine = null, Action<int, bool>? HideOverlay = null, Action<int>? RemoveOverlay = null, Action? Readings = null, Action<int?>? NewOverlay = null, Action<SettingsPage>? SettingsPage = null, Action<LayoutShape, int?>? ArrangeTiles = null);
 
     /// <summary>
     /// The tray and overlay right-click menu: what one does while using the overlay. Everything set once is in Settings. It stays open while things are tried;
@@ -61,126 +30,145 @@ namespace Wv2Overlay.Ui
         private readonly Func<MenuState> _state;
         private readonly MenuActions _actions;
         private readonly List<Action<MenuState>> _updates = new List<Action<MenuState>>();
-        private readonly List<ToolStripDropDown> _dropDowns = new List<ToolStripDropDown>();
-        private readonly DarkMenuRenderer _renderer = new DarkMenuRenderer();
-        private readonly Bitmap _okDot = Dot(DarkMenuRenderer.Ok), _offDot = Dot(DarkMenuRenderer.Secondary);
+        private readonly DispatcherTimer _watch = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(50) };
 
-        public ContextMenuStrip Strip { get; } = new ContextMenuStrip();
+        public ContextMenu Menu { get; } = new StayingMenu();
+
+        public bool IsOpen => Menu.IsOpen;
+
+        public event Action? Opened, Closed;
 
         public OverlayMenu(Func<MenuState> state, MenuActions actions)
         {
             _state = state;
             _actions = actions;
-            Prepare(Strip);
+            MenuTheme.Attach(Menu);      // it belongs to no window
+            Menu.SetResourceReference(FrameworkElement.StyleProperty, "LineMenu");
 
-            var reading = new ToolStripMenuItem { Name = "reading" };
+            var reading = new MenuLine("reading");
             reading.Click += (_, __) =>
             {
                 string? id = _reading?.Id;      // closing the menu forgets it
                 Close();
                 if (id != null) _actions.ReadingSettings?.Invoke(id);
             };
-            var own = new ToolStripMenuItem { Name = "overlay" };
+            var own = new MenuLine("overlay");
             own.Click += (_, __) =>
             {
                 int? piece = _overlay;
                 Close();
                 if (piece is { } on) _actions.OverlaySettings?.Invoke(on);
             };
-            var readingLine = new ToolStripSeparator();
+            var readingLine = Line();
             _updates.Add(s =>
             {
                 own.Text = s.CanCombine ? $"Overlay {_overlay + 1} settings…" : "Overlay settings…";
                 own.Available = _overlay != null;
-                reading.Text = _reading is { } on ? Plain($"{on.Name} settings…") : "";
+                reading.Text = _reading is { } on ? $"{on.Name} settings…" : "";
                 reading.Available = _reading != null;
-                readingLine.Available = _reading != null || _overlay != null || s.Overlays?.Any(o => o.Hidden) == true;
+                Show(readingLine, _reading != null || _overlay != null || s.Overlays?.Any(o => o.Hidden) == true);
             });
-            Strip.Items.Add(reading);
-            Strip.Items.Add(own);
+            Menu.Items.Add(reading);
+            Menu.Items.Add(own);
             void ForOverlay(string name, string text, Func<OverlayState, bool> when, Action<int> action)
             {
-                var item = new ToolStripMenuItem { Name = name };
+                var item = new MenuLine(name);
                 item.Click += (_, __) => { int? piece = _overlay; Close(); if (piece is { } on) action(on); };
                 _updates.Add(s =>
                 {
                     item.Available = _overlay is { } on && s.Overlays is { } all && on < all.Count && when(all[on]);
                     item.Text = string.Format(text, _overlay + 1);
                 });
-                Strip.Items.Add(item);
+                Menu.Items.Add(item);
             }
             ForOverlay("hideOverlay", "Hide overlay {0}", o => o.CanHide, piece => _actions.HideOverlay?.Invoke(piece, true));
             ForOverlay("removeOverlay", "Remove overlay {0}…", o => o.CanHide || o.Hidden, piece => _actions.RemoveOverlay?.Invoke(piece));
-            var hiddenLine = new ToolStripSeparator();
-            _updates.Add(s => hiddenLine.Available = (_reading != null || _overlay != null) && s.Overlays?.Any(o => o.Hidden) == true);
-            Strip.Items.Add(hiddenLine);
+            var hiddenLine = Line();
+            _updates.Add(s => Show(hiddenLine, (_reading != null || _overlay != null) && s.Overlays?.Any(o => o.Hidden) == true));
+            Menu.Items.Add(hiddenLine);
             for (int i = 0; i < LayoutPieces.Max; i++)
             {
                 int piece = i;
                 var show = Command("showOverlay." + piece, $"Show overlay {piece + 1}", () => _actions.HideOverlay?.Invoke(piece, false));
                 _updates.Add(s => show.Available = s.Overlays is { } all && piece < all.Count && all[piece].Hidden);
-                Strip.Items.Add(show);
+                Menu.Items.Add(show);
             }
-            Strip.Items.Add(readingLine);
-            Strip.Closed += (_, __) => (_reading, _overlay) = (null, null);
+            Menu.Items.Add(readingLine);
 
-            var status = new ToolStripMenuItem { Name = "status" };
-            _updates.Add(s => { status.Text = Plain(s.StatusText); status.Image = s.StatusOk ? _okDot : _offDot; });
-            Strip.Items.Add(status);
-            Strip.Items.Add(new ToolStripSeparator());
+            var status = new MenuLine("status") { IsHitTestVisible = false, Focusable = false };      // it only tells
+            _updates.Add(s => { status.Text = s.StatusText; status.Dot = s.StatusOk; });
+            Menu.Items.Add(status);
+            Menu.Items.Add(Line());
 
-            var layouts = new ValueMenuItem("Layout") { Name = "layout" };
-            Prepare(layouts.DropDown);
+            var layouts = new MenuLine("layout", "Layout");
             _updates.Add(s => UpdateLayouts(layouts, s));
-            Strip.Items.Add(layouts);
+            Menu.Items.Add(layouts);
 
-            var showAs = new ValueMenuItem("Show as") { Name = "showAs" };
-            Prepare(showAs.DropDown);
+            var showAs = new MenuLine("showAs", "Show as");
             // on one of several overlays it is about that one, from the tray icon about all of them
             OverlayState? One(MenuState s) => _overlay is { } on && s.Overlays is { } all && on < all.Count ? all[on] : null;
             _updates.Add(s => { showAs.Text = One(s) != null ? $"Show overlay {_overlay + 1} as" : s.Overlays != null ? "Show all overlays as" : "Show as"; showAs.Value = ""; });
             foreach (var (what, text) in new[] { (ShowAs.Tiles, "Tiles"), (ShowAs.Bar, "Bar"), (ShowAs.Text, "Text line") })
             {
-                var item = Command("showAs." + what, text, () => _actions.ShowAs?.Invoke(what, _overlay));
-                _updates.Add(s => { item.Checked = (One(s)?.ShowAs ?? s.ShowAs) == what; if (item.Checked) showAs.Value = text; });
-                showAs.DropDownItems.Add(item);
+                var item = Command("showAs." + what, text, () => _actions.ShowAs?.Invoke(what, _overlay), clicksToo: what == ShowAs.Tiles);
+                if (what == ShowAs.Tiles) AddShapes(item, s => One(s) is { } one ? (one.ShowAs, one.Shape) : (s.ShowAs, s.Shape));
+                _updates.Add(s => { item.IsChecked = (One(s)?.ShowAs ?? s.ShowAs) == what; if (item.IsChecked) showAs.Value = text; });
+                showAs.Items.Add(item);
             }
-            Strip.Items.Add(showAs);
-            var another = new ToolStripMenuItem { Name = "newOverlay" };
+            Menu.Items.Add(showAs);
+            var another = new MenuLine("newOverlay");
             another.Click += (_, __) => { int? piece = _overlay; Close(); _actions.NewOverlay?.Invoke(piece); };
-            _updates.Add(s => { another.Enabled = s.CanAdd; another.Text = s.Overlays?.Count >= LayoutPieces.Max ? "New overlay (up to four)" : "New overlay…"; });
-            Strip.Items.Add(another);
+            _updates.Add(s => { another.IsEnabled = s.CanAdd; another.Text = s.Overlays?.Count >= LayoutPieces.Max ? "New overlay (up to four)" : "New overlay…"; });
+            Menu.Items.Add(another);
             var combine = Command("combine", "Combine into one overlay", () => _actions.Combine?.Invoke());
             _updates.Add(s => combine.Available = s.CanCombine);
-            Strip.Items.Add(combine);
-            Strip.Items.Add(new ToolStripSeparator());
+            Menu.Items.Add(combine);
+            Menu.Items.Add(Line());
 
             var showHide = Command("showHide", "Hide overlay", _actions.ToggleVisible);
             var locked = Command("lock", "Lock overlay", _actions.ToggleLock);
             _updates.Add(s =>
             {
                 showHide.Text = (s.Visible ? "Hide " : "Show ") + (s.Overlays is { Count: > 1 } ? "all overlays" : "overlay") + (s.HeldBySettings ? " (close Settings first)" : "");
-                showHide.Enabled = !s.HeldBySettings;      // Settings keeps the overlay on screen to show what it changes
-                showHide.ShortcutKeyDisplayString = string.IsNullOrEmpty(s.VisibleHotkey) ? null : s.VisibleHotkey;
-                locked.ShortcutKeyDisplayString = string.IsNullOrEmpty(s.LockHotkey) ? null : s.LockHotkey;
-                locked.Checked = s.Locked;
+                showHide.IsEnabled = !s.HeldBySettings;      // Settings keeps the overlay on screen to show what it changes
+                showHide.Value = s.VisibleHotkey;
+                locked.Value = s.LockHotkey;
+                locked.IsChecked = s.Locked;
             });
-            Strip.Items.Add(showHide);
-            Strip.Items.Add(locked);
+            Menu.Items.Add(showHide);
+            Menu.Items.Add(locked);
             var alerts = Command("alerts", "Alert mode", _actions.ToggleAlerts);
-            _updates.Add(s => alerts.Checked = s.AlertMode);
-            Strip.Items.Add(alerts);
-            Strip.Items.Add(new ToolStripSeparator());
+            _updates.Add(s => alerts.IsChecked = s.AlertMode);
+            Menu.Items.Add(alerts);
+            Menu.Items.Add(Line());
 
-            Strip.Items.Add(Window("readings", "Readings…", () => _actions.Readings?.Invoke()));
-            Strip.Items.Add(Window("settings", "Settings…", _actions.Settings));
-            Strip.Items.Add(Window("help", "Help", _actions.Help));
-            Strip.Items.Add(new ToolStripSeparator());      // it works at once, so not right beside Settings
-            Strip.Items.Add(Command("reset", "Reset position and size", _actions.ResetPlacement));   // here too, for when the overlay cannot be seen
-            Strip.Items.Add(new ToolStripSeparator());
-            Strip.Items.Add(Window("quit", "Quit", _actions.Quit));
+            Menu.Items.Add(Window("readings", "Readings…", () => _actions.Readings?.Invoke()));
+            var settings = Window("settings", "Settings", _actions.Settings, clicksToo: true);      // the word itself opens it where it was, its list on a page
+            foreach (var page in new[] { SettingsPage.Layout, SettingsPage.Appearance, SettingsPage.Alerts, SettingsPage.Controls })
+                settings.Items.Add(Window("settings." + page, page.ToString(), () => _actions.SettingsPage?.Invoke(page)));
+            Menu.Items.Add(settings);
+            Menu.Items.Add(Window("help", "Help", _actions.Help));
+            Menu.Items.Add(Line());      // it works at once, so not right beside Settings
+            Menu.Items.Add(Command("reset", "Reset position and size", _actions.ResetPlacement));   // here too, for when the overlay cannot be seen
+            Menu.Items.Add(Line());
+            Menu.Items.Add(Window("quit", "Quit", _actions.Quit));
 
-            Strip.Opening += (_, __) => Refresh();
+            Menu.Opened += (_, __) => { if (IsOpen) { _watch.Start(); Opened?.Invoke(); } };
+            Menu.Closed += (_, __) =>
+            {
+                if (IsOpen) return;      // opened again somewhere else
+                _watch.Stop();
+                (_reading, _overlay) = (null, null);
+                Closed?.Invoke();
+            };
+            Menu.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Escape) return;
+                e.Handled = true;
+                if (OpenLists.LastOrDefault() is { } line) { line.IsSubmenuOpen = false; line.Focus(); }      // first the list, then the menu
+                else Close();
+            };
+            _watch.Tick += (_, __) => Watch();
             Refresh();
         }
 
@@ -188,95 +176,174 @@ namespace Wv2Overlay.Ui
         {
             var state = _state();
             foreach (var update in _updates) update(state);
-            foreach (var dropDown in _dropDowns) Fit(dropDown);
         }
 
         private (string Id, string Name)? _reading;
         private int? _overlay;
 
         /// <summary>Opens the menu for a click on the overlay. Its first lines are for the reading under the pointer and the overlay it is in; null for none, as from the tray icon.</summary>
-        public void ShowAt(Point at, (string Id, string Name)? reading, int? overlay = null)
+        /// <param name="at">In pixels, as Windows tells where the mouse is.</param>
+        public void ShowAt(System.Drawing.Point at, (string Id, string Name)? reading, int? overlay = null)
         {
+            Close();
             (_reading, _overlay) = (reading, overlay);
-            Strip.Show(at);
+            Refresh();
+            (_wasDown, AskedForFocus) = (Mouse().Down, false);      // the press that opens it
+            Place(at);
+            Menu.IsOpen = true;
         }
 
-        public void Close() => Strip.Close();
+        /// <summary>For the icon near the clock. The taskbar has the keyboard then, not a game, so the menu may ask for it: Esc and the arrows work.</summary>
+        public void ShowFromTray(System.Drawing.Point at)
+        {
+            ShowAt(at, null);
+            AskedForFocus = true;
+            if (PresentationSource.FromVisual(Menu) is HwndSource source) SetForegroundWindow(source.Handle);
+        }
+
+        /// <summary>For tests: a menu opened on the overlay must leave the keyboard to the game.</summary>
+        internal bool AskedForFocus { get; private set; }
+
+        /// <summary>Down and to the right of the mouse, or to the other side where the screen ends.</summary>
+        private void Place(System.Drawing.Point at)
+        {
+            double scale = MainWindow.SystemScale();
+            var room = System.Windows.Forms.Screen.FromPoint(at).WorkingArea;
+            Menu.MaxHeight = room.Height / scale;
+            Menu.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            double Along(double from, double size, double start, double end) =>
+                from + size <= end ? from : from - size >= start ? from - size : Math.Max(start, end - size);
+            Menu.Placement = System.Windows.Controls.Primitives.PlacementMode.AbsolutePoint;
+            Menu.HorizontalOffset = Along(at.X / scale, Menu.DesiredSize.Width, room.Left / scale, room.Right / scale);
+            Menu.VerticalOffset = Along(at.Y / scale, Menu.DesiredSize.Height, room.Top / scale, room.Bottom / scale);
+        }
+
+        public void Close() => ((StayingMenu)Menu).Close();
+
+        /// <summary>
+        /// WPF closes a menu as soon as Windows takes the mouse away from it, such as when the overlay under it goes away in alert mode.
+        /// This one closes only when it is told to, as <see cref="Watch"/> already looks for clicks elsewhere.
+        /// </summary>
+        private sealed class StayingMenu : ContextMenu
+        {
+            private bool _told;
+
+            static StayingMenu() => IsOpenProperty.OverrideMetadata(typeof(StayingMenu), new FrameworkPropertyMetadata(false, null,
+                (menu, open) => (bool)open || (((StayingMenu)menu).IsOpen && !((StayingMenu)menu)._told)));
+
+            public void Close()
+            {
+                _told = true;
+                try { IsOpen = false; CoerceValue(IsOpenProperty); }
+                finally { _told = false; }
+            }
+        }
+
+        /// <summary>The lines whose list is open, the list of a list last.</summary>
+        private IEnumerable<MenuLine> OpenLists
+        {
+            get
+            {
+                for (var line = Open(Menu); line != null; line = Open(line)) yield return line;
+                static MenuLine? Open(ItemsControl of) => of.Items.OfType<MenuLine>().FirstOrDefault(l => l.IsSubmenuOpen);
+            }
+        }
 
         public void Dispose()
         {
-            Strip.Dispose();
-            _okDot.Dispose();
-            _offDot.Dispose();
+            Close();
+            _watch.Stop();
         }
 
-        /// <summary>A menu takes "&amp;" as the mark for an underlined letter; two of them are drawn as one.</summary>
-        private static string Plain(string text) => text.Replace("&", "&&");
+        /// <summary>Where the mouse is and whether a button is down. Tests put their own here.</summary>
+        internal Func<(System.Drawing.Point At, bool Down)> Mouse { get; set; } = () => (System.Windows.Forms.Cursor.Position, (GetAsyncKeyState(1) | GetAsyncKeyState(2)) != 0);      // also a tap that is over already
 
-        /// <summary>Dark colours, and clicking an item no longer dismisses the drop-down.</summary>
-        private void Prepare(ToolStripDropDown dropDown)
+        private bool _wasDown;
+
+        /// <summary>
+        /// Windows does not tell a menu about clicks in another program, such as a game in front. So while it is open, and only then, it looks at the mouse itself.
+        /// The click still goes where it was aimed.
+        /// </summary>
+        private void Watch()
         {
-            dropDown.Renderer = _renderer;
-            dropDown.BackColor = DarkMenuRenderer.Background;
-            dropDown.ForeColor = DarkMenuRenderer.TextColor;
-            dropDown.Closing += (_, e) => { if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked) e.Cancel = true; };
-            _dropDowns.Add(dropDown);
+            var (at, down) = Mouse();
+            bool pressed = down && !_wasDown;
+            _wasDown = down;
+            if (pressed && IsOutside(at, Places())) Close();
         }
 
-        /// <summary>Roomier rows.</summary>
-        private static void Fit(ToolStripDropDown dropDown)
+        internal static bool IsOutside(System.Drawing.Point pixels, IEnumerable<Rect> menus) => !menus.Any(m => m.Contains(pixels.X, pixels.Y));
+
+        /// <summary>The menu and its open lists, in pixels.</summary>
+        private IEnumerable<Rect> Places()
         {
-            foreach (var item in dropDown.Items.OfType<ToolStripMenuItem>())
-                item.Padding = new Padding(0, 3, 0, 3);
+            foreach (var part in OpenLists.Select(l => l.Template?.FindName("List", l) as FrameworkElement).Prepend(Menu))
+                if (part != null && PresentationSource.FromVisual(part) != null)
+                    yield return new Rect(part.PointToScreen(default), part.PointToScreen(new Point(part.ActualWidth, part.ActualHeight)));
         }
 
-        private static Bitmap Dot(Color color)
+        [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+
+        private static Separator Line()
         {
-            var bitmap = new Bitmap(16, 16);
-            using var g = Graphics.FromImage(bitmap);
-            using var brush = new SolidBrush(color);
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            g.FillEllipse(brush, 4, 4, 8, 8);
-            return bitmap;
+            var line = new Separator();
+            line.SetResourceReference(FrameworkElement.StyleProperty, "MenuSeparator");
+            return line;
         }
 
-        private void OnClick(ToolStripMenuItem item, Action action) => item.Click += (_, __) => { action(); Refresh(); };
+        private static void Show(UIElement line, bool on) => line.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
 
-        private ToolStripMenuItem Command(string name, string text, Action action)
+        private MenuLine Command(string key, string text, Action action, bool clicksToo = false)
         {
-            var item = new ToolStripMenuItem(text) { Name = name };
-            OnClick(item, action);
+            var item = new MenuLine(key, text) { ClicksToo = clicksToo };
+            item.Click += (_, e) => { if (!ReferenceEquals(e.Source, item)) return; action(); Refresh(); };      // not a click in its list
             return item;
         }
 
-        /// <summary>An item that opens a window: the menu gets out of its way first.</summary>
-        private ToolStripMenuItem Window(string name, string text, Action action)
+        /// <summary>How tiles are arranged, in one click also from a bar or text. The same choice as "Arrange" in the menu of the overlay.</summary>
+        private void AddShapes(MenuLine tiles, Func<MenuState, (ShowAs? ShowAs, LayoutShape? Shape)> now)
         {
-            var item = new ToolStripMenuItem(text) { Name = name };
-            item.Click += (_, __) => { Close(); action(); };
+            _updates.Add(_ => tiles.Value = "");
+            foreach (var (name, shape) in OverlayPanel.Shapes)
+            {
+                var item = Command($"{tiles.Key}.{shape}", name, () => _actions.ArrangeTiles?.Invoke(shape, _overlay));
+                _updates.Add(s => { item.IsChecked = now(s) == (ShowAs.Tiles, shape); if (item.IsChecked) tiles.Value = name; });
+                tiles.Items.Add(item);
+            }
+        }
+
+        /// <summary>A line that opens a window: the menu gets out of its way first.</summary>
+        private MenuLine Window(string key, string text, Action action, bool clicksToo = false)
+        {
+            var item = new MenuLine(key, text) { ClicksToo = clicksToo };
+            item.Click += (_, e) => { if (!ReferenceEquals(e.Source, item)) return; Close(); action(); };      // not a click in its list
             return item;
         }
+
+        /// <summary>A line by its key; there is no other way to find one, as a key may have a dot.</summary>
+        public MenuLine Item(string key) => All(Menu).First(l => l.Key == key);
+
+        private static IEnumerable<MenuLine> All(ItemsControl of) => of.Items.OfType<MenuLine>().SelectMany(l => All(l).Prepend(l));
 
         private int _presetsShown;
 
         /// <summary>The presets, a line, and the user's own layouts.</summary>
-        private void UpdateLayouts(ValueMenuItem layouts, MenuState state)
+        private void UpdateLayouts(MenuLine layouts, MenuState state)
         {
-            var items = layouts.DropDownItems;
-            if (_presetsShown != state.PresetCount || !items.OfType<ToolStripMenuItem>().Select(i => i.Text).SequenceEqual(state.CustomNames.Select(Plain)))
+            var items = layouts.Items;
+            if (_presetsShown != state.PresetCount || !items.OfType<MenuLine>().Select(i => i.Text).SequenceEqual(state.CustomNames))
             {
                 _presetsShown = state.PresetCount;
-                var old = items.Cast<ToolStripItem>().ToArray();
                 items.Clear();
-                foreach (var item in old) item.Dispose();
                 for (int i = 0; i < state.CustomNames.Count; i++)
                 {
                     int index = i;
-                    if (i == state.PresetCount && i > 0) items.Add(new ToolStripSeparator());
-                    items.Add(Command("custom." + index, Plain(state.CustomNames[index]), () => _actions.SetCustom(index)));
+                    if (i == state.PresetCount && i > 0) items.Add(Line());
+                    items.Add(Command("custom." + index, state.CustomNames[index], () => _actions.SetCustom(index)));
                 }
             }
-            foreach (var (item, i) in items.OfType<ToolStripMenuItem>().Select((item, i) => (item, i))) item.Checked = i == state.ActiveCustom;
+            foreach (var (item, i) in items.OfType<MenuLine>().Select((item, i) => (item, i))) item.IsChecked = i == state.ActiveCustom;
             layouts.Value = state.ActiveCustom >= 0 && state.ActiveCustom < state.CustomNames.Count ? state.CustomNames[state.ActiveCustom] : "";
         }
     }

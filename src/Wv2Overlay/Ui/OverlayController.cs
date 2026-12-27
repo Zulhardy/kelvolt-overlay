@@ -104,7 +104,9 @@ namespace Wv2Overlay.Ui
                 HideOverlay: HideOverlay,
                 RemoveOverlay: RemoveOverlay,
                 Readings: OpenReadings,
-                NewOverlay: piece => AddOverlay(piece ?? _vm.Custom.NewPiece)));
+                NewOverlay: piece => AddOverlay(piece ?? _vm.Custom.NewPiece),
+                SettingsPage: page => { OpenSettings(page); if (_question == null) _editor?.ShowPage(page); },
+                ArrangeTiles: ArrangeTiles));
 
             _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, AddOverlay = AddOverlay, OpenSettings = OpenEditor, KeepPlace = _window.KeepPlace, SetUpFps = SetUpFps,
                 RemoveReading = id => { _window.Pieces.RemoveReading(id, _window.Pointer()); SaveNow(); } };
@@ -119,7 +121,8 @@ namespace Wv2Overlay.Ui
                 _editor?.ShowSetting(setting);
             };
 
-            _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true, ContextMenuStrip = _menu.Strip };
+            _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true };
+            _tray.MouseUp += (_, e) => { if (e.Button == MouseButtons.Right) _menu.ShowFromTray(Cursor.Position); };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
 
             _window.SetPanelOpacity(_opacity);
@@ -130,8 +133,8 @@ namespace Wv2Overlay.Ui
             _vm.PinSource = initial.PinSource;
             _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.PinSource)) SaveNow(); };
             ApplyClickThrough();
-            _menu.Strip.Opened += (_, __) => _window.Pieces.SetMenuOpen(true);
-            _menu.Strip.Closed += (_, __) => _window.Pieces.SetMenuOpen(false);
+            _menu.Opened += () => _window.Pieces.SetMenuOpen(true);
+            _menu.Closed += () => _window.Pieces.SetMenuOpen(false);
             _window.MenuRequested += id => _menu.ShowAt(Cursor.Position, id == null ? null : (id, _vm.Custom.TitleOf(id)), _vm.Custom.ShowsPieces ? _vm.Custom.ActivePiece : 0);
 
             _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -422,7 +425,7 @@ namespace Wv2Overlay.Ui
             if (HidesHeader)
             {
                 _reveal.Wake = TimeSpan.FromSeconds(_wakeSeconds);
-                bool held = _vm.IsEditing || _window.Pieces.IsDragging || _menu.Strip.Visible;
+                bool held = _vm.IsEditing || _window.Pieces.IsDragging || _menu.IsOpen;
                 bool keep = held || _countdown.Active || KeepsTitle(now);   // the countdown is in the top row
                 bool was = _reveal.Shown;
                 bool resting = _window.Pieces.IsUnder(pt);
@@ -912,8 +915,8 @@ namespace Wv2Overlay.Ui
 
         private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShownByAll, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1,
-            _vm.Custom.PieceCount < 2 ? null : Enumerable.Range(0, _vm.Custom.PieceCount).Select(p => new OverlayState(_vm.Custom.IsHidden(p), _vm.Custom.CanHide(p), _vm.Custom.FormatOf(p).ShowAs)).ToList(),
-            HeldBySettings: _editor != null && _vm.KeepShown, CanAdd: _vm.Custom.CanAddPiece);
+            _vm.Custom.PieceCount < 2 ? null : Enumerable.Range(0, _vm.Custom.PieceCount).Select(p => new OverlayState(_vm.Custom.IsHidden(p), _vm.Custom.CanHide(p), _vm.Custom.FormatOf(p).ShowAs, _vm.Custom.FormatOf(p).Shape)).ToList(),
+            HeldBySettings: _editor != null && _vm.KeepShown, CanAdd: _vm.Custom.CanAddPiece, Shape: _vm.Custom.ShapeOfAll);
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
         private bool WaitsForAnswer()
@@ -997,6 +1000,14 @@ namespace Wv2Overlay.Ui
             Notice?.Close();
             Notice = null;
         }
+
+        /// <summary>Tiles in this arrangement, for one overlay or for all of them, also when it was a bar or text.</summary>
+        private void ArrangeTiles(LayoutShape shape, int? piece) => ChangeLayout(() =>
+        {
+            var layout = _vm.Custom;
+            if (piece is { } one) { layout.SetShowAs(one, ShowAs.Tiles); layout.SetShape(one, shape); }
+            else { layout.ShowAllAs(ShowAs.Tiles); layout.ArrangeAll(shape); }
+        });
 
         /// <summary>From the menu: the overlay it was opened on, or all of them from the tray icon. With Settings open it is one more change to save there.</summary>
         public void ShowLayoutAs(ShowAs what, int? piece = null) => ChangeLayout(() =>

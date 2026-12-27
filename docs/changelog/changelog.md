@@ -11,6 +11,16 @@
 - The preview shows the alerts as large as they are on the screen, and scrolls when they do not fit.
 - **Use for all readings** also copies the size.
 
+## 2026-12-27 — New right-click menu
+
+### Added
+- Point at **Settings** in the right-click menu and its pages slide out: **Layout**, **Appearance**, **Alerts** and **Controls**. A click on **Settings** itself opens Settings as before.
+- Point at **Tiles** under **Show as** in that menu to choose **Grid**, **Column**, **Row** or **Freeform**. It works from a bar or text too, in one click.
+
+### Changed
+- The right-click menu, also that of the tray icon, has the look of the other menus and is dark or light as they are.
+- The layout in use has a tick instead of a dot.
+
 ## 2026-12-27 — Light menus
 
 ### Added

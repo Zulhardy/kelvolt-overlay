@@ -475,6 +475,75 @@
         </Setter>
     </Style>
 
+    <!-- The right-click menu, and the lists that slide out of its lines. -->
+    <Style x:Key="LineMenu" TargetType="ContextMenu">
+        <Setter Property="Background" Value="{DynamicResource Back}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Edge}"/>
+        <Setter Property="MinWidth" Value="292"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="5">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </ScrollViewer>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="MenuSeparator" TargetType="Separator">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Separator"><Border Height="1" Margin="-5,4" Background="{DynamicResource Edge}"/></ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="MenuLine" TargetType="ui:MenuLine">
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:MenuLine">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Row" MinHeight="31" CornerRadius="5" Padding="10,0">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Left" Width="16" Margin="0,0,8,0">
+                                    <TextBlock x:Name="Tick" Text="&#x2713;" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Hidden"/>
+                                    <Ellipse x:Name="DotMark" Width="8" Height="8" Fill="{DynamicResource Secondary}" Visibility="Hidden"/>
+                                </Grid>
+                                <TextBlock x:Name="Arrow" DockPanel.Dock="Right" Text="&#x203A;" FontSize="16" Margin="10,-3,0,0" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                <TextBlock x:Name="Now" DockPanel.Dock="Right" Text="{TemplateBinding Value}" Margin="24,0,0,0" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{TemplateBinding Text}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
+                        <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right" HorizontalOffset="2" VerticalOffset="-6"
+                               AllowsTransparency="True" Focusable="False">
+                            <Border x:Name="List" Background="{DynamicResource Back}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="8" Padding="5" MinWidth="180">
+                                <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Value" Value=""><Setter TargetName="Now" Property="Visibility" Value="Collapsed"/></Trigger>
+                        <Trigger Property="HasItems" Value="True"><Setter TargetName="Arrow" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="Dot" Value="False"><Setter TargetName="DotMark" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="Dot" Value="True">
+                            <Setter TargetName="DotMark" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="DotMark" Property="Fill" Value="{DynamicResource Good}"/>
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Row" Property="Opacity" Value="0.45"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="ComboBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource Text}"/>
         <Setter Property="Template">

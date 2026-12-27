@@ -22,7 +22,7 @@ The pictures show example readings.
 - **Resize:** drag any edge or corner; text and tiles scale. The overlay always stays inside the screen.
 - **Lock:** click the padlock, or press **Ctrl+Alt+L**. Clicks then pass through to the game. Unlock it the same way, or from the tray icon.
 - **Hide or show:** left-click the tray icon, or press **Ctrl+Alt+O**.
-- **Menu:** right-click the overlay or the tray icon. It has the connection status, **Layout**, hide/show, **Lock overlay**, **Alert mode**, **Readings…**, **Settings…**, **Help**, **Reset position and size** and **Quit**. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
+- **Menu:** right-click the overlay or the tray icon. It has the connection status, **Layout**, hide/show, **Lock overlay**, **Alert mode**, **Readings…**, **Settings**, **Help**, **Reset position and size** and **Quit**. Point at **Settings** and its pages slide out: **Layout**, **Appearance**, **Alerts** and **Controls**. Under **Show as**, point at **Tiles** to choose **Grid**, **Column**, **Row** or **Freeform**, also when the overlay is a bar or text now. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
 
 ### The title bar
 
@@ -69,7 +69,7 @@ shows **WireView Pro 2** if it finds a WireView within a few seconds, otherwise 
 
 ### Making your own
 
-Right-click the overlay and choose **Settings…**. In the **Layout** menu:
+Right-click the overlay and choose **Settings**. In the **Layout** menu:
 
 - **New**, **Duplicate**, **Delete** and **Rename** manage your layouts. The three presets cannot be renamed or deleted, but you can change them, and **Restore preset** puts one back.
 - **Start from a ready-made layout** has **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
@@ -179,7 +179,7 @@ same again, use **Show as** and **Arrange** in the **Layout** menu in Settings.
 
 All of these are in the **Appearance** menu in Settings.
 
-- **Menu colours** makes the menus **Dark** or **Light**. **Same as Windows** (the default) follows the colour Windows has for apps, also when you change it there. The sun or moon at the top right of Settings switches between light and dark in one click. The overlay itself stays dark, and so does the right-click menu for now.
+- **Menu colours** makes the menus **Dark** or **Light**. **Same as Windows** (the default) follows the colour Windows has for apps, also when you change it there. The sun or moon at the top right of Settings switches between light and dark in one click. The overlay itself stays dark.
 - **Background opacity** and **Tile opacity** fade the panel and the tiles separately. They are global; a single tile or overlay can have its own, and the round arrow beside it goes back to the global setting.
 - **Fade all tiles' text and bars** fades those too. Without it they stay solid.
 - **Style** shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft light around meters and lines).
