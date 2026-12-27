@@ -95,7 +95,7 @@ every overlay have an outline and can be moved on the screen, also when the over
 - Drag a tile from another overlay into this one to bring it here. Click a tile in another overlay and the menu goes there.
 - Drag a tile past the side of a grid and the grid grows. Further away it becomes its own overlay.
 - **Show as** and **Arrange** in the menu are for this overlay only. **Freeform** lets you place its tiles anywhere and drag any side or corner of a tile for any size. Drag a tile between or over others and they make way for it; move on and they go back. In a **Grid** a tile stays where you let it go, also below another or with a gap beside it; let go on another tile, the two change places. A grid is remembered while the overlay is something else, and comes back when you choose **Grid** again. While the menu is open there is extra room around the tiles, so a tile is easy to take hold of; drag the corner of the overlay itself, further out, to size all of it.
-- With several overlays, move a grid to the left or right side of the screen and KelVolt asks whether to switch to a column. Move it away and the grid comes back.
+- Move tiles that are beside each other, in a **Grid**, **Row** or **Freeform**, to the left or right side of the screen and KelVolt asks **Switch to Column?** Move them away and they are as before. Tick **Do not ask again** to keep your answer; **At a side of the screen** in the menu of an overlay (**Ask**, **Column** or **Stay**, for every overlay) changes it.
 - Click a tile for its own menu. **‹ Back** returns.
 - **Settings**, at the bottom of the menu, opens the settings for all overlays, as the gear in the title bar does.
 
@@ -123,7 +123,8 @@ Point at the overlay, click the wrench beside it and then **Readings**. Or right
 
 ![The menu beside the overlay with Readings open: the readings that are on at the top, the others in categories below](../images/readings-menu.png)
 
-- **On this overlay**, at the top, has the readings it shows. The switch takes one off, the bell watches it in [alert mode](#alert-mode), and the small wrench, or the name, opens its own menu. Beside the name is its category: switch it off and that category opens, with the reading lit up in it. The last reading stays.
+- **Connector**, at the very top, says whose connector readings you see: your WireView's or your graphics card's. With both, the WireView is used until you pick the card. The choice is kept.
+- **On this overlay** has the readings it shows. The switch takes one off, the bell watches it in [alert mode](#alert-mode), and the small wrench, or the name, opens its own menu. Beside the name is its category: switch it off and that category opens, with the reading lit up in it. The last reading stays.
 - **More readings** has the rest in five categories. Click one to open it and switch a reading on. With several overlays, a reading that is in another one says so, and switching it on moves it here.
 - **Where readings come from**, at the bottom, is a link to the **Controls** menu in Settings, with the pin source, the GPU tool and **Undo FPS setup**.
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-28 — The move hint, the connector and columns
+
+### Added
+- A **Connector** drop-down at the top of the list of readings: the WireView or the graphics card, the same choice as **Pin source**. It can be picked when you have both.
+- **Switch to Column?** has **Do not ask again**. **At a side of the screen** in the menu of an overlay (**Ask**, **Column**, **Stay**) changes the answer.
+
+### Changed
+- After **Save and deploy**, a small moving picture shows that you rest the pointer on the overlay, a bar appears, and you drag it.
+- With a WireView in use, its readings and the connector's are one group, **WireView readings**. With the card as the source, the group carries the card's name.
+- **Switch to Column?** is asked for tiles in **Row** and **Freeform** too, and for a layout of one overlay.
+
 ## 2026-12-27 — First run and the board
 
 ### Added

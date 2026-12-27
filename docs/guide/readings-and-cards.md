@@ -18,6 +18,8 @@ What KelVolt can show, where each reading comes from, and which devices work.
 | CPU and RAM | CPU Load, CPU Clock, System RAM (in use), System RAM Clock | Windows |
 | Game performance | FPS, Frame Time, 1% Low, 0.1% Low | Windows, after a one-time permission |
 
+With a WireView in use, the list of readings has all of the first two rows together as **WireView readings**. With the card as the source, the first row is listed under the card's name. The **Connector** drop-down at the top of that list picks between them when you have both.
+
 - **Pin colours:** blue normally, yellow above 9.5 A, red above 10 A.
 - **System RAM Clock** is the speed the memory is set to, in MT/s as in Task Manager. It does not change while the PC runs.
 - **FPS:** until it has its permission the overlay says **Set up FPS**. Click it to start.
