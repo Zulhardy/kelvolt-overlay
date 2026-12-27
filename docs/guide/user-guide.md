@@ -85,7 +85,7 @@ Right-click the overlay and choose **Settings**, or click the gear. The **Overla
 
 ### Arranging the tiles
 
-Point at an overlay and click the wrench beside it, or right-click it and choose its settings. With several overlays the wrench is on
+Point at an overlay and click the overlay's settings button beside it, or right-click it and choose its settings. With several overlays the button is on
 the overlay's number: click the number. The **bin** below removes that overlay, after asking. While that menu is open, the tiles of
 every overlay have an outline and can be moved on the screen, also when the overlay is locked. The blue frame shows which overlay the menu is about.
 
@@ -106,7 +106,7 @@ Changes are saved at once. **Undo** puts back everything changed since the menu 
 Settings opens as a normal window, called **KelVolt**. It is in the taskbar, and you can minimize, maximize and resize it. Its **X** closes only the window; the app stays by the clock.
 While it is minimized it does not hold the overlay on screen, so **Alert mode** can hide the overlay again.
 
-To take a reading off a layout with the keyboard, click the wrench beside the overlay, click the tile, and press **Del**. **Undo** puts it back.
+To take a reading off a layout with the keyboard, click the overlay's settings button, click the tile, and press **Del**. **Undo** puts it back.
 
 ### Saving
 
@@ -119,13 +119,13 @@ To take a reading off a layout with the keyboard, click the wrench beside the ov
 
 ## Choosing readings
 
-Point at the overlay, click the wrench beside it and then **Readings**. Or right-click the overlay or the tray icon and choose
+Point at the overlay, click the overlay's settings button and then **Readings**. Or right-click the overlay or the tray icon and choose
 **Readings…**, which opens the same menu with the list already open.
 
 ![The menu beside the overlay with Readings open: the readings that are on at the top, the others in categories below](../images/readings-menu.png)
 
 - **Connector**, at the very top, says whose connector readings you see: your WireView's or your graphics card's. With both, the WireView is used until you pick the card. The choice is kept.
-- **On this overlay** has the readings it shows. The switch takes one off, the bell watches it in [alert mode](#alert-mode), and the small wrench, or the name, opens its own menu. Beside the name is its category: switch it off and that category opens, with the reading lit up in it. The last reading stays.
+- **On this overlay** has the readings it shows. The switch takes one off, the bell watches it in [alert mode](#alert-mode), and the reading's own settings button, or its name, opens its menu. Beside the name is its category: switch it off and that category opens, with the reading lit up in it. The last reading stays.
 - **More readings** has the rest in five categories. Click one to open it and switch a reading on. With several overlays, a reading that is in another one says so, and switching it on moves it here.
 - **Where readings come from**, at the bottom, is a link to the **Controls** menu in Settings, with the pin source, the GPU tool and **Undo FPS setup**.
 
@@ -176,15 +176,15 @@ A layout can be split into up to four overlays, each in its own place and size, 
 
 ![A game with three overlays: FPS, 1% low and frame time at the top, graphics card readings at the left and processor readings at the right](../images/overlay-separate.png)
 
-- **New overlay:** click the wrench beside an overlay and then **New overlay**, or right-click it or the tray icon and choose **New overlay…**. A box shows where it goes. Switch on the readings you want in it; one from another overlay moves over. Without any reading, no overlay is made.
-- **Split by dragging:** open the menu of the overlay with the wrench beside it and drag a tile far away from the others. It becomes an overlay of its own.
+- **New overlay:** click an overlay's settings button and then **New overlay**, or right-click it or the tray icon and choose **New overlay…**. A box shows where it goes. Switch on the readings you want in it; one from another overlay moves over. Without any reading, no overlay is made.
+- **Split by dragging:** open the menu of the overlay with its settings button and drag a tile far away from the others. It becomes an overlay of its own.
 - **Combine:** drop one overlay on another by its **Move** handle and click **Yes**. It takes the look of the one it lands on. Or right-click and choose **Combine into one overlay**.
 - **Move a reading:** open the menu of the overlay you want it in, click **Readings** and switch it on there. Or use the numbers in the menu of the reading.
 - **Hide:** right-click an overlay and choose **Hide overlay 2**. It keeps its place. **Show overlay 2**, in the same menu or that of the tray icon, brings it back.
 - **Remove:** right-click and choose **Remove overlay 2**. Its readings leave the layout with it. **Hide** and **Remove** are also at the top of the menu of an overlay. KelVolt asks first, and **Undo** puts it back.
 - **Monitors:** when a monitor is switched off, its overlays come to one that is left, and go back when it returns.
 
-**Its own look:** click the wrench beside an overlay, or right-click it and choose **Overlay 2 settings**. There you change its
+**Its own look:** click an overlay's settings button, or right-click it and choose **Overlay 2 settings**. There you change its
 background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles.
 
 ## Appearance
