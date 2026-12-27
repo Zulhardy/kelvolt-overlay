@@ -32,10 +32,11 @@ for half a second, without moving it or pressing a button, to bring it back. To 
 
 Drag **Move** at its left end to move the overlay. It is there whenever the overlay is unlocked or its menu is open.
 
-Its icons work even while the overlay is locked:
+At its right end are the buttons, with the **X** at the far right. They work even while the overlay is locked:
 
 | Icon | What it does |
 |---|---|
+| **Gear** | Opens the [KelVolt window](#the-kelvolt-window) |
 | **Bell** | Switches [alert mode](#alert-mode) on or off. Yellow is on |
 | **Eye** | Hides the overlay. A small eye stays at the top left of the screen; click it to bring the overlay back |
 | **Padlock** | Locks or unlocks. Solid yellow and closed is locked, dark and open is not |
@@ -69,12 +70,12 @@ shows **WireView Pro 2** if it finds a WireView within a few seconds, otherwise 
 
 ### Making your own
 
-Right-click the overlay and choose **Settings**. In the **Layout** menu:
+Right-click the overlay and choose **Settings**, or click the gear. The **Overlays** page lists your layouts, with a tick by the one in use. Click another to switch to it.
 
-- **New**, **Duplicate**, **Delete** and **Rename** manage your layouts. The three presets cannot be renamed or deleted, but you can change them, and **Restore preset** puts one back.
-- **Start from a ready-made layout** has **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
+- **Rename**, **Duplicate** and **Delete** are in the row of the layout in use. The three presets cannot be renamed or deleted, but you can change them, and **Restore preset** puts one back.
+- **Create overlay** has **New**, for an empty one, and **Start from a ready-made layout**, with **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
 - **Show as** switches every overlay between **Tiles**, **Bar** and **Text line**.
-- **Arrange** puts all of them in a **Grid**, a **Column** or a **Row**.
+- **Arrange** puts all of them in a **Grid**, a **Column** or a **Row**, or **Freeform**, where each tile goes anywhere.
 
 Settings is for all overlays at once. When they differ it says so, and a click makes them the same. For just one, use its own menu.
 
@@ -96,6 +97,13 @@ every overlay have an outline and can be moved on the screen, also when the over
 - **Settings**, at the bottom of the menu, opens the settings for all overlays, as the gear in the title bar does.
 
 Changes are saved at once. **Undo** puts back everything changed since the menu opened, and **Done** closes it.
+
+### The KelVolt window
+
+Settings opens as a normal window, called **KelVolt**. It is in the taskbar, and you can minimize, maximize and resize it. Its **X** closes only the window; the app stays by the clock.
+While it is minimized it does not hold the overlay on screen, so **Alert mode** can hide the overlay again.
+
+To take a reading off a layout with the keyboard, click the wrench beside the overlay, click the tile, and press **Del**. **Undo** puts it back.
 
 ### Saving
 
@@ -173,7 +181,7 @@ A layout can be split into up to four overlays, each in its own place and size, 
 
 **Its own look:** click the wrench beside an overlay, or right-click it and choose **Overlay 2 settings**. There you change its
 background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles. To make them all the
-same again, use **Show as** and **Arrange** in the **Layout** menu in Settings.
+same again, use **Show as** and **Arrange** in the **Overlays** menu in Settings.
 
 ## Appearance
 

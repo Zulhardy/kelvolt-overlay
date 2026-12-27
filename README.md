@@ -54,6 +54,8 @@ We are still working on these. **They are not in the download yet.** The latest 
 - **More hardware.** See the current in each wire with a WireView II, or with some ASUS ROG and Cooler Master cards ([which ones](docs/guide/readings-and-cards.md#which-wireviews-and-cards-work)). We have not tried these on real devices yet. There is also a new reading for the graphics card's fans.
 - **A new look for the menus**, like the settings in Windows 11.
 - **Easier help.** The Help page has a search box and moving pictures.
+- **Settings is a normal window** that you can minimize and maximize, with your layouts in a list.
+- **A tidier title bar**, with the X at the far right as in other Windows apps.
 - **Fixes.** Readings that stop come back by themselves. Overlays go back to their place on a second monitor.
 
 ## Learn more
