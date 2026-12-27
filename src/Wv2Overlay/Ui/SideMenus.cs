@@ -149,6 +149,7 @@ namespace Wv2Overlay.Ui
             _beside = overlay;
             _changing = true;
             SideMenu menu;
+            bool another = Current != null;
             try { Current?.Close(); menu = make(); }
             finally { _changing = false; }
             menu.UseUndo(new UndoPoint(_overlay, _options, KeepPlace?.Invoke()));
@@ -179,6 +180,7 @@ namespace Wv2Overlay.Ui
             };
             menu.Moved += () => _chosen = new Point(menu.Left, menu.Top);
             menu.Open(overlay, _part, at ?? _chosen);
+            menu.Arrive(!another ? 0 : menu is ReadingPanel ? 1 : -1);
             Changed?.Invoke();
         }
 

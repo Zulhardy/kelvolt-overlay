@@ -19,6 +19,7 @@ namespace Wv2Overlay.Ui
         [ThreadStatic] private static bool _light;
         [ThreadStatic] private static List<WeakReference<LiveColours>>? _inUse;
         [ThreadStatic] private static Action? _changed;
+        [ThreadStatic] private static List<Window>? _open;
 
         public static bool IsLight => _light;
 
@@ -31,7 +32,7 @@ namespace Wv2Overlay.Ui
             if (_light == light) return;
             _light = light;
             var now = Load();
-            foreach (var colours in Living()) colours.MergedDictionaries[0] = now;
+            Motion.CrossFade(_open ?? new(), () => { foreach (var colours in Living()) colours.MergedDictionaries[0] = now; });
             _changed?.Invoke();
         }
 
@@ -70,8 +71,8 @@ namespace Wv2Overlay.Ui
             if (!window.AllowsTransparency) window.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "Back");
             if (window.AllowsTransparency) return;      // draws its own edge
             void Frame() => Paint(new WindowInteropHelper(window).Handle);
-            window.SourceInitialized += (_, __) => { Frame(); Changed += Frame; };
-            window.Closed += (_, __) => Changed -= Frame;
+            window.SourceInitialized += (_, __) => { Frame(); Changed += Frame; (_open ??= new()).Add(window); };
+            window.Closed += (_, __) => { Changed -= Frame; _open?.Remove(window); };
         }
 
         /// <summary>A colour of the menus for its text, also when they change from dark to light.</summary>

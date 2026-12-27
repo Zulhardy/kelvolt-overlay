@@ -90,7 +90,7 @@ namespace Wv2Overlay.Ui
 
         public void Open(bool open)
         {
-            _body.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            Motion.Fold(_body, open);
             _arrow.IsOpen = open;
         }
 

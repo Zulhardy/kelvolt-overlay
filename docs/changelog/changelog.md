@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27 — Menus that move like those of Windows 11
+
+### Changed
+- The right-click menu and its lists slide open. A page of Settings rises into place while the blue mark glides to its name. The menu beside an overlay grows open, and the menu of a reading comes in from the right.
+- What you fold open slides out from under its line, switches and choices glide, and changing between dark and light fades over.
+- What you click counts at once; nothing waits for a movement. With **Animation effects** off in Windows, nothing moves.
+
 ## 2026-12-27 — Resize the alerts in their preview
 
 ### Added

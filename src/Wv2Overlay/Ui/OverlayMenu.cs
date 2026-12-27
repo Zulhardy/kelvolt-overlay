@@ -153,10 +153,18 @@ namespace Wv2Overlay.Ui
             Menu.Items.Add(Line());
             Menu.Items.Add(Window("quit", "Quit", _actions.Quit));
 
-            Menu.Opened += (_, __) => { if (IsOpen) { _watch.Start(); Opened?.Invoke(); } };
+            Menu.Opened += (_, __) =>
+            {
+                if (!IsOpen) return;
+                if (System.Windows.Media.VisualTreeHelper.GetChildrenCount(Menu) > 0 && System.Windows.Media.VisualTreeHelper.GetChild(Menu, 0) is FrameworkElement lines) Motion.SlideOpen(lines);
+                Fades(Motion.On);
+                _watch.Start();
+                Opened?.Invoke();
+            };
             Menu.Closed += (_, __) =>
             {
                 if (IsOpen) return;      // opened again somewhere else
+                Fades(false);
                 _watch.Stop();
                 (_reading, _overlay) = (null, null);
                 Closed?.Invoke();
@@ -170,6 +178,12 @@ namespace Wv2Overlay.Ui
             };
             _watch.Tick += (_, __) => Watch();
             Refresh();
+        }
+
+        /// <summary>It slides open by itself, so Windows' own fade is only for closing (see App.xaml).</summary>
+        private void Fades(bool on)
+        {
+            if (Menu.Parent is System.Windows.Controls.Primitives.Popup popup) popup.PopupAnimation = on ? System.Windows.Controls.Primitives.PopupAnimation.Fade : System.Windows.Controls.Primitives.PopupAnimation.None;
         }
 
         public void Refresh()

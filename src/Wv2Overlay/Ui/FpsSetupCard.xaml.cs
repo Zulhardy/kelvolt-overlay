@@ -53,7 +53,7 @@ namespace Wv2Overlay.Ui
 
         private void ShowWhy(bool open)
         {
-            WhyText.Visibility = When(open);
+            Motion.Fold(WhyText, open);
             WhyMark.IsOpen = open;
         }
     }

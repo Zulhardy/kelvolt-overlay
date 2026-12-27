@@ -180,7 +180,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The numbers of the overlays, with the one the reading is in; there while there are several.</summary>
         public Border OverlayLine { get; }
-        public Border OverlayTrack { get; } = new Border();
+        public Border OverlayTrack { get; } = new GlidingTrack();
         public IReadOnlyList<Button> OverlayButtons => _overlays;
         private readonly List<Button> _overlays = new List<Button>();
 

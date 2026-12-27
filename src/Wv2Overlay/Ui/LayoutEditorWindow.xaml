@@ -28,7 +28,7 @@
             </DockPanel>
         </Border>
 
-        <Border DockPanel.Dock="Left" Width="190" Padding="8,12">
+        <ui:GlidingTrack Mark="Side" DockPanel.Dock="Left" Width="190" Padding="8,12">
             <DockPanel LastChildFill="False">
                 <RadioButton x:Name="NavAbout" x:FieldModifier="public" DockPanel.Dock="Bottom" Style="{StaticResource NavItem}" GroupName="Pages"
                              Content="About" Tag="{x:Static ui:IconArt.Info}" Checked="OnNav"/>
@@ -64,7 +64,7 @@
                     </StackPanel>
                 </StackPanel>
             </DockPanel>
-        </Border>
+        </ui:GlidingTrack>
 
         <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
             <Grid Margin="22,16,22,12">
@@ -163,13 +163,13 @@
                             </ui:SettingLine>
                             <ui:SettingLine x:Name="ArrangeLine" x:FieldModifier="public" Icon="{x:Static ui:IconArt.Layout}">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                    <ui:GlidingTrack DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                         <StackPanel Orientation="Horizontal">
                                             <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Width="60" Click="OnShape"/>
                                             <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Width="66" Click="OnShape"/>
                                             <Button x:Name="ShapeRow" Content="Row" Tag="Row" Width="60" Click="OnShape"/>
                                         </StackPanel>
-                                    </Border>
+                                    </ui:GlidingTrack>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="Arrange"/>
                                         <TextBlock x:Name="ArrangeNote" x:FieldModifier="public" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}"/>
@@ -195,13 +195,13 @@
                     <Border Style="{StaticResource CardBox}">
                         <ui:SettingLine Icon="{x:Static ui:IconArt.Sun}">
                             <DockPanel>
-                                <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                <ui:GlidingTrack DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                     <StackPanel Orientation="Horizontal">
                                         <Button x:Name="ColoursWindows" x:FieldModifier="public" Content="Same as Windows" Tag="0" Width="126" Click="OnColours"/>
                                         <Button x:Name="ColoursDark" x:FieldModifier="public" Content="Dark" Tag="1" Width="62" Click="OnColours"/>
                                         <Button x:Name="ColoursLight" x:FieldModifier="public" Content="Light" Tag="2" Width="62" Click="OnColours"/>
                                     </StackPanel>
-                                </Border>
+                                </ui:GlidingTrack>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="Menu colours"/>
                                     <TextBlock Text="The overlay stays dark" FontSize="12" Foreground="{DynamicResource Secondary}"/>
@@ -263,13 +263,13 @@
                         <StackPanel>
                             <ui:SettingLine Icon="{x:Static ui:IconArt.Palette}">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                    <ui:GlidingTrack DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                         <UniformGrid x:Name="LookChoices" Columns="3" Width="250" ToolTip="Flat is plain colour. Depth shades the tiles and meters. Glow shades them and adds a soft light around what is lit. Depth and Glow use more of your processor.">
                                             <Button x:Name="LookFlat" x:FieldModifier="public" Content="Flat" Tag="0" Click="OnLook"/>
                                             <Button x:Name="LookDepth" x:FieldModifier="public" Content="Depth" Tag="1" Click="OnLook"/>
                                             <Button x:Name="LookGlow" x:FieldModifier="public" Content="Glow" Tag="2" Click="OnLook"/>
                                         </UniformGrid>
-                                    </Border>
+                                    </ui:GlidingTrack>
                                     <StackPanel VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="Style"/>
@@ -281,13 +281,13 @@
                             </ui:SettingLine>
                             <ui:SettingLine Icon="{x:Static ui:IconArt.Bars}">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                    <ui:GlidingTrack DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                         <UniformGrid x:Name="MotionChoices" Columns="3" Width="250" ToolTip="Smooth moves the lines about 30 times a second. Balanced moves them half as often and uses less of your processor. Off moves them only when a new reading arrives.">
                                             <Button x:Name="MotionSmooth" x:FieldModifier="public" Content="Smooth" Tag="1" Click="OnMotion"/>
                                             <Button x:Name="MotionBalanced" x:FieldModifier="public" Content="Balanced" Tag="0" Click="OnMotion"/>
                                             <Button x:Name="MotionOff" x:FieldModifier="public" Content="Off" Tag="2" Click="OnMotion"/>
                                         </UniformGrid>
-                                    </Border>
+                                    </ui:GlidingTrack>
                                     <StackPanel VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="Graph motion"/>
@@ -320,13 +320,13 @@
                         <StackPanel>
                             <ui:SettingLine Icon="{x:Static ui:IconArt.Text}">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                    <ui:GlidingTrack DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                         <UniformGrid Columns="3" Width="150">
                                             <Button x:Name="Decimals1" x:FieldModifier="public" Content="1" Tag="1" Click="OnDecimals"/>
                                             <Button x:Name="Decimals2" x:FieldModifier="public" Content="2" Tag="2" Click="OnDecimals"/>
                                             <Button x:Name="Decimals3" x:FieldModifier="public" Content="3" Tag="3" Click="OnDecimals"/>
                                         </UniformGrid>
-                                    </Border>
+                                    </ui:GlidingTrack>
                                     <TextBlock Text="Decimals" VerticalAlignment="Center"/>
                                 </DockPanel>
                             </ui:SettingLine>
@@ -476,7 +476,7 @@
                             <StackPanel>
                                 <ui:SettingLine Icon="{x:Static ui:IconArt.Layout}">
                                     <DockPanel>
-                                        <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                        <ui:GlidingTrack DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                             <UniformGrid x:Name="AlertShowChoices" Columns="3" Width="300">
                                                 <Button x:Name="AlertEverything" x:FieldModifier="public" Content="Everything" Tag="0" Click="OnAlertShow" ToolTip="The whole overlay"/>
                                                 <Button x:Name="AlertTripped" x:FieldModifier="public" Content="The warning" Tag="1" Click="OnAlertShow"
@@ -484,7 +484,7 @@
                                                 <Button x:Name="AlertChosen" x:FieldModifier="public" Content="Plus chosen" Tag="2" Click="OnAlertShow"
                                                         ToolTip="The reading that needs attention and the others you pick"/>
                                             </UniformGrid>
-                                        </Border>
+                                        </ui:GlidingTrack>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="Show"/>
                                             <ui:InfoTip Of="{Binding ElementName=AlertShowChoices}"/>
@@ -502,7 +502,7 @@
                                 </ui:SettingLine>
                                 <ui:SettingLine x:Name="AlertPlaceRow" x:FieldModifier="public" Icon="{x:Static ui:IconArt.Size}">
                                     <DockPanel>
-                                        <Border DockPanel.Dock="Right" Style="{StaticResource Segments}">
+                                        <ui:GlidingTrack DockPanel.Dock="Right" Style="{StaticResource Segments}">
                                             <UniformGrid x:Name="AlertPlaceChoices" Columns="4" Width="340">
                                                 <Button x:Name="PlaceLeft" x:FieldModifier="public" Content="Top left" Tag="0" Click="OnAlertPlace" ToolTip="Several alerts line up from left to right"/>
                                                 <Button x:Name="PlaceCenter" x:FieldModifier="public" Content="Top centre" Tag="1" Click="OnAlertPlace" ToolTip="Several alerts stay centred"/>
@@ -511,7 +511,7 @@
                                                 <Button x:Name="PlaceOwn" x:FieldModifier="public" Content="My spot" Tag="3" Click="OnAlertPlace"
                                                         ToolTip="Shows a marker on your screen: drag it to where you want alerts to appear"/>
                                             </UniformGrid>
-                                        </Border>
+                                        </ui:GlidingTrack>
                                         <StackPanel VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="Where"/>
@@ -598,13 +598,13 @@
                             </ui:SettingLine>
                             <ui:SettingLine Icon="{x:Static ui:IconArt.Lock}">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource Segments}" VerticalAlignment="Center">
+                                    <ui:GlidingTrack DockPanel.Dock="Right" Style="{StaticResource Segments}" VerticalAlignment="Center">
                                         <UniformGrid Columns="3" Width="246">
                                             <Button x:Name="DoneAsks" x:FieldModifier="public" Content="Ask me" Tag="0" Click="OnLockWhenDone"/>
                                             <Button x:Name="DoneLocks" x:FieldModifier="public" Content="Lock it" Tag="1" Click="OnLockWhenDone"/>
                                             <Button x:Name="DoneLeaves" x:FieldModifier="public" Content="Don't lock" Tag="2" Click="OnLockWhenDone"/>
                                         </UniformGrid>
-                                    </Border>
+                                    </ui:GlidingTrack>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
                                         <TextBlock Text="When I click Done"/>
                                         <TextBlock Text="If the overlay is unlocked" FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap"/>

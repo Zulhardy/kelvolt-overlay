@@ -14,6 +14,7 @@ namespace Wv2Overlay.Ui
         private readonly TextBlock _title = new TextBlock { FontSize = 17, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly DockPanel _foot = new DockPanel { LastChildFill = false };
         private bool _placed;
+        private FrameworkElement? _inside;
 
         protected SideMenu()
         {
@@ -77,6 +78,7 @@ namespace Wv2Overlay.Ui
             all.Children.Add(foot);
             // not focusable: a focusable one keeps every press for itself, and the window could not be dragged
             all.Children.Add(Scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = settings });
+            _inside = all;
             var edge = new Border { BorderThickness = new Thickness(1), Child = all };
             edge.SetResourceReference(Border.BorderBrushProperty, "Edge");
             Content = edge;
@@ -190,6 +192,13 @@ namespace Wv2Overlay.Ui
             StayOnScreen();
         }
 
+        /// <summary>It just opened: by itself, or in the place of another menu that it comes after or goes back to.</summary>
+        internal void Arrive(int from)
+        {
+            if (_inside is not { } inside) return;
+            if (from == 0) Motion.GrowOpen(inside); else Motion.FromSide(inside, 60 * from);
+        }
+
         public void Place(Rect overlay, Rect part)
         {
             LimitHeight(part);
@@ -250,7 +259,7 @@ namespace Wv2Overlay.Ui
                 buttons.Add(button);
                 row.Children.Add(button);
             }
-            var track = new Border { Child = row };
+            var track = new GlidingTrack { Child = row };
             track.SetResourceReference(StyleProperty, "Segments");
             return track;
         }

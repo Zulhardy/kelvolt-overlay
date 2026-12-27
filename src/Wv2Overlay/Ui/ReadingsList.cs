@@ -159,7 +159,7 @@ namespace Wv2Overlay.Ui
             return card;
         }
 
-        private (Button Button, Border Card) Fold(string key, string title, UIElement inside, TextBlock more)
+        private (Button Button, Border Card) Fold(string key, string title, FrameworkElement inside, TextBlock more)
         {
             var mark = new OpenMark();
             DockPanel.SetDock(more, Dock.Right);
@@ -170,7 +170,7 @@ namespace Wv2Overlay.Ui
             void Show()
             {
                 mark.IsOpen = _open.Contains(key);
-                inside.Visibility = When(mark.IsOpen);
+                Motion.Fold(inside, mark.IsOpen);
                 AutomationProperties.SetName(button, title + (mark.IsOpen ? ", open" : ", closed"));
             }
             button.Click += (_, __) => { if (_openedFor == key) _openedFor = null; if (!_open.Remove(key)) _open.Add(key); Show(); };

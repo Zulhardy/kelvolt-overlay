@@ -47,8 +47,8 @@
                         <Border x:Name="Shade" Background="{DynamicResource Text}" Opacity="0" CornerRadius="5" IsHitTestVisible="False"/>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shade" Property="Opacity" Value="0.08"/></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Shade" Property="Opacity" Value="0.16"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shade" Property="ui:Motion.Shade" Value="0.08"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Shade" Property="ui:Motion.Shade" Value="0.16"/></Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource FocusRing}"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
                     </ControlTemplate.Triggers>
@@ -91,7 +91,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- A choice between a few options: grey buttons in one dark track, the chosen one lighter. -->
+    <!-- A choice between a few options: grey buttons in one dark GlidingTrack, which marks the chosen one lighter. -->
     <Style x:Key="Segment" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
@@ -99,7 +99,7 @@
         <Setter Property="Padding" Value="8,3"/>
     </Style>
     <Style x:Key="SegmentOn" TargetType="Button" BasedOn="{StaticResource Segment}">
-        <Setter Property="Background" Value="{DynamicResource Chosen}"/>
+        <Setter Property="ui:GlidingTrack.IsChosen" Value="True"/>
         <Setter Property="Foreground" Value="{DynamicResource Text}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
@@ -189,11 +189,11 @@
                 <ControlTemplate TargetType="ui:OpenMark">
                     <Border x:Name="Box" Background="{DynamicResource Track}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="5">
                         <Path x:Name="Arrow" Data="M 0,0 L 4,4 L 0,8" Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsOpen" Value="True">
-                            <Setter TargetName="Arrow" Property="Data" Value="M 0,0 L 4,4 L 8,0"/>
+                            <Setter TargetName="Arrow" Property="ui:Motion.Turn" Value="90"/>
                             <Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent}"/>
                             <Setter TargetName="Arrow" Property="Stroke" Value="{DynamicResource OnAccent}"/>
                         </Trigger>
@@ -387,6 +387,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="{DynamicResource Card}"/></Trigger>
                         <Trigger Property="IsChecked" Value="True">
+                            <Setter Property="ui:GlidingTrack.IsChosen" Value="True"/>
                             <Setter TargetName="Frame" Property="Background" Value="{DynamicResource Hover}"/>
                             <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource Accent}"/>
                             <Setter Property="Foreground" Value="{DynamicResource Text}"/>
@@ -507,6 +508,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ui:MenuLine">
                     <Grid Background="Transparent">
+                        <Border x:Name="Lit" CornerRadius="5" Background="{DynamicResource Hover}" Opacity="0"/>
                         <Border x:Name="Row" MinHeight="31" CornerRadius="5" Padding="10,0">
                             <DockPanel>
                                 <Grid DockPanel.Dock="Left" Width="16" Margin="0,0,8,0">
@@ -536,7 +538,7 @@
                             <Setter TargetName="DotMark" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="DotMark" Property="Fill" Value="{DynamicResource Good}"/>
                         </Trigger>
-                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Lit" Property="ui:Motion.Shade" Value="1"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Row" Property="Opacity" Value="0.45"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -620,7 +622,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Track" Property="Background" Value="{DynamicResource Accent}"/>
-                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                            <Setter TargetName="Knob" Property="ui:Motion.GlideX" Value="14"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Track" Property="Opacity" Value="0.45"/>
@@ -660,7 +662,7 @@
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsExpanded" Value="True"><Setter TargetName="Body" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsExpanded" Value="True"><Setter TargetName="Body" Property="ui:Motion.IsUnfolded" Value="True"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

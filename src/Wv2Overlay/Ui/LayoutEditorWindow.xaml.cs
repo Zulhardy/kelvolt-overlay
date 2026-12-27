@@ -176,13 +176,16 @@ namespace Wv2Overlay.Ui
         private void OnNav(object sender, RoutedEventArgs e)
         {
             CommitNames();   // a name still being typed counts, as it does when the window closes
+            var before = Page;
             foreach (var (page, body) in new (SettingsPage, FrameworkElement)[]
                 { (SettingsPage.Layout, PageLayout), (SettingsPage.Appearance, PageAppearance),
                   (SettingsPage.Alerts, PageAlerts), (SettingsPage.Controls, PageControls), (SettingsPage.Help, PageHelp), (SettingsPage.About, PageAbout) })
             {
                 bool shown = NavFor(page) == sender;
                 body.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
-                if (shown) Page = page;
+                if (!shown) continue;
+                Page = page;
+                if (IsLoaded && page != before) Motion.RiseIn(body);
             }
             PageScroll.ScrollToTop();
             SyncSpot();
@@ -543,7 +546,7 @@ namespace Wv2Overlay.Ui
         private void OnRepeatOpen(object sender, RoutedEventArgs e)
         {
             RepeatMark.IsOpen = RepeatBody.Visibility != Visibility.Visible;
-            RepeatBody.Visibility = RepeatMark.IsOpen ? Visibility.Visible : Visibility.Collapsed;
+            Motion.Fold(RepeatBody, RepeatMark.IsOpen);
         }
 
         private void OnRepeatReset(object sender, RoutedEventArgs e) =>

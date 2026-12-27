@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 
 namespace Wv2Overlay.Ui
@@ -40,6 +41,12 @@ namespace Wv2Overlay.Ui
         public void Press()
         {
             if (IsEnabled) RaiseEvent(new RoutedEventArgs(ClickEvent, this));
+        }
+
+        public override void OnApplyTemplate()
+        {
+            base.OnApplyTemplate();
+            if (GetTemplateChild("PART_Popup") is Popup list) list.Opened += (_, __) => { if (list.Child is FrameworkElement lines) Motion.SlideOpen(lines); };
         }
 
         // what happens to a line of the list also passes here, with that line as its source

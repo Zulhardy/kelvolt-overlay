@@ -275,7 +275,7 @@ namespace Wv2Overlay.Ui
             _readingsNote.Text = IsNew ? "Switch on what you want in it" : $"{_held.Count} in this overlay";
             _readingsMark.IsOpen = _open.Contains(ReadingsKey);
             AutomationProperties.SetName(ReadingsButton, ShowsReadings ? "Readings, open" : "Readings, closed");
-            List.Visibility = When(ShowsReadings);
+            Motion.Fold(List, ShowsReadings);
             if (ShowsReadings) List.Refresh(Piece);
             SyncUndo();
         }
