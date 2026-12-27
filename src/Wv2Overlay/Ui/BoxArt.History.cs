@@ -132,9 +132,10 @@ namespace Wv2Overlay.Ui
             bool labelled = words != null && area.Height >= LabelRoom * 2 + 8;
             double high = area.Height - (labelled ? LabelRoom : 0);
             var pill = Centred(new Rect(area.X, area.Y, area.Width, high), Math.Max(12, Math.Min(high, size * 1.7)));
+            var colour = words?.Direction > 0 ? HighBrush : words?.Direction < 0 ? LowBrush : Dim;
+            if (g.Look == BoxLook.Glow) dc.DrawRoundedRectangle(Halo(words?.Direction is > 0 or < 0 ? colour : g.Colour), null, Rect.Inflate(pill, 2.5, 2.5), pill.Height / 2 + 2.5, pill.Height / 2 + 2.5);
             Pill(dc, BoxLook.Flat, Track, pill);
             if (words is not { } said) return;
-            var colour = said.Direction > 0 ? HighBrush : said.Direction < 0 ? LowBrush : Dim;
             if (Math.Min(size, pill.Height * 0.75) is var fits && fits >= TileLayout.LeastText) Write(dc, said.Text, pill.X + pill.Width / 2, pill.Y + pill.Height / 2, fits, colour);
             else Arrow(dc, g, new Rect(pill.X + pill.Width / 2 - pill.Height / 2, pill.Y, pill.Height, pill.Height), said.Direction);
             if (labelled) Label(dc, "in 15 seconds", pill.X + pill.Width / 2, pill.Bottom + LabelRoom * 0.6, LabelSize, Dim, area);
@@ -180,6 +181,7 @@ namespace Wv2Overlay.Ui
 
         private void Band(DrawingContext dc, Gauge g, Rect track, string cells)
         {
+            if (g.Look == BoxLook.Glow) dc.DrawRoundedRectangle(Halo(g.Colour), null, Rect.Inflate(track, 2.5, 2.5), 3, 3);
             dc.DrawRectangle(Track, null, track);
             double wide = track.Width / cells.Length;
             for (int i = 0; i < cells.Length; i++)
@@ -204,7 +206,7 @@ namespace Wv2Overlay.Ui
             if (!double.IsNaN(g.Value))
             {
                 var colour = g.Colour;
-                Lit(dc, g.Look, colour, new Rect(0, 0, w, h));
+                Flood(dc, g.Look, colour, new Rect(0, 0, w, h));      // Glow lights its edge: a light around it would be clipped away
                 ink = TextOn(colour);
             }
             var word = h >= 64 ? LevelWord(g) : null;
