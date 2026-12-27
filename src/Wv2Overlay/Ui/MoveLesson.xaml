@@ -80,7 +80,7 @@
             </Canvas>
             <TextBlock x:Name="First" Text="1. Rest the pointer on it." FontSize="13" FontWeight="SemiBold" Foreground="White"/>
             <TextBlock x:Name="Second" Text="2. A bar appears." FontSize="13" FontWeight="SemiBold" Foreground="White"/>
-            <TextBlock x:Name="Third" Text="3. Drag the bar. The wrench edits it." FontSize="13" FontWeight="SemiBold" Foreground="White"/>
+            <TextBlock x:Name="Third" Text="3. Drag the bar. Its settings button edits it." FontSize="13" FontWeight="SemiBold" Foreground="White"/>
         </StackPanel>
     </Border>
 </UserControl>

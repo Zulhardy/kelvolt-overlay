@@ -10,6 +10,7 @@
 ### Changed
 - With no WireView or pin sensors, the list of readings says which readings need one of those programs, and which need a WireView or a supported card.
 - The move picture shows only for a new layout.
+- The note about moving tiles, beside the board, is reworded and has a picture of the overlay's settings button. The move picture says "settings button" instead of "wrench".
 
 ## 2026-12-28 — The move hint, the connector and columns
 

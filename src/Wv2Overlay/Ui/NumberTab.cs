@@ -59,6 +59,28 @@ namespace Wv2Overlay.Ui
             Paint();
         }
 
+        /// <summary>The button as it looks while it is lit, to show in a menu which one to click. The only overlay has just the wrench.</summary>
+        public static Border Picture(int number, bool several)
+        {
+            var whole = new Grid();
+            if (several)
+            {
+                whole.Children.Add(new TextBlock { Text = number.ToString(), FontSize = 18, FontWeight = FontWeights.Bold, Foreground = Ink, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 6) });
+                var small = Art(IconArt.Wrench, 2.4);
+                whole.Children.Add(new Border { Width = 15, Height = 15, CornerRadius = new CornerRadius(7.5), Background = Ink, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 1, 1), Child = Sized(small, 10) });
+            }
+            else
+            {
+                var large = Art(IconArt.Wrench, 2);
+                large.Stroke = Ink;
+                whole.Children.Add(Sized(large, 21));
+            }
+            var button = Button(whole);
+            button.Background = button.BorderBrush = Blue;
+            AutomationProperties.SetName(button, several ? $"The settings button of overlay {number}" : "The settings button of the overlay");
+            return button;
+        }
+
         private static System.Windows.Shapes.Path Art(Geometry art, double thickness) =>
             new() { Data = art, Stroke = Brushes.White, StrokeThickness = thickness, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
 

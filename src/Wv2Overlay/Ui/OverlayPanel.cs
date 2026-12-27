@@ -166,7 +166,13 @@ namespace Wv2Overlay.Ui
         public OpacityLine TileLine { get; }
         public IReadOnlyList<Button> ShowAsButtons => _showAs;
         public IReadOnlyList<Button> ArrangeButtons => _arrange;
-        public string ArrangeNote => _arrangeNote.Text;
+        public string ArrangeNote => _lesson.Visibility == Visibility.Visible ? _lessonText.Text : _arrangeNote.Text;
+
+        /// <summary>Beside the board: the words about moving tiles, with a picture of the button to click.</summary>
+        public FrameworkElement ButtonPicture => _buttonPicture.Child is FrameworkElement picture ? picture : _buttonPicture;
+        private readonly TextBlock _lessonText = Small();
+        private readonly Border _buttonPicture = new Border { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+        private readonly DockPanel _lesson = new DockPanel { Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
 
         /// <summary>The groups of a bar, to put in order and switch on or off; there while this overlay is one.</summary>
         public BarGroupList Groups { get; } = new BarGroupList();
@@ -182,9 +188,28 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>The picture on the board cannot be dragged: said in the KelVolt window, with the reason.</summary>
-        private const string MoveOnTheOverlay = "Move them after Save and deploy, with its wrench open, so never by accident in a game.";
+        private const string MoveOnTheOverlay = "To move tiles, click Save and deploy, then open the overlay's settings. This stops accidental moves while you play.";
 
-        protected override void OnEmbedded() => _arrangeNote.Text = MoveOnTheOverlay;
+        protected override void OnEmbedded() => ShowLesson();
+
+        /// <summary>Under the whole line, where the words have room.</summary>
+        private void ShowLesson()
+        {
+            if (_lesson.Parent == null)
+            {
+                _lessonText.Text = MoveOnTheOverlay;
+                _lessonText.VerticalAlignment = VerticalAlignment.Center;
+                DockPanel.SetDock(_buttonPicture, Dock.Left);
+                _lesson.Children.Add(_buttonPicture);
+                _lesson.Children.Add(_lessonText);
+                var line = _arrangeLine.Child;
+                _arrangeLine.Child = null;
+                _arrangeLine.Child = new StackPanel { Children = { line, _lesson } };
+            }
+            _lesson.Visibility = Visibility.Visible;
+            _arrangeNote.Visibility = Visibility.Collapsed;
+            _buttonPicture.Child = NumberTab.Picture(Piece + 1, _count > 1);
+        }
 
         /// <summary>For a bar or text the user arranged by hand.</summary>
         public Button ArrangementReset { get; }
@@ -300,7 +325,8 @@ namespace Wv2Overlay.Ui
             _byHandLine.Visibility = When(format.ShowAs != ShowAs.Tiles && _layout.IsArranged(Piece));
             _atSideLine.Visibility = When(format.ShowAs == ShowAs.Tiles && !IsNew);
             MarkAtSide();
-            _arrangeNote.Text = IsEmbedded ? MoveOnTheOverlay : format.ShowAs == ShowAs.Text ? "Drag a group or reading to move it" : format.IsFree ? "Drag a tile, or its side or corner" : "Drag its tiles to move them";
+            if (IsEmbedded) ShowLesson();
+            _arrangeNote.Text = format.ShowAs == ShowAs.Text ? "Drag a group or reading to move it" : format.IsFree ? "Drag a tile, or its side or corner" : "Drag its tiles to move them";
             _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar && !IsNew);
             if (ShowsGroups) Groups.Refresh();
 
