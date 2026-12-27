@@ -183,27 +183,43 @@
                         <Setter Property="ToolTip" Value="Lock the overlay so you don't click or drag it by accident while gaming. Unlock: click this icon again, or use the hotkey."/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsLocked}" Value="True">
-                                <Setter Property="Background" Value="#F2C200"/>
                                 <Setter Property="ToolTip" Value="Overlay locked (click-through). Click to unlock."/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
-                <TextBlock FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=16}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Text" Value="&#xE785;"/>
-                            <Setter Property="Foreground" Value="#4AA3FF"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsLocked}" Value="True">
-                                <Setter Property="Text" Value="&#xE1F6;"/>
-                                <Setter Property="Foreground" Value="#0B131B"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                <Grid>
+                    <TextBlock Text="&#xE785;" FontFamily="Segoe MDL2 Assets" Foreground="#4AA3FF" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=16}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <!-- locked: solid red, filled like the bell -->
+                    <Viewbox HorizontalAlignment="Center" VerticalAlignment="Center"
+                             Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=18}"
+                             Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=18}">
+                        <Viewbox.Style>
+                            <Style TargetType="Viewbox">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Viewbox.Style>
+                        <Canvas Width="24" Height="24">
+                            <Path x:Name="LockedShape" Data="{x:Static ui:IconArt.Locked}" Fill="#E5483B"/>
+                        </Canvas>
+                    </Viewbox>
+                </Grid>
             </ui:IconButton>
             <ui:IconButton x:Name="CloseIcon" AutomationProperties.Name="Close KelVolt Overlay" VerticalAlignment="Center" Cursor="Hand"
                     Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"

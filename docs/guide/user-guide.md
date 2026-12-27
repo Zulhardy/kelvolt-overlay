@@ -39,7 +39,7 @@ At its right end are the buttons, with the **X** at the far right. They work eve
 | **Gear** | Opens the [KelVolt window](#the-kelvolt-window) |
 | **Bell** | Switches [alert mode](#alert-mode) on or off. Filled yellow is on |
 | **Eye** | Hides the overlay. A small eye stays at the top left of the screen; click it to bring the overlay back |
-| **Padlock** | Locks or unlocks. Solid yellow and closed is locked, blue and open is not |
+| **Padlock** | Locks or unlocks. Solid red and closed is locked, blue and open is not |
 | **X** | Closes the app in two clicks: the first turns it red, the second closes. It asks first if a layout has unsaved changes |
 
 The X stays red for 2 seconds. **Second click on X within**, in the **Controls** menu, changes that to anything from 1 to 10.
@@ -83,7 +83,8 @@ Settings is for all overlays at once. When they differ it says so, and a click m
 
 ### Arranging the tiles
 
-Point at an overlay and click the wrench beside it, or right-click it and choose its settings. While that menu is open, the tiles of
+Point at an overlay and click the wrench beside it, or right-click it and choose its settings. With several overlays the wrench is on
+the overlay's number: click the number. The **bin** below removes that overlay, after asking. While that menu is open, the tiles of
 every overlay have an outline and can be moved on the screen, also when the overlay is locked. The blue frame shows which overlay the menu is about.
 
 ![The menu of an overlay beside it: every tile has an outline, and the menu has Show as, Arrange and Readings](../images/layout-editor.png)

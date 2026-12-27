@@ -1,5 +1,11 @@
 # Bug fixes
 
+## 2026-12-27 — Found in review of the new reading designs, before release
+
+- **History strip** no longer drops a short peak past a limit: each cell shows the worst of its time, not one sample.
+- **Connector** colours a pin past **Critical** as critical also when only one of the two pin limits is on.
+- **Change**, **History strip** and **Colour tile** have the **Glow** look.
+
 ## 2026-12-27 — Thermometers on readings without a temperature, and the six bars of Imbalance gone
 
 - Problem: every reading offered **Thermometer**, also load, power, clocks and FPS. Imbalance had lost the design with six bars that lit the most unbalanced pins.
@@ -7,6 +13,12 @@
 - Fix: `BoxDesigns.Options` gives each kind of reading its own list, saved choices are moved (`DesignListUpgrade.ToOwnLists`, design list 7), and **Six bars** is back on Imbalance.
 - Tests (local only): `DesignListSevenTests`, `TileOwnDesignTests.Six_bars_names_the_two_pins`.
 - Regression risk: medium. Saved overlays with a thermometer on such a reading now show another design.
+
+## 2026-12-27 — Enter after a Help search closed Settings
+
+- Problem: typing in **Search the help** and pressing Enter closed Settings.
+- Root cause: **Done** was the window's default button, so any Enter that nothing else took pressed it (search box, lists, sliders).
+- Fix: **Done** is no longer a default button; Enter presses it only when it has the keyboard.
 
 ## 2026-12-27 — Found in review of the KelVolt window, before release
 

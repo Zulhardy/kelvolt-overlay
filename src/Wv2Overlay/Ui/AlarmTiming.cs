@@ -51,7 +51,7 @@ namespace Wv2Overlay.Ui
             if (!inAlertMode) Children.Add(head);
             if (id != null)      // under the line that opens, so a click on the link does not open it
             {
-                Note = new SettingNote("this reading", () => _overlay?.OpenSetting(GlobalSetting.AlarmTiming), "Alerts menu") { Margin = new Thickness(OpenMark.Room, -3, 0, 7) };
+                Note = new SettingNote(() => _overlay?.OpenSetting(GlobalSetting.AlarmTiming), "Alerts menu") { Margin = new Thickness(OpenMark.Room, -3, 0, 7) };
                 Children.Add(Note);
             }
             Children.Add(_body);

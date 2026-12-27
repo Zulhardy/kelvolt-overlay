@@ -8,16 +8,19 @@ using System.Windows.Media;
 namespace Wv2Overlay.Ui
 {
     /// <summary>
-    /// A small tab at the side of an overlay, so it covers no reading: its number when there are several, below that a wrench that opens the menu of that
-    /// overlay, and below that an X that removes it, after asking. The number is blue while the menu of the overlay is open.
+    /// A small tab at the side of an overlay, so it covers no reading: a button with its number and a small wrench, which opens the menu of that overlay, and
+    /// below that, set apart, a bin that removes it, after asking. The only overlay has a plain wrench. The button is blue while the menu of the overlay is open.
     /// </summary>
     public sealed class NumberTab : Window
     {
-        public const double Side = 34, WideSide = 88, Gap = 3, Low = Side, Tall = 3 * Side + 2 * Gap;
+        public const double Side = 34, WideSide = 88, Gap = 10, Low = Side, Tall = 2 * Side + Gap;      // the gap keeps the bin away from the button that is clicked most
         private static readonly Brush Blue = FaultViewModel.Frozen("#17A9E1"), Dark = FaultViewModel.Frozen("#1B2833"), Edge = FaultViewModel.Frozen("#5B7083"), Ink = FaultViewModel.Frozen("#0B131B"), Red = FaultViewModel.Frozen("#C0392B");
-        private readonly TextBlock _number = new TextBlock { FontSize = 19, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        private readonly Border _tab;
+        private readonly TextBlock _number = new TextBlock { FontSize = 18, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _hidden = new TextBlock { Text = "Hidden", FontSize = 13, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+        private readonly StackPanel _words;
+        private readonly Viewbox _large;
+        private readonly System.Windows.Shapes.Path _largeArt, _smallArt;
+        private bool _over, _hasNumber;
 
         /// <param name="pick">New readings go to this overlay.</param>
         /// <param name="menu">Opens the menu of this overlay.</param>
@@ -31,40 +34,64 @@ namespace Wv2Overlay.Ui
             AutomationProperties.SetName(this, $"Overlay {number}");
             Cursor = Cursors.Hand;
             _number.Text = number.ToString();
-            Wrench = IconButton(IconArt.Wrench, menu, Blue);
-            Remove = IconButton(IconArt.Cross, remove, Red);
+
+            // with a number the wrench is small, in the corner; alone it fills the button
+            _words = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 8, 6), Children = { _number, _hidden } };
+            _smallArt = Art(IconArt.Wrench, 2.4);
+            Badge = new Border { Width = 15, Height = 15, CornerRadius = new CornerRadius(7.5), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 1, 1), Child = Sized(_smallArt, 10) };
+            _largeArt = Art(IconArt.Wrench, 2);
+            _large = Sized(_largeArt, 21);
+            Wrench = Button(new Grid { Children = { _words, Badge, _large } });
+            Wrench.MouseEnter += (_, __) => { _over = true; Paint(); };
+            Wrench.MouseLeave += (_, __) => { _over = false; Paint(); };
+            Wrench.MouseLeftButtonDown += (_, e) => { e.Handled = true; pick(); Dispatcher.BeginInvoke(menu); };      // once the press has been let go of
+
+            Remove = Button(Sized(Art(IconArt.Bin, 1.8), 21));      // a bin: an X reads as "close KelVolt"
             Remove.Margin = new Thickness(0, Gap, 0, 0);
+            Remove.MouseEnter += (_, __) => Remove.Background = Remove.BorderBrush = Red;
+            Remove.MouseLeave += (_, __) => (Remove.Background, Remove.BorderBrush) = (Dark, Edge);
+            Remove.MouseLeftButtonDown += (_, e) => { e.Handled = true; Dispatcher.BeginInvoke(remove); };
             Remove.ToolTip = $"Remove overlay {number}";
             AutomationProperties.SetName(Remove, $"Remove overlay {number}");
-            _tab = new Border { Height = Side, Margin = new Thickness(0, 0, 0, Gap), CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1), Child = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { _number, _hidden } } };
-            _tab.MouseLeftButtonDown += (_, e) => { pick(); e.Handled = true; };
-            Content = new StackPanel { Children = { _tab, Wrench, Remove } };
+
+            Content = new StackPanel { Children = { Wrench, Remove } };
             HasNumber = true;
+            Paint();
         }
 
-        private Border IconButton(Geometry art, Action open, Brush over)
+        private static System.Windows.Shapes.Path Art(Geometry art, double thickness) =>
+            new() { Data = art, Stroke = Brushes.White, StrokeThickness = thickness, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+
+        private static Viewbox Sized(System.Windows.Shapes.Path art, double size) =>
+            new() { Width = size, Height = size, Child = new Canvas { Width = 24, Height = 24, Children = { art } } };
+
+        private static Border Button(UIElement child) =>
+            new() { Width = Side, Height = Side, CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1), Background = Dark, BorderBrush = Edge, HorizontalAlignment = HorizontalAlignment.Left, Child = child };
+
+        /// <summary>Blue while pointed at or while the menu of the overlay is open.</summary>
+        private void Paint()
         {
-            var icon = new System.Windows.Shapes.Path { Data = art, Stroke = Brushes.White, StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
-            var button = new Border
-            {
-                Width = Side, Height = Side, CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1), Background = Dark, BorderBrush = Edge, HorizontalAlignment = HorizontalAlignment.Left,
-                Child = new Viewbox { Width = 21, Height = 21, Child = new Canvas { Width = 24, Height = 24, Children = { icon } } },
-            };
-            button.MouseEnter += (_, __) => { button.Background = button.BorderBrush = over; icon.Stroke = over == Blue ? Ink : Brushes.White; };
-            button.MouseLeave += (_, __) => { (button.Background, button.BorderBrush) = (Dark, Edge); icon.Stroke = Brushes.White; };
-            button.MouseLeftButtonDown += (_, e) => { e.Handled = true; Dispatcher.BeginInvoke(open); };      // once the press has been let go of
-            return button;
+            bool lit = IsPicked || _over;
+            Wrench.Background = lit ? Blue : Dark;
+            Wrench.BorderBrush = lit ? Blue : Edge;
+            _number.Foreground = _hidden.Foreground = _largeArt.Stroke = lit ? Ink : Brushes.White;
+            Badge.Background = lit ? Ink : Blue;
+            _smallArt.Stroke = lit ? Brushes.White : Ink;
         }
 
         public string Number => _number.Text;
 
+        /// <summary>That number, and the small wrench on it, for tests.</summary>
+        public TextBlock NumberText => _number;
+        public Border Badge { get; private set; } = null!;
+
         /// <summary>Opens the menu of the overlay.</summary>
-        public Border Wrench { get; }
+        public Border Wrench { get; private set; } = null!;
 
-        public Border Remove { get; }
+        public Border Remove { get; private set; } = null!;
 
-        /// <summary>The side of the tab its buttons stand at, when the word beside the number makes it wider.</summary>
-        public HorizontalAlignment IconSide { set => Wrench.HorizontalAlignment = Remove.HorizontalAlignment = value; }
+        /// <summary>The side of the tab its bin stands at, when the word beside the number makes the button above it wider.</summary>
+        public HorizontalAlignment IconSide { set => Remove.HorizontalAlignment = value; }
 
         /// <summary>False for the overlay that has to stay, the only one on screen.</summary>
         public bool CanRemove
@@ -73,15 +100,17 @@ namespace Wv2Overlay.Ui
             set { Remove.Visibility = value ? Visibility.Visible : Visibility.Collapsed; Resize(); }
         }
 
-        private void Resize() => Height = (HasNumber ? Side + Gap : 0) + Side + (CanRemove ? Gap + Side : 0);
+        private void Resize() => Height = Side + (CanRemove ? Gap + Side : 0);
 
         /// <summary>The only overlay has just the wrench.</summary>
         public bool HasNumber
         {
-            get => _tab.Visibility == Visibility.Visible;
+            get => _hasNumber;
             set
             {
-                _tab.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+                _hasNumber = value;
+                _words.Visibility = Badge.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+                _large.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
                 Resize();
                 Wrench.ToolTip = value ? $"Overlay {Number} settings" : "Overlay settings";
                 AutomationProperties.SetName(Wrench, (string)Wrench.ToolTip);
@@ -97,7 +126,7 @@ namespace Wv2Overlay.Ui
             {
                 if (SaysHidden == value) return;
                 _hidden.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
-                Width = value ? WideSide : Side;
+                Width = Wrench.Width = value ? WideSide : Side;
                 AutomationProperties.SetName(this, value ? $"Overlay {Number}, hidden" : $"Overlay {Number}");
             }
         }
@@ -105,9 +134,7 @@ namespace Wv2Overlay.Ui
         public void Pick(bool on)
         {
             IsPicked = on;
-            _tab.Background = on ? Blue : Dark;
-            _tab.BorderBrush = on ? Blue : Edge;
-            _number.Foreground = _hidden.Foreground = on ? Ink : Brushes.White;
+            Paint();
         }
 
         /// <summary>Beside the top of the overlay at its left; at its right when there is no room or another overlay there. When both sides are taken, as with a bar
