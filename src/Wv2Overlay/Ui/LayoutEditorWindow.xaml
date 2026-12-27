@@ -15,7 +15,7 @@
     <DockPanel>
         <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Edge}" BorderThickness="0,1,0,0" Padding="18,10">
             <DockPanel LastChildFill="False">
-                <Button x:Name="DoneButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Done" Padding="22,5" IsDefault="True"
+                <Button x:Name="DoneButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Done" Padding="22,5"
                         Style="{StaticResource PrimaryButton}" Click="OnDone"/>
                 <StackPanel x:Name="UnsavedTools" x:FieldModifier="public" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="&#x25CF;" Foreground="{DynamicResource Warning}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"/>

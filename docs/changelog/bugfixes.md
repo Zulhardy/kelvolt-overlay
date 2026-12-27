@@ -1,5 +1,11 @@
 # Bug fixes
 
+## 2026-12-27 — Enter after a Help search closed Settings
+
+- Problem: typing in **Search the help** and pressing Enter closed Settings.
+- Root cause: **Done** was the window's default button, so any Enter that nothing else took pressed it (search box, lists, sliders).
+- Fix: **Done** is no longer a default button; Enter presses it only when it has the keyboard.
+
 ## 2026-12-27 — Found in review of the KelVolt window, before release
 
 - Renaming a layout and then clicking another one now switches to it on the first click, and Enter leaves the keyboard on **Rename**.
