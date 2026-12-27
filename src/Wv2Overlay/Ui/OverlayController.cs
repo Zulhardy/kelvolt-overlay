@@ -500,7 +500,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Everything the user can set, to tell a change from a save that writes the same again. The overlay's place is left out: it moves by itself while editing.</summary>
         private static string Choices(OverlaySettings s) => System.Text.Json.JsonSerializer.Serialize(s with { Left = 0, Top = 0, Width = 0, Height = 0 });
 
-        private void OpenEditor() => OpenSettings(SettingsPage.Layout);
+        private void OpenEditor() => OpenSettings(SettingsPage.Overlays);
 
         /// <summary>
         /// Opens the settings window on a page, in place of a menu beside the overlay. Help and About leave the overlay as it is, the others keep it in sight.
@@ -512,7 +512,7 @@ namespace Wv2Overlay.Ui
             if (_question != null) { _question.Activate(); return; }
             if (_editor != null)
             {
-                if (page != SettingsPage.Layout || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
+                if (page != SettingsPage.Overlays || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
                 PlaceEditor();
                 _editor.Activate();
                 return;

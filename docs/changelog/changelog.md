@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27 — The KelVolt window
+
+### Changed
+- The **Layout** page of Settings is now **Overlays**.
+- **Arrange** on that page also has **Freeform**, for all overlays at once.
+
 ## 2026-12-27 — Title bar size and Undo
 
 ### Fixed

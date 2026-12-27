@@ -35,8 +35,8 @@
                 <RadioButton x:Name="NavHelp" x:FieldModifier="public" DockPanel.Dock="Bottom" Style="{StaticResource NavItem}" GroupName="Pages"
                              Content="Help" Tag="{x:Static ui:IconArt.Help}" Checked="OnNav"/>
                 <StackPanel DockPanel.Dock="Top">
-                    <RadioButton x:Name="NavLayout" x:FieldModifier="public" Style="{StaticResource NavItem}" GroupName="Pages"
-                                 Content="Layout" Tag="{x:Static ui:IconArt.Layout}" Checked="OnNav"/>
+                    <RadioButton x:Name="NavOverlays" x:FieldModifier="public" Style="{StaticResource NavItem}" GroupName="Pages"
+                                 Content="Overlays" Tag="{x:Static ui:IconArt.Layout}" Checked="OnNav"/>
                     <RadioButton x:Name="NavAppearance" x:FieldModifier="public" Style="{StaticResource NavItem}" GroupName="Pages" Visibility="Collapsed"
                                  Content="Appearance" Tag="{x:Static ui:IconArt.Palette}" Checked="OnNav"/>
                     <RadioButton x:Name="NavAlerts" x:FieldModifier="public" Style="{StaticResource NavItem}" GroupName="Pages" Visibility="Collapsed"
@@ -71,8 +71,8 @@
                 <!-- Before the pages, not on top of them: Tab would come here last, and so would the cursor of a reset at the end of a page, which then jumps to the top. -->
                 <Button x:Name="LookButton" x:FieldModifier="public" Style="{StaticResource RowIcon}" Width="32" Height="32" Margin="0,-2,0,0"
                         HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed" Click="OnLookButton"/>
-                <StackPanel x:Name="PageLayout" x:FieldModifier="public" Visibility="Collapsed">
-                    <TextBlock Text="Layout" Style="{StaticResource PageTitle}"/>
+                <StackPanel x:Name="PageOverlays" x:FieldModifier="public" Visibility="Collapsed">
+                    <TextBlock Text="Overlays" Style="{StaticResource PageTitle}"/>
                     <TextBlock x:Name="HintText" x:FieldModifier="public" Style="{StaticResource PageNote}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
@@ -168,6 +168,7 @@
                                             <Button x:Name="ShapeGrid" Content="Grid" Tag="Grid" Width="60" Click="OnShape"/>
                                             <Button x:Name="ShapeColumn" Content="Column" Tag="Column" Width="66" Click="OnShape"/>
                                             <Button x:Name="ShapeRow" Content="Row" Tag="Row" Width="60" Click="OnShape"/>
+                                            <Button x:Name="ShapeFree" Content="Freeform" Tag="Free" Width="80" Click="OnShape"/>
                                         </StackPanel>
                                     </ui:GlidingTrack>
                                     <StackPanel VerticalAlignment="Center">

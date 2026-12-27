@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 
 namespace Wv2Overlay.Ui
@@ -68,7 +68,7 @@ namespace Wv2Overlay.Ui
                     "Point at the overlay, click the wrench beside it and then **Readings**.",
                     "What it shows is under **On this overlay**, with the category of each. Switch one off and it lights up in that category. Under **More readings**, click a category to open it, and switch a reading on.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
-                }, "A right-click on the overlay, or on the icon near the clock, has **Readings…** too. With several overlays, each has its own list, and switching on a reading that is in another overlay moves it here. To put a preset back as it was, open the **Layout** menu in Settings and click **Restore preset**.",
+                }, "A right-click on the overlay, or on the icon near the clock, has **Readings…** too. With several overlays, each has its own list, and switching on a reading that is in another overlay moves it here. To put a preset back as it was, open the **Overlays** menu in Settings and click **Restore preset**.",
                     Scene: HelpScene.Readings, Words: "add remove show sensor list", Readings: true),
                 new HelpTopic("Colours and limits", new[]
                 {
@@ -103,10 +103,10 @@ namespace Wv2Overlay.Ui
                 }, "The reading that sets it off pulses, and the top of the **Alerts** menu names it under **Going off now**. It repeats until the reading is back to normal, with one sound for Warning and another for Critical. Click **Repeat** below **Volume** to set how often each repeats; let go of a slider to hear it. It goes with the alarms, or with **Alert mode** when that is on. A hidden overlay is silent. **Off** switches it off.", SettingsPage.Alerts, Words: "sound alarm volume loud quiet mute beep chime noise audio"),
                 new HelpTopic("Start from a ready-made layout", new[]
                 {
-                    "Open the **Layout** menu.",
+                    "Open the **Overlays** menu.",
                     "Under **Start from a ready-made layout**, click a picture. It makes a new layout and puts the overlay in its place on the screen. Click another picture to try that one instead.",
                     "Click **Save** at the bottom, or **Undo** to go back to what you had.",
-                }, "**Pins only** needs a WireView or a graphics card with pin sensors. A ready-made layout remembers where you put it, so picking it again takes the overlay there. Everything in it can be changed like in any other layout.", SettingsPage.Layout, Words: "preset template gamer top left right new begin"),
+                }, "**Pins only** needs a WireView or a graphics card with pin sensors. A ready-made layout remembers where you put it, so picking it again takes the overlay there. Everything in it can be changed like in any other layout.", SettingsPage.Overlays, Words: "preset template gamer top left right new begin"),
                 new HelpTopic("Split into several overlays, or combine them", new[]
                 {
                     "Point at the overlay and click the wrench beside it.",
@@ -122,7 +122,7 @@ namespace Wv2Overlay.Ui
                     "Drag its tiles on the overlay to put them where you want them. Drag a tile past the side of a grid and the grid grows. Further away it becomes its own overlay.",
                     "Click **Readings** and switch on what you want in it. One that is in another overlay moves here.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
-                }, "Move a grid to the left or right side of the screen and KelVolt asks whether to switch to a column. Move it away and the grid comes back. To change every overlay at once, use the **Layout** and **Appearance** menus in Settings.", Words: "wrench menu wider larger grow shrink side add reading move number tick bar grid row column"),
+                }, "Move a grid to the left or right side of the screen and KelVolt asks whether to switch to a column. Move it away and the grid comes back. To change every overlay at once, use the **Overlays** and **Appearance** menus in Settings.", Words: "wrench menu wider larger grow shrink side add reading move number tick bar grid row column"),
                 new HelpTopic("Hide or remove one of several overlays", new[]
                 {
                     "Right-click the overlay and choose **Hide overlay 2**, or whichever number it has. It goes away and keeps its place.",

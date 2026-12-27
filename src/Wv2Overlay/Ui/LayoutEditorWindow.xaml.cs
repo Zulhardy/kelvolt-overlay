@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -11,7 +11,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>The pages in the settings window's sidebar.</summary>
-    public enum SettingsPage { Layout, Appearance, Alerts, Controls, Help, About }
+    public enum SettingsPage { Overlays, Appearance, Alerts, Controls, Help, About }
 
     /// <summary>The settings window: the layouts, what goes for all overlays, Help and About. What belongs to one overlay or reading is in its own menu.</summary>
     public partial class LayoutEditorWindow : Window
@@ -31,7 +31,7 @@ namespace Wv2Overlay.Ui
         public Func<LockAnswer> AskLock { get; set; }
 
         public LayoutEditorWindow(CustomLayoutViewModel vm, OverlayViewModel? overlay = null, IOverlayOptions? options = null,
-            SettingsPage page = SettingsPage.Layout)
+            SettingsPage page = SettingsPage.Overlays)
         {
             _options = options;
             _vm = vm;
@@ -159,7 +159,7 @@ namespace Wv2Overlay.Ui
         public static bool OnlyRead(SettingsPage page) => page is SettingsPage.Help or SettingsPage.About;
 
         /// <summary>The page that changes the layout itself.</summary>
-        public static bool Edits(SettingsPage page) => page is SettingsPage.Layout;
+        public static bool Edits(SettingsPage page) => page is SettingsPage.Overlays;
 
         private RadioButton NavFor(SettingsPage page) => page switch
         {
@@ -168,7 +168,7 @@ namespace Wv2Overlay.Ui
             SettingsPage.Controls => NavControls,
             SettingsPage.Help => NavHelp,
             SettingsPage.About => NavAbout,
-            _ => NavLayout,
+            _ => NavOverlays,
         };
 
         public void ShowPage(SettingsPage page) => NavFor(page).IsChecked = true;   // OnNav does the rest
@@ -178,7 +178,7 @@ namespace Wv2Overlay.Ui
             CommitNames();   // a name still being typed counts, as it does when the window closes
             var before = Page;
             foreach (var (page, body) in new (SettingsPage, FrameworkElement)[]
-                { (SettingsPage.Layout, PageLayout), (SettingsPage.Appearance, PageAppearance),
+                { (SettingsPage.Overlays, PageOverlays), (SettingsPage.Appearance, PageAppearance),
                   (SettingsPage.Alerts, PageAlerts), (SettingsPage.Controls, PageControls), (SettingsPage.Help, PageHelp), (SettingsPage.About, PageAbout) })
             {
                 bool shown = NavFor(page) == sender;
@@ -664,7 +664,7 @@ namespace Wv2Overlay.Ui
             RestoreButton.Visibility = preset ? Visibility.Visible : Visibility.Collapsed;
             RestoreButton.IsEnabled = _vm.PresetChanged;
             var (shown, arranged) = (_vm.ShownByAll, _vm.ShapeOfAll);
-            foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column) })
+            foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column), (ShapeFree, LayoutShape.Free) })
                 Choose(button, arranged == shape);
             foreach (var (button, what) in new[] { (ShowTiles, ShowAs.Tiles), (ShowBar, ShowAs.Bar), (ShowText, ShowAs.Text) })
                 button.Style = (Style)FindResource(shown == what ? "PictureOn" : "Picture");
@@ -685,7 +685,7 @@ namespace Wv2Overlay.Ui
                 null => _vm.AnyArrangedText ? "Pick one to replace your own" : Differ,
                 LayoutShape.Row => "All in one line",
                 LayoutShape.Column => shown == ShowAs.Text ? "In groups, in one stack" : "All in one stack",
-                LayoutShape.Free => "Freeform. Pick one to line up the tiles",
+                LayoutShape.Free => "Drag a tile, or its side or corner",
                 _ => shown == ShowAs.Text ? "In groups, like the bar" : "Wraps to new lines",
             };
             bool unsaved = _vm.HasUnsavedChanges;
@@ -873,7 +873,9 @@ namespace Wv2Overlay.Ui
 
         private void OnShape(object sender, RoutedEventArgs e)
         {
-            _vm.ArrangeAll(Enum.Parse<LayoutShape>((string)((Button)sender).Tag));
+            var shape = Enum.Parse<LayoutShape>((string)((Button)sender).Tag);
+            if (shape == LayoutShape.Free) _vm.ShowAllAs(ShowAs.Tiles);      // only tiles can be put anywhere
+            _vm.ArrangeAll(shape);
         }
 
         private void OnShowAs(object sender, RoutedEventArgs e)
