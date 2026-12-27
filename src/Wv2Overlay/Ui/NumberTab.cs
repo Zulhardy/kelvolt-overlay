@@ -139,14 +139,15 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Beside the top of the overlay at its left; at its right when there is no room or another overlay there. When both sides are taken, as with a bar
         /// across the screen, below or above it. Inside only when there is no room anywhere.</summary>
+        /// <param name="all">All of the overlay, where its two sides do not cover it; null when they do.</param>
         /// <param name="title">The title bar beside the overlay, or empty: below or above goes past it.</param>
-        public static Point Spot(Rect left, Rect right, Rect area, Func<Rect, bool> taken, Size size, Rect title)
+        public static Point Spot(Rect left, Rect right, Rect area, Func<Rect, bool> taken, Size size, Rect title, Rect? all = null)
         {
             bool Free(Point at, out Rect spot) => area.Contains(spot = new Rect(at, size)) && !taken(spot);
             var places = new System.Collections.Generic.List<Point> { new(left.X - size.Width - 3, left.Y), new(right.Right + 3, right.Y) };
             foreach (var at in places) if (Free(at, out _)) return at;
             double x = Math.Clamp(left.X, area.Left, Math.Max(area.Left, area.Right - size.Width));
-            var whole = Rect.Union(left, right);
+            var whole = all ?? Rect.Union(left, right);      // below or above goes past all of it
             foreach (var past in title.IsEmpty ? new[] { whole } : new[] { whole, Rect.Union(whole, title) })
                 foreach (double y in new[] { past.Bottom + 3, past.Top - size.Height - 3 })
                     if (Free(new Point(x, y), out var spot) && !spot.IntersectsWith(title)) return spot.TopLeft;

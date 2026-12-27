@@ -174,10 +174,12 @@ namespace Wv2Overlay.Ui
                 // the panel of Free has gaps: beside the first and the last tile of its top
                 var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => Rect.Inflate(w.ToScreen(t.Box), w.PanelPad, w.PanelPad)).ToList() : new List<Rect>();
                 if (boxes.Count == 0) boxes.Add(w.Bounds);      // also while a layout is being opened, and its windows are still those of the last one
-                double top = boxes.Min(b => b.Y) + 1;
-                var row = boxes.Where(b => b.Y <= top).ToList();
-                var spot = NumberTab.Spot(row.MinBy(b => b.X), row.MaxBy(b => b.Right), PlacementMath.PickArea(w.Bounds, MainWindow.WorkAreasDip()),
-                    at => windows.Any(o => o.IsShown && o != w && o.Bounds.IntersectsWith(at)), new Size(tab.Width, tab.Height), TitleShown && w == pointed ? new Rect(Title!.Left, Title.Top, Title.Width, Title.Height) : Rect.Empty);
+                // outside the whole overlay, level with the tile that reaches furthest to that side
+                var whole = boxes.Aggregate(Rect.Union);
+                var (first, last) = (boxes.OrderBy(b => b.X).ThenBy(b => b.Y).First(), boxes.OrderByDescending(b => b.Right).ThenBy(b => b.Y).First());
+                var spot = NumberTab.Spot(new Rect(whole.X, first.Y, first.Width, first.Height), new Rect(whole.Right - last.Width, last.Y, last.Width, last.Height),
+                    PlacementMath.PickArea(w.Bounds, MainWindow.WorkAreasDip()),
+                    at => windows.Any(o => o.IsShown && o != w && o.Bounds.IntersectsWith(at)), new Size(tab.Width, tab.Height), TitleShown && w == pointed ? new Rect(Title!.Left, Title.Top, Title.Width, Title.Height) : Rect.Empty, whole);
                 tab.Left = spot.X; tab.Top = spot.Y;
                 tab.IconSide = spot.X < w.Bounds.Left ? HorizontalAlignment.Right : HorizontalAlignment.Left;
                 tab.Pick(w.Piece == _custom.MarkedPiece);
