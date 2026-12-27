@@ -117,6 +117,7 @@ namespace Wv2Overlay.Ui
             _window.Pieces.RemoveWanted += RemoveOverlay;
             _window.AddReadingRequested += OpenReadings;
             _vm.ReadingWanted += OpenReadingSettings;
+            _vm.Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.ActiveIndex)) EndWait(); };
             _vm.SettingWanted += setting =>
             {
                 OpenSettings(LayoutEditorWindow.PageOf(setting));
@@ -555,6 +556,11 @@ namespace Wv2Overlay.Ui
             TellAlertScreen();
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, this, page);
             editor.OverlayWanted += KeepShown;
+            editor.RemoveOverlay = RemoveOverlay;
+            editor.SetUpFps = SetUpFps;
+            editor.MiddleSpot = size => Middle(PlaceOfEditor(editor), size);
+            bool deploy = false;
+            editor.DeployWanted += () => deploy = true;
             editor.StateChanged += (_, __) =>      // minimized, it is as if it were closed: the overlay is not held on screen
             {
                 if (editor.WindowState == System.Windows.WindowState.Minimized) LetGo();
@@ -566,10 +572,114 @@ namespace Wv2Overlay.Ui
             PlaceEditor();
             _editor.Closed += (_, __) =>
             {
+                _deployNear = PlaceOfEditor(editor);
                 _editor = null;
                 LetGo();
+                if (deploy || Undeployed) Deploy();      // closing and saving deploys a new overlay too; discarded, there is none left
             };
             _editor.Show();
+        }
+
+        // ---- A new overlay, made off the screen and deployed onto it -------------------------------------------
+
+        private int? _undeployed;            // the layout that is being made, while it is not deployed
+        private System.Windows.Rect _deployNear;
+        private DragHint? _hint;
+        private System.Windows.Threading.DispatcherTimer? _hintTimer;
+
+        /// <summary>There is a new overlay that is not on the screen yet.</summary>
+        internal bool Undeployed => _undeployed != null;
+
+        /// <summary>The line saying that the overlay can be dragged; null when it is not on screen.</summary>
+        internal string? DeployHint => _hint is { IsVisible: true } ? _hint.Words : null;
+
+        /// <summary>How long that line stays when nothing is moved.</summary>
+        internal TimeSpan HintTime { get; set; } = TimeSpan.FromSeconds(8);
+
+        /// <summary>Starts an empty overlay of this name, which stays off the screen until it is deployed. Asking about unsaved changes is the caller's.</summary>
+        internal void CreateOverlay(string name)
+        {
+            _menus.Close();
+            Withhold();
+            _undeployed = null;
+            _vm.Custom.New(name);
+            _undeployed = _vm.Custom.ActiveIndex;
+        }
+
+        /// <summary>Another layout came in place of the new one: there is nothing to wait for.</summary>
+        private void EndWait()
+        {
+            if (_undeployed == null || _vm.Custom.ActiveIndex == _undeployed) return;
+            _undeployed = null;
+            if (!_firstRunPending) Release();
+        }
+
+        private System.Windows.Rect PlaceOfEditor(System.Windows.Window editor) => new System.Windows.Rect(editor.Left, editor.Top, editor.ActualWidth, editor.ActualHeight);
+
+        private static System.Windows.Rect ScreenNear(System.Windows.Rect of) =>
+            of.IsEmpty || of.Width <= 0 ? System.Windows.SystemParameters.WorkArea : PlacementMath.PickArea(of, MainWindow.WorkAreasDip());
+
+        private static System.Windows.Point Middle(System.Windows.Rect near, System.Windows.Size size) => PlacementMath.DeploySpots(new[] { size }, ScreenNear(near))[0];
+
+        /// <summary>Puts the overlay on the screen, unlocked. One that was never there goes to the middle, several two by two.</summary>
+        public void Deploy()
+        {
+            bool fresh = (Undeployed || _firstRunPending) && !_vm.Custom.PlacedByStart;
+            _undeployed = null;
+            Release();
+            _choice = VisibleChoice.Shown;
+            ApplyVisibility();
+            _window.UpdateLayout();
+            if (fresh) Arrange();
+            SetLocked(false);
+            EndFirstRun();
+            _window.UpdateLayout();
+            SayDrag();
+            var custom = _vm.Custom;
+            for (int piece = 0; piece < custom.PieceCount; piece++)      // the tiles of Freeform can be dragged while its menu is open
+                if (custom.FormatOf(piece) is { ShowAs: ShowAs.Tiles, IsFree: true }) { OpenOverlaySettings(piece); break; }
+        }
+
+        private void Arrange()
+        {
+            var custom = _vm.Custom;
+            var area = ScreenNear(_deployNear);
+            if (!custom.ShowsPieces)
+            {
+                var spot = PlacementMath.DeploySpots(new[] { _window.ShownBounds.Size }, area)[0];
+                _window.Left = spot.X; _window.Top = spot.Y;
+                _window.KeepHome(begin: true);
+                return;
+            }
+            var windows = _window.Pieces.Windows.OrderBy(w => w.Piece).ToList();
+            var spots = PlacementMath.DeploySpots(windows.Select(w => w.ShownBounds.Size).ToList(), area);
+            for (int i = 0; i < windows.Count; i++)
+            {
+                var place = custom.PlaceOf(windows[i].Piece) ?? new LayoutPiece(0, 0);
+                custom.SetPlace(windows[i].Piece, place with { Left = spots[i].X, Top = spots[i].Y, Scale = place.Scale > 0 ? place.Scale : windows[i].Scale });
+            }
+        }
+
+        /// <summary>A line by the overlay until it is moved, or for a few seconds.</summary>
+        private void SayDrag()
+        {
+            var shown = _window.Pieces.Windows.Where(w => w.IsShown).Select(w => w.ShownBounds).ToList();
+            if (shown.Count == 0) shown.Add(_window.ShownBounds);
+            var around = shown.Aggregate(System.Windows.Rect.Union);
+            _hint ??= new DragHint();
+            _hint.Say("Drag it where you want it", around);
+            _hintTimer?.Stop();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var timer = _hintTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+            string Where() => string.Join(";", _window.Pieces.Windows.Where(w => w.IsShown).Select(w => $"{w.Left:0},{w.Top:0}"));
+            var at = Where();
+            timer.Tick += (_, __) =>
+            {
+                if (clock.Elapsed < HintTime && Where() == at) return;
+                timer.Stop();
+                _hint?.Say(null, default);
+            };
+            timer.Start();
         }
 
         /// <summary>Settings or the menu of a tile or an overlay closed, and nothing holds the overlay on screen.</summary>
@@ -1157,6 +1267,8 @@ namespace Wv2Overlay.Ui
         {
             if (_windowsColours != null) { _windowsColours.Changed -= OnWindowsColours; _windowsColours.Dispose(); }
             _menus.Close();
+            _hintTimer?.Stop();
+            _hint?.Close();
             _endFirstStart?.Invoke();
             _endUpdateWait?.Invoke();
             CloseNotice();
