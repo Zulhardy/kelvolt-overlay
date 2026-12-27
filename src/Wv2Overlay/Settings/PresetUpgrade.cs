@@ -32,7 +32,7 @@ namespace Wv2Overlay.Settings
         public static OverlaySettings FirstStart()
         {
             var (layouts, active) = Presets.Complete(null, 0, ComponentCatalog.DefaultExternal1, ComponentCatalog.DefaultExternal2);
-            return OverlaySettings.Default with { Layout = OverlayLayout.Custom, CustomLayouts = layouts, ActiveCustom = active };
+            return OverlaySettings.Default with { Layout = OverlayLayout.Custom, CustomLayouts = layouts, ActiveCustom = active, FirstRunPending = true };
         }
 
         private static CustomLayoutSettings Fixed(OverlayLayout layout)

@@ -133,6 +133,7 @@ namespace Wv2Overlay.Ui
             _window.CloseWait = TimeSpan.FromSeconds(initial.CloseWaitSeconds);
             _vm.HotSpotProvider = _hotSpot;
             _vm.PinSource = initial.PinSource;
+            _firstRunPending = initial.FirstRunPending;
             _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.PinSource)) SaveNow(); };
             ApplyClickThrough();
             _menu.Opened += () => _window.Pieces.SetMenuOpen(true);
@@ -313,6 +314,12 @@ namespace Wv2Overlay.Ui
         private void ApplyVisibility()
         {
             if (_ended) return;   // Windows is closing the app (signing out, say): a closed window cannot be shown again
+            if (Withheld)
+            {
+                _strip.Hide(); _eye.Hide(); _alertMark.Hide();
+                _fade.Hide(fade: false);
+                return;
+            }
             bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing || _vm.KeepShown);
             _tray.Text = _vm.AlertActive ? "KelVolt Overlay \u2013 alert mode" : "KelVolt Overlay";
             if (show && _choice == VisibleChoice.Auto && _vm.AlertBoxesOnly)   // the alert's boxes at their own place, without the overlay
@@ -351,6 +358,28 @@ namespace Wv2Overlay.Ui
                 return;
             }
             ShowInCorner(_eye);
+        }
+
+        /// <summary>Nothing of the overlay is on the screen, whatever asks for it: it is being made and not deployed yet.</summary>
+        public bool Withheld { get; private set; }
+
+        internal void Withhold() { Withheld = true; _countdown.Stop(); ApplyVisibility(); }
+
+        internal void Release()
+        {
+            if (!Withheld) return;
+            Withheld = false;
+            _choice = VisibleChoice.Shown;
+            ApplyVisibility();
+        }
+
+        private bool _firstRunPending;
+
+        /// <summary>An overlay was deployed, or the welcome skipped: the next start shows no first run.</summary>
+        internal void EndFirstRun()
+        {
+            _firstRunPending = false;
+            SaveNow();
         }
 
         /// <summary>For the preview of the alerts in Settings, which shows them at their real size.</summary>
@@ -480,7 +509,7 @@ namespace Wv2Overlay.Ui
             LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
             HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates,
             GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
-            PinSource: _vm.PinSource, TightGrid: true, MenuColours: _menuColours); }
+            PinSource: _vm.PinSource, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending); }
 
         public void SaveNow()
         {

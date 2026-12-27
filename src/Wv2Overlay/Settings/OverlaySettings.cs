@@ -51,7 +51,8 @@ namespace Wv2Overlay.Settings
         System.Collections.Generic.Dictionary<string, string>? GroupColours = null,   // only the groups of the bar and text line whose colour the user changed
         PinSource PinSource = PinSource.Automatic,
         bool TightGrid = false,   // the window was saved around a Grid as wide as its tiles; older versions always made it four S tiles wide
-        MenuColours MenuColours = MenuColours.SameAsWindows)
+        MenuColours MenuColours = MenuColours.SameAsWindows,
+        bool FirstRunPending = false)   // the welcome is not over: no overlay has been deployed or skipped yet
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);
 
