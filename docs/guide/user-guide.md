@@ -243,7 +243,7 @@ That is 19. The twentieth depends on the reading:
 | GPU Load, CPU Load, GPU RAM Used, System RAM Used | Blocks | A wall of blocks that fills up |
 | Average Voltage | 12 V gauge | How far the voltage is from 12 V |
 | Total Current, Highest Pin, Total Power, GPU Power | Cable | A cable with the current running through it |
-| GPU Clock, Memory Clock, CPU Clock | Square wave | A clock signal that runs faster as the clock rises |
+| GPU Clock, GPU RAM Clock, CPU Clock | Square wave | A clock signal with its waves closer together as the clock rises |
 | FPS, 1% low, 0.1% low | FPS bars | FPS now, 1% low and 0.1% low side by side |
 | Frame Time | Frame bars | The same three, in milliseconds |
 
@@ -263,7 +263,7 @@ Three readings have designs of their own, which come first:
 - **Imbalance** has none of the last five in the table above. It has six of its own. **Balance** is a pair of scales with the highest and the lowest pin, **Spread** puts the six pins on a line, and **Ribbon** shows the highest and the lowest over the last minute with the gap filled in. **Six bars** is a bar for each pin with the highest and the lowest lit, **Two pins** is those two side by side with the gap between them, and **Connector** is the plug seen face-on, each pin coloured by its current.
 - **GPU Fan:** **Spinning fans** shows every fan of your card, each with its own speed. Small tiles show the fastest. They turn faster as the real fans do, but slower than in real life. If one fan stands still while others turn, the tile says so in place of its name.
 
-The menu of a tile shows the name of its design, such as "Ring · 7 of 19".
+The menu of a tile shows the name of its design, such as "Ring · 8 of 20".
 
 **Small tiles** have no room for the graphs of Flow, Wakes up and Limit in sight, so they show an arrow, steps and a traffic light. The arrow points up or down when the reading rose or fell in the last 15 seconds, and is grey when it is steady. Any design shows a smaller picture, or just a thin bar, when you make its tile very small.
 

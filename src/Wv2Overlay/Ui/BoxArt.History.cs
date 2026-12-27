@@ -142,28 +142,44 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>
-        /// The last minute in cells, the newest on the right: each the level of the reading at its end, and within the limits brighter the higher it was,
-        /// in ten steps. A space stands for a time without a reading.
+        /// The last minute in cells, the newest on the right: each the worst level the reading had in its slice of time, so that a short peak stays until
+        /// it leaves the minute, and within the limits brighter the higher it was, in ten steps. A space stands for a time without a reading.
         /// </summary>
-        private static string Cells(Gauge g, int count)
+        internal static string Cells(ReadingHistory history, BoxStyle style, Func<double, double> fraction, int count)
         {
-            var samples = g.Trend.History.Samples;
+            var samples = history.Samples;
             var cells = new StringBuilder(count);
             if (samples.Count == 0) return new string(' ', count);
-            double newest = samples[^1].At.TotalSeconds, each = ReadingHistory.Window.TotalSeconds / count;
+            double each = ReadingHistory.Window.TotalSeconds / count;
+            long Slice(TimeSpan at) => (long)Math.Floor(at.TotalSeconds / each + 1e-6);      // by the clock, so a sample stays in its cell as newer ones arrive
+            long newest = Slice(samples[^1].At);
             int at = 0;
             double held = double.NaN;
             for (int i = 0; i < count; i++)
             {
-                double end = newest - (count - 1 - i) * each;
-                while (at < samples.Count && samples[at].At.TotalSeconds <= end + 1e-6) held = samples[at++].Value;
-                cells.Append(double.IsNaN(held) ? ' ' : BoxStyles.Classify(g.Style, held) switch
+                long slice = newest - (count - 1 - i);
+                while (at < samples.Count && Slice(samples[at].At) < slice) held = samples[at++].Value;
+                bool sampled = at < samples.Count && Slice(samples[at].At) == slice;
+                var level = BoxLevel.Normal;
+                double highest = double.NaN;
+                void Take(double value)
                 {
-                    BoxLevel.Critical => 'C', BoxLevel.Warning => 'W', _ => (char)('0' + (int)Math.Round(g.Fraction(held) * 9)),
+                    if (double.IsNaN(value)) return;
+                    var of = BoxStyles.Classify(style, value);
+                    if (of == BoxLevel.Critical || of == BoxLevel.Warning && level == BoxLevel.Normal) level = of;
+                    if (!(highest >= value)) highest = value;
+                }
+                if (!sampled) Take(held);      // a reading slower than the slices stands until the next one
+                while (at < samples.Count && Slice(samples[at].At) == slice) Take(held = samples[at++].Value);
+                cells.Append(double.IsNaN(highest) ? ' ' : level switch
+                {
+                    BoxLevel.Critical => 'C', BoxLevel.Warning => 'W', _ => (char)('0' + (int)Math.Round(fraction(highest) * 9)),
                 });
             }
             return cells.ToString();
         }
+
+        private static string Cells(Gauge g, int count) => Cells(g.Trend.History, g.Style, g.Fraction, count);
 
         private static int CellsFor(double width) => width < 150 ? 20 : width < 300 ? 30 : 60;
 

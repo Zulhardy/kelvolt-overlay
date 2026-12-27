@@ -125,6 +125,15 @@ namespace Wv2Overlay.Ui
             return FromHue(hue);
         }
 
+        /// <summary>The limits a pin's colour follows. One that is off lies an amp from the one that is on; with both off, 8.5 and 9.5 A.</summary>
+        internal static (double Warning, double Critical) HeatLimits(BoxStyle style) => (style.Warning.On, style.Critical.On) switch
+        {
+            (true, true) => (style.Warning.Limit, style.Critical.Limit),
+            (true, false) => (style.Warning.Limit, style.Warning.Limit + 1),
+            (false, true) => (style.Critical.Limit - 1, style.Critical.Limit),
+            _ => (8.5, 9.5),
+        };
+
         /// <summary>A colour of this hue, as bright on the dark tile whatever the hue: 85 % saturation, 55 % lightness.</summary>
         private static Color FromHue(double hue)
         {
@@ -255,8 +264,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The plug seen face-on: each power pin in a colour for its current, the highest and lowest outlined, with the ground pins under them where there is room.</summary>
         private void Connector(DrawingContext dc, IReadOnlyList<Gauge> pins, GapSides sides, Rect r)
         {
-            var style = Overlay!.StyleOf("pins");
-            double warning = style.Warning.On ? style.Warning.Limit : 8.5, critical = style.Critical.On ? style.Critical.Limit : 9.5;
+            var (warning, critical) = HeatLimits(Overlay!.StyleOf("pins"));
             bool ground = r.Height >= 56;
             double q = Math.Min((r.Width - 12) / 6, (r.Height - 10) / (ground ? 2.15 : 1.1));
             if (q < 6) return;
@@ -291,11 +299,11 @@ namespace Wv2Overlay.Ui
                 Lit(dc, g.Look, LowBrush, new Rect(r.X + r.Width * 0.6, r.Bottom - r.Height * share, r.Width * 0.3, r.Height * share), 2);
                 return;
             }
-            var style = Overlay!.StyleOf("pins");
+            var (warning, critical) = HeatLimits(Overlay!.StyleOf("pins"));
             double q = r.Width / 6, high = Math.Min(r.Height, q * 1.4);
             for (int i = 0; i < pins.Count; i++)
                 if (!double.IsNaN(amps[i]))
-                    dc.DrawRoundedRectangle(Frozen(PinHeat(amps[i], style.Warning.On ? style.Warning.Limit : 8.5, style.Critical.On ? style.Critical.Limit : 9.5)), null,
+                    dc.DrawRoundedRectangle(Frozen(PinHeat(amps[i], warning, critical)), null,
                         new Rect(r.X + i * q, middle - high / 2, Math.Max(1, q - 1), high), 1, 1);
         }
 

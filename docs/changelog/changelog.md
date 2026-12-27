@@ -3,7 +3,7 @@
 ## 2026-12-27 — Designs that match the reading
 
 ### Added
-- Five new designs for every reading that changes: **Peak**, **Against average**, **Change**, **History strip** and **Colour tile**.
+- Five new designs for every reading that changes, except Imbalance: **Peak**, **Against average**, **Change**, **History strip** and **Colour tile**.
 - A design made for the kind of reading: **Blocks** for loads and memory used, **12 V gauge** for the voltage, **Cable** for current and power, **Square wave** for clocks, **FPS bars** and **Frame bars**.
 - **Two pins** and **Connector** for Imbalance.
 
