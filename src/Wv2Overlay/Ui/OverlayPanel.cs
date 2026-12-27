@@ -225,7 +225,7 @@ namespace Wv2Overlay.Ui
         private void ShowBox()
         {
             if (!IsNew) { Box?.Close(); Box = null; }
-            else if (Box == null) { Box = new NewOverlayBox(_new!.Box); Box.Show(); ClickThrough.Set(Box, true); }
+            else if (Box == null && !_new!.Box.IsEmpty) { Box = new NewOverlayBox(_new.Box); Box.Show(); ClickThrough.Set(Box, true); }
         }
 
         /// <summary>Overlays came or went, so the numbers may mean others now: finds this one by its readings.</summary>
