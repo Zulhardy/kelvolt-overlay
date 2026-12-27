@@ -15,6 +15,7 @@ namespace Wv2Overlay.Ui
         private readonly CustomLayoutSettings _layout;
         private readonly Dictionary<string, BoxStyle> _styles;
         private readonly AlertSettings _alerts;
+        private readonly Dictionary<string, string> _groupColours;
         private readonly string _looks;
         private readonly (double Opacity, double Tiles, bool Fade)? _global;
         private readonly (Func<bool> Moved, Action Back)? _place;
@@ -28,20 +29,21 @@ namespace Wv2Overlay.Ui
             _layout = overlay.Custom.ToSettings();
             _styles = new Dictionary<string, BoxStyle>(overlay.StyleOverrides);
             _alerts = overlay.Alerts;
+            _groupColours = new Dictionary<string, string>(overlay.GroupColours);
             _looks = Looks();
             _global = Global();
         }
 
         private (double, double, bool)? Global() => _options == null ? null : (_options.Opacity, _options.BoxOpacity, _options.FadeBoxContent);
 
-        private string Looks() => JsonSerializer.Serialize(_overlay.StyleOverrides.OrderBy(s => s.Key)) + JsonSerializer.Serialize(_overlay.Alerts);
+        private string Looks() => JsonSerializer.Serialize(_overlay.StyleOverrides.OrderBy(s => s.Key)) + JsonSerializer.Serialize(_overlay.Alerts) + JsonSerializer.Serialize(_overlay.GroupColours.OrderBy(c => c.Key));
 
         public bool Changed => Global() != _global || Looks() != _looks || !_overlay.Custom.IsNow(_layout) || _place?.Moved() == true;
 
         public void Restore()
         {
             if (_options != null && _global is { } was) (_options.Opacity, _options.BoxOpacity, _options.FadeBoxContent) = was;
-            if (Looks() != _looks) _overlay.RestoreStyles(_styles, _alerts);
+            if (Looks() != _looks) _overlay.RestoreStyles(_styles, _alerts, _groupColours);
             if (!_overlay.Custom.IsNow(_layout)) _overlay.Custom.Restore(_layout);
             if (_place?.Moved() == true) _place.Value.Back();
         }

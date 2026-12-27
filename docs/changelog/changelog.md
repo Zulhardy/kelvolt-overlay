@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27 — Title bar size and Undo
+
+### Fixed
+- The title bar inside a large overlay stays the usual size, as high as that of a Windows 11 window. It used to grow with the overlay.
+- **Undo** in the menu of an overlay also brings back the colour of a group on a bar or in text.
+
 ## 2026-12-27 — Menus that move like those of Windows 11
 
 ### Changed

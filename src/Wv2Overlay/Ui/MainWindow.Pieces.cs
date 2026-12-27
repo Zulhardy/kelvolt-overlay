@@ -296,7 +296,7 @@ namespace Wv2Overlay.Ui
             Canvas.X + ((at.X - Left - _room) / Scale - FreeLayout.Pad) / FreeLayout.DrawnX, Canvas.Y + (at.Y - Top - _room) / Scale - FreeLayout.Pad);
 
         /// <summary>The area its tiles have now, in the units of Free; null when it shows something else.</summary>
-        internal Size? ShownArea => ActualWidth > 0 && ShowsTiles && !Format.IsFree ? FreeLayout.FromWhole(new Size(Width, Height), Scale, _headerHidden ? ShapeLayout.HiddenHeaderPad : 34) : null;
+        internal Size? ShownArea => ActualWidth > 0 && ShowsTiles && !Format.IsFree ? FreeLayout.FromWhole(new Size(Width, Height), Scale, HeaderHeight(Scale) / Scale) : null;
 
         /// <summary>The whole layout goes into this window again, at the size and the place of the piece that is left.</summary>
         private void ShowWholeAgain()
@@ -308,14 +308,14 @@ namespace Wv2Overlay.Ui
             double scale = place.Scale > 0 ? place.Scale : Scale;
             _inPieces = false;
             ShowRow(!_headerWanted);
-            if (!_headerHidden) place = place with { Top = place.Top - ShapeLayout.HiddenHeaderSaves * scale };      // the row goes on top, the tiles stay
+            if (!_headerHidden) place = place with { Top = place.Top - ShapeLayout.RowSaves(scale) };      // the row goes on top, the tiles stay
             CustomItems.SetBinding(ItemsControl.ItemsSourceProperty, new Binding("Custom.Tiles"));
             _own.Clear();
             ShowWhole();
             _designWidth = Custom.DesignWidth; _designHeight = Custom.DesignHeight; _fullDesign = Custom.FullDesignSize;
             var area = PlacementMath.PickArea(new Rect(place.Left, place.Top, 1, 1), WorkAreasDip());
             if (Custom.FitsScreen && area.Width / _designWidth < scale) { _beforeFit = scale; scale = _fitted = area.Width / _designWidth; }
-            PutAt(new Rect(new Point(place.Left, place.Top), new Size(scale * _designWidth, scale * _designHeight)), scale);
+            PutAt(new Rect(new Point(place.Left, place.Top), new Size(scale * _designWidth, ShapeLayout.WholeHeight(scale, _designHeight))), scale);
             MinWidth = WholeMinWidth;
             EnforceOnScreen();
         }
@@ -326,7 +326,7 @@ namespace Wv2Overlay.Ui
             _headerHidden = !on;
             HeaderContent.BeginAnimation(OpacityProperty, null);
             HeaderContent.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            Header.Height = on ? double.NaN : ShapeLayout.HiddenHeaderPad * Scale;
+            Header.Height = HeaderHeight(Scale);
             MinHeight = on ? FullMinHeight : 14;
             ShowLostDot();
         }
@@ -357,7 +357,7 @@ namespace Wv2Overlay.Ui
         {
             if (!_inPieces && _headerHidden)
             {
-                double saves = ShapeLayout.HiddenHeaderSaves * scale;
+                double saves = ShapeLayout.RowSaves(scale);
                 bool onBottom = Math.Abs(shown.Bottom - PlacementMath.PickArea(shown, WorkAreasDip()).Bottom) < 2;
                 shown = new Rect(shown.Left, shown.Top + (onBottom ? saves : 0), shown.Width, Math.Max(1, shown.Height - saves));
             }
@@ -457,7 +457,7 @@ namespace Wv2Overlay.Ui
             ? new GridBefore(ShownBounds, UsualSize, CellOnScreen(default, 1).Size, panel.Columns, panel.Rows, !_inPieces) : null;
 
         /// <summary>The window with its top row, as large as its tiles ask for and not stretched.</summary>
-        private Size UsualSize => new Size(_designWidth * Scale, (_designHeight - (_inPieces ? ShapeLayout.HiddenHeaderSaves : 0)) * Scale);
+        private Size UsualSize => new Size(_designWidth * Scale, _inPieces ? (_designHeight - ShapeLayout.HiddenHeaderSaves) * Scale : ShapeLayout.WholeHeight(Scale, _designHeight));
 
         /// <summary>After a tile was let go: the window goes around its tiles, which stay where they are on the screen. One at a side of the screen stays there.</summary>
         /// <param name="from">The row and column of before that come first now.</param>
@@ -466,7 +466,7 @@ namespace Wv2Overlay.Ui
             double scale = Scale;
             if (was.HasRow == _inPieces)      // it became one of several, which have no top row, or the only one, which has
             {
-                double row = ShapeLayout.HiddenHeaderSaves * scale * (_inPieces ? 1 : -1);
+                double row = ShapeLayout.RowSaves(scale) * (_inPieces ? 1 : -1);
                 was = was with { Shown = new Rect(was.Shown.X, was.Shown.Y + row, was.Shown.Width, Math.Max(1, was.Shown.Height - row)), Usual = new Size(was.Usual.Width, was.Usual.Height - row) };
             }
             var usual = UsualSize;

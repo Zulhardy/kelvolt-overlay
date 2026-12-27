@@ -10,6 +10,19 @@ namespace Wv2Overlay.Ui
     {
         /// <summary>The design height a hidden top row gives back: the drawn row, less the padding left in its place.</summary>
         public const double HiddenHeaderSaves = 28, HiddenHeaderPad = 6;
+
+        /// <summary>What the title row inside an overlay takes on screen beyond the room above the readings. It grows with the overlay only up to its usual size.</summary>
+        public static double RowSaves(double scale) => scale <= 1 ? HiddenHeaderSaves * scale : Math.Max(0, HiddenHeaderPad + HiddenHeaderSaves - HiddenHeaderPad * scale);
+
+        /// <summary>The height on screen of an overlay with its title row, from its design height, which counts the row in full.</summary>
+        public static double WholeHeight(double scale, double designHeight) => (designHeight - HiddenHeaderSaves) * scale + RowSaves(scale);
+
+        /// <summary>The scale at which an overlay with its title row is that high.</summary>
+        public static double ScaleForHeight(double height, double designHeight)
+        {
+            double full = HiddenHeaderPad + HiddenHeaderSaves;
+            return height <= designHeight || designHeight <= full ? height / designHeight : (height - full) / (designHeight - full);
+        }
         public const double DesignWidthUnits = 520, RoomyRow = 78, CompactRow = 56, HeaderAndPadding = 48;
 
         /// <summary>Grid is as wide as its widest row: rows of up to 12 columns, or where the user put its tiles; a Row is as many columns as its boxes add up to; a Column is as wide as its widest box.</summary>

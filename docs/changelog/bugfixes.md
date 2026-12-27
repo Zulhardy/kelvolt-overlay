@@ -1,5 +1,21 @@
 # Bug fixes
 
+## 2026-12-27 — The title bar still grew inside a single overlay
+
+- Problem: in a large overlay, such as a bar at three times its size, the title bar was three times the usual size.
+- Root cause: the earlier fix covered only the title bar beside an overlay. A single overlay has its title row inside its window, and that row scaled with the overlay.
+- Fix: the row stops growing at its usual size (`ShapeLayout.RowSaves`, `WholeHeight`, `ScaleForHeight`). Smaller overlays are as before. Overlays saved by 1.11 and older keep their tiles in place.
+- Tests (local only): `TitleBarSizeTests.Inside_the_overlay_it_stops_growing`.
+- Regression risk: medium. A large overlay with its title bar showing is lower than before by the height the row no longer takes.
+
+## 2026-12-27 — Undo did not bring back a group's colour
+
+- Problem: in the menu of a bar or text overlay, **Undo** stayed grey after a group's colour was changed, and kept the new colour when it undid other changes.
+- Root cause: `UndoPoint` did not store the group colours.
+- Fix: it stores, compares and restores them. Found by code review.
+- Tests (local only): `UndoGroupColourTests`.
+- Regression risk: low.
+
 ## 2026-12-27 — A sound without anything to see
 
 - Problem: with alert mode and an alarm sound on, KelVolt chimed while nothing on the overlay pulsed, also after every Warning was switched off. Only removing Frame Time from the watched readings stopped it.

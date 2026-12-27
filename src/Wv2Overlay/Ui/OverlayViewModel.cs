@@ -547,9 +547,11 @@ namespace Wv2Overlay.Ui
             Repaint();
         }
 
-        /// <summary>Puts the colours, limits and alert settings back as they were.</summary>
-        public void RestoreStyles(IReadOnlyDictionary<string, BoxStyle> styles, AlertSettings alerts)
+        /// <summary>Puts the colours, group colours, limits and alert settings back as they were.</summary>
+        public void RestoreStyles(IReadOnlyDictionary<string, BoxStyle> styles, AlertSettings alerts, IReadOnlyDictionary<string, string> groupColours)
         {
+            _groupColours.Clear();
+            foreach (var (group, colour) in groupColours) _groupColours[group] = colour;
             _styleOverrides.Clear();
             foreach (var (id, style) in styles) _styleOverrides[id] = style;
             Alerts = alerts;      // which paints everything again
