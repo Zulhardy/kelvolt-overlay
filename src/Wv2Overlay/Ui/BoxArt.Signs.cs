@@ -131,6 +131,7 @@ namespace Wv2Overlay.Ui
                 case TileDesign.TrafficLight: TrafficLight(dc, g, r); break;
                 case TileDesign.LowNowHigh: Between(dc, g, r); break;
                 case >= TileDesign.Peak and <= TileDesign.HistoryStrip: HistorySign(dc, design, g, r); break;
+                case >= TileDesign.Blocks and <= TileDesign.FrameBars: KindSign(dc, design, g, r); break;
                 case TileDesign.Outline: _meterParts.Add(d => SmallFrame(d, g, r)); break;
                 case TileDesign.SpinningFan: _meterParts.Add(d => { var at = new Point(r.X + r.Width / 2, r.Y + r.Height / 2); FanRing(d, g, at, r.Height / 2); FanBlades(d, g, at, r.Height / 2, 0); }); break;
                 case TileDesign.Balance or TileDesign.Spread or TileDesign.Ribbon: GapSign(dc, design, g, r); break;

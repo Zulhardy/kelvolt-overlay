@@ -81,6 +81,9 @@ namespace Wv2Overlay.Ui
         /// <summary>True for the designs that draw a graph, which the overlay redraws many times a second so the line glides.</summary>
         public static bool ShowsGraph(TileDesign design) => design is >= TileDesign.Flow and <= TileDesign.BehindTheNumber or TileDesign.Ribbon;
 
+        /// <summary>True for the cable and the square wave, which run while graphs flow.</summary>
+        public static bool Flows(TileDesign design) => design is TileDesign.Cable or TileDesign.SquareWave;
+
         /// <summary>True for the design with spinning fans, which move between readings too.</summary>
         public static bool ShowsFans(TileDesign design) => design == TileDesign.SpinningFan;
 

@@ -192,7 +192,7 @@ namespace Wv2Overlay.Ui
         private string _painted = "";
 
         /// <summary>True for a design whose picture only changes when a reading does.</summary>
-        private bool Stands => _movingParts.Count == 0 || Design == TileDesign.SpinningFan;
+        private bool Stands => _movingParts.Count == 0 || Design == TileDesign.SpinningFan || BoxDesigns.Flows(Design);
 
         /// <summary>Everything such a picture depends on, so a poll that changes none of it paints nothing.</summary>
         private string Showing()
@@ -208,7 +208,7 @@ namespace Wv2Overlay.Ui
             if (Box?.Id == "gpuFan") foreach (var fan in Overlay.FanTrends) { parts.Add(fan.Value); parts.Add(fan.History.Max); }
             if (Box?.Id == "checks") foreach (var check in Overlay.Faults) parts.Add(check.StateText);
             if (Design == TileDesign.Flow && Box != null) parts.Add(Direction(Reading()));
-            if (Box != null) parts.Add(HistoryShowing(Design));
+            if (Box != null) { parts.Add(HistoryShowing(Design)); parts.Add(KindShowing(Design)); }
             parts.Add(Overlay.StyleOf(Box?.Tile == null ? "pins" : Box.Id));
             return string.Join("|", parts);
         }
@@ -273,6 +273,7 @@ namespace Wv2Overlay.Ui
                 case TileDesign.Checks: PaintChecks(dc, w, h); break;
                 case >= TileDesign.Arrow and <= TileDesign.TrafficLight: PaintSign(dc, design, w, h); break;
                 case >= TileDesign.Peak and <= TileDesign.ColourTile: PaintHistoryDesign(dc, design, w, h); break;
+                case >= TileDesign.Blocks and <= TileDesign.FrameBars: PaintKind(dc, design, w, h); break;
                 default: WordsAlone(dc, Reading(), PlainArea(w, h)); break;
             }
         }
