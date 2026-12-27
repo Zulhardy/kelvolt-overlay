@@ -655,8 +655,7 @@ namespace Wv2Overlay.Ui
         private void Sync()
         {
             _syncing = true;
-            LayoutBox.ItemsSource = _vm.LayoutNames;
-            LayoutBox.SelectedIndex = _vm.ActiveIndex;
+            SyncList();
             bool preset = _vm.Preset != null;
             RenameButton.IsEnabled = !preset;
             RenameButton.ToolTip = preset ? "Presets keep their names. Duplicate this one to name your own." : null;
@@ -695,9 +694,56 @@ namespace Wv2Overlay.Ui
             _syncing = false;
         }
 
+        private List<string> _listed = new List<string>();
+        private DockPanel? _line;      // the name and the actions in the row of the loaded layout; hidden while it is renamed
+
+        /// <summary>One row for each layout. The rows are made again only when the names differ, so what has the keyboard or is being typed stays.</summary>
+        private void SyncList()
+        {
+            var focused = System.Windows.Input.Keyboard.FocusedElement as Button;
+            bool hadFocus = focused != null && LayoutActions.IsKeyboardFocusWithin;
+            var names = _vm.LayoutNames;
+            if (!names.SequenceEqual(_listed))
+            {
+                TakeRowParts();
+                _listed = names.ToList();
+                LayoutList.Items.Clear();
+                foreach (var name in _listed)
+                {
+                    var row = new ListBoxItem { Content = new Grid { Children = { new DockPanel { Children = { new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) } } } } } };
+                    System.Windows.Automation.AutomationProperties.SetName(row, name);
+                    LayoutList.Items.Add(row);
+                }
+            }
+            LayoutList.SelectedIndex = _vm.ActiveIndex;
+            var loaded = (Grid)((ListBoxItem)LayoutList.Items[_vm.ActiveIndex]).Content;
+            if (LayoutActions.Parent == loaded.Children[0]) return;
+            EndRename(keep: false);
+            TakeRowParts();
+            _line = (DockPanel)loaded.Children[0];
+            DockPanel.SetDock(LayoutActions, Dock.Right);
+            _line.Children.Insert(0, LayoutActions);
+            loaded.Children.Add(RenameLine);
+            if (hadFocus) Dispatcher.BeginInvoke(new Action(() => focused!.Focus()), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private void TakeRowParts()
+        {
+            foreach (var part in new FrameworkElement[] { LayoutActions, RenameLine })
+                (part.Parent as Panel)?.Children.Remove(part);      // still known by name, and put into a row next
+            _line = null;
+        }
+
+        /// <summary>The list would take an arrow on one of a row's buttons as "go to the next layout", which loads it.</summary>
+        private void OnRowKey(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key is System.Windows.Input.Key.Up or System.Windows.Input.Key.Down or System.Windows.Input.Key.Left or System.Windows.Input.Key.Right
+                or System.Windows.Input.Key.Home or System.Windows.Input.Key.End or System.Windows.Input.Key.PageUp or System.Windows.Input.Key.PageDown) e.Handled = true;
+        }
+
         private void OnLayoutSelected(object sender, SelectionChangedEventArgs e)
         {
-            if (!_syncing && LayoutBox.SelectedIndex >= 0) SwitchLayout(LayoutBox.SelectedIndex);
+            if (!_syncing && LayoutList.SelectedIndex >= 0) SwitchLayout(LayoutList.SelectedIndex);
         }
 
         /// <summary>Switches layout, asking about unsaved changes first. Also used by the tray menu.</summary>
@@ -846,7 +892,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The list becomes a box to type the new name in.</summary>
         private void OnRename(object sender, RoutedEventArgs e)
         {
-            PickLine.Visibility = Visibility.Hidden;   // it keeps its room, so nothing below moves
+            if (_line != null) _line.Visibility = Visibility.Hidden;   // it keeps its room, so nothing below moves
             RenameLine.Visibility = Visibility.Visible;
             NameBox.Text = _vm.ActiveName;
             NameBox.SelectAll();
@@ -857,7 +903,7 @@ namespace Wv2Overlay.Ui
         {
             if (RenameLine.Visibility != Visibility.Visible) return;   // hiding the box takes its focus away, which comes back here
             RenameLine.Visibility = Visibility.Collapsed;
-            PickLine.Visibility = Visibility.Visible;
+            if (_line != null) _line.Visibility = Visibility.Visible;
             if (keep) _vm.Rename(NameBox.Text);
         }
 

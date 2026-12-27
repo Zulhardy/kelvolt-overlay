@@ -5,6 +5,7 @@
 ### Changed
 - The **Layout** page of Settings is now **Overlays**.
 - **Arrange** on that page also has **Freeform**, for all overlays at once.
+- Your saved layouts are a list instead of a drop-down. The loaded one has a tick, with **Rename**, **Duplicate** and **Delete** in its row. **New** and the ready-made layouts are under **Create overlay**.
 
 ## 2026-12-27 — Title bar size and Undo
 
