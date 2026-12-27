@@ -209,9 +209,9 @@ the reading has been normal for five seconds.
 
 ## Tile designs
 
-Every reading has the same 15 designs, and each one fits every size: S, M, L and Freeform. Make a tile larger or smaller and it keeps its design. The words and
+Each reading has 20 designs, and each one fits every size: S, M, L and Freeform. Make a tile larger or smaller and it keeps its design. The words and
 the picture move beside or under each other, and what has no room is left out, so nothing becomes too small to read. Each saved layout remembers your choice.
-Pictures turn yellow and red at the reading's Warning and Critical limits.
+Pictures turn yellow and red at the reading's Warning and Critical limits. A reading is offered only the designs that have something of it to show.
 
 | Design | What it shows |
 |---|---|
@@ -219,7 +219,6 @@ Pictures turn yellow and red at the reading's Warning and Critical limits.
 | Number | The name and a large number |
 | Outline | The frame of the tile fills up |
 | Segments | A row of blocks |
-| Thermometer | A tube with a bulb |
 | Marker | A dot on a line, with the limits marked |
 | Headroom | A bar for how much is left before the Warning limit. Past the limit the whole bar turns yellow or red, and larger tiles say by how much |
 | Ring | A round meter |
@@ -230,20 +229,41 @@ Pictures turn yellow and red at the reading's Warning and Critical limits.
 | Wakes up | Columns: small and grey while the reading is calm, coloured when it moves towards its limits. In a small tile: steps that fill up |
 | Limit in sight | A white line with your Warning and Critical zones always in view. In a small tile: a traffic light |
 | Behind the number | A graph behind the number, through the whole tile |
+| Peak | A bar with a mark at the highest so far |
+| Against average | How far the reading is above or below its average |
+| Change | How much the reading rose or fell in the last 15 seconds |
+| History strip | The last minute as a strip of colour, with no graph to read |
+| Colour tile | The whole tile in the reading's colour, turning yellow and red at the limits |
+
+That is 19. The twentieth depends on the reading:
+
+| Reading | Design | What it shows |
+|---|---|---|
+| Temperatures | Thermometer | A tube with a bulb |
+| GPU Load, CPU Load, GPU RAM Used, System RAM Used | Blocks | A wall of blocks that fills up |
+| Average Voltage | 12 V gauge | How far the voltage is from 12 V |
+| Total Current, Highest Pin, Total Power, GPU Power | Cable | A cable with the current running through it |
+| GPU Clock, Memory Clock, CPU Clock | Square wave | A clock signal that runs faster as the clock rises |
+| FPS, 1% low, 0.1% low | FPS bars | FPS now, 1% low and 0.1% low side by side |
+| Frame Time | Frame bars | The same three, in milliseconds |
+
+The cable and the square wave move while **Flowing graphs** is on.
+
+**RAM Clock** never changes while the computer runs, so it has only Number, Square wave and Colour tile, and they stand still.
 
 ![Small tiles: the six pins with outlines, lights, headroom and a thermometer](../images/overlay-compact.png)
 
-![Medium tiles: a ring, a graph, a thermometer, segments, a needle, lowest and highest, the six pins as thermometers, and a graph behind the FPS](../images/overlay-designs.png)
+![Medium tiles: a ring, a graph, a thermometer, blocks, a needle, lowest and highest, the six pins as rings, and a graph behind the FPS](../images/overlay-designs.png)
 
 ![Large tiles: the six pins, a temperature graph, a power graph, the scales of Imbalance and the three fans of a card](../images/overlay-graphs.png)
 
-Three readings also have designs of their own, which come first:
+Three readings have designs of their own, which come first:
 
-- **Pins:** **Six tiles** is a tile for each pin that fills with its current. The other designs show all six pins too, except the graphs, where the highest pin has the number and the other five are faint lines (Wakes up shows only the highest pin). A very small Freeform tile shows only the highest pin.
-- **Imbalance:** **Balance** is a pair of scales with the highest and the lowest pin, **Spread** puts the six pins on a line, and **Ribbon** shows the highest and the lowest over the last minute with the gap filled in.
+- **Pins:** **Six tiles** is a tile for each pin that fills with its current. The other designs show all six pins too, except History strip and the graphs. In the graphs the highest pin has the number and the other five are faint lines (Wakes up shows only the highest pin). A very small Freeform tile shows only the highest pin.
+- **Imbalance** has none of the last five in the table above. It has six of its own. **Balance** is a pair of scales with the highest and the lowest pin, **Spread** puts the six pins on a line, and **Ribbon** shows the highest and the lowest over the last minute with the gap filled in. **Six bars** is a bar for each pin with the highest and the lowest lit, **Two pins** is those two side by side with the gap between them, and **Connector** is the plug seen face-on, each pin coloured by its current.
 - **GPU Fan:** **Spinning fans** shows every fan of your card, each with its own speed. Small tiles show the fastest. They turn faster as the real fans do, but slower than in real life. If one fan stands still while others turn, the tile says so in place of its name.
 
-The menu of a tile shows the name of its design, such as "Ring · 8 of 15".
+The menu of a tile shows the name of its design, such as "Ring · 7 of 19".
 
 **Small tiles** have no room for the graphs of Flow, Wakes up and Limit in sight, so they show an arrow, steps and a traffic light. The arrow points up or down when the reading rose or fell in the last 15 seconds, and is grey when it is steady. Any design shows a smaller picture, or just a thin bar, when you make its tile very small.
 

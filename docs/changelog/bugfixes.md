@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-27 — Thermometers on readings without a temperature, and the six bars of Imbalance gone
+
+- Problem: every reading offered **Thermometer**, also load, power, clocks and FPS. Imbalance had lost the design with six bars that lit the most unbalanced pins.
+- Root cause: one list of designs served every reading, and the six bars were dropped with the old small designs.
+- Fix: `BoxDesigns.Options` gives each kind of reading its own list, saved choices are moved (`DesignListUpgrade.ToOwnLists`, design list 7), and **Six bars** is back on Imbalance.
+- Tests (local only): `DesignListSevenTests`, `TileOwnDesignTests.Six_bars_names_the_two_pins`.
+- Regression risk: medium. Saved overlays with a thermometer on such a reading now show another design.
+
 ## 2026-12-27 — Found in review of the KelVolt window, before release
 
 - Renaming a layout and then clicking another one now switches to it on the first click, and Enter leaves the keyboard on **Rename**.
