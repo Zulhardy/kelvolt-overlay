@@ -216,6 +216,7 @@ namespace Wv2Overlay.Ui
             }
             if (_inPieces) { Pieces.Show(scale); return; }
             var start = WithRoom(saved, (_designWidth - _fullDesign.Width) * scale, (_designHeight - _fullDesign.Height) * scale);
+            start.Height = Math.Max(start.Height, ShapeLayout.WholeHeight(scale, _designHeight));      // one saved squashed gets its readings back
             WaitFor(start, scale);
             PutAt(start, scale);      // the saved size has the title bar's row, which the window has not
         }
@@ -820,7 +821,11 @@ namespace Wv2Overlay.Ui
             var delta = new Vector(now.X - _dragStartMouse.X, now.Y - _dragStartMouse.Y);
             if (delta.Length == 0) return;
             var areas = WorkAreasDip();
-            var rect = PlacementMath.Resize(_dragStartRect, _dragEdge, delta, MinWidth, MinHeight);
+            // the only overlay is not dragged below half size, where its tiles stop shrinking and would lose their readings; one that is smaller already can grow
+            var least = new Size(MinWidth, MinHeight);
+            if (!_inPieces && _dragEdge != ResizeEdge.Move)
+                least = new Size(Math.Max(MinWidth, Math.Min(_dragStartRect.Width, _designWidth * MinScale)), Math.Max(MinHeight, Math.Min(_dragStartRect.Height, HeightAt(MinScale))));
+            var rect = PlacementMath.Resize(_dragStartRect, _dragEdge, delta, least.Width, least.Height);
 
             if (_dragEdge == ResizeEdge.Move)
             {
@@ -830,7 +835,7 @@ namespace Wv2Overlay.Ui
             {
                 // Resizing never pushes an edge past the monitor: cut it off at the working area.
                 var cut = Rect.Intersect(rect, PlacementMath.PickArea(_dragStartRect, areas));
-                if (!cut.IsEmpty && cut.Width >= MinWidth && cut.Height >= MinHeight) rect = cut;
+                if (!cut.IsEmpty && cut.Width >= least.Width && cut.Height >= least.Height) rect = cut;
             }
             if (_inPieces && _dragEdge != ResizeEdge.Move)
             {

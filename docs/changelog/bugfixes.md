@@ -3,6 +3,7 @@
 ## 2026-12-28 — Found while testing the first run
 
 ### Fixed
+- A single overlay could be dragged so flat or narrow that its readings were no longer visible. It now stops at half its usual size, and one saved that way opens large enough again.
 - The title bar of a single small overlay shrank with it, until its buttons were too small and crammed to use.
 - **Save and deploy** opened the menu of a **Freeform** overlay by itself.
 - The words **Do not ask again** in **Switch to Column?** were black on the dark box.

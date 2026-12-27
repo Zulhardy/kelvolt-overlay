@@ -19,7 +19,7 @@ The pictures show example readings.
 ## Moving, locking and hiding
 
 - **Move:** drag anywhere on the overlay.
-- **Resize:** drag any edge or corner; text and tiles scale. The overlay always stays inside the screen.
+- **Resize:** drag any edge or corner; text and tiles scale. It stops at half the usual size, so the readings stay visible. The overlay always stays inside the screen.
 - **Lock:** click the padlock, or press **Ctrl+Alt+L**. Clicks then pass through to the game. Unlock it the same way, or from the tray icon.
 - **Hide or show:** left-click the tray icon, or press **Ctrl+Alt+O**.
 - **Menu:** right-click the overlay or the tray icon. It has the connection status, **Layout**, hide/show, **Lock overlay**, **Alert mode**, **Readings…**, **Settings**, **Help**, **Reset position and size** and **Quit**. Point at **Settings** and its pages slide out: **Layout**, **Appearance**, **Alerts** and **Controls**. Under **Show as**, point at **Tiles** to choose **Grid**, **Column**, **Row** or **Freeform**, also when the overlay is a bar or text now. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
