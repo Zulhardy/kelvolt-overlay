@@ -1031,6 +1031,22 @@ namespace Wv2Overlay.Ui
             }
         }
 
+        // ---- How the connector's readings are named and grouped ------------------------------------------
+
+        /// <summary>Whose connector readings these are: the card's when it was picked, or is the only one there; else the WireView's, which wins when both are.
+        /// None with neither, also while their numbers come from the GPU tool.</summary>
+        public PinsFrom Connector =>
+            PinCard != null && (_pinSource == PinSource.Card || _pinSource == PinSource.Automatic && !WireViewConnected) ? PinsFrom.Card
+            : PinCard != null || WireViewConnected ? PinsFrom.WireView : PinsFrom.None;
+
+        /// <summary>The group a reading is listed under. With a WireView for the connector, all it has is one group.</summary>
+        public ComponentGroup CardOf(ComponentInfo reading) =>
+            ComponentCatalog.CardOf(reading) is var usual && usual == ComponentGroup.WvpTemps && Connector == PinsFrom.WireView ? ComponentGroup.WvpPower : usual;
+
+        public string CardTitle(ComponentGroup group) => group == ComponentGroup.WvpPower && Connector != PinsFrom.None
+            ? Connector == PinsFrom.Card ? PinCard!.Name : ComponentCatalog.GroupTitle(ComponentGroup.WvpTemps)
+            : ComponentCatalog.GroupTitle(group);
+
         private SensorFrame? PinFrame => PinsFrom switch { PinsFrom.WireView => _frame, PinsFrom.Card => _gpu.CardPins, _ => null };
 
         private (PinsFrom, bool, string?) _toldPinsFrom;
