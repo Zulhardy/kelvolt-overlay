@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
     {
         private BoxLook Look => Overlay!.Look;
 
-        private static readonly Dictionary<Color, Brush> Shades = new(), Halos = new();
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<Color, Brush> Shades = new(), Halos = new();      // the tests draw on several threads
         private static readonly Brush ShadedBox = Gradient(Color.FromRgb(0x2A, 0x4E, 0x63), Color.FromRgb(0x13, 0x28, 0x36));
 
         private static Brush Gradient(Color top, Color bottom)
