@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -513,8 +513,8 @@ namespace Wv2Overlay.Ui
             if (_editor != null)
             {
                 if (page != SettingsPage.Overlays || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
+                _editor.BringUp();
                 PlaceEditor();
-                _editor.Activate();
                 return;
             }
             _menus.Close();
@@ -636,10 +636,10 @@ namespace Wv2Overlay.Ui
         /// <param name="onlyIfCovering">Something in it was clicked: it only moves when the overlay came to stand under it, and then need not look for the pointer.</param>
         private void PlaceEditor(bool onlyIfCovering = false)
         {
-            if (_editor == null) return;
+            if (_editor == null || _editor.WindowState != System.Windows.WindowState.Normal) return;      // a maximized window stays put
             _window.UpdateLayout();      // editing can bring back tiles that were left out
             var overlay = _window.Pieces.Bounds;
-            var size = new System.Windows.Size(_editor.Width, _editor.Height);
+            var size = _editor.IsLoaded ? new System.Windows.Size(_editor.ActualWidth, _editor.ActualHeight) : new System.Windows.Size(_editor.Width, _editor.Height);
             if (onlyIfCovering && !overlay.Any(new System.Windows.Rect(new System.Windows.Point(_editor.Left, _editor.Top), size).IntersectsWith)) return;
             var spot = PlacementMath.EditorSpot(overlay, size, MainWindow.WorkAreasDip(), onlyIfCovering ? null : _window.Pointer());
             _editor.Left = spot.X; _editor.Top = spot.Y;

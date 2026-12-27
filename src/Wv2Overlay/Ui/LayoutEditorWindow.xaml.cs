@@ -47,7 +47,9 @@ namespace Wv2Overlay.Ui
             InitializeComponent();
             MenuTheme.AttachWindow(this);
             AddStartButtons();
-            _shortest = Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
+            Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
+            MinHeight = Math.Min(600, Height);
+            StateChanged += (_, __) => { if (WindowState != WindowState.Minimized) _shownAs = WindowState; };
             _savedTimer.Tick += (_, __) => HideSaved();
             Closed += (_, __) => _savedTimer.Stop();
             _letGoTimer.Tick += (_, __) => PlayWhenLetGo();
@@ -102,13 +104,13 @@ namespace Wv2Overlay.Ui
             ShowPage(page);
         }
 
-        private readonly double _shortest;      // the height it opens at
+        private WindowState _shownAs;           // normal or maximized, to go back to after being minimized
 
-        /// <summary>The bottom edge follows the pointer, down to the bottom of the screen.</summary>
-        private void OnHeightDrag(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+        /// <summary>Brings the window to the front, out of the taskbar if it was minimized.</summary>
+        public void BringUp()
         {
-            double room = PlacementMath.PickArea(Bounds(this), MainWindow.WorkAreasDip()).Bottom - Top;
-            Height = Math.Max(_shortest, Math.Min(Height + e.VerticalChange, room));
+            if (WindowState == WindowState.Minimized) WindowState = _shownAs;
+            Activate();
         }
 
         private readonly System.Windows.Threading.DispatcherTimer _savedTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
