@@ -342,7 +342,12 @@ namespace Wv2Overlay.Ui
             var (frame, drawing) = _icons[icon];
             (frame.Background, frame.BorderBrush) = (back, edge);
             if (drawing is TextBlock t) { t.Foreground = glyph; if (text != null) t.Text = text; }
-            else ((Path)((Canvas)((Viewbox)drawing).Child).Children[0]).Stroke = glyph;
+            else
+            {
+                var bell = (Path)((Canvas)((Viewbox)drawing).Child).Children[0];
+                bell.Stroke = glyph;
+                bell.Fill = glyph == Yellow ? Yellow : null;      // filled while alert mode is on, as on the overlay
+            }
         }
 
         private static TextBlock Glyph(string text, double size, Brush brush) => new TextBlock

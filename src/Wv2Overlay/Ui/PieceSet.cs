@@ -132,6 +132,8 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The wrench of an overlay was clicked.</summary>
         public event Action<int>? MenuWanted;
+        /// <summary>The X beside an overlay was clicked.</summary>
+        public event Action<int>? RemoveWanted;
 
         /// <summary>The user is pointing at the overlay, and its title bar shows.</summary>
         public bool PointedAt
@@ -157,7 +159,7 @@ namespace Wv2Overlay.Ui
             while (_numbers.Count < windows.Count)
             {
                 int piece = _numbers.Count;
-                var made = new NumberTab(piece + 1, () => _custom.ActivePiece = _custom.NewPiece = piece, () => MenuWanted?.Invoke(piece));
+                var made = new NumberTab(piece + 1, () => _custom.ActivePiece = _custom.NewPiece = piece, () => MenuWanted?.Invoke(piece), () => RemoveWanted?.Invoke(piece));
                 made.SetBinding(UIElement.OpacityProperty, new Binding(nameof(Window.Opacity)) { Source = _first });
                 _numbers.Add(made);
             }
@@ -167,6 +169,7 @@ namespace Wv2Overlay.Ui
                 var tab = _numbers[w.Piece];
                 if (!w.IsShown || !(all || w == pointed)) { tab.Hide(); continue; }
                 tab.HasNumber = several;
+                tab.CanRemove = _custom.CanRemove(w.Piece);
                 tab.SaysHidden = w.IsFaint;
                 // the panel of Free has gaps: beside the first and the last tile of its top
                 var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => Rect.Inflate(w.ToScreen(t.Box), w.PanelPad, w.PanelPad)).ToList() : new List<Rect>();

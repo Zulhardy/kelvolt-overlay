@@ -9,6 +9,9 @@
 - The overlay’s title bar has flat, wider buttons as in Windows, with the **X** at the far right. It still takes two clicks.
 
 ### Added
+- The menu of an overlay has **Tile opacity**, for all its tiles at once.
+- An **X** below the wrench beside an overlay removes that overlay, after asking.
+- The bell in the title bar is filled yellow while **Alert mode** is on, and the title bar's buttons are spaced as in a Windows title bar.
 - **Del** takes a reading off the layout while its menu is open, the same as **Remove**, with **Undo** offered.
 - Your saved layouts are a list instead of a drop-down. The loaded one has a tick, with **Rename**, **Duplicate** and **Delete** in its row. **New** and the ready-made layouts are under **Create overlay**.
 

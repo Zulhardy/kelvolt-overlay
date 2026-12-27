@@ -72,7 +72,7 @@ namespace Wv2Overlay.Ui
 
         /// <param name="chosen">The user picked a value; null for the global setting again.</param>
         /// <param name="after">One more button behind the value.</param>
-        public OpacityLine(string name, double least, string of, Action<double?> chosen, Action? open = null, double width = 130, Button? after = null)
+        public OpacityLine(string name, double least, string of, Action<double?> chosen, Action? open = null, double width = 130, Button? after = null, string? warning = null)
         {
             Slider = new Slider { Minimum = least, Maximum = 1, TickFrequency = 0.05, IsSnapToTickEnabled = true };
             Slider.SetResourceReference(StyleProperty, "ThinSlider");
@@ -97,6 +97,11 @@ namespace Wv2Overlay.Ui
             dock.Children.Add(row);
             dock.Children.Add(words);
             if (after == null) words.Children.Add(Note);
+            if (warning != null)
+            {
+                Warning = SideMenu.Small(warning);
+                words.Children.Add(Warning);
+            }
             Child = after == null ? dock : new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { dock, Note } };      // under all of it: beside so much the note has no room
             Icon = IconArt.Drop;
             Name = name;
@@ -115,6 +120,8 @@ namespace Wv2Overlay.Ui
         public Slider Slider { get; }
         public Button Reset { get; }
         public SettingNote Note { get; }
+        /// <summary>What a change here does beyond the line itself; null when nothing.</summary>
+        public TextBlock? Warning { get; }
 
         /// <param name="canBeOwn">False for the only overlay, which has just the global setting.</param>
         public void Show(double value, bool own, bool canBeOwn = true)

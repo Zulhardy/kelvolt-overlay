@@ -29,6 +29,7 @@ namespace Wv2Overlay.Ui
         public static Geometry Moon { get; } = Make("M12 3c0.132 0 0.263 0 0.393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z");
 
         /// <summary>The settings of one overlay.</summary>
+        public static Geometry Cross { get; } = Make("M6 6l12 12M18 6l-12 12");
         public static Geometry Wrench { get; } = Make("M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5");
         public static Geometry Reset { get; } = Make("M3.06 13a9 9 0 1 0 0.49 -4.087 M3 4v5h5");
 

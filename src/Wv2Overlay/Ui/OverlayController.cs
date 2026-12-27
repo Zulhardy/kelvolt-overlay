@@ -114,6 +114,7 @@ namespace Wv2Overlay.Ui
             _menus.Changed += FollowMenu;
             _menus.Ended += LetGo;
             _window.Pieces.MenuWanted += OpenOverlaySettings;
+            _window.Pieces.RemoveWanted += RemoveOverlay;
             _window.AddReadingRequested += OpenReadings;
             _vm.ReadingWanted += OpenReadingSettings;
             _vm.SettingWanted += setting =>

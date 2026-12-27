@@ -12,14 +12,14 @@
             <!-- flat buttons, as in a Windows title bar: nothing around them until the pointer is over one -->
             <Style x:Key="BarButton" TargetType="Border">
                 <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="CornerRadius" Value="5"/>
+                <Setter Property="CornerRadius" Value="0"/>
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#22FFFFFF"/></Trigger>
                 </Style.Triggers>
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
-    <DockPanel Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='10,3'}">
+    <DockPanel Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='10,2,0,2'}">
         <!-- a place that plainly moves the overlay, whenever that can be moved: while its menu is open a press on a reading takes that reading; first, so that it always has its room -->
         <Border x:Name="Grip" x:FieldModifier="public" DockPanel.Dock="Left" Cursor="SizeAll" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#17A9E1" VerticalAlignment="Center"
                 AutomationProperties.Name="Move" ToolTip="Drag here to move the overlay"
@@ -36,7 +36,7 @@
         </Border>
         <!-- never wider than the header: in a narrow layout the buttons shrink rather than fall off the edge -->
         <Viewbox x:Name="HeaderButtons" DockPanel.Dock="Right" StretchDirection="DownOnly" VerticalAlignment="Center">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='2,0'}">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='2,0,0,0'}">
             <!-- where the pins come from: glowing green while something is connected, red with words when not -->
             <Grid x:Name="Dot" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}"
                      Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=9}"
@@ -88,15 +88,15 @@
                 </TextBlock.Style>
             </TextBlock>
             <ui:IconButton x:Name="EditIcon" AutomationProperties.Name="Settings" VerticalAlignment="Center" Cursor="Hand" Style="{StaticResource BarButton}"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=36}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
                     MouseLeftButtonDown="OnEditIconDown" ToolTip="Settings">
                 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
                            FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=17}"/>
             </ui:IconButton>
             <ui:IconButton x:Name="AlertIcon" AutomationProperties.Name="Alert mode" VerticalAlignment="Center" Cursor="Hand"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=36}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
                     MouseLeftButtonDown="OnAlertIconDown">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource BarButton}">
@@ -134,6 +134,7 @@
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding AlertsOn}" Value="True">
                                             <Setter Property="Stroke" Value="#F2C200"/>
+                                            <Setter Property="Fill" Value="#F2C200"/>
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding HidingSoon}" Value="True">
                                             <Setter Property="Fill" Value="#F2C200"/>
@@ -162,8 +163,8 @@
                 </Viewbox>
             </ui:IconButton>
             <ui:IconButton x:Name="HideIcon" AutomationProperties.Name="Hide the overlay" VerticalAlignment="Center" Cursor="Hand"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=36}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
                     MouseLeftButtonDown="OnHideIconDown">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource BarButton}">
@@ -174,8 +175,8 @@
                            FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=17}"/>
             </ui:IconButton>
             <ui:IconButton x:Name="LockIcon" AutomationProperties.Name="Lock or unlock the overlay" VerticalAlignment="Center" Cursor="Hand"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=36}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
                     MouseLeftButtonDown="OnLockIconDown">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource BarButton}">
@@ -205,12 +206,13 @@
                 </TextBlock>
             </ui:IconButton>
             <ui:IconButton x:Name="CloseIcon" AutomationProperties.Name="Close KelVolt Overlay" VerticalAlignment="Center" Cursor="Hand"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=36}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
                     MouseLeftButtonDown="OnCloseIconDown">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource BarButton}">
                         <Setter Property="ToolTip" Value="Close KelVolt Overlay (click twice)"/>
+                        <Setter Property="CornerRadius" Value="0,7,7,0"/>      <!-- the panel's own corners -->
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#66C0392B"/></Trigger>
                             <Trigger Property="Tag" Value="Ready">

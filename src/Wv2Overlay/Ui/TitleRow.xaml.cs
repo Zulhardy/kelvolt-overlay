@@ -41,8 +41,8 @@ namespace Wv2Overlay.Ui
             double grip = !Grip.IsVisible ? 0 : (narrow || tight ? GripDots : GripWidth) * Scale;
             Grip.Width = grip > 0 ? grip : double.NaN;
             GripLabel.Visibility = narrow || tight ? Visibility.Collapsed : Visibility.Visible;
-            HeaderButtons.MaxWidth = Math.Max(0, width - 20 * Scale - grip);      // less the row's own margins
-            if (tight) HeaderButtons.MaxWidth = Math.Min(HeaderButtons.MaxWidth, 36 + 123 * Scale);      // smaller buttons, so the name has room
+            HeaderButtons.MaxWidth = Math.Max(0, width - 10 * Scale - grip);      // less the row's own margins
+            if (tight) HeaderButtons.MaxWidth = Math.Min(HeaderButtons.MaxWidth, 36 + 133 * Scale);      // smaller buttons, so the name has room
             AppIcon.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
             AppIcon.Margin = new Thickness(grip > 0 ? 7 * Scale : 0, 0, 0, 0);
             StatusLabel.Visibility = narrow || tight ? Visibility.Collapsed : Visibility.Visible;
