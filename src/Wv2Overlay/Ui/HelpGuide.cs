@@ -104,8 +104,8 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Start from a ready-made layout", new[]
                 {
                     "Open the **Overlays** menu.",
-                    "Under **Start from a ready-made layout**, click a picture. It makes a new layout and puts the overlay in its place on the screen. Click another picture to try that one instead.",
-                    "Click **Save** at the bottom, or **Undo** to go back to what you had.",
+                    "Click **+ Create** and give it a name. Under **Start from a ready-made one**, click a picture.",
+                    "Click **Save and deploy** at the bottom to show it, or **Undo** to go back to what you had.",
                 }, "**Pins only** needs a WireView or a graphics card with pin sensors. A ready-made layout remembers where you put it, so picking it again takes the overlay there. Everything in it can be changed like in any other layout.", SettingsPage.Overlays, Words: "preset template gamer top left right new begin"),
                 new HelpTopic("Split into several overlays, or combine them", new[]
                 {
@@ -122,7 +122,7 @@ namespace Wv2Overlay.Ui
                     "Drag its tiles on the overlay to put them where you want them. Drag a tile past the side of a grid and the grid grows. Further away it becomes its own overlay.",
                     "Click **Readings** and switch on what you want in it. One that is in another overlay moves here.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
-                }, "Move a grid to the left or right side of the screen and KelVolt asks whether to switch to a column. Move it away and the grid comes back. To change every overlay at once, use the **Overlays** and **Appearance** menus in Settings.", Words: "wrench menu wider larger grow shrink side add reading move number tick bar grid row column"),
+                }, "Move a grid to the left or right side of the screen and KelVolt asks whether to switch to a column. Move it away and the grid comes back. To change every overlay at once, use the **Appearance** menu in Settings.", Words: "wrench menu wider larger grow shrink side add reading move number tick bar grid row column"),
                 new HelpTopic("Hide or remove one of several overlays", new[]
                 {
                     "Right-click the overlay and choose **Hide overlay 2**, or whichever number it has. It goes away and keeps its place.",
@@ -131,8 +131,8 @@ namespace Wv2Overlay.Ui
                 }, "**Undo** in the box that follows puts a removed overlay back. **Hide** and **Remove** are also at the top of the menu of an overlay. A hidden overlay shows faintly while its own settings are open. The last one on screen stays on; **Hide all overlays** hides that one too. With **Alert mode** on, the readings of a hidden overlay can still set off an alert.", Words: "delete dismiss close show again bring back missing gone"),
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
-                    "Drag the overlay to where you want it. Drag an edge or a corner to resize it.",
-                    "Right-click it, open **Layout** and pick **Gaming**, **WireView Pro 2** or **Temperatures**.",
+                    "At the first start, click **Create overlay**, name it and switch on the readings you want. **Load overlay** has ready ones.",
+                    "Click **Save and deploy**, then drag the overlay to where you want it. Drag an edge or a corner to resize it.",
                     "Lock it before you play: click the padlock, or press {lock}.",
                 }, "In your game, choose **Borderless** or **Windowed fullscreen**. The overlay can't show over exclusive fullscreen.", Scene: HelpScene.Start, Words: "begin preset move"),
                 new HelpTopic("What the buttons in the title bar do", new[]

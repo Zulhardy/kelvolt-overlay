@@ -57,8 +57,11 @@ already uses the keys, the page says so and keeps your old ones.
 
 ## Layouts
 
-A layout is a set of readings with their order, sizes and names. Three come with the app. The first time it starts, the overlay
-shows **WireView Pro 2** if it finds a WireView within a few seconds, otherwise **Gaming**.
+A layout is a set of readings with their order, sizes and names. Three come with the app.
+
+The first time KelVolt starts, it opens its window and offers **Create overlay** or **Load overlay**. **Create overlay** asks for a name
+and opens an empty board; **Load overlay** opens the board with the three layouts in the list. Nothing is on the screen until you click
+**Save and deploy**. **Skip**, or closing the window, shows **WireView Pro 2** if a WireView is found within a few seconds, otherwise **Gaming**.
 
 - **Gaming:** FPS with 1% low and a frame-time graph, graphics card load, temperature and power, processor load, and memory, on one line.
 - **WireView Pro 2:** the six pin currents, above total power, total current, average voltage and imbalance.
@@ -73,11 +76,10 @@ shows **WireView Pro 2** if it finds a WireView within a few seconds, otherwise 
 Right-click the overlay and choose **Settings**, or click the gear. The **Overlays** page lists your layouts, with a tick by the one in use. Click another to switch to it.
 
 - **Rename**, **Duplicate** and **Delete** are in the row of the layout in use. The three presets cannot be renamed or deleted, but you can change them, and **Restore preset** puts one back.
-- **Create overlay** has **New**, for an empty one, and **Start from a ready-made layout**, with **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
-- **Show as** switches every overlay between **Tiles**, **Bar** and **Text line**.
-- **Arrange** puts all of them in a **Grid**, a **Column** or a **Row**, or **Freeform**, where each tile goes anywhere.
-
-Settings is for all overlays at once. When they differ it says so, and a click makes them the same. For just one, use its own menu.
+- **+ Create**, under the list, asks for a name and starts an empty layout.
+- Below it is the **board**: four squares, one for each overlay the layout can have, each with a small picture of it. Click a square to open its menu beside the board. A **+** starts another overlay.
+- While the layout has no readings, **Start from a ready-made one** offers **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
+- **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, ready to be dragged where you want it. **Reset** beside it empties the board, after asking.
 
 ![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](../images/overlay-custom.png)
 
@@ -108,8 +110,8 @@ To take a reading off a layout with the keyboard, click the wrench beside the ov
 
 ### Saving
 
-- In Settings, changes to a layout are a preview until you press **Save**, at the bottom. **Undo** drops the changes made since you last saved.
-- **Done**, closing the window, switching layouts, **New**, **Duplicate** and quitting the app all ask first if anything is unsaved. **Cancel** goes back.
+- In Settings, changes to a layout are a preview until you press **Save**, or **Save and deploy** on the **Overlays** page, at the bottom. **Undo** drops the changes made since you last saved.
+- **Done**, closing the window, switching layouts, **+ Create**, **Duplicate** and quitting the app all ask first if anything is unsaved. **Cancel** goes back.
 - If the overlay is unlocked, **Done** also asks whether to lock it. Tick **Do not ask again** to keep your answer; **When I click Done** in the **Controls** menu changes it later.
 - **Delete** takes effect at once, after asking.
 - Everything else, such as **Appearance** and **Controls**, is saved as you change it.
@@ -181,8 +183,7 @@ A layout can be split into up to four overlays, each in its own place and size, 
 - **Monitors:** when a monitor is switched off, its overlays come to one that is left, and go back when it returns.
 
 **Its own look:** click the wrench beside an overlay, or right-click it and choose **Overlay 2 settings**. There you change its
-background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles. To make them all the
-same again, use **Show as** and **Arrange** in the **Overlays** menu in Settings.
+background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles.
 
 ## Appearance
 
