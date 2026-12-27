@@ -21,7 +21,7 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < Settings.LayoutPieces.Max; i++)
             {
                 int square = i;
-                var button = new Button { Height = 150, Margin = new Thickness(4), Padding = new Thickness(8), HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
+                var button = new Button { Height = 124, Margin = new Thickness(4), Padding = new Thickness(8), HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
                 button.Click += (_, __) => Open(square);
                 _squares.Add(button);
                 grid.Children.Add(button);
@@ -48,7 +48,7 @@ namespace Wv2Overlay.Ui
         {
             _layout = layout;
             _overlay = overlay;
-            var style = (Style)FindResource("Picture");
+            var style = (Style)FindResource("BoardSquare");
             foreach (var button in _squares) button.Style = style;
         }
 

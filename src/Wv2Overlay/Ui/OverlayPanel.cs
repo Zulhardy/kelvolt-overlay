@@ -31,6 +31,7 @@ namespace Wv2Overlay.Ui
         private int _count;
         private readonly (int Piece, int Count) _opened;
         private readonly NewOverlay? _new;
+        private readonly Action<int>? _addOverlay;
         private bool _starting;
 
         private static readonly (string Name, ShowAs What)[] Looks = { ("Tiles", ShowAs.Tiles), ("Bar", ShowAs.Bar), ("Text line", ShowAs.Text) };
@@ -53,6 +54,7 @@ namespace Wv2Overlay.Ui
             Piece = piece;
             _opened = (piece, _count);
             _new = made;
+            _addOverlay = addOverlay;
             IsNew = made != null;
             _held = _layout.ReadingsOf(piece);
 
@@ -259,7 +261,7 @@ namespace Wv2Overlay.Ui
             _looksCard.Visibility = When(!IsNew);      // it looks like the one it was asked for at
             NewButton.IsEnabled = _layout.CanAddPiece;
             NewButton.ToolTip = _layout.CanSplit ? "Make another overlay and choose its readings" : "Up to four overlays";
-            if (IsNew) NewButton.Visibility = Visibility.Collapsed; else if (_new != null) NewButton.Visibility = Visibility.Visible;
+            if (IsNew) NewButton.Visibility = Visibility.Collapsed; else if (_new != null && _addOverlay != null) NewButton.Visibility = Visibility.Visible;
             List.StartWith = IsNew ? Start : null;
             ShowBox();
 

@@ -32,8 +32,31 @@ namespace Wv2Overlay.Ui
         /// <summary>Save and deploy was pressed; the layout is saved by now.</summary>
         public event Action? DeployWanted;
 
-        /// <summary>+ Create was pressed. Without a listener a new layout is made straight away.</summary>
+        /// <summary>+ Create was pressed, and unsaved changes are dealt with. Without a listener a new layout is made straight away.</summary>
         public event Action? CreateWanted;
+
+        /// <summary>The screens of a first start, or of a new name, over the window; null otherwise.</summary>
+        public FirstRunView? FirstRun { get; private set; }
+
+        /// <summary>The first start: closing asks nothing, since that skips it.</summary>
+        public bool Welcoming { get; set; }
+
+        internal void ShowFirstRun(FirstRunView view)
+        {
+            CloseFirstRun();
+            Column?.Close();
+            FirstRun = view;
+            Body.Visibility = Visibility.Hidden;
+            Root.Children.Add(view);
+        }
+
+        internal void CloseFirstRun()
+        {
+            if (FirstRun == null) return;
+            Root.Children.Remove(FirstRun);
+            FirstRun = null;
+            Body.Visibility = Visibility.Visible;
+        }
 
         private void AttachBoard()
         {
@@ -157,8 +180,9 @@ namespace Wv2Overlay.Ui
         private void OnCreate(object sender, RoutedEventArgs e)
         {
             CommitNames();
-            if (CreateWanted != null) { CreateWanted(); return; }
-            if (SaveOrDiscard(leaving: false)) _vm.New();
+            if (!SaveOrDiscard(leaving: false)) return;
+            if (CreateWanted != null) CreateWanted();
+            else _vm.New();
         }
 
         private void OnResetBoard(object sender, RoutedEventArgs e)

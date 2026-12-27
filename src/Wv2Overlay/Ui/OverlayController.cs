@@ -126,7 +126,7 @@ namespace Wv2Overlay.Ui
 
             _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true };
             _tray.MouseUp += (_, e) => { if (e.Button == MouseButtons.Right) _menu.ShowFromTray(Cursor.Position); };
-            _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
+            _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) TrayClick(); };
 
             _window.SetPanelOpacity(_opacity);
             _window.SetTileOpacity(_tileOpacity);
@@ -135,6 +135,7 @@ namespace Wv2Overlay.Ui
             _vm.HotSpotProvider = _hotSpot;
             _vm.PinSource = initial.PinSource;
             _firstRunPending = initial.FirstRunPending;
+            _startedWith = _vm.Custom.ActiveIndex;
             _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.PinSource)) SaveNow(); };
             ApplyClickThrough();
             _menu.Opened += () => _window.Pieces.SetMenuOpen(true);
@@ -253,8 +254,9 @@ namespace Wv2Overlay.Ui
                 return;
             }
             if (WaitsForAnswer()) { _editor!.WhenAnswered(Quit); return; }
+            _quitting = true;   // a welcome that is not over comes again at the next start
             _editor?.Close();   // asks about unsaved changes first; the windows it shows again must still be there
-            if (_editor != null) return;      // Cancel
+            if (_editor != null) { _quitting = false; return; }      // Cancel
             _menus.Close();
             _vm.Custom.EndEdit();
             System.Windows.Application.Current.Shutdown();
@@ -375,6 +377,7 @@ namespace Wv2Overlay.Ui
         }
 
         private bool _firstRunPending;
+        private int _startedWith;
 
         /// <summary>An overlay was deployed, or the welcome skipped: the next start shows no first run.</summary>
         internal void EndFirstRun()
@@ -561,6 +564,7 @@ namespace Wv2Overlay.Ui
             editor.MiddleSpot = size => Middle(PlaceOfEditor(editor), size);
             bool deploy = false;
             editor.DeployWanted += () => deploy = true;
+            editor.CreateWanted += () => AskName(editor);
             editor.StateChanged += (_, __) =>      // minimized, it is as if it were closed: the overlay is not held on screen
             {
                 if (editor.WindowState == System.Windows.WindowState.Minimized) LetGo();
@@ -576,6 +580,7 @@ namespace Wv2Overlay.Ui
                 _editor = null;
                 LetGo();
                 if (deploy || Undeployed) Deploy();      // closing and saving deploys a new overlay too; discarded, there is none left
+                else if (_firstRunPending && !_quitting && !_ended) Skip();
             };
             _editor.Show();
         }
@@ -595,6 +600,51 @@ namespace Wv2Overlay.Ui
 
         /// <summary>How long that line stays when nothing is moved.</summary>
         internal TimeSpan HintTime { get; set; } = TimeSpan.FromSeconds(8);
+
+        // ---- A first start -----------------------------------------------------------------------------------
+
+        private bool _quitting;
+
+        /// <summary>Opens the welcome in the KelVolt window. Nothing of the overlay is on screen until it is deployed or skipped.</summary>
+        public void BeginFirstRun()
+        {
+            Withhold();
+            OpenSettings(SettingsPage.Overlays);
+            var editor = _editor!;
+            editor.Welcoming = true;
+            var view = new FirstRunView();
+            view.Named += name => { CreateOverlay(name); editor.CloseFirstRun(); };
+            view.LoadWanted += editor.CloseFirstRun;
+            view.Skipped += editor.Close;      // closing the window does the same
+            editor.ShowFirstRun(view);
+        }
+
+        /// <summary>The name screen by itself, for + Create.</summary>
+        private void AskName(LayoutEditorWindow editor)
+        {
+            var view = new FirstRunView(nameOnly: true);
+            view.Named += name => { CreateOverlay(name); editor.CloseFirstRun(); };
+            view.Cancelled += editor.CloseFirstRun;
+            editor.ShowFirstRun(view);
+        }
+
+        /// <summary>No overlay of one's own: the ready-made one comes, as it always did, and a WireView found in time takes over.</summary>
+        private void Skip()
+        {
+            Release();
+            EndFirstRun();
+            bool untouched = _vm.Custom.ActiveIndex == _startedWith;      // not one that was picked with Load
+            if (!untouched) return;
+            ResetPosition();      // the size of the preset
+            WatchFirstStart(TimeSpan.FromSeconds(8));
+            KeepTitleBar(TimeSpan.FromSeconds(8));      // and two more, as after pointing at it
+        }
+
+        private void TrayClick()
+        {
+            if (Withheld && _editor != null) _editor.BringUp();
+            else ToggleVisible();
+        }
 
         /// <summary>Starts an empty overlay of this name, which stays off the screen until it is deployed. Asking about unsaved changes is the caller's.</summary>
         internal void CreateOverlay(string name)
@@ -746,6 +796,7 @@ namespace Wv2Overlay.Ui
         private void OpenMenu(Action show)
         {
             _endFirstStart?.Invoke();
+            if (Withheld && _editor != null) { _editor.BringUp(); return; }      // what is being made has no menu beside it yet
             if (WaitsForAnswer()) return;
             _editor?.Close();
             if (_editor != null) return;

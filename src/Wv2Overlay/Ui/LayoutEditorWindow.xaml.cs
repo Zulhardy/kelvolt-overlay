@@ -99,7 +99,7 @@ namespace Wv2Overlay.Ui
                 _options.Changed += SyncOptions;
                 Closed += (_, __) => _options.Changed -= SyncOptions;
             }
-            Closing += (_, e) => { CommitNames(); if (!SaveOrDiscard(leaving: true)) e.Cancel = true; };
+            Closing += (_, e) => { CommitNames(); if (!Welcoming && !SaveOrDiscard(leaving: true)) e.Cancel = true; };
             Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); };
             ShowUsage();
             ShowPage(page);
