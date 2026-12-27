@@ -282,9 +282,7 @@ namespace Wv2Overlay.Ui
             static string Key(string keys, string what) => keys.Length > 0 ? $"**{keys.Replace("+", "\u2060+\u2060")}**" : $"the {what} hotkey (off now)";
             text = _times.Fill(text).Replace("{show}", Key(_keys.Show, "show/hide")).Replace("{lock}", Key(_keys.Lock, "lock"));
             var block = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            var parts = text.Split("**");
-            for (int i = 0; i < parts.Length; i++)
-                block.Inlines.Add(new Run(parts[i]) { FontWeight = i % 2 == 1 ? FontWeights.SemiBold : FontWeights.Normal });
+            InlineText.Fill(block, text);
             return block;
         }
     }

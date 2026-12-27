@@ -25,6 +25,15 @@ namespace Wv2Overlay.Ui
             SetWindowLong(hwnd, GWL_EXSTYLE, style);
         }
 
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+        /// <summary>Above the menus and popups that are on top already, without taking the focus.</summary>
+        public static void BringToFront(Window window)
+        {
+            IntPtr hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd != IntPtr.Zero) SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);      // keep size and place, do not activate
+        }
+
         /// <summary>A click on the window works, but leaves the keyboard focus with the program that has it. For a window that has its handle.</summary>
         public static void KeepFocusElsewhere(Window window)
         {

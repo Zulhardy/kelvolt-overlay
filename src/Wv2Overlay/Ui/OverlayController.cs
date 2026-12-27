@@ -460,7 +460,7 @@ namespace Wv2Overlay.Ui
             // the wrench comes with the title bar, and waits a moment for a pointer on its way there
             bool titled = _window.IsVisible && (!HidesHeader || _reveal.Shown);
             if (pointerShowing && _window.Pieces.IsUnder(pt)) _lastUnder = now;
-            _window.Pieces.PointedAt = titled && _lastUnder is { } last && now >= last && now - last < TabLinger;
+            _window.Pieces.PointedAt = titled && (_lesson != null || _lastUnder is { } last && now >= last && now - last < TabLinger);
         }
 
         private static readonly TimeSpan TabLinger = TimeSpan.FromMilliseconds(700);
@@ -480,7 +480,7 @@ namespace Wv2Overlay.Ui
             {
                 _reveal.Wake = TimeSpan.FromSeconds(_wakeSeconds);
                 bool held = _vm.IsEditing || _window.Pieces.IsDragging || _menu.IsOpen;
-                bool keep = held || _countdown.Active || KeepsTitle(now);   // the countdown is in the top row
+                bool keep = held || _countdown.Active || KeepsTitle(now) || _lesson != null;   // the countdown is in the top row, and a lesson may be slow
                 bool was = _reveal.Shown;
                 bool resting = _window.Pieces.IsUnder(pt);
                 if (!was && !keep)

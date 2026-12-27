@@ -14,15 +14,17 @@ namespace Wv2Overlay.Ui
         private readonly HashSet<Lesson> _learnt = new();
         private LessonRun? _lesson;
         private LessonCard? _card;
-        private LessonRing? _ring;
+        private readonly List<LessonRing> _rings = new();
         private DispatcherTimer? _lessonTimer;
-        private bool _offerWaits, _fromHelp, _lessonHolds;
+        private bool _offerWaits, _fromHelp, _lessonHolds, _cardPlaced;
+        private Mark _marked;
 
         /// <summary>The card of the lessons while it is on the screen.</summary>
         internal LessonCard? Card => _card is { IsVisible: true } ? _card : null;
 
-        /// <summary>The ring around what to click while it is on the screen.</summary>
-        internal LessonRing? Ring => _ring is { IsVisible: true } ? _ring : null;
+        /// <summary>The rings around what to click while they are on the screen, and the first of them.</summary>
+        internal IReadOnlyList<LessonRing> Rings => _rings.Where(r => r.IsVisible).ToList();
+        internal LessonRing? Ring => Rings.FirstOrDefault();
 
         /// <summary>The first overlay was deployed: the lessons are offered once nothing else is being said or done.</summary>
         private void OfferLessons()
@@ -49,10 +51,11 @@ namespace Wv2Overlay.Ui
             LessonTick();
         }
 
+        /// <summary>Back to the three lessons, also from one that was asked for in Help.</summary>
         private void StopLesson()
         {
-            if (_fromHelp) { EndLessons(); return; }
-            _lesson = null;
+            if (_locked) SetLocked(false);      // the list of lessons would otherwise be put away as the game is on
+            (_lesson, _fromHelp, _marked) = (null, false, Mark.None);
             LessonTick();
         }
 
@@ -60,8 +63,10 @@ namespace Wv2Overlay.Ui
         {
             _lessonTimer?.Stop();
             (_lesson, _offerWaits, _fromHelp) = (null, false, false);
-            _ring?.Close(); _ring = null;
+            foreach (var ring in _rings) ring.Close();
+            _rings.Clear();
             _card?.Close(); _card = null;
+            _marked = Mark.None;
             if (!_lessonHolds) return;
             _lessonHolds = false;
             if (_editor == null && _menus.Current == null) LetGo();
@@ -106,13 +111,18 @@ namespace Wv2Overlay.Ui
                 card.ShowOffer(_learnt);
             }
             PlaceCard(card);
-            if (Target(mark) is { } target) (_ring ??= new LessonRing()).Mark(target);
-            else _ring?.Away();
+            if (mark != _marked) Reveal(mark);
+            _marked = mark;
+            var targets = Targets(mark).ToList();
+            while (_rings.Count < targets.Count) _rings.Add(new LessonRing());
+            for (int i = 0; i < _rings.Count; i++)
+                if (i < targets.Count) _rings[i].Mark(targets[i]); else _rings[i].Away();
         }
 
         private LessonCard NewCard()
         {
             var card = _card = new LessonCard();
+            _cardPlaced = false;
             card.Wanted += lesson => StartLesson(lesson, fromHelp: false);
             card.Stopped += StopLesson;
             card.Dismissed += EndLessons;
@@ -121,23 +131,42 @@ namespace Wv2Overlay.Ui
 
         private MenuLine? ReadingLine => _menu.IsOpen ? _menu.Menu.Items.OfType<MenuLine>().FirstOrDefault(m => m.Key == "reading" && m.IsVisible) : null;
 
-        private LessonScene Scene(Lesson lesson) => new LessonScene(_locked,
-            lesson == Lesson.AddReading ? _window.Pieces.Numbers.Count > 0 : _window.Pieces.TitleShown,
-            ReadingLine != null, _menus.Reading != null, _menus.Overlay != null, _menus.Overlay?.ShowsReadings == true,
+        private LessonScene Scene(Lesson lesson) => new LessonScene(_locked, ReadingLine?.Text,
+            _menus.Reading != null, _menus.Overlay != null, _menus.Overlay?.ShowsReadings == true, _menus.Overlay?.List.OpenGroup != null,
             _vm.Custom.AllTiles().Select(t => t.Id).ToList());
 
-        private Rect? Target(Mark mark) => mark switch
+        /// <summary>A step starts: what it marks is scrolled into sight.</summary>
+        private void Reveal(Mark mark)
         {
-            Mark.Padlock => _window.Pieces.TitleShown ? ScreenRect(_window.Pieces.Title!.Row.LockIcon) : null,
-            Mark.Reading => FirstReading(),
-            Mark.ReadingLine => ReadingLine is { } line ? ScreenRect(line) : null,
-            Mark.Done => _menus.Reading is { } menu ? ScreenRect(menu.DoneButton) : null,
-            Mark.SettingsButton => _window.Pieces.Numbers.FirstOrDefault() is { } tab ? ScreenRect(tab.Wrench) : null,
-            Mark.ReadingsButton => _menus.Overlay is { } menu ? ScreenRect(menu.ReadingsButton) : null,
-            Mark.ReadingsList => _menus.Overlay is { } menu && ScreenRect(menu.List) is { } list && ScreenRect((FrameworkElement)menu.Content) is { } inside
-                ? Rect.Intersect(list, inside) is { IsEmpty: false } seen ? seen : null : null,
-            _ => null,
-        };
+            if (mark == Mark.GroupArrows) _menus.Overlay?.List.Arrows.LastOrDefault()?.BringIntoView();
+        }
+
+        private IEnumerable<Rect> Targets(Mark mark)
+        {
+            var reading = _menus.Reading;
+            var overlay = _menus.Overlay;
+            IEnumerable<Rect?> found = mark switch
+            {
+                Mark.Padlock => new[] { _window.Pieces.TitleShown ? ScreenRect(_window.Pieces.Title!.Row.LockIcon) : null },
+                Mark.Reading => new[] { FirstReading() },
+                Mark.ReadingLine => new[] { ReadingLine is { } line ? ScreenRect(line) : null },
+                Mark.ReadingMenu when reading != null => reading.Headings.Select(h => Seen(h, reading)).Append(ScreenRect(reading.DoneButton)),
+                Mark.SettingsButton => new[] { _window.Pieces.Numbers.FirstOrDefault() is { } tab ? ScreenRect(tab.Wrench) : null },
+                Mark.ReadingsButton when overlay != null => new[] { Seen(overlay.ReadingsButton, overlay) },
+                Mark.GroupArrows when overlay != null => overlay.List.Arrows.Select(a => Seen(a, overlay)),
+                Mark.OpenGroup when overlay != null => new[] { overlay.List.OpenGroup is { } group ? Seen(group, overlay) : null },
+                _ => Enumerable.Empty<Rect?>(),
+            };
+            return found.Where(r => r != null).Select(r => r!.Value);
+        }
+
+        /// <summary>The part of something in a menu that is not scrolled out of sight.</summary>
+        private static Rect? Seen(FrameworkElement of, SideMenu menu)
+        {
+            if (ScreenRect(of) is not { } rect || menu.Scroll is not { } scroll || ScreenRect(scroll) is not { } view) return null;
+            rect.Intersect(view);
+            return rect.IsEmpty || rect.Height < 8 ? null : rect;
+        }
 
         private Rect? FirstReading()
         {
@@ -166,11 +195,14 @@ namespace Wv2Overlay.Ui
             if (!card.IsVisible) card.Show();
             card.UpdateLayout();
             var spot = LessonCard.Place(new Size(card.ActualWidth, card.ActualHeight), overlay, menus, ScreenNear(overlay));
-            // it stays put unless it came to stand on something: a button must not run from the pointer
+            // it stays put while it is still beside something and on nothing: a button must not run from the pointer
             var now = new Rect(card.Left, card.Top, card.ActualWidth, card.ActualHeight);
-            bool clear = !double.IsNaN(card.Left) && ScreenNear(overlay).Contains(now) && !menus.Append(overlay).Any(r => r.IntersectsWith(now))
-                && Math.Abs(now.X - overlay.X) < overlay.Width + now.Width + 100 && Math.Abs(now.Y - overlay.Y) < overlay.Height + now.Height + 100;
-            if (!clear) { card.Left = spot.X; card.Top = spot.Y; }
+            var all = menus.Append(overlay).ToList();
+            var near = now;
+            near.Inflate(LessonCard.Away + 4, LessonCard.Away + 4);
+            bool stays = _cardPlaced && ScreenNear(overlay).Contains(now) && !all.Any(r => r.IntersectsWith(now)) && all.Any(r => r.IntersectsWith(near));
+            if (!stays) { card.Left = spot.X; card.Top = spot.Y; }
+            _cardPlaced = true;
         }
 
         private static Rect PlaceOf(Window w) => new Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);

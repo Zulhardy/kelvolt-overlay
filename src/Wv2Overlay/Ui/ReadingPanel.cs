@@ -45,7 +45,9 @@ namespace Wv2Overlay.Ui
 
             NameLine = new ReadingName(_layout, id) { VerticalAlignment = VerticalAlignment.Center };
 
-            _all.Children.Add(Section("Look"));
+            var look = Section("Look");
+            _headings.Add(look);
+            _all.Children.Add(look);
             ((TextBlock)_all.Children[0]).Margin = new Thickness(2, 0, 0, 4);
             _all.Children.Add(_sizeLine = Line("Size", Choice(Sizes.Select(s => (s.Name, (Action)(() => _layout.SetSpan(id, s.Span)))), _sizes), icon: IconArt.Size));
 
@@ -78,11 +80,14 @@ namespace Wv2Overlay.Ui
                 var all = new TextBlock(AlarmsLink) { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
                 DockPanel.SetDock(all, Dock.Right);
                 head.Children.Add(all);
-                head.Children.Add(Section("Alarm"));
+                var alarm = Section("Alarm");
+                _headings.Add(alarm);
+                head.Children.Add(alarm);
                 _all.Children.Add(head);
                 _all.Children.Add(Options);
             }
 
+            _headings.Add(ThroughTitle);
             _all.Children.Add(ThroughTitle);
             UseForAllButton = new Button { Content = "Use for all", Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(10, 3, 10, 3) };
             AutomationProperties.SetName(UseForAllButton, "Use for all tiles in this overlay");
@@ -169,6 +174,11 @@ namespace Wv2Overlay.Ui
         /// <summary>Above how see-through it is, which only a tile has.</summary>
         public TextBlock ThroughTitle { get; } = Section("See-through");
 
+        private readonly System.Collections.Generic.List<FrameworkElement> _headings = new();
+
+        /// <summary>The headings of its parts, top to bottom.</summary>
+        public System.Collections.Generic.IReadOnlyList<FrameworkElement> Headings => _headings;
+
         /// <summary>Null for the WireView checks, which have none.</summary>
         public ReadingOptions? Options { get; }
 
@@ -235,7 +245,7 @@ namespace Wv2Overlay.Ui
 
         private static TextBlock Section(string text)
         {
-            var title = new TextBlock { Text = text, Margin = new Thickness(2, 5, 0, 4) };
+            var title = new TextBlock { Text = text, Margin = new Thickness(2, 5, 0, 4), HorizontalAlignment = HorizontalAlignment.Left };      // no wider than its word, for a lesson to ring
             title.SetResourceReference(StyleProperty, "CardTitle");
             return title;
         }

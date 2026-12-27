@@ -26,12 +26,10 @@ namespace Wv2Overlay.Ui
 
         public void Mark(Rect target)
         {
-            if (IsVisible && target == Around) return;
-            // another thing to click: shown anew, so it is on top of a menu that opened since
-            if (IsVisible && !Around.IntersectsWith(target)) Hide();
+            if (IsVisible && target == Around) { ClickThrough.BringToFront(this); return; }      // a menu may have opened over it since
             Around = target;
             Left = target.X - Out; Top = target.Y - Out; Width = target.Width + 2 * Out; Height = target.Height + 2 * Out;
-            if (IsVisible) return;
+            if (IsVisible) { ClickThrough.BringToFront(this); return; }
             Show();
             ClickThrough.Set(this, true);
             _ring.BeginAnimation(OpacityProperty, Motion.On ? new DoubleAnimation(1, 0.35, TimeSpan.FromSeconds(0.7)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever } : null);

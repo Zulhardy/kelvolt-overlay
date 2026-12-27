@@ -1,5 +1,10 @@
 # Bug fixes
 
+## 2026-12-28 — Lessons, after the first hand test
+
+- The card of the lessons could open far from the overlay: the place Windows gave the new window was taken for one already chosen. It is now placed beside the overlay, and stays only while it still stands beside something.
+- The ring could lie behind a menu that opened after it. It is now kept in front.
+
 ## 2026-12-28 — Found while testing the first run
 
 ### Fixed

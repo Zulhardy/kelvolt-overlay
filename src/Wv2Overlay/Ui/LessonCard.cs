@@ -11,7 +11,8 @@ namespace Wv2Overlay.Ui
     /// <summary>The small card of the lessons, beside the overlay: the three to pick from, or the step of the one under way. It never takes the keyboard.</summary>
     public sealed class LessonCard : Window
     {
-        private const double Away = 12;
+        /// <summary>The gap it leaves beside what it stands by.</summary>
+        public const double Away = 12;
         private readonly StackPanel _lines = new StackPanel();
         private string _showing = "";
 
@@ -32,7 +33,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Show me was clicked.</summary>
         public event Action<Lesson>? Wanted;
 
-        /// <summary>Stop was clicked in a lesson.</summary>
+        /// <summary>Back to lessons was clicked in one.</summary>
         public event Action? Stopped;
 
         /// <summary>The card is not wanted any more: Not now, or Close.</summary>
@@ -74,7 +75,7 @@ namespace Wv2Overlay.Ui
             if (!Begin("step " + lesson + words)) return;
             Head(Lessons.Title(lesson));
             _lines.Children.Add(Text(words, 13));
-            Foot("Stop", () => Stopped?.Invoke());
+            Foot("\u2039 Back to lessons", () => Stopped?.Invoke());
         }
 
         /// <summary>The end of a lesson that was asked for in Help.</summary>
@@ -139,8 +140,9 @@ namespace Wv2Overlay.Ui
 
         private TextBlock Text(string words, double size, bool secondary = false)
         {
-            Words += words + "\n";
-            var text = new TextBlock { Text = words, FontSize = size, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            Words += InlineText.Plain(words) + "\n";
+            var text = new TextBlock { FontSize = size, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            InlineText.Fill(text, words);
             text.SetResourceReference(TextBlock.ForegroundProperty, secondary ? "Secondary" : "Text");
             return text;
         }
