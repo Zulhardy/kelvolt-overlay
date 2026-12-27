@@ -29,6 +29,9 @@ namespace Wv2Overlay.Ui
         private readonly Rectangle _colour = new Rectangle { Width = 14, Height = 14, RadiusX = 4, RadiusY = 4, Margin = new Thickness(0, 2, 9, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _all = new StackPanel { Margin = new Thickness(14, 0, 14, 6) };
 
+        /// <summary>Takes the reading off the layout, as the Remove button does.</summary>
+        public void RemoveFromLayout() => RemoveButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
         /// <param name="options">The global settings; without them it shows those of the overlay.</param>
         /// <param name="remove">Takes it off the layout; left out, that is all it does.</param>
         /// <param name="back">Goes back to the menu of its overlay, when it was opened from there.</param>
@@ -86,7 +89,7 @@ namespace Wv2Overlay.Ui
             UseForAllButton.ToolTip = "Every tile in this overlay gets this opacity. Other overlays stay as they are";
             ToolTipService.SetShowOnDisabled(UseForAllButton, true);
             UseForAllButton.Click += (_, __) => _layout.ShareOpacity(id);
-            TileLine = new OpacityLine("This tile", OverlaySettings.MinBoxOpacity, "this tile", value => _layout.SetOpacity(id, value), () => overlay.OpenSetting(GlobalSetting.TileOpacity), 112, UseForAllButton);
+            TileLine = new OpacityLine("This tile", OverlaySettings.MinBoxOpacity, value => _layout.SetOpacity(id, value), () => overlay.OpenSetting(GlobalSetting.TileOpacity), 112, UseForAllButton);
             AutomationProperties.SetName(TileLine.Slider, "Tile opacity");
             AutomationProperties.SetName(TileLine.Reset, "Reset Tile opacity");
             _all.Children.Add(TileLine);
@@ -98,13 +101,19 @@ namespace Wv2Overlay.Ui
             FadeAutoButton = new ResetButton("Reset Fade its text and bars too", OpacityLine.Again) { Margin = new Thickness(0, 0, 10, 0) };
             FadeAutoButton.Click += (_, __) => _layout.SetFade(id, null);
             var fadeRow = new StackPanel { Orientation = Orientation.Horizontal, Children = { FadeAutoButton, TileFade } };
-            _fadeNote = new SettingNote("this tile", () => overlay.OpenSetting(GlobalSetting.FadeTiles));
+            _fadeNote = new SettingNote(() => overlay.OpenSetting(GlobalSetting.FadeTiles));
             _all.Children.Add(_fadeLine = Line("Fade its text and bars too", fadeRow, _fadeNote, IconArt.Text));
 
             _all.Resources["Line"] = FindResource("ShortLine");      // so all of it is in sight on a laptop
 
-            RemoveButton = new Button { Content = "Remove", ToolTip = "Take it off this layout" }.Ink("Danger");
+            RemoveButton = new Button { Content = "Remove", ToolTip = "Take it off this layout (Del)" }.Ink("Danger");
             RemoveButton.Click += (_, __) => { if (remove != null) remove(id); else _layout.SetEnabled(id, false); };      // which closes this
+            PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Delete || e.OriginalSource is TextBox) return;      // in a box it takes a letter away
+                e.Handled = true;
+                RemoveFromLayout();
+            };
             ResetButton = new ResetButton { Words = "Reset to default", ToolTip = id == "checks" ? "Its usual name, and the global opacity" : "Its usual name, colours, limits and alarm, and the global opacity. Its size and design stay." };
             ResetButton.Click += (_, __) =>
             {
@@ -180,7 +189,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The numbers of the overlays, with the one the reading is in; there while there are several.</summary>
         public Border OverlayLine { get; }
-        public Border OverlayTrack { get; } = new Border();
+        public Border OverlayTrack { get; } = new GlidingTrack();
         public IReadOnlyList<Button> OverlayButtons => _overlays;
         private readonly List<Button> _overlays = new List<Button>();
 

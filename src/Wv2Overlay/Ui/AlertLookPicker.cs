@@ -48,7 +48,7 @@ namespace Wv2Overlay.Ui
                 _shapes[text] = button;
                 row.Children.Add(button);
             }
-            var track = new Border { Child = row };
+            var track = new GlidingTrack { Child = row };
             track.SetResourceReference(StyleProperty, "Segments");
             AllButton = new Button { Content = "Use for all readings", FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 9, 0, 0),
                 HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "Gives every reading in this list the same look and size" };

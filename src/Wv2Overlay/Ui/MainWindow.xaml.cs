@@ -57,7 +57,7 @@ namespace Wv2Overlay.Ui
                 AddReadingRequested += () => first.AddReadingRequested?.Invoke();
                 return;
             }
-            viewModel.Custom.OverlayPlace = () => new LayoutPiece(double.IsNaN(Left) ? 0 : Left + _room, (double.IsNaN(Top) ? 0 : Top + _room) + (_headerHidden ? 0 : ShapeLayout.HiddenHeaderSaves * Scale), Scale: Scale);      // a piece starts below the top row, so its tiles stay
+            viewModel.Custom.OverlayPlace = () => new LayoutPiece(double.IsNaN(Left) ? 0 : Left + _room, (double.IsNaN(Top) ? 0 : Top + _room) + (_headerHidden ? 0 : ShapeLayout.RowSaves(Scale)), Scale: Scale);      // a piece starts below the top row, so its tiles stay
             viewModel.Custom.GridFits = (piece, places) => piece >= Pieces.Windows.Count || !IsVisible || Pieces.Windows[piece].HasRoomFor(places);
             viewModel.Custom.ShownArea = piece => Pieces.Windows is var all && piece < all.Count ? all[piece].ShownArea : null;
             ShowLayout(resize: false);
@@ -104,7 +104,7 @@ namespace Wv2Overlay.Ui
         {
             if (_inPieces || Custom.ShowsPieces || (Custom.Home == null && !begin)) return;
             var at = ShownBounds;
-            _shownHome = new LayoutPiece(at.Left, at.Top, StretchX: at.Width / (Scale * _designWidth), StretchY: at.Height / (Scale * _designHeight), Scale: Scale);
+            _shownHome = new LayoutPiece(at.Left, at.Top, StretchX: at.Width / (Scale * _designWidth), StretchY: at.Height / ShapeLayout.WholeHeight(Scale, _designHeight), Scale: Scale);
             Custom.SetHome(_shownHome);
         }
 
@@ -141,7 +141,7 @@ namespace Wv2Overlay.Ui
                     double most = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / designWidth;
                     if (most < keepScale) { _beforeFit = keepScale; keepScale = _fitted = most; }
                 }
-                Height = keepScale * ShownDesignHeight;
+                Height = HeightAt(keepScale);
                 if (widthChanged) Width = keepScale * _designWidth;
                 Scale = keepScale; // SizeChanged recomputes the same value once the new height is laid out
             }
@@ -155,7 +155,7 @@ namespace Wv2Overlay.Ui
             if (_inPieces) return;      // every piece has its own; see PieceSet.Reset
             double scale = Math.Min(1, PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / _designWidth);
             Width = scale * _designWidth;
-            Height = scale * ShownDesignHeight;
+            Height = HeightAt(scale);
         }
 
         /// <summary>A ready-made layout goes to its side of the screen the overlay was on, as large as the overlay was if that fits.</summary>
@@ -164,8 +164,8 @@ namespace Wv2Overlay.Ui
             var area = PlacementMath.PickArea(new Rect(home.Left, home.Top, 1, 1), WorkAreasDip());
             if (!_inPieces)
             {
-                double scale = Math.Min(home.Scale, Math.Min(area.Width / _designWidth, area.Height / _designHeight));
-                PutWhole(PlacementMath.StartPlace(start.Spots[0], new Size(scale * _designWidth, scale * _designHeight), area) ?? new Point(home.Left, home.Top), scale);
+                double scale = Math.Min(home.Scale, Math.Min(area.Width / _designWidth, ShapeLayout.ScaleForHeight(area.Height, _designHeight)));
+                PutWhole(PlacementMath.StartPlace(start.Spots[0], new Size(scale * _designWidth, ShapeLayout.WholeHeight(scale, _designHeight)), area) ?? new Point(home.Left, home.Top), scale);
                 KeepHome(begin: true);
                 return;
             }
@@ -181,7 +181,7 @@ namespace Wv2Overlay.Ui
         private void PutWhole(Point at, double scale, double stretchX = 1, double stretchY = 1)
         {
             _beforeFit = null;
-            var to = new Rect(at, new Size(scale * _designWidth * stretchX, scale * _designHeight * stretchY));
+            var to = new Rect(at, new Size(scale * _designWidth * stretchX, ShapeLayout.WholeHeight(scale, _designHeight) * stretchY));
             WaitFor(to, scale);
             PutAt(to, scale);
             EnforceOnScreen();
@@ -208,11 +208,11 @@ namespace Wv2Overlay.Ui
         {
             double? old = Custom.FitOldWindow(saved.Size);
             var full = Custom.FullDesignSize;
-            double scale = Math.Max(MinScale, old ?? Math.Min(saved.Width / full.Width, saved.Height / full.Height));
+            double scale = Math.Max(MinScale, old ?? Math.Min(saved.Width / full.Width, ShapeLayout.ScaleForHeight(saved.Height, full.Height)));
             if (Format.IsFree && Custom.PieceCount == 1 && _inPieces)
             {
                 var corner = old == null ? Custom.LeftOut(0) : (Vector)Custom.AreaOfPiece(0).TopLeft;      // an old one had room around its tiles
-                Custom.SetPlace(0, new LayoutPiece(saved.Left + corner.X * FreeLayout.DrawnX * scale, saved.Top + (ShapeLayout.HiddenHeaderSaves + corner.Y) * scale, Scale: scale));
+                Custom.SetPlace(0, new LayoutPiece(saved.Left + corner.X * FreeLayout.DrawnX * scale, saved.Top + (old == null ? ShapeLayout.RowSaves(scale) : ShapeLayout.HiddenHeaderSaves * scale) + corner.Y * scale, Scale: scale));      // an old one was saved with a row that grew with it
                 return;
             }
             if (_inPieces) { Pieces.Show(scale); return; }
@@ -224,8 +224,8 @@ namespace Wv2Overlay.Ui
         /// <summary>What gets saved: the window with the top row showing and with room for everything the layout has.
         /// With several pieces it is what the layout would be in one, so an older version of the app opens it at a sensible size.</summary>
         public Rect SavedBounds => _inPieces && Custom.PieceCount == 1
-            ? new Rect(new Point(SavedAt.Left - Custom.LeftOut(0).X * FreeLayout.DrawnX * Scale, SavedAt.Top - (Custom.LeftOut(0).Y + ShapeLayout.HiddenHeaderSaves) * Scale), new Size(Custom.FullDesignSize.Width * Scale, Custom.FullDesignSize.Height * Scale))
-            : _inPieces ? new Rect(ShownBounds.TopLeft, new Size(Custom.FullDesignSize.Width * Scale, Custom.FullDesignSize.Height * Scale)) : WithRoom(SavedAt, (_fullDesign.Width - _designWidth) * Scale, (_fullDesign.Height - _designHeight) * Scale);
+            ? new Rect(new Point(SavedAt.Left - Custom.LeftOut(0).X * FreeLayout.DrawnX * Scale, SavedAt.Top - Custom.LeftOut(0).Y * Scale - ShapeLayout.RowSaves(Scale)), new Size(Custom.FullDesignSize.Width * Scale, ShapeLayout.WholeHeight(Scale, Custom.FullDesignSize.Height)))
+            : _inPieces ? new Rect(ShownBounds.TopLeft, new Size(Custom.FullDesignSize.Width * Scale, ShapeLayout.WholeHeight(Scale, Custom.FullDesignSize.Height))) : WithRoom(SavedAt, (_fullDesign.Width - _designWidth) * Scale, (_fullDesign.Height - _designHeight) * Scale);
 
         /// <summary>Its own monitor while that is off, so it opens there next time.</summary>
         private Rect SavedAt => WaitsForMonitor ? new Rect(_home!.At.TopLeft, ShownBounds.Size) : ShownBounds;
@@ -291,7 +291,11 @@ namespace Wv2Overlay.Ui
         private const double FullMinHeight = 60;
         private static readonly TimeSpan HeaderFade = TimeSpan.FromMilliseconds(150);
 
-        private double ShownDesignHeight => _designHeight - (_headerHidden ? ShapeLayout.HiddenHeaderSaves : 0);
+        /// <summary>The window's height at a scale, with the title row if it is in the window now.</summary>
+        private double HeightAt(double scale) => _headerHidden ? (_designHeight - ShapeLayout.HiddenHeaderSaves) * scale : ShapeLayout.WholeHeight(scale, _designHeight);
+
+        /// <summary>The room above the readings, with the title row in it when that shows.</summary>
+        private double HeaderHeight(double scale) => ShapeLayout.HiddenHeaderPad * scale + (_headerHidden ? 0 : ShapeLayout.RowSaves(scale));
 
         /// <summary>A drag or resize is under way, so the top row must not go.</summary>
         public bool IsDragging => _dragEdge != ResizeEdge.None || _tileDrag != null || _draggingBox;
@@ -319,7 +323,7 @@ namespace Wv2Overlay.Ui
             get
             {
                 if (!_headerHidden || _first != null || _inPieces) return WithoutRoom;
-                double height = Height + ShapeLayout.HiddenHeaderSaves * Scale;
+                double height = Height + ShapeLayout.RowSaves(Scale);
                 var area = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip());
                 return new Rect(Left, Math.Max(area.Top, Math.Min(Top, area.Bottom - height)), Width, height);
             }
@@ -332,7 +336,7 @@ namespace Wv2Overlay.Ui
             {
                 if (_inPieces) { _headerWanted = value; Pieces.ShowTitle(!value); return; }      // a window of its own there
                 if (value == _headerHidden) return;
-                double scale = Scale, saves = ShapeLayout.HiddenHeaderSaves * scale;
+                double scale = Scale, saves = ShapeLayout.RowSaves(scale);
                 var shown = ShownBounds;
                 var area = PlacementMath.PickArea(shown, WorkAreasDip());
                 double bottom = shown.Top + Math.Max(shown.Height, FullMinHeight);
@@ -342,7 +346,7 @@ namespace Wv2Overlay.Ui
                 try
                 {
                     HeaderContent.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
-                    Header.Height = value ? ShapeLayout.HiddenHeaderPad * scale : double.NaN;
+                    Header.Height = HeaderHeight(scale);
                     if (value)
                     {
                         MinHeight = 14;
@@ -426,8 +430,11 @@ namespace Wv2Overlay.Ui
 
         private void UpdateScale()
         {
-            Scale = Math.Max(MinScale, Math.Min((ActualWidth - 2 * _room) / _designWidth, (ActualHeight - 2 * _room) / ShownDesignHeight));
-            if (_headerHidden) Header.Height = ShapeLayout.HiddenHeaderPad * Scale;
+            double room = ActualHeight - 2 * _room;
+            double high = _headerHidden ? room / (_designHeight - ShapeLayout.HiddenHeaderSaves) : ShapeLayout.ScaleForHeight(room, _designHeight);
+            Scale = Math.Max(MinScale, Math.Min((ActualWidth - 2 * _room) / _designWidth, high));
+            Header.Height = HeaderHeight(Scale);
+            HeaderContent.Scale = Math.Min(1, Scale);
             bool tight = ActualWidth - 2 * _room < _designWidth * Scale - 1;                       // the text has stopped shrinking (MinScale)
             if (_inPieces && IsFree) DrawHug();
             HeaderContent.Fit(ActualWidth - 2, _designWidth < NarrowHeader, tight);   // less the panel's border

@@ -11,7 +11,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>The pages in the settings window's sidebar.</summary>
-    public enum SettingsPage { Layout, Appearance, Alerts, Controls, Help, About }
+    public enum SettingsPage { Overlays, Appearance, Alerts, Controls, Help, About }
 
     /// <summary>The settings window: the layouts, what goes for all overlays, Help and About. What belongs to one overlay or reading is in its own menu.</summary>
     public partial class LayoutEditorWindow : Window
@@ -31,7 +31,7 @@ namespace Wv2Overlay.Ui
         public Func<LockAnswer> AskLock { get; set; }
 
         public LayoutEditorWindow(CustomLayoutViewModel vm, OverlayViewModel? overlay = null, IOverlayOptions? options = null,
-            SettingsPage page = SettingsPage.Layout)
+            SettingsPage page = SettingsPage.Overlays)
         {
             _options = options;
             _vm = vm;
@@ -47,7 +47,9 @@ namespace Wv2Overlay.Ui
             InitializeComponent();
             MenuTheme.AttachWindow(this);
             AddStartButtons();
-            _shortest = Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
+            Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
+            MinHeight = Math.Min(600, Height);
+            StateChanged += (_, __) => { if (WindowState != WindowState.Minimized) _shownAs = WindowState; SyncSpot(); };
             _savedTimer.Tick += (_, __) => HideSaved();
             Closed += (_, __) => _savedTimer.Stop();
             _letGoTimer.Tick += (_, __) => PlayWhenLetGo();
@@ -102,13 +104,13 @@ namespace Wv2Overlay.Ui
             ShowPage(page);
         }
 
-        private readonly double _shortest;      // the height it opens at
+        private WindowState _shownAs;           // normal or maximized, to go back to after being minimized
 
-        /// <summary>The bottom edge follows the pointer, down to the bottom of the screen.</summary>
-        private void OnHeightDrag(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+        /// <summary>Brings the window to the front, out of the taskbar if it was minimized.</summary>
+        public void BringUp()
         {
-            double room = PlacementMath.PickArea(Bounds(this), MainWindow.WorkAreasDip()).Bottom - Top;
-            Height = Math.Max(_shortest, Math.Min(Height + e.VerticalChange, room));
+            if (WindowState == WindowState.Minimized) WindowState = _shownAs;
+            Activate();
         }
 
         private readonly System.Windows.Threading.DispatcherTimer _savedTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
@@ -159,7 +161,7 @@ namespace Wv2Overlay.Ui
         public static bool OnlyRead(SettingsPage page) => page is SettingsPage.Help or SettingsPage.About;
 
         /// <summary>The page that changes the layout itself.</summary>
-        public static bool Edits(SettingsPage page) => page is SettingsPage.Layout;
+        public static bool Edits(SettingsPage page) => page is SettingsPage.Overlays;
 
         private RadioButton NavFor(SettingsPage page) => page switch
         {
@@ -168,7 +170,7 @@ namespace Wv2Overlay.Ui
             SettingsPage.Controls => NavControls,
             SettingsPage.Help => NavHelp,
             SettingsPage.About => NavAbout,
-            _ => NavLayout,
+            _ => NavOverlays,
         };
 
         public void ShowPage(SettingsPage page) => NavFor(page).IsChecked = true;   // OnNav does the rest
@@ -176,13 +178,16 @@ namespace Wv2Overlay.Ui
         private void OnNav(object sender, RoutedEventArgs e)
         {
             CommitNames();   // a name still being typed counts, as it does when the window closes
+            var before = Page;
             foreach (var (page, body) in new (SettingsPage, FrameworkElement)[]
-                { (SettingsPage.Layout, PageLayout), (SettingsPage.Appearance, PageAppearance),
+                { (SettingsPage.Overlays, PageOverlays), (SettingsPage.Appearance, PageAppearance),
                   (SettingsPage.Alerts, PageAlerts), (SettingsPage.Controls, PageControls), (SettingsPage.Help, PageHelp), (SettingsPage.About, PageAbout) })
             {
                 bool shown = NavFor(page) == sender;
                 body.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
-                if (shown) Page = page;
+                if (!shown) continue;
+                Page = page;
+                if (IsLoaded && page != before) Motion.RiseIn(body);
             }
             PageScroll.ScrollToTop();
             SyncSpot();
@@ -543,7 +548,7 @@ namespace Wv2Overlay.Ui
         private void OnRepeatOpen(object sender, RoutedEventArgs e)
         {
             RepeatMark.IsOpen = RepeatBody.Visibility != Visibility.Visible;
-            RepeatBody.Visibility = RepeatMark.IsOpen ? Visibility.Visible : Visibility.Collapsed;
+            Motion.Fold(RepeatBody, RepeatMark.IsOpen);
         }
 
         private void OnRepeatReset(object sender, RoutedEventArgs e) =>
@@ -609,7 +614,7 @@ namespace Wv2Overlay.Ui
 
         private void SyncSpot()
         {
-            bool wanted = IsVisible && Page == SettingsPage.Alerts && _overlay is { Alerts: { On: true, Place: Settings.AlertPlace.Own } a } && a.Show != Settings.AlertShow.Everything;
+            bool wanted = IsVisible && WindowState != WindowState.Minimized && Page == SettingsPage.Alerts && _overlay is { Alerts: { On: true, Place: Settings.AlertPlace.Own } a } && a.Show != Settings.AlertShow.Everything;
             if (!wanted) { SpotMarker?.Close(); SpotMarker = null; return; }
             if (SpotMarker != null) return;
             var marker = SpotMarker = new AlertSpotWindow { Owner = this };   // stays in front of this window
@@ -652,8 +657,7 @@ namespace Wv2Overlay.Ui
         private void Sync()
         {
             _syncing = true;
-            LayoutBox.ItemsSource = _vm.LayoutNames;
-            LayoutBox.SelectedIndex = _vm.ActiveIndex;
+            SyncList();
             bool preset = _vm.Preset != null;
             RenameButton.IsEnabled = !preset;
             RenameButton.ToolTip = preset ? "Presets keep their names. Duplicate this one to name your own." : null;
@@ -661,7 +665,7 @@ namespace Wv2Overlay.Ui
             RestoreButton.Visibility = preset ? Visibility.Visible : Visibility.Collapsed;
             RestoreButton.IsEnabled = _vm.PresetChanged;
             var (shown, arranged) = (_vm.ShownByAll, _vm.ShapeOfAll);
-            foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column) })
+            foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column), (ShapeFree, LayoutShape.Free) })
                 Choose(button, arranged == shape);
             foreach (var (button, what) in new[] { (ShowTiles, ShowAs.Tiles), (ShowBar, ShowAs.Bar), (ShowText, ShowAs.Text) })
                 button.Style = (Style)FindResource(shown == what ? "PictureOn" : "Picture");
@@ -682,7 +686,7 @@ namespace Wv2Overlay.Ui
                 null => _vm.AnyArrangedText ? "Pick one to replace your own" : Differ,
                 LayoutShape.Row => "All in one line",
                 LayoutShape.Column => shown == ShowAs.Text ? "In groups, in one stack" : "All in one stack",
-                LayoutShape.Free => "Freeform. Pick one to line up the tiles",
+                LayoutShape.Free => "Drag a tile, or its side or corner",
                 _ => shown == ShowAs.Text ? "In groups, like the bar" : "Wraps to new lines",
             };
             bool unsaved = _vm.HasUnsavedChanges;
@@ -692,9 +696,64 @@ namespace Wv2Overlay.Ui
             _syncing = false;
         }
 
+        private List<string> _listed = new List<string>();
+        private DockPanel? _line;      // the name and the actions in the row of the loaded layout; hidden while it is renamed
+
+        /// <summary>One row for each layout. The rows are made again only when the names differ, so what has the keyboard or is being typed stays.</summary>
+        private void SyncList()
+        {
+            var focused = System.Windows.Input.Keyboard.FocusedElement as Button;
+            bool hadFocus = focused != null && LayoutActions.IsKeyboardFocusWithin;
+            var names = _vm.LayoutNames;
+            if (names.Count != _listed.Count)
+            {
+                TakeRowParts();
+                _listed = names.ToList();
+                LayoutList.Items.Clear();
+                foreach (var name in _listed)
+                {
+                    var row = new ListBoxItem { Content = new Grid { Children = { new DockPanel { Children = { new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) } } } } } };
+                    System.Windows.Automation.AutomationProperties.SetName(row, name);
+                    LayoutList.Items.Add(row);
+                }
+            }
+            else
+                for (int i = 0; i < names.Count; i++)      // renamed: the row stays, so a click already on its way to it still lands
+                {
+                    if (_listed[i] == names[i]) continue;
+                    var row = (ListBoxItem)LayoutList.Items[i];
+                    ((DockPanel)((Grid)row.Content).Children[0]).Children.OfType<TextBlock>().Single().Text = _listed[i] = names[i];
+                    System.Windows.Automation.AutomationProperties.SetName(row, names[i]);
+                }
+            LayoutList.SelectedIndex = _vm.ActiveIndex;
+            var loaded = (Grid)((ListBoxItem)LayoutList.Items[_vm.ActiveIndex]).Content;
+            if (LayoutActions.Parent == loaded.Children[0]) return;
+            EndRename(keep: false);
+            TakeRowParts();
+            _line = (DockPanel)loaded.Children[0];
+            DockPanel.SetDock(LayoutActions, Dock.Right);
+            _line.Children.Insert(0, LayoutActions);
+            loaded.Children.Add(RenameLine);
+            if (hadFocus) Dispatcher.BeginInvoke(new Action(() => focused!.Focus()), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private void TakeRowParts()
+        {
+            foreach (var part in new FrameworkElement[] { LayoutActions, RenameLine })
+                (part.Parent as Panel)?.Children.Remove(part);      // still known by name, and put into a row next
+            _line = null;
+        }
+
+        /// <summary>The list would take an arrow on one of a row's buttons as "go to the next layout", which loads it.</summary>
+        private void OnRowKey(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key is System.Windows.Input.Key.Up or System.Windows.Input.Key.Down or System.Windows.Input.Key.Left or System.Windows.Input.Key.Right
+                or System.Windows.Input.Key.Home or System.Windows.Input.Key.End or System.Windows.Input.Key.PageUp or System.Windows.Input.Key.PageDown) e.Handled = true;
+        }
+
         private void OnLayoutSelected(object sender, SelectionChangedEventArgs e)
         {
-            if (!_syncing && LayoutBox.SelectedIndex >= 0) SwitchLayout(LayoutBox.SelectedIndex);
+            if (!_syncing && LayoutList.SelectedIndex >= 0) SwitchLayout(LayoutList.SelectedIndex);
         }
 
         /// <summary>Switches layout, asking about unsaved changes first. Also used by the tray menu.</summary>
@@ -740,6 +799,7 @@ namespace Wv2Overlay.Ui
 
         private T Answer<T>(Func<T> question)
         {
+            if (WindowState == WindowState.Minimized) BringUp();      // a question nobody can see would look like a hang
             Asking = true;
             try { return question(); }
             finally
@@ -843,7 +903,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The list becomes a box to type the new name in.</summary>
         private void OnRename(object sender, RoutedEventArgs e)
         {
-            PickLine.Visibility = Visibility.Hidden;   // it keeps its room, so nothing below moves
+            if (_line != null) _line.Visibility = Visibility.Hidden;   // it keeps its room, so nothing below moves
             RenameLine.Visibility = Visibility.Visible;
             NameBox.Text = _vm.ActiveName;
             NameBox.SelectAll();
@@ -854,7 +914,7 @@ namespace Wv2Overlay.Ui
         {
             if (RenameLine.Visibility != Visibility.Visible) return;   // hiding the box takes its focus away, which comes back here
             RenameLine.Visibility = Visibility.Collapsed;
-            PickLine.Visibility = Visibility.Visible;
+            if (_line != null) _line.Visibility = Visibility.Visible;
             if (keep) _vm.Rename(NameBox.Text);
         }
 
@@ -870,7 +930,9 @@ namespace Wv2Overlay.Ui
 
         private void OnShape(object sender, RoutedEventArgs e)
         {
-            _vm.ArrangeAll(Enum.Parse<LayoutShape>((string)((Button)sender).Tag));
+            var shape = Enum.Parse<LayoutShape>((string)((Button)sender).Tag);
+            if (shape == LayoutShape.Free) _vm.ShowAllAs(ShowAs.Tiles);      // only tiles can be put anywhere
+            _vm.ArrangeAll(shape);
         }
 
         private void OnShowAs(object sender, RoutedEventArgs e)

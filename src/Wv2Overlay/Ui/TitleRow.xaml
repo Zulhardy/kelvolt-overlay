@@ -9,9 +9,17 @@
                 <ResourceDictionary Source="/KelVolt;component/Ui/BoxTemplates.xaml"/>
                 <ResourceDictionary Source="/KelVolt;component/Assets/AppMark.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <!-- flat buttons, as in a Windows title bar: nothing around them until the pointer is over one -->
+            <Style x:Key="BarButton" TargetType="Border">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="CornerRadius" Value="0"/>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#22FFFFFF"/></Trigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
-    <DockPanel Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='10,3'}">
+    <DockPanel Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='10,2,0,2'}">
         <!-- a place that plainly moves the overlay, whenever that can be moved: while its menu is open a press on a reading takes that reading; first, so that it always has its room -->
         <Border x:Name="Grip" x:FieldModifier="public" DockPanel.Dock="Left" Cursor="SizeAll" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#17A9E1" VerticalAlignment="Center"
                 AutomationProperties.Name="Move" ToolTip="Drag here to move the overlay"
@@ -28,30 +36,9 @@
         </Border>
         <!-- never wider than the header: in a narrow layout the buttons shrink rather than fall off the edge -->
         <Viewbox x:Name="HeaderButtons" DockPanel.Dock="Right" StretchDirection="DownOnly" VerticalAlignment="Center">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='2,0'}">
-            <ui:IconButton x:Name="CloseIcon" AutomationProperties.Name="Close KelVolt Overlay" Margin="0,0,10,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
-                    MouseLeftButtonDown="OnCloseIconDown">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="BorderBrush" Value="#17A9E1"/>
-                        <Setter Property="Background" Value="#1475AD"/>
-                        <Setter Property="ToolTip" Value="Close KelVolt Overlay (click twice)"/>
-                        <Style.Triggers>
-                            <Trigger Property="Tag" Value="Ready">
-                                <Setter Property="BorderBrush" Value="#E5483B"/>
-                                <Setter Property="Background" Value="#C0392B"/>
-                                <Setter Property="ToolTip" Value="Click again to close KelVolt Overlay"/>
-                            </Trigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=14}"/>
-            </ui:IconButton>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='2,0,0,0'}">
             <!-- where the pins come from: glowing green while something is connected, red with words when not -->
-            <Grid x:Name="Dot" VerticalAlignment="Center" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}"
+            <Grid x:Name="Dot" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}"
                      Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=9}"
                      Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=9}">
                 <Ellipse x:Name="DotGlow" Margin="-6">
@@ -90,7 +77,7 @@
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Setter Property="Text" Value="{Binding StatusText}"/>
-                        <Setter Property="Margin" Value="6,0,0,0"/>
+                        <Setter Property="Margin" Value="0,0,6,0"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding StatusOk}" Value="True">
                                 <Setter Property="Text" Value=""/>
@@ -100,24 +87,22 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
-            <ui:IconButton x:Name="EditIcon" AutomationProperties.Name="Settings" Margin="10,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B" BorderBrush="#7F93A8"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+            <ui:IconButton x:Name="EditIcon" AutomationProperties.Name="Settings" VerticalAlignment="Center" Cursor="Hand" Style="{StaticResource BarButton}"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
                     MouseLeftButtonDown="OnEditIconDown" ToolTip="Settings">
                 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
                            FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=17}"/>
             </ui:IconButton>
-            <ui:IconButton x:Name="AlertIcon" AutomationProperties.Name="Alert mode" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+            <ui:IconButton x:Name="AlertIcon" AutomationProperties.Name="Alert mode" VerticalAlignment="Center" Cursor="Hand"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
                     MouseLeftButtonDown="OnAlertIconDown">
                 <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="BorderBrush" Value="#5F7085"/>
+                    <Style TargetType="Border" BasedOn="{StaticResource BarButton}">
                         <Setter Property="ToolTip" Value="Alert mode is off. Click to hide the overlay until something needs attention."/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding AlertsOn}" Value="True">
-                                <Setter Property="BorderBrush" Value="#F2C200"/>
                                 <Setter Property="ToolTip" Value="Alert mode is on. Click to turn it off."/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding HidingSoon}" Value="True">
@@ -149,6 +134,7 @@
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding AlertsOn}" Value="True">
                                             <Setter Property="Stroke" Value="#F2C200"/>
+                                            <Setter Property="Fill" Value="#F2C200"/>
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding HidingSoon}" Value="True">
                                             <Setter Property="Fill" Value="#F2C200"/>
@@ -176,52 +162,84 @@
                     </Canvas>
                 </Viewbox>
             </ui:IconButton>
-            <ui:IconButton x:Name="HideIcon" AutomationProperties.Name="Hide the overlay" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1" Background="#0B131B"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+            <ui:IconButton x:Name="HideIcon" AutomationProperties.Name="Hide the overlay" VerticalAlignment="Center" Cursor="Hand"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
                     MouseLeftButtonDown="OnHideIconDown">
                 <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="BorderBrush" Value="#7F93A8"/>
+                    <Style TargetType="Border" BasedOn="{StaticResource BarButton}">
                         <Setter Property="ToolTip" Value="Hide the overlay (it becomes a small eye at the top-left of the screen)"/>
                     </Style>
                 </Border.Style>
                 <TextBlock Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
                            FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=17}"/>
             </ui:IconButton>
-            <ui:IconButton x:Name="LockIcon" AutomationProperties.Name="Lock or unlock the overlay" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand" CornerRadius="5" BorderThickness="1"
-                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
-                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=28}"
+            <ui:IconButton x:Name="LockIcon" AutomationProperties.Name="Lock or unlock the overlay" VerticalAlignment="Center" Cursor="Hand"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
                     MouseLeftButtonDown="OnLockIconDown">
                 <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Background" Value="#0B131B"/>
-                        <Setter Property="BorderBrush" Value="#4AA3FF"/>
+                    <Style TargetType="Border" BasedOn="{StaticResource BarButton}">
                         <Setter Property="ToolTip" Value="Lock the overlay so you don't click or drag it by accident while gaming. Unlock: click this icon again, or use the hotkey."/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsLocked}" Value="True">
-                                <Setter Property="Background" Value="#F2C200"/>
-                                <Setter Property="BorderBrush" Value="#F2C200"/>
                                 <Setter Property="ToolTip" Value="Overlay locked (click-through). Click to unlock."/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
-                <TextBlock FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=16}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Text" Value="&#xE785;"/>
-                            <Setter Property="Foreground" Value="#4AA3FF"/>
+                <Grid>
+                    <TextBlock Text="&#xE785;" FontFamily="Segoe MDL2 Assets" Foreground="#4AA3FF" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=16}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <!-- locked: solid red, filled like the bell -->
+                    <Viewbox HorizontalAlignment="Center" VerticalAlignment="Center"
+                             Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=18}"
+                             Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=18}">
+                        <Viewbox.Style>
+                            <Style TargetType="Viewbox">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Viewbox.Style>
+                        <Canvas Width="24" Height="24">
+                            <Path x:Name="LockedShape" Data="{x:Static ui:IconArt.Locked}" Fill="#E5483B"/>
+                        </Canvas>
+                    </Viewbox>
+                </Grid>
+            </ui:IconButton>
+            <ui:IconButton x:Name="CloseIcon" AutomationProperties.Name="Close KelVolt Overlay" VerticalAlignment="Center" Cursor="Hand"
+                    Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
+                    Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
+                    MouseLeftButtonDown="OnCloseIconDown">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource BarButton}">
+                        <Setter Property="ToolTip" Value="Close KelVolt Overlay (click twice)"/>
+                        <Setter Property="CornerRadius" Value="0,7,7,0"/>      <!-- the panel's own corners -->
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsLocked}" Value="True">
-                                <Setter Property="Text" Value="&#xE1F6;"/>
-                                <Setter Property="Foreground" Value="#0B131B"/>
-                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#66C0392B"/></Trigger>
+                            <Trigger Property="Tag" Value="Ready">
+                                <Setter Property="Background" Value="#C0392B"/>
+                                <Setter Property="ToolTip" Value="Click again to close KelVolt Overlay"/>
+                            </Trigger>
                         </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=14}"/>
             </ui:IconButton>
         </StackPanel>
         </Viewbox>

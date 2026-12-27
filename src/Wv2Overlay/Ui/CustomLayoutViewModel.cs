@@ -1079,6 +1079,14 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
+        /// <summary>Every tile of one overlay gets this; null puts them back on the setting for all tiles.</summary>
+        public void SetPieceTileOpacity(int piece, double? opacity)
+        {
+            double? own = opacity is double o ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
+            foreach (var tile in Tiles.Where(t => t.Piece == piece)) tile.Opacity = own;
+            Touched();
+        }
+
         /// <summary>Every tile follows the setting for all tiles again.</summary>
         public void ClearTileOpacities()
         {

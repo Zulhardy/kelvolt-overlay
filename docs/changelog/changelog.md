@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026-12-27 — The KelVolt window
+
+### Changed
+- The **Layout** page of Settings is now **Overlays**.
+- **Arrange** on that page also has **Freeform**, for all overlays at once.
+- Settings is now a normal window called **KelVolt**: it is in the taskbar, can be minimized, maximized and resized, and no longer stays on top of everything. Minimized, it no longer holds the overlay on screen, so **Alert mode** can hide it.
+- The overlay’s title bar has flat, wider buttons as in Windows, with the **X** at the far right. It still takes two clicks.
+
+### Added
+- The menu of an overlay has **All tiles opacity**, for all its tiles at once.
+- A **bin** below the wrench beside an overlay removes that overlay, after asking.
+- The notes under a setting in the menus are shorter: a blue **Global setting** link, or **Individual setting**.
+- **Enter** in Settings (after a Help search, on a list or a slider) no longer presses **Done** and closes it.
+- The padlock of a locked overlay is solid red, in place of a dark outline on a yellow block.
+- With several overlays, the number beside each is now also its wrench: one button, with a small wrench on it.
+- The bell in the title bar is filled yellow while **Alert mode** is on, and the title bar's buttons are spaced as in a Windows title bar.
+- **Del** takes a reading off the layout while its menu is open, the same as **Remove**, with **Undo** offered.
+- Your saved layouts are a list instead of a drop-down. The loaded one has a tick, with **Rename**, **Duplicate** and **Delete** in its row. **New** and the ready-made layouts are under **Create overlay**.
+
+## 2026-12-27 — Title bar size and Undo
+
+### Fixed
+- The title bar inside a large overlay stays the usual size, as high as that of a Windows 11 window. It used to grow with the overlay.
+- **Undo** in the menu of an overlay also brings back the colour of a group on a bar or in text.
+
+## 2026-12-27 — Menus that move like those of Windows 11
+
+### Changed
+- The right-click menu and its lists slide open. A page of Settings rises into place while the blue mark glides to its name. The menu beside an overlay grows open, and the menu of a reading comes in from the right.
+- What you fold open slides out from under its line, switches and choices glide, and changing between dark and light fades over.
+- What you click counts at once; nothing waits for a movement. With **Animation effects** off in Windows, nothing moves.
+
 ## 2026-12-27 — Resize the alerts in their preview
 
 ### Added

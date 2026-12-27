@@ -32,13 +32,14 @@ for half a second, without moving it or pressing a button, to bring it back. To 
 
 Drag **Move** at its left end to move the overlay. It is there whenever the overlay is unlocked or its menu is open.
 
-Its icons work even while the overlay is locked:
+At its right end are the buttons, with the **X** at the far right. They work even while the overlay is locked:
 
 | Icon | What it does |
 |---|---|
-| **Bell** | Switches [alert mode](#alert-mode) on or off. Yellow is on |
+| **Gear** | Opens the [KelVolt window](#the-kelvolt-window) |
+| **Bell** | Switches [alert mode](#alert-mode) on or off. Filled yellow is on |
 | **Eye** | Hides the overlay. A small eye stays at the top left of the screen; click it to bring the overlay back |
-| **Padlock** | Locks or unlocks. Solid yellow and closed is locked, dark and open is not |
+| **Padlock** | Locks or unlocks. Solid red and closed is locked, blue and open is not |
 | **X** | Closes the app in two clicks: the first turns it red, the second closes. It asks first if a layout has unsaved changes |
 
 The X stays red for 2 seconds. **Second click on X within**, in the **Controls** menu, changes that to anything from 1 to 10.
@@ -69,12 +70,12 @@ shows **WireView Pro 2** if it finds a WireView within a few seconds, otherwise 
 
 ### Making your own
 
-Right-click the overlay and choose **Settings**. In the **Layout** menu:
+Right-click the overlay and choose **Settings**, or click the gear. The **Overlays** page lists your layouts, with a tick by the one in use. Click another to switch to it.
 
-- **New**, **Duplicate**, **Delete** and **Rename** manage your layouts. The three presets cannot be renamed or deleted, but you can change them, and **Restore preset** puts one back.
-- **Start from a ready-made layout** has **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
+- **Rename**, **Duplicate** and **Delete** are in the row of the layout in use. The three presets cannot be renamed or deleted, but you can change them, and **Restore preset** puts one back.
+- **Create overlay** has **New**, for an empty one, and **Start from a ready-made layout**, with **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
 - **Show as** switches every overlay between **Tiles**, **Bar** and **Text line**.
-- **Arrange** puts all of them in a **Grid**, a **Column** or a **Row**.
+- **Arrange** puts all of them in a **Grid**, a **Column** or a **Row**, or **Freeform**, where each tile goes anywhere.
 
 Settings is for all overlays at once. When they differ it says so, and a click makes them the same. For just one, use its own menu.
 
@@ -82,10 +83,11 @@ Settings is for all overlays at once. When they differ it says so, and a click m
 
 ### Arranging the tiles
 
-Point at an overlay and click the wrench beside it, or right-click it and choose its settings. While that menu is open, the tiles of
+Point at an overlay and click the wrench beside it, or right-click it and choose its settings. With several overlays the wrench is on
+the overlay's number: click the number. The **bin** below removes that overlay, after asking. While that menu is open, the tiles of
 every overlay have an outline and can be moved on the screen, also when the overlay is locked. The blue frame shows which overlay the menu is about.
 
-![The menu of an overlay beside it: every tile has an outline, and the FPS tile shows its size, opacity, design and remove buttons](../images/layout-editor.png)
+![The menu of an overlay beside it: every tile has an outline, and the menu has Show as, Arrange and Readings](../images/layout-editor.png)
 
 - Drag a tile to move it, or onto another overlay to move it there. In a column a blue line shows where it goes.
 - Drag a tile from another overlay into this one to bring it here. Click a tile in another overlay and the menu goes there.
@@ -96,6 +98,13 @@ every overlay have an outline and can be moved on the screen, also when the over
 - **Settings**, at the bottom of the menu, opens the settings for all overlays, as the gear in the title bar does.
 
 Changes are saved at once. **Undo** puts back everything changed since the menu opened, and **Done** closes it.
+
+### The KelVolt window
+
+Settings opens as a normal window, called **KelVolt**. It is in the taskbar, and you can minimize, maximize and resize it. Its **X** closes only the window; the app stays by the clock.
+While it is minimized it does not hold the overlay on screen, so **Alert mode** can hide the overlay again.
+
+To take a reading off a layout with the keyboard, click the wrench beside the overlay, click the tile, and press **Del**. **Undo** puts it back.
 
 ### Saving
 
@@ -173,13 +182,13 @@ A layout can be split into up to four overlays, each in its own place and size, 
 
 **Its own look:** click the wrench beside an overlay, or right-click it and choose **Overlay 2 settings**. There you change its
 background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles. To make them all the
-same again, use **Show as** and **Arrange** in the **Layout** menu in Settings.
+same again, use **Show as** and **Arrange** in the **Overlays** menu in Settings.
 
 ## Appearance
 
 All of these are in the **Appearance** menu in Settings.
 
-- **Menu colours** makes the menus **Dark** or **Light**. **Same as Windows** (the default) follows the colour Windows has for apps, also when you change it there. The sun or moon at the top right of Settings switches between light and dark in one click. The overlay itself stays dark.
+- **Menu colours** makes the menus **Dark** or **Light**. **Same as Windows** (the default) follows the colour Windows has for apps, also when you change it there. The sun or moon at the top right of Settings switches between light and dark in one click. The overlay itself stays dark. The menus move as those of Windows 11 do; to stop that, turn off **Animation effects** in Windows, under **Accessibility**, **Visual effects**.
 - **Background opacity** and **Tile opacity** fade the panel and the tiles separately. They are global; a single tile or overlay can have its own, and the round arrow beside it goes back to the global setting.
 - **Fade all tiles' text and bars** fades those too. Without it they stay solid.
 - **Style** shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft light around meters and lines).

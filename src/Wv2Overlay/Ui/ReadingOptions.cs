@@ -114,7 +114,7 @@ namespace Wv2Overlay.Ui
 
         private void OpenMore(bool open)
         {
-            _more.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            Motion.Fold(_more, open);
             _moreArrow.IsOpen = open;
         }
 

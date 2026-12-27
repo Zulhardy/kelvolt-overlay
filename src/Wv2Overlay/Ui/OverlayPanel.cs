@@ -56,10 +56,17 @@ namespace Wv2Overlay.Ui
             IsNew = made != null;
             _held = _layout.ReadingsOf(piece);
 
-            BackgroundLine = new OpacityLine("Background opacity", OverlaySettings.MinOpacity, "this overlay", value =>
+            BackgroundLine = new OpacityLine("Background opacity", OverlaySettings.MinOpacity, value =>
             {
                 if (_count > 1) _layout.SetOwnOpacity(Piece, value); else if (value is { } v && _options != null) _options.Opacity = v;
             }, () => overlay.OpenSetting(GlobalSetting.BackgroundOpacity));
+
+            TileLine = new OpacityLine("All tiles opacity", OverlaySettings.MinBoxOpacity, value =>
+            {
+                // the only overlay has the global setting, and its tiles all follow that
+                if (_count > 1) _layout.SetPieceTileOpacity(Piece, value);
+                else { _layout.SetPieceTileOpacity(Piece, null); if (value is { } v && _options != null) _options.BoxOpacity = v; }
+            }, () => overlay.OpenSetting(GlobalSetting.TileOpacity), warning: "Also changes tiles set individually");
 
             var looks = Choice(Looks.Select(l => (l.Name, (Action)(() => _layout.SetShowAs(Piece, l.What)))), _showAs);
             var shapes = Choice(Shapes.Select(s => (s.Name, (Action)(() =>
@@ -74,7 +81,7 @@ namespace Wv2Overlay.Ui
             ResetButton.Click += (_, __) => { reset?.Invoke(Piece); SyncUndo(); };
 
             var lines = new StackPanel();
-            if (_options != null) lines.Children.Add(BackgroundLine);
+            if (_options != null) { lines.Children.Add(BackgroundLine); lines.Children.Add(TileLine); }
             lines.Children.Add(Line("Show as", looks, icon: IconArt.Bars));
             lines.Children.Add(_arrangeLine = Line("Arrange", shapes, _arrangeNote, IconArt.Layout));
             lines.Children.Add(_byHandLine = Line("Arranged by you", ArrangementReset, Small("It keeps this shape wherever you put it"), IconArt.Layout));
@@ -150,6 +157,7 @@ namespace Wv2Overlay.Ui
 
         public int Piece { get; private set; }
         public OpacityLine BackgroundLine { get; }
+        public OpacityLine TileLine { get; }
         public IReadOnlyList<Button> ShowAsButtons => _showAs;
         public IReadOnlyList<Button> ArrangeButtons => _arrange;
         public string ArrangeNote => _arrangeNote.Text;
@@ -263,6 +271,10 @@ namespace Wv2Overlay.Ui
             var opacity = _layout.OwnOpacityOf(Piece);
             if (_options != null) BackgroundLine.Show(opacity ?? _options.Opacity, opacity != null, several);
             var format = _layout.FormatOf(Piece);
+            var tiles = _layout.Tiles.Where(t => t.Piece == Piece).Select(t => t.Opacity).ToList();
+            var same = tiles.Distinct().Count() == 1 ? tiles[0] : null;
+            if (_options != null) TileLine.Show(same ?? _options.BoxOpacity, tiles.Any(o => o != null), several);
+            TileLine.Visibility = When(format.ShowAs == ShowAs.Tiles && !IsNew);
             for (int i = 0; i < Looks.Length; i++) Mark(_showAs[i], format.ShowAs == Looks[i].What);
             for (int i = 0; i < Shapes.Length; i++) Mark(_arrange[i], format.Shape == Shapes[i].Shape && !IsByHand);
             _arrange[^1].Visibility = When(format.ShowAs == ShowAs.Tiles);      // a bar and text cannot be placed freely
@@ -275,7 +287,7 @@ namespace Wv2Overlay.Ui
             _readingsNote.Text = IsNew ? "Switch on what you want in it" : $"{_held.Count} in this overlay";
             _readingsMark.IsOpen = _open.Contains(ReadingsKey);
             AutomationProperties.SetName(ReadingsButton, ShowsReadings ? "Readings, open" : "Readings, closed");
-            List.Visibility = When(ShowsReadings);
+            Motion.Fold(List, ShowsReadings);
             if (ShowsReadings) List.Refresh(Piece);
             SyncUndo();
         }

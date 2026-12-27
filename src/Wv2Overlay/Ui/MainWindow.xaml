@@ -56,7 +56,7 @@
             </Border>
 
             <Border x:Name="Header" Grid.Row="0" CornerRadius="8">
-            <ui:TitleRow x:Name="HeaderContent" x:FieldModifier="public" Scale="{Binding Scale, ElementName=Root}"/>
+            <ui:TitleRow x:Name="HeaderContent" x:FieldModifier="public" VerticalAlignment="Center"/>
             </Border>
 
             <!-- a layout set to "Text line" shows the readings as plain text instead of boxes -->

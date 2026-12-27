@@ -12,20 +12,17 @@ namespace Wv2Overlay.Ui
     public enum GlobalSetting { BackgroundOpacity, TileOpacity, FadeTiles, AlarmTiming, Alarms, ReadingSources }
 
     /// <summary>
-    /// The small line under a setting that says whether the global one is used or one of its own. The name of the menu in it is a link that opens Settings right there.
+    /// The small line under a setting that says whether the global one is used or one of its own. Short, so the line stays calm: "Global setting" is itself a link to it.
     /// </summary>
     public sealed class SettingNote : TextBlock
     {
-        private readonly string _own;
         private readonly Action? _open;
         private readonly string _menu;
         private bool? _shown;
 
-        /// <param name="of">What has its own: "this tile" or "this overlay".</param>
         /// <param name="open">Opens the global setting; null where that is on the same page.</param>
-        public SettingNote(string of, Action? open = null, string menu = "Appearance menu")
+        public SettingNote(Action? open = null, string menu = "Appearance menu")
         {
-            _own = of;
             _open = open;
             _menu = menu;
             FontSize = 12;
@@ -40,7 +37,7 @@ namespace Wv2Overlay.Ui
         public Hyperlink? Link { get; private set; }
 
         /// <summary>All of it as one text.</summary>
-        public string Words => IsOwn ? "Individual setting for " + _own : _open == null ? "Global setting" : "Global setting in " + _menu;
+        public string Words => IsOwn ? "Individual setting" : "Global setting";
 
         public void Show(bool own)
         {
@@ -50,15 +47,13 @@ namespace Wv2Overlay.Ui
             Inlines.Clear();
             if (own)
             {
-                Inlines.Add(new Run("Individual setting").Ink("Warning"));
-                Inlines.Add(new Run(" for " + _own));
+                Inlines.Add(new Run(Words).Ink("Warning"));
             }
-            else if (_open == null) Inlines.Add(new Run("Global setting"));
+            else if (_open == null) Inlines.Add(new Run(Words));
             else
             {
-                Link = new Hyperlink(new Run(_menu)) { ToolTip = "Open the global setting" };
+                Link = new Hyperlink(new Run(Words)) { ToolTip = "Change it for all, in the " + _menu };
                 Link.Click += (_, e) => { e.Handled = true; _open(); };
-                Inlines.Add(new Run("Global setting in "));
                 Inlines.Add(Link);
             }
             AutomationProperties.SetName(this, Words);
@@ -72,7 +67,7 @@ namespace Wv2Overlay.Ui
 
         /// <param name="chosen">The user picked a value; null for the global setting again.</param>
         /// <param name="after">One more button behind the value.</param>
-        public OpacityLine(string name, double least, string of, Action<double?> chosen, Action? open = null, double width = 130, Button? after = null)
+        public OpacityLine(string name, double least, Action<double?> chosen, Action? open = null, double width = 130, Button? after = null, string? warning = null)
         {
             Slider = new Slider { Minimum = least, Maximum = 1, TickFrequency = 0.05, IsSnapToTickEnabled = true };
             Slider.SetResourceReference(StyleProperty, "ThinSlider");
@@ -81,7 +76,7 @@ namespace Wv2Overlay.Ui
             Slider.ValueChanged += (_, e) => { if (!_showing) chosen(Math.Round(e.NewValue, 2)); };
             Reset = new ResetButton("Reset " + name, Again) { Margin = new Thickness(0, 0, 10, 0), IsEnabled = false };
             Reset.Click += (_, __) => chosen(null);
-            Note = new SettingNote(of, open);
+            Note = new SettingNote(open);
 
             var value = new TextBlock();
             value.SetResourceReference(StyleProperty, "SliderValue");
@@ -97,6 +92,11 @@ namespace Wv2Overlay.Ui
             dock.Children.Add(row);
             dock.Children.Add(words);
             if (after == null) words.Children.Add(Note);
+            if (warning != null)
+            {
+                Warning = SideMenu.Small(warning);
+                words.Children.Add(Warning);
+            }
             Child = after == null ? dock : new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { dock, Note } };      // under all of it: beside so much the note has no room
             Icon = IconArt.Drop;
             Name = name;
@@ -115,6 +115,8 @@ namespace Wv2Overlay.Ui
         public Slider Slider { get; }
         public Button Reset { get; }
         public SettingNote Note { get; }
+        /// <summary>What a change here does beyond the line itself; null when nothing.</summary>
+        public TextBlock? Warning { get; }
 
         /// <param name="canBeOwn">False for the only overlay, which has just the global setting.</param>
         public void Show(double value, bool own, bool canBeOwn = true)

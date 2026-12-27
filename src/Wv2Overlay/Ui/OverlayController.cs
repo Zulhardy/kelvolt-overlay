@@ -110,9 +110,11 @@ namespace Wv2Overlay.Ui
 
             _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, AddOverlay = AddOverlay, OpenSettings = OpenEditor, KeepPlace = _window.KeepPlace, SetUpFps = SetUpFps,
                 RemoveReading = id => { _window.Pieces.RemoveReading(id, _window.Pointer()); SaveNow(); } };
+            _window.DeletePressed = () => _menus.Reading?.RemoveFromLayout();      // the tile whose menu is open
             _menus.Changed += FollowMenu;
             _menus.Ended += LetGo;
             _window.Pieces.MenuWanted += OpenOverlaySettings;
+            _window.Pieces.RemoveWanted += RemoveOverlay;
             _window.AddReadingRequested += OpenReadings;
             _vm.ReadingWanted += OpenReadingSettings;
             _vm.SettingWanted += setting =>
@@ -500,7 +502,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Everything the user can set, to tell a change from a save that writes the same again. The overlay's place is left out: it moves by itself while editing.</summary>
         private static string Choices(OverlaySettings s) => System.Text.Json.JsonSerializer.Serialize(s with { Left = 0, Top = 0, Width = 0, Height = 0 });
 
-        private void OpenEditor() => OpenSettings(SettingsPage.Layout);
+        private void OpenEditor() => OpenSettings(SettingsPage.Overlays);
 
         /// <summary>
         /// Opens the settings window on a page, in place of a menu beside the overlay. Help and About leave the overlay as it is, the others keep it in sight.
@@ -512,9 +514,9 @@ namespace Wv2Overlay.Ui
             if (_question != null) { _question.Activate(); return; }
             if (_editor != null)
             {
-                if (page != SettingsPage.Layout || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
+                if (page != SettingsPage.Overlays || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
+                _editor.BringUp();
                 PlaceEditor();
-                _editor.Activate();
                 return;
             }
             _menus.Close();
@@ -524,6 +526,11 @@ namespace Wv2Overlay.Ui
             TellAlertScreen();
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, this, page);
             editor.OverlayWanted += KeepShown;
+            editor.StateChanged += (_, __) =>      // minimized, it is as if it were closed: the overlay is not held on screen
+            {
+                if (editor.WindowState == System.Windows.WindowState.Minimized) LetGo();
+                else if (!LayoutEditorWindow.OnlyRead(editor.Page)) KeepShown();
+            };
             editor.ReadingsWanted += OpenReadings;
             editor.Sources.ChooseHotSpot = SetHotSpot;
             editor.Sources.UndoFpsSetup = UndoFpsSetup;
@@ -636,10 +643,10 @@ namespace Wv2Overlay.Ui
         /// <param name="onlyIfCovering">Something in it was clicked: it only moves when the overlay came to stand under it, and then need not look for the pointer.</param>
         private void PlaceEditor(bool onlyIfCovering = false)
         {
-            if (_editor == null) return;
+            if (_editor == null || _editor.WindowState != System.Windows.WindowState.Normal) return;      // a maximized window stays put
             _window.UpdateLayout();      // editing can bring back tiles that were left out
             var overlay = _window.Pieces.Bounds;
-            var size = new System.Windows.Size(_editor.Width, _editor.Height);
+            var size = _editor.IsLoaded ? new System.Windows.Size(_editor.ActualWidth, _editor.ActualHeight) : new System.Windows.Size(_editor.Width, _editor.Height);
             if (onlyIfCovering && !overlay.Any(new System.Windows.Rect(new System.Windows.Point(_editor.Left, _editor.Top), size).IntersectsWith)) return;
             var spot = PlacementMath.EditorSpot(overlay, size, MainWindow.WorkAreasDip(), onlyIfCovering ? null : _window.Pointer());
             _editor.Left = spot.X; _editor.Top = spot.Y;
@@ -923,7 +930,7 @@ namespace Wv2Overlay.Ui
         {
             if (_question != null) { _question.Activate(); return true; }
             if (_editor is not { Asking: true }) return false;
-            _editor.Activate();
+            _editor.BringUp();
             return true;
         }
 
