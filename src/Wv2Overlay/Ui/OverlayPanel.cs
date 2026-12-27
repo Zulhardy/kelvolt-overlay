@@ -170,6 +170,11 @@ namespace Wv2Overlay.Ui
 
         public override void Commit() => Groups.Commit();
 
+        /// <summary>The picture on the board cannot be dragged: said in the KelVolt window, with the reason.</summary>
+        private const string MoveOnTheOverlay = "Move them after Save and deploy, with its wrench open, so never by accident in a game.";
+
+        protected override void OnEmbedded() => _arrangeNote.Text = MoveOnTheOverlay;
+
         /// <summary>For a bar or text the user arranged by hand.</summary>
         public Button ArrangementReset { get; }
 
@@ -282,7 +287,7 @@ namespace Wv2Overlay.Ui
             _arrange[^1].Visibility = When(format.ShowAs == ShowAs.Tiles);      // a bar and text cannot be placed freely
             _arrangeLine.Visibility = When(format.ShowAs != ShowAs.Bar);
             _byHandLine.Visibility = When(format.ShowAs != ShowAs.Tiles && _layout.IsArranged(Piece));
-            _arrangeNote.Text = format.ShowAs == ShowAs.Text ? "Drag a group or reading to move it" : format.IsFree ? "Drag a tile, or its side or corner" : "Drag its tiles to move them";
+            _arrangeNote.Text = IsEmbedded ? MoveOnTheOverlay : format.ShowAs == ShowAs.Text ? "Drag a group or reading to move it" : format.IsFree ? "Drag a tile, or its side or corner" : "Drag its tiles to move them";
             _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar && !IsNew);
             if (ShowsGroups) Groups.Refresh();
 

@@ -87,10 +87,17 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Takes the contents out, to show them in another window; this one is then never shown, and still looks after them.</summary>
+        /// <summary>The menu is shown inside the KelVolt window, not beside the overlay.</summary>
+        protected bool IsEmbedded { get; private set; }
+
+        protected virtual void OnEmbedded() { }
+
         internal FrameworkElement Embed()
         {
             var inside = (FrameworkElement)Content;
             Content = null;
+            IsEmbedded = true;
+            OnEmbedded();
             if (_head != null) { _head.Cursor = null; _head.ToolTip = null; }   // there is no window of its own to drag
             return inside;
         }

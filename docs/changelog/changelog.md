@@ -9,6 +9,7 @@
 - **Reset** empties the board, after asking.
 
 ### Changed
+- The menu beside the board says that tiles are moved on the overlay after **Save and deploy**, and why.
 - **+ Create** asks for a name first. The title bar shows the layout's own name.
 - The ready-made layouts are offered while the board is empty.
 

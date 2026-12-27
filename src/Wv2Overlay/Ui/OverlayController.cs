@@ -120,7 +120,7 @@ namespace Wv2Overlay.Ui
             _vm.Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.ActiveIndex)) EndWait(); };
             _vm.SettingWanted += setting =>
             {
-                OpenSettings(LayoutEditorWindow.PageOf(setting));
+                if (_editor == null) OpenSettings(LayoutEditorWindow.PageOf(setting));      // one that is open stays where the user put it
                 _editor?.ShowSetting(setting);
             };
 
