@@ -9,7 +9,7 @@
     <StackPanel Margin="18,16">
         <TextBlock x:Name="QuestionText" x:FieldModifier="public" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
         <TextBlock Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0" x:Name="Note" x:FieldModifier="public"/>
-        <CheckBox x:Name="DoNotAskBox" x:FieldModifier="public" Content="Do not ask again" Margin="0,12,0,0" Visibility="Collapsed"/>
+        <CheckBox x:Name="DoNotAskBox" x:FieldModifier="public" Content="Do not ask again" Style="{StaticResource Tick}" Margin="0,12,0,0" Visibility="Collapsed"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="YesButton" x:FieldModifier="public" Content="Yes" MinWidth="76" Margin="0,0,8,0" IsDefault="True"
                     Style="{StaticResource PrimaryButton}" Click="OnYes"/>

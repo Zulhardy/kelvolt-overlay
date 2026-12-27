@@ -63,7 +63,13 @@ namespace Wv2Overlay.Ui
 
         private void AttachBoard()
         {
-            AskReset = () => Answer(() => Ask(new QuestionWindow("Reset", "Everything on this board will be lost. Reset?", "", "Reset", no: null, danger: true))) == true;
+            AskReset = () =>
+            {
+                if (_options?.AskReset == false) return true;      // Undo still brings the board back
+                var question = new QuestionWindow("Reset", "Everything on this board will be lost. Reset?", "", "Reset", no: null, danger: true);
+                if (_options != null) question.OfferToRemember(() => _options.AskReset = false);
+                return Answer(() => Ask(question)) == true;
+            };
             Board.Attach(_vm, _overlay);
             Board.Opened += OpenSquare;
             _vm.PropertyChanged += OnLayoutLoaded;

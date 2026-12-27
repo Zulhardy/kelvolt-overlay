@@ -44,6 +44,9 @@ namespace Wv2Overlay.Settings
         int DesignList = 0,   // which list of box designs the saved positions count in; 0 is a file from before Several readings was removed
         LockWhenDone LockWhenDone = LockWhenDone.Ask,
         SideColumn AtSide = SideColumn.Ask,
+        bool TeachMove = true,      // the moving picture after a new layout is deployed
+        bool AskRemove = true,
+        bool AskReset = true,
         GraphMotion GraphMotion = GraphMotion.Balanced,
         double GpuRamGB = 0,   // the graphics card's memory the saved GPU RAM limits belong to; 0 is not known yet
         bool FlowingGraphs = true,   // a minute on each line graph, newest stretched, smooth lines

@@ -38,6 +38,7 @@ namespace Wv2Overlay.Ui
         private bool HidesHeader => _hideHeader ?? true;
         private bool _passing;           // clicks go through because the top row is hidden
         private LockWhenDone _lockWhenDone;
+        private bool _teachMove, _askRemove, _askReset;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
         private string _visibleHotkey, _lockHotkey;
         private const int VisibleHotkeyId = 1, LockHotkeyId = 2;
@@ -75,6 +76,7 @@ namespace Wv2Overlay.Ui
             _hotSpot = initial.HotSpot;
             _locked = initial.Locked;
             _lockWhenDone = initial.LockWhenDone;
+            (_teachMove, _askRemove, _askReset) = (initial.TeachMove, initial.AskRemove, initial.AskReset);
             _vm.IsLocked = _locked;
             _vm.FlowingGraphs = initial.FlowingGraphs;
             _vm.GraphGrid = initial.GraphGrid;
@@ -513,7 +515,7 @@ namespace Wv2Overlay.Ui
             _vm.OverlayName,
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
             (int)_window.CloseWait.TotalSeconds,
-            LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
+            LockWhenDone: _lockWhenDone, TeachMove: _teachMove, AskRemove: _askRemove, AskReset: _askReset, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
             HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates,
             GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
             PinSource: _vm.PinSource, AtSide: _vm.Custom.AtSide, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending); }
@@ -689,9 +691,6 @@ namespace Wv2Overlay.Ui
             EndFirstRun();
             _window.UpdateLayout();
             SayDrag();
-            var custom = _vm.Custom;
-            for (int piece = 0; piece < custom.PieceCount; piece++)      // the tiles of Freeform can be dragged while its menu is open
-                if (custom.FormatOf(piece) is { ShowAs: ShowAs.Tiles, IsFree: true }) { OpenOverlaySettings(piece); break; }
         }
 
         private void Arrange()
@@ -947,6 +946,16 @@ namespace Wv2Overlay.Ui
                 ScheduleSave();
                 OptionsChanged?.Invoke();
             }
+        }
+        bool IOverlayOptions.TeachMove { get => _teachMove; set => Keep(ref _teachMove, value); }
+        bool IOverlayOptions.AskRemove { get => _askRemove; set => Keep(ref _askRemove, value); }
+        bool IOverlayOptions.AskReset { get => _askReset; set => Keep(ref _askReset, value); }
+
+        private void Keep(ref bool field, bool value)
+        {
+            field = value;
+            ScheduleSave();
+            OptionsChanged?.Invoke();
         }
         bool IOverlayOptions.TellAboutUpdates
         {
@@ -1236,7 +1245,13 @@ namespace Wv2Overlay.Ui
         {
             _endFirstStart?.Invoke();
             if (WaitsForAnswer() || !_vm.Custom.CanRemove(piece)) return;
+            if (!_askRemove)      // the box with Undo that follows is the way back
+            {
+                ChangeLayout(() => _window.Pieces.Remove(piece, _window.Pointer()));
+                return;
+            }
             var question = RemoveQuestion(piece + 1, _vm.Custom.ReadingsOf(piece).Select(_vm.Custom.TitleOf).ToList());
+            question.OfferToRemember(() => ((IOverlayOptions)this).AskRemove = false);
             // beside the overlay it is about, also when Settings is somewhere else
             question.WindowStartupLocation = System.Windows.WindowStartupLocation.Manual;
             question.Left = question.Top = -32000;      // its height is only known once it is there

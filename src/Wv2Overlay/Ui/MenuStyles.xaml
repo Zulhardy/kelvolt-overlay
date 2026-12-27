@@ -581,7 +581,7 @@
                                 </ControlTemplate>
                             </ToggleButton.Template>
                         </ToggleButton>
-                        <ContentPresenter Margin="9,5,24,5" IsHitTestVisible="False" VerticalAlignment="Center"
+                        <ContentPresenter x:Name="Words" Margin="9,5,24,5" IsHitTestVisible="False" VerticalAlignment="Center"
                                           Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
                         <Border x:Name="Focus" BorderThickness="1" CornerRadius="4" BorderBrush="Transparent" IsHitTestVisible="False"/>
                         <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
@@ -595,6 +595,7 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Focus" Property="BorderBrush" Value="{DynamicResource FocusRing}"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Words" Property="Opacity" Value="0.5"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

@@ -281,6 +281,7 @@ namespace Wv2Overlay.Ui
                 Choose(button, int.Parse((string)button.Tag) == (int)o.Look);
             foreach (var button in new[] { DoneAsks, DoneLocks, DoneLeaves })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
+            (TipMove.IsChecked, TipRemove.IsChecked, TipReset.IsChecked) = (o.TeachMove, o.AskRemove, o.AskReset);
             SyncOpacities();
             Hotkeys.Sync();
             PageAbout.Sync();
@@ -367,6 +368,14 @@ namespace Wv2Overlay.Ui
         {
             _options!.LockWhenDone = (Settings.LockWhenDone)int.Parse((string)((Button)sender).Tag);
             SyncOptions();
+        }
+
+        private void OnTip(object sender, RoutedEventArgs e)
+        {
+            bool on = ((CheckBox)sender).IsChecked == true;
+            if (sender == TipMove) _options!.TeachMove = on;
+            else if (sender == TipRemove) _options!.AskRemove = on;
+            else _options!.AskReset = on;
         }
 
         private void OnColours(object sender, RoutedEventArgs e) => SetColours((Settings.MenuColours)int.Parse((string)((Button)sender).Tag));
