@@ -85,7 +85,7 @@ Settings is for all overlays at once. When they differ it says so, and a click m
 Point at an overlay and click the wrench beside it, or right-click it and choose its settings. While that menu is open, the tiles of
 every overlay have an outline and can be moved on the screen, also when the overlay is locked. The blue frame shows which overlay the menu is about.
 
-![The menu of an overlay beside it: every tile has an outline, and the FPS tile shows its size, opacity, design and remove buttons](../images/layout-editor.png)
+![The menu of an overlay beside it: every tile has an outline, and the menu has Show as, Arrange and Readings](../images/layout-editor.png)
 
 - Drag a tile to move it, or onto another overlay to move it there. In a column a blue line shows where it goes.
 - Drag a tile from another overlay into this one to bring it here. Click a tile in another overlay and the menu goes there.
