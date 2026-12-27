@@ -1,0 +1,43 @@
+<UserControl x:Class="Wv2Overlay.Ui.FirstRunView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource Back}" Foreground="{DynamicResource Text}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/KelVolt;component/Assets/AppMark.xaml"/>
+                <ResourceDictionary Source="/KelVolt;component/Ui/MenuStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid x:Name="Steps" Margin="32">
+        <StackPanel x:Name="SplashStep" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <Image Source="{StaticResource AppMark}" Width="112" Height="112"/>
+            <TextBlock Text="KelVolt" FontSize="30" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+            <TextBlock Text="Your overlay. Your way." FontSize="16" HorizontalAlignment="Center" Margin="0,6,0,0" Foreground="{DynamicResource Secondary}"/>
+        </StackPanel>
+
+        <StackPanel x:Name="HomeStep" VerticalAlignment="Center" HorizontalAlignment="Center" Width="280">
+            <Button x:Name="HomeCreate" Content="Create overlay" Style="{StaticResource PrimaryButton}" FontSize="16" Padding="0,12" Margin="0,0,0,12" Click="OnCreate"/>
+            <Button x:Name="HomeLoad" Content="Load overlay" FontSize="16" Padding="0,12" Click="OnLoad"/>
+        </StackPanel>
+
+        <StackPanel x:Name="WelcomeStep" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock Text="Let's create your first overlay!" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,28,0,0">
+                <Button x:Name="WelcomeSkip" Content="Skip" MinWidth="110" Padding="0,8" Margin="0,0,12,0" Click="OnSkip"/>
+                <Button x:Name="WelcomeNext" Content="Next" MinWidth="110" Padding="0,8" Style="{StaticResource PrimaryButton}" Click="OnWelcomeNext"/>
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel x:Name="NameStep" VerticalAlignment="Center" HorizontalAlignment="Center" Width="360">
+            <TextBlock Text="Name your overlay!" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+            <TextBox x:Name="Box" MaxLength="24" FontSize="18" Padding="10,8" Margin="0,22,0,0" KeyDown="OnNameKey" AutomationProperties.Name="Overlay name"/>
+            <TextBlock Text="Name it after your game, like &quot;WoW&quot;. Each game can have its own." FontSize="12" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" Foreground="{DynamicResource Secondary}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,24,0,0">
+                <Button x:Name="NameBack" Content="Back" MinWidth="110" Padding="0,8" Margin="0,0,12,0" Click="OnBack"/>
+                <Button x:Name="NameNext" Content="Next" MinWidth="110" Padding="0,8" Style="{StaticResource PrimaryButton}" Click="OnNameNext"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -70,7 +70,7 @@ namespace Wv2Overlay.Ui
 
         private bool _titleWanted = true;
 
-        /// <summary>Stands beside one of the pieces; a layout in one piece has its top row in the window instead. Null until it is first needed.</summary>
+        /// <summary>Stands beside one of the pieces, or beside the only one. Null until it is first needed.</summary>
         public HeaderWindow? Title { get; private set; }
         public bool TitleShown => Title?.IsVisible == true;
 
@@ -90,7 +90,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The pointer is there, in device pixels: the title bar goes to the piece under it.</summary>
         public void PointAt(Point px)
         {
-            if (!_custom.ShowsPieces || IsDragging) return;
+            if (IsDragging) return;
             if (!OnTitle(px) && TabAt(px) == null && Windows.FirstOrDefault(w => w.IsShown && w.OnScreenPixels().Contains(px)) is { } under) _custom.ActivePiece = under.Piece;
             PlaceTitle();
         }
@@ -103,7 +103,7 @@ namespace Wv2Overlay.Ui
         public void PlaceTitle()
         {
             if (_busy) return;
-            bool on = _titleWanted && _first.IsVisible && _custom.ShowsPieces && Pointed.IsShown;
+            bool on = _titleWanted && _first.IsVisible && Pointed.IsShown;
             bool was = TitleShown;
             if (on)
             {
@@ -174,10 +174,12 @@ namespace Wv2Overlay.Ui
                 // the panel of Free has gaps: beside the first and the last tile of its top
                 var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => Rect.Inflate(w.ToScreen(t.Box), w.PanelPad, w.PanelPad)).ToList() : new List<Rect>();
                 if (boxes.Count == 0) boxes.Add(w.Bounds);      // also while a layout is being opened, and its windows are still those of the last one
-                double top = boxes.Min(b => b.Y) + 1;
-                var row = boxes.Where(b => b.Y <= top).ToList();
-                var spot = NumberTab.Spot(row.MinBy(b => b.X), row.MaxBy(b => b.Right), PlacementMath.PickArea(w.Bounds, MainWindow.WorkAreasDip()),
-                    at => windows.Any(o => o.IsShown && o != w && o.Bounds.IntersectsWith(at)), new Size(tab.Width, tab.Height), TitleShown && w == pointed ? new Rect(Title!.Left, Title.Top, Title.Width, Title.Height) : Rect.Empty);
+                // outside the whole overlay, level with the tile that reaches furthest to that side
+                var whole = boxes.Aggregate(Rect.Union);
+                var (first, last) = (boxes.OrderBy(b => b.X).ThenBy(b => b.Y).First(), boxes.OrderByDescending(b => b.Right).ThenBy(b => b.Y).First());
+                var spot = NumberTab.Spot(new Rect(whole.X, first.Y, first.Width, first.Height), new Rect(whole.Right - last.Width, last.Y, last.Width, last.Height),
+                    PlacementMath.PickArea(w.Bounds, MainWindow.WorkAreasDip()),
+                    at => windows.Any(o => o.IsShown && o != w && o.Bounds.IntersectsWith(at)), new Size(tab.Width, tab.Height), TitleShown && w == pointed ? new Rect(Title!.Left, Title.Top, Title.Width, Title.Height) : Rect.Empty, whole);
                 tab.Left = spot.X; tab.Top = spot.Y;
                 tab.IconSide = spot.X < w.Bounds.Left ? HorizontalAlignment.Right : HorizontalAlignment.Left;
                 tab.Pick(w.Piece == _custom.MarkedPiece);
@@ -260,19 +262,43 @@ namespace Wv2Overlay.Ui
             var before = moved.BeforeDrag ?? _custom.ToSettings();      // undone, the moved one is not left on the other
             string order = OrderShows(onto) ? $"Yes puts the tiles you dropped {(GoesFirst(moved, onto) ? "before" : "after")} the others. " : "";
             string format = moved.Format == onto.Format ? "" : "They take the format of the overlay you dropped them on. ";
-            Ask(new OverlayQuestionWindow("Combine overlays", "Do you want to combine both overlays?", order + format + "No leaves them separate.", () =>
+            void Join()
             {
                 _custom.Combine(moved.Piece, onto.Piece,
                     !onto.Format.IsFree ? null : onto.FromScreen(moved.Format.IsFree ? moved.ToScreen(_custom.AreaOfPiece(moved.Piece)).TopLeft : moved.ShownBounds.TopLeft),
                     before: GoesFirst(moved, onto));
                 OfferUndo(before, pointer);
-            }), new[] { onto.Bounds, moved.Bounds }, pointer);
+            }
+            if (!_custom.AskCombine) { Join(); return; }      // the box with Undo that follows is the way back
+            var question = new OverlayQuestionWindow("Combine overlays", "Do you want to combine both overlays?", order + format + "No leaves them separate.", Join);
+            question.OfferToRemember(yes => { if (yes) _custom.AskCombine = false; });
+            Ask(question, new[] { onto.Bounds, moved.Bounds }, pointer);
         }
 
-        /// <summary>Asks whether a Grid that was let go at the left or right side of the screen becomes a column. Until the answer it stays a Grid.</summary>
-        internal void AskForColumn(MainWindow moved, Point pointer) =>
-            Ask(new OverlayQuestionWindow("Switch to Column", "Switch to Column?",
-                "Yes puts the tiles below each other. Move the overlay away from the side and the grid comes back. No keeps the grid.", () => _custom.SwitchToColumn(moved.Piece)), new[] { moved.Bounds }, pointer);
+        /// <summary>Asks whether tiles that were let go at the left or right side of the screen become a column. Until the answer they stay as they are.</summary>
+        internal void AskForColumn(MainWindow moved, Point pointer)
+        {
+            var question = new OverlayQuestionWindow("Switch to Column", "Switch to Column?",
+                "Yes puts the tiles below each other. Move the overlay away from the side and they are as before. No leaves them.", () => MakeColumn(moved));
+            question.OfferToRemember(yes => _custom.AtSide = yes ? SideColumn.Column : SideColumn.Stay);
+            Ask(question, new[] { moved.Bounds }, pointer);
+        }
+
+        /// <summary>The overlay stays against its side while it becomes narrower.</summary>
+        internal void MakeColumn(MainWindow moved)
+        {
+            int piece = moved.Piece;
+            var area = PlacementMath.PickArea(moved.Bounds, MainWindow.WorkAreasDip());
+            bool left = moved.ShownBounds.Left - area.Left < area.Right - moved.ShownBounds.Right;
+            _custom.SwitchToColumn(piece);
+            var now = _custom.ShowsPieces ? Windows.FirstOrDefault(w => w.Piece == piece) : _first;      // the last one of Freeform gives way to the first window
+            if (now == null) return;
+            now.UpdateLayout();
+            double by = left ? area.Left - now.ShownBounds.Left : area.Right - now.ShownBounds.Right;
+            if (Math.Abs(by) < 0.5) return;
+            now.Left += by;
+            if (_custom.ShowsPieces) _custom.SetPlace(piece, _custom.PlaceOf(piece) with { Left = now.ShownBounds.Left });
+        }
 
         /// <summary>Asks near the pointer. The question goes away by itself when the overlays change meanwhile.</summary>
         private void Ask(OverlayQuestionWindow question, IReadOnlyList<Rect> clearOf, Point pointer)
@@ -361,11 +387,11 @@ namespace Wv2Overlay.Ui
                 KeepPlaces();
             }
             finally { _busy = false; }
-            _first.ShowTitleAsWanted();
+            PlaceTitle();
         }
 
         /// <summary>The layout is shown in one window again.</summary>
-        internal void Leave() { while (_others.Count > 0) CloseLast(); _first.Stand(away: false, faint: false); Title?.Hide(); }
+        internal void Leave() { while (_others.Count > 0) CloseLast(); _first.Stand(away: false, faint: false); }
 
         private MainWindow Make(int piece)
         {

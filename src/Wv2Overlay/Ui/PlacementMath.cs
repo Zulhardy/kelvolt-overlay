@@ -11,6 +11,23 @@ namespace Wv2Overlay.Ui
     /// <summary>Pure geometry for moving, resizing and keeping the overlay on a monitor (all values in DIPs).</summary>
     public static class PlacementMath
     {
+        /// <summary>
+        /// Where overlays go when they are deployed: one in the middle of the screen, several two by two in their order, with room between the rows
+        /// for a title bar. On a screen too small for that they overlap rather than leave it.
+        /// </summary>
+        public static IReadOnlyList<Point> DeploySpots(IReadOnlyList<Size> sizes, Rect area)
+        {
+            const double across = 24, down = 54;
+            int columns = sizes.Count < 2 ? 1 : 2, rows = sizes.Count > 2 ? 2 : 1;
+            double width = sizes.Max(s => s.Width), height = sizes.Max(s => s.Height);
+            double left = area.X + (area.Width - columns * width - (columns - 1) * across) / 2;
+            double top = area.Y + (area.Height - rows * height - (rows - 1) * down) / 2;
+            static double Inside(double at, double size, double from, double to) => System.Math.Max(from, System.Math.Min(at, to - size));
+            return sizes.Select((size, i) => new Point(
+                Inside(left + i % columns * (width + across) + (width - size.Width) / 2, size.Width, area.Left, area.Right),
+                Inside(top + i / columns * (height + down) + (height - size.Height) / 2, size.Height, area.Top, area.Bottom))).ToList();
+        }
+
         /// <summary>Where the title bar of a piece stands: above it whenever it can, if need be a little to the side of another piece there. Below only when there is no room above.</summary>
         /// <param name="held">While the piece is moved by its bar: whether the bar is below now. Then it changes sides as little as it can, since the pointer has to go along. Null at rest.</param>
         public static Point TitleSpot(Rect piece, Size bar, Rect area, IReadOnlyList<Rect> others, bool? held = null)

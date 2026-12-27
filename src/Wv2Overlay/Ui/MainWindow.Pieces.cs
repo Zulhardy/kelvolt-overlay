@@ -109,6 +109,23 @@ namespace Wv2Overlay.Ui
             ShowStrip(null);      // a bar the user arranged can have more than one row
         }
 
+        /// <summary>The design size of one overlay, its top row included; in Freeform also the part of the free area it covers.</summary>
+        internal static (Size Size, Rect Canvas) DesignOf(CustomLayoutViewModel custom, int piece)
+        {
+            var format = custom.FormatOf(piece);
+            var size = custom.PieceSize(piece);
+            var canvas = new Rect(FreeLayout.Empty);
+            if (format.ShowAs != ShowAs.Tiles) size = custom.StripSize!(piece);
+            else if (format.IsFree)
+            {
+                if (size.Width > 0) canvas = custom.AreaOfPiece(piece);
+                size = FreeLayout.Framed(canvas.Size);
+            }
+            else size = size.Width <= 0 ? new Size(ShapeLayout.DesignWidthUnits / 4, ShapeLayout.RoomyRow + ShapeLayout.HeaderAndPadding)
+                : format.Shape == LayoutShape.Grid ? ShapeLayout.GridSize(custom.ColumnsOf(piece), custom.RowsOf(piece), format.Roomy) : new Size(size.Width, size.Height + ShapeLayout.HeaderAndPadding);
+            return (size, canvas);
+        }
+
         internal void ShowPiece(double scale)
         {
             var place = Custom.PlaceOf(Piece);      // before the top row goes, which it counts
@@ -117,7 +134,6 @@ namespace Wv2Overlay.Ui
                 _inPieces = true;
                 _beforeFit = null;
                 _shownPlace = null;
-                if (_first == null) ShowRow(false);   // the title bar is a window of its own now
                 MinWidth = 40;                        // one small tile
                 CustomItems.ItemsSource = _own;
             }
@@ -125,16 +141,9 @@ namespace Wv2Overlay.Ui
             ShowFormat();
             ShowHug(IsFree);
             if (_dragEdge != ResizeEdge.None || _tileDrag != null || _atRest != null) return;   // where it ends is only settled when it is let go
-            var size = Custom.PieceSize(Piece);
+            var (size, canvas) = DesignOf(Custom, Piece);
             ShowStrip(Piece);
-            if (!ShowsTiles) size = Custom.StripSize!(Piece);
-            else if (IsFree)
-            {
-                Canvas = size.Width > 0 ? Custom.AreaOfPiece(Piece) : new Rect(FreeLayout.Empty);
-                size = FreeLayout.Framed(Canvas.Size);
-            }
-            else size = size.Width <= 0 ? new Size(ShapeLayout.DesignWidthUnits / 4, ShapeLayout.RoomyRow + ShapeLayout.HeaderAndPadding)
-                : Format.Shape == LayoutShape.Grid ? ShapeLayout.GridSize(Custom.ColumnsOf(Piece), Custom.RowsOf(Piece), Format.Roomy) : new Size(size.Width, size.Height + ShapeLayout.HeaderAndPadding);
+            if (ShowsTiles && IsFree) Canvas = canvas;
             (_designWidth, _designHeight) = (size.Width, size.Height);
             _fullDesign = new Size(_designWidth, _designHeight);
             Columns = Custom.ColumnsOf(Piece);
@@ -316,8 +325,6 @@ namespace Wv2Overlay.Ui
             var place = Custom.PlaceOf(0);
             double scale = place.Scale > 0 ? place.Scale : Scale;
             _inPieces = false;
-            ShowRow(!_headerWanted);
-            if (!_headerHidden) place = place with { Top = place.Top - ShapeLayout.RowSaves(scale) };      // the row goes on top, the tiles stay
             CustomItems.SetBinding(ItemsControl.ItemsSourceProperty, new Binding("Custom.Tiles"));
             _own.Clear();
             ShowWhole();
@@ -328,19 +335,6 @@ namespace Wv2Overlay.Ui
             MinWidth = WholeMinWidth;
             EnforceOnScreen();
         }
-
-        /// <summary>Puts the top row in this window or takes it out; the window's size is for the caller.</summary>
-        private void ShowRow(bool on)
-        {
-            _headerHidden = !on;
-            HeaderContent.BeginAnimation(OpacityProperty, null);
-            HeaderContent.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            Header.Height = HeaderHeight(Scale);
-            MinHeight = on ? FullMinHeight : 14;
-            ShowLostDot();
-        }
-
-        internal void ShowTitleAsWanted() { if (_inPieces) Pieces.ShowTitle(!_headerWanted); }
 
         private void TakeOwnTiles()
         {
@@ -385,20 +379,43 @@ namespace Wv2Overlay.Ui
         /// <summary>The window was dragged to another place.</summary>
         public void EndMove() { if (PutDown()) Pieces.AskForColumn(this, Pointer()); }
 
-        /// <summary>The same without the question. Returns whether to ask it: a Grid came to the left or right side of the screen, and stays a Grid until the user says yes.</summary>
+        private bool _stood;      // at the left or right side when the drag began, or after the last one
+
+        /// <summary>The same without the question. Returns whether to ask it: tiles beside each other came to the left or right side of the screen, and stay so until the user says yes.</summary>
         private bool PutDown()
         {
-            if (!Custom.ShowsPieces) return false;
-            var was = Custom.PlaceOf(Piece);
             var at = ShownBounds;
-            if (Custom.HasPlace(Piece) && Math.Abs(at.Left - was.Left) < 1 && Math.Abs(at.Top - was.Top) < 1) return false;      // only clicked
             var areas = WorkAreasDip();
             (Rect, bool) SideOf(Rect r) { var area = PlacementMath.PickArea(r, areas); return (area, r.Left - area.Left < area.Right - r.Right); }
+            bool stands = PlacementMath.IsAtSide(at, SideOf(at).Item1);
+            if (!Custom.ShowsPieces)
+            {
+                bool along = _stood && stands;
+                _stood = stands;
+                return SideMoved(stands, along);
+            }
+            var was = Custom.PlaceOf(Piece);
+            if (Custom.HasPlace(Piece) && Math.Abs(at.Left - was.Left) < 1 && Math.Abs(at.Top - was.Top) < 1) return false;      // only clicked
             var place = (was with { Left = at.Left, Top = at.Top, StaysGrid = false }).At(at, SideOf(at).Item1);
             bool same = was.Stands && place.Stands && SideOf(at) == SideOf(new Rect(was.Left, was.Top, at.Width, at.Height));      // moved along the side
-            bool asks = place.Stands && !same && Custom.AsksForColumn(Piece);
-            SetPlace(place with { StaysGrid = asks || same && was.StaysGrid });
+            if (!Custom.StacksByPlace(Piece))
+            {
+                SetPlace(place);
+                return SideMoved(place.Stands, same);
+            }
+            bool turns = place.Stands && !same && Custom.AsksForColumn(Piece);
+            bool asks = turns && Custom.AtSide == SideColumn.Ask;
+            SetPlace(place with { StaysGrid = asks || turns && Custom.AtSide == SideColumn.Stay || same && was.StaysGrid });
             return asks;
+        }
+
+        /// <summary>A Row, a Freeform or a Grid on its own changes its arrangement at a side, and back away from it.</summary>
+        private bool SideMoved(bool stands, bool along)
+        {
+            if (!stands) { Custom.SwitchBack(Piece); return false; }
+            if (along || !Custom.AsksForColumn(Piece)) return false;
+            if (Custom.AtSide == SideColumn.Column) Pieces.MakeColumn(this);
+            return Custom.AtSide == SideColumn.Ask;
         }
 
         internal Rect Bounds => new Rect(Left, Top, ActualWidth, ActualHeight);
@@ -460,7 +477,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>A Grid as it was before a tile was let go, for <see cref="HoldTiles"/>.</summary>
-        internal readonly record struct GridBefore(Rect Shown, Size Usual, Size Cell, int Columns, int Rows, bool HasRow);
+        internal readonly record struct GridBefore(Rect Shown, Size Usual, Size Cell, int Columns, int Rows, bool CountsRow);
 
         internal GridBefore? BeforeDrop() => ShowsTiles && !IsFree && GridPanel is { Rows: > 0 } panel
             ? new GridBefore(ShownBounds, UsualSize, CellOnScreen(default, 1).Size, panel.Columns, panel.Rows, !_inPieces) : null;
@@ -473,10 +490,10 @@ namespace Wv2Overlay.Ui
         internal void HoldTiles(GridCell from, GridBefore was)
         {
             double scale = Scale;
-            if (was.HasRow == _inPieces)      // it became one of several, which have no top row, or the only one, which has
+            if (was.CountsRow == _inPieces)      // the size of the only overlay counts a row above it, that of one of several does not
             {
                 double row = ShapeLayout.RowSaves(scale) * (_inPieces ? 1 : -1);
-                was = was with { Shown = new Rect(was.Shown.X, was.Shown.Y + row, was.Shown.Width, Math.Max(1, was.Shown.Height - row)), Usual = new Size(was.Usual.Width, was.Usual.Height - row) };
+                was = was with { Shown = new Rect(was.Shown.X, was.Shown.Y, was.Shown.Width, Math.Max(1, was.Shown.Height - row)), Usual = new Size(was.Usual.Width, was.Usual.Height - row) };
             }
             var usual = UsualSize;
             // stretched by the user, new columns and rows are as large as those there were

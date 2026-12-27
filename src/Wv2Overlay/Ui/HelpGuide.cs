@@ -42,7 +42,7 @@ namespace Wv2Overlay.Ui
             {
                 new HelpTopic("Move and resize tiles", new[]
                 {
-                    "Point at the overlay and click the wrench beside it.",
+                    "Point at the overlay and click its settings button beside it.",
                     "Drag a tile to move it. Far from the others it becomes an overlay of its own.",
                     "Click a tile to open its menu. Under **Look** you pick its size and design.",
                     "The same menu makes the tile see-through or removes it.",
@@ -65,21 +65,21 @@ namespace Wv2Overlay.Ui
                     SettingsPage.Alerts, HelpScene.Alerts, Words: "warning hide notify too hot"),
                 new HelpTopic("Choose readings", new[]
                 {
-                    "Point at the overlay, click the wrench beside it and then **Readings**.",
+                    "Point at the overlay, click its settings button beside it and then **Readings**.",
                     "What it shows is under **On this overlay**, with the category of each. Switch one off and it lights up in that category. Under **More readings**, click a category to open it, and switch a reading on.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
                 }, "A right-click on the overlay, or on the icon near the clock, has **Readings…** too. With several overlays, each has its own list, and switching on a reading that is in another overlay moves it here. To put a preset back as it was, open the **Overlays** menu in Settings and click **Restore preset**.",
                     Scene: HelpScene.Readings, Words: "add remove show sensor list", Readings: true),
                 new HelpTopic("Colours and limits", new[]
                 {
-                    "Click the wrench beside the overlay, then **Readings**, and click the small wrench beside a reading that is on, or its name.",
+                    "Click the overlay's settings button, then **Readings**, and click the reading's own settings button beside one that is on, or its name.",
                     "Pick its colour.",
                     "Under **Alarm**, for **Warning** and **Critical**, type the number where each starts.",
                 }, "Saved straight away. Limits are global, the same in every layout; tiles, the bar and the text line each have their own colours. **Reset to default** puts back the usual ones, and the alarm.",
                     Scene: HelpScene.Colours, Words: "color red yellow", Readings: true),
                 new HelpTopic("Arrange the bar", new[]
                 {
-                    "Point at the overlay and click the wrench beside it. Beside **Show as**, pick **Bar**.",
+                    "Point at the overlay and click its settings button beside it. Beside **Show as**, pick **Bar**.",
                     "On the overlay, drag a group by its name. A blue line shows where it goes: beside another group, or above or below it. A reading moves the same way, inside its own group.",
                     "Under **Groups on the bar** in the menu, use the switch beside a group to turn all of it off or on.",
                     "Click its coloured square for another colour, or **Change** to choose its readings.",
@@ -104,12 +104,12 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Start from a ready-made layout", new[]
                 {
                     "Open the **Overlays** menu.",
-                    "Under **Start from a ready-made layout**, click a picture. It makes a new layout and puts the overlay in its place on the screen. Click another picture to try that one instead.",
-                    "Click **Save** at the bottom, or **Undo** to go back to what you had.",
+                    "Click **+ Create** and give it a name. Under **Start from a ready-made one**, click a picture.",
+                    "Click **Save and deploy** at the bottom to show it, or **Undo** to go back to what you had.",
                 }, "**Pins only** needs a WireView or a graphics card with pin sensors. A ready-made layout remembers where you put it, so picking it again takes the overlay there. Everything in it can be changed like in any other layout.", SettingsPage.Overlays, Words: "preset template gamer top left right new begin"),
                 new HelpTopic("Split into several overlays, or combine them", new[]
                 {
-                    "Point at the overlay and click the wrench beside it.",
+                    "Point at the overlay and click its settings button beside it.",
                     "On the overlay, drag a tile far away from the others. Let go, and it is an overlay of its own.",
                     "Drag more tiles onto the new one. To bring a tile back, drag it back. While the menu is open, the tiles of every overlay can be dragged.",
                     "Drag **Move** in the title bar to put that overlay where you want it. Drag its corner to resize it.",
@@ -117,22 +117,22 @@ namespace Wv2Overlay.Ui
                 }, "Without dragging: click **New overlay** at the top of the menu, or in the right-click menu, and switch on the readings you want in it. A layout can have up to four overlays. To combine two, drop one on the other by its **Move** handle and click **Yes**. Hold it a little higher than the other one to put its tiles first, or lower to put them last; in a **Row** it is left or right. A label says which. For all at once, right-click one and choose **Combine into one overlay**. **Undo** in the box that follows separates them again. **Esc** puts back a tile you are dragging. With **Bar** or **Text line**, each overlay is a bar or text of its own. The one you drop takes the look of the one it lands on. Each overlay has its own **Show as** and **Arrange** in its menu, so you can mix them. A bar or text runs across at the top or bottom of the screen and stands up at the left or right side. Locking, hiding and the other buttons work on all of them.", Scene: HelpScene.Separate, Words: "new add create another pieces separate split multiple several format own different mix freeform standing vertical"),
                 new HelpTopic("Change one overlay", new[]
                 {
-                    "Point at the overlay and click the wrench beside it, or right-click it and choose **Overlay 2 settings**, or whichever number it has.",
+                    "Point at the overlay and click its settings button beside it, or right-click it and choose **Overlay 2 settings**, or whichever number it has.",
                     "Change **Background opacity**, **Show as** or **Arrange**. With several overlays, only this one changes.",
                     "Drag its tiles on the overlay to put them where you want them. Drag a tile past the side of a grid and the grid grows. Further away it becomes its own overlay.",
                     "Click **Readings** and switch on what you want in it. One that is in another overlay moves here.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
-                }, "Move a grid to the left or right side of the screen and KelVolt asks whether to switch to a column. Move it away and the grid comes back. To change every overlay at once, use the **Overlays** and **Appearance** menus in Settings.", Words: "wrench menu wider larger grow shrink side add reading move number tick bar grid row column"),
+                }, "Move tiles that are beside each other to the left or right side of the screen and KelVolt asks **Switch to Column?** Move them away and they are as before. Tick **Do not ask again** to keep your answer; **At a side of the screen** in the menu of an overlay changes it. To change every overlay at once, use the **Appearance** menu in Settings.", Words: "wrench settings button menu wider larger grow shrink side add reading move number tick bar grid row column"),
                 new HelpTopic("Hide or remove one of several overlays", new[]
                 {
                     "Right-click the overlay and choose **Hide overlay 2**, or whichever number it has. It goes away and keeps its place.",
                     "To bring it back, right-click another overlay, or the icon near the clock, and choose **Show overlay 2**.",
                     "To take it out of the layout, right-click it and choose **Remove overlay 2**. Its readings go with it, so KelVolt asks first.",
-                }, "**Undo** in the box that follows puts a removed overlay back. **Hide** and **Remove** are also at the top of the menu of an overlay. A hidden overlay shows faintly while its own settings are open. The last one on screen stays on; **Hide all overlays** hides that one too. With **Alert mode** on, the readings of a hidden overlay can still set off an alert.", Words: "delete dismiss close show again bring back missing gone"),
+                }, "**Undo** in the box that follows puts a removed overlay back. Tick **Do not ask again** to skip that question; **Tips and questions** in the **Controls** menu brings it back. **Hide** and **Remove** are also at the top of the menu of an overlay. A hidden overlay shows faintly while its own settings are open. The last one on screen stays on; **Hide all overlays** hides that one too. With **Alert mode** on, the readings of a hidden overlay can still set off an alert.", Words: "delete dismiss close show again bring back missing gone"),
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
-                    "Drag the overlay to where you want it. Drag an edge or a corner to resize it.",
-                    "Right-click it, open **Layout** and pick **Gaming**, **WireView Pro 2** or **Temperatures**.",
+                    "At the first start, click **Create overlay**, name it and switch on the readings you want. **Load overlay** has ready ones.",
+                    "Click **Save and deploy**, then drag the overlay to where you want it. Drag an edge or a corner to resize it.",
                     "Lock it before you play: click the padlock, or press {lock}.",
                 }, "In your game, choose **Borderless** or **Windowed fullscreen**. The overlay can't show over exclusive fullscreen.", Scene: HelpScene.Start, Words: "begin preset move"),
                 new HelpTopic("What the buttons in the title bar do", new[]
@@ -159,7 +159,7 @@ namespace Wv2Overlay.Ui
                     "Open the **Appearance** menu.",
                     "Drag **Background opacity** for the panel, or **Tile opacity** for the tiles on it. These are global: for every layout, overlay and tile without its own.",
                     "Switch on **Fade all tiles' text and bars** to fade everything.",
-                }, "For one tile, right-click it, choose the first line of the menu, then **See-through**, and drag **This tile**; the round arrow beside it uses the global setting again. For one overlay of several, click the wrench beside it. A tile keeps its opacity when it is past its limits, unless its **Alarm** is on.",
+                }, "For one tile, right-click it, choose the first line of the menu, then **See-through**, and drag **This tile**; the round arrow beside it uses the global setting again. For one overlay of several, click the overlay's settings button beside it. A tile keeps its opacity when it is past its limits, unless its **Alarm** is on.",
                     SettingsPage.Appearance, Words: "opacity transparent global individual own"),
                 new HelpTopic("Get a newer version", new[]
                 {
@@ -174,7 +174,7 @@ namespace Wv2Overlay.Ui
                     "Check that the USB cable is firmly connected to the WireView.",
                     "Try another USB port or cable.",
                     "Unplug the cable, wait a few seconds and plug it back in.",
-                }, "Some graphics cards have pin sensors of their own: open the **Controls** menu and click **Which cards work?** under **Where readings come from**. Neither? Total Power, Total Current and Average Voltage can come from GPU-Z, HWiNFO64 or AIDA64: pick yours beside **GPU tool** in the same place. “Unsupported device” means it is not a WireView this app knows.", Page: SettingsPage.Controls, Words: "WVP2 not detected USB connected"),
+                }, "Some graphics cards have pin sensors of their own: open the **Controls** menu and click **Which cards work?** under **Where readings come from**. Neither? Total Power, Total Current and Average Voltage can come from GPU-Z, HWiNFO64 or AIDA64: pick yours beside **GPU tool** in the same place, where there is also a download link for each. “Unsupported device” means it is not a WireView this app knows.", Page: SettingsPage.Controls, Words: "WVP2 not detected USB connected"),
                 new HelpTopic("I can't see the overlay", new[]
                 {
                     "Press {show}, or click the app's icon in the apps tray near the Windows clock.",
@@ -190,11 +190,11 @@ namespace Wv2Overlay.Ui
                 {
                     "Look at the bottom left of this window. It shows how much processor and memory this app uses right now.",
                     "Open the **Appearance** menu and set **Graph motion** to **Balanced** or **Off**. Moving graphs are most of the work.",
-                    "Show fewer graphs: click the wrench beside the overlay, then a tile, and pick a **Design** without one.",
+                    "Show fewer graphs: click the overlay's settings button, then a tile, and pick a **Design** without one.",
                 }, "With **Off**, the graphs still update each time a new reading arrives.", SettingsPage.Appearance, Words: "CPU slow performance"),
                 new HelpTopic("FPS is empty", new[]
                 {
-                    "Point at the overlay, click the wrench and then **Readings**. If FPS needs setting up, a yellow card at the top of the list says so.",
+                    "Point at the overlay, click its settings button and then **Readings**. If FPS needs setting up, a yellow card at the top of the list says so.",
                     "Click **Set up FPS** (it is on the Bar too), and say yes when Windows asks.",
                     "Sign out of Windows and back in once.",
                     "Start a game. FPS only shows while something is drawing on screen.",

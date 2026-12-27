@@ -148,7 +148,7 @@ namespace Wv2Overlay.Ui
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.Names)) NamePins(); };
             NamePins();
             Custom.Changed += ApplyBoxOpacity;
-            Custom.Changed += () => { Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
+            Custom.Changed += () => { Raise(nameof(HeaderName)); Raise(nameof(PcHeaderVisible)); Raise(nameof(ShowCustomTiles)); Raise(nameof(ShowCustomText)); Raise(nameof(ShowCustomBar)); Repaint(); };
             Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.MarkedGroup) or nameof(CustomLayoutViewModel.ChosenReading) or nameof(CustomLayoutViewModel.MarkedPiece)) Repaint(); };
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
@@ -908,14 +908,14 @@ namespace Wv2Overlay.Ui
 
         private string? _overlayName;
 
-        /// <summary>The user's own name for the overlay; null (also for blank or the PC's own name) means the header shows the PC name.</summary>
+        /// <summary>The user's own name for the overlay; null (also for blank, or what the header shows anyway) means it follows the layout or the PC.</summary>
         public string? OverlayName
         {
             get => _overlayName;
             set
             {
                 var name = OverlaySettings.CleanOverlayName(value);
-                if (name == _pcName) name = null;
+                if (name == _pcName || name == FollowedName) name = null;
                 if (Set(ref _overlayName, name)) { Raise(nameof(HeaderName)); Raise(nameof(PcHeaderVisible)); }
             }
         }
@@ -927,7 +927,10 @@ namespace Wv2Overlay.Ui
             set { if (Set(ref _showPcName, value)) Raise(nameof(PcHeaderVisible)); }
         }
 
-        public string? HeaderName => _overlayName ?? _pcName;
+        public string? HeaderName => _overlayName ?? FollowedName;
+
+        /// <summary>What the title bar shows without a name of one's own: a layout the user made has its name there, a preset the PC's.</summary>
+        private string? FollowedName => Custom.Preset == null ? Custom.ActiveName : _pcName;
 
         public bool PcHeaderVisible => _showPcName && !string.IsNullOrWhiteSpace(HeaderName);
 
@@ -1027,6 +1030,22 @@ namespace Wv2Overlay.Ui
                 return choice != PinSource.WireView && CardPinsWork ? PinsFrom.Card : PinsFrom.None;
             }
         }
+
+        // ---- How the connector's readings are named and grouped ------------------------------------------
+
+        /// <summary>Whose connector readings these are: the card's when it was picked, or is the only one there; else the WireView's, which wins when both are.
+        /// None with neither, also while their numbers come from the GPU tool.</summary>
+        public PinsFrom Connector =>
+            PinCard != null && (_pinSource == PinSource.Card || _pinSource == PinSource.Automatic && !WireViewConnected) ? PinsFrom.Card
+            : PinCard != null || WireViewConnected ? PinsFrom.WireView : PinsFrom.None;
+
+        /// <summary>The group a reading is listed under. With a WireView for the connector, all it has is one group.</summary>
+        public ComponentGroup CardOf(ComponentInfo reading) =>
+            ComponentCatalog.CardOf(reading) is var usual && usual == ComponentGroup.WvpTemps && Connector == PinsFrom.WireView ? ComponentGroup.WvpPower : usual;
+
+        public string CardTitle(ComponentGroup group) => group == ComponentGroup.WvpPower && Connector != PinsFrom.None
+            ? Connector == PinsFrom.Card ? PinCard!.Name : ComponentCatalog.GroupTitle(ComponentGroup.WvpTemps)
+            : ComponentCatalog.GroupTitle(group);
 
         private SensorFrame? PinFrame => PinsFrom switch { PinsFrom.WireView => _frame, PinsFrom.Card => _gpu.CardPins, _ => null };
 

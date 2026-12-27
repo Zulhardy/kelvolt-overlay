@@ -19,14 +19,14 @@ The pictures show example readings.
 ## Moving, locking and hiding
 
 - **Move:** drag anywhere on the overlay.
-- **Resize:** drag any edge or corner; text and tiles scale. The overlay always stays inside the screen.
+- **Resize:** drag any edge or corner; text and tiles scale. It stops at half the usual size, so the readings stay visible. The overlay always stays inside the screen.
 - **Lock:** click the padlock, or press **Ctrl+Alt+L**. Clicks then pass through to the game. Unlock it the same way, or from the tray icon.
 - **Hide or show:** left-click the tray icon, or press **Ctrl+Alt+O**.
 - **Menu:** right-click the overlay or the tray icon. It has the connection status, **Layout**, hide/show, **Lock overlay**, **Alert mode**, **Readings…**, **Settings**, **Help**, **Reset position and size** and **Quit**. Point at **Settings** and its pages slide out: **Layout**, **Appearance**, **Alerts** and **Controls**. Under **Show as**, point at **Tiles** to choose **Grid**, **Column**, **Row** or **Freeform**, also when the overlay is a bar or text now. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
 
 ### The title bar
 
-The title bar fades away by itself, so it takes less room and does not catch clicks in a game. Rest the pointer on the overlay
+The title bar stands beside the overlay and stays the same size, however small the overlay is. It fades away by itself and does not catch clicks in a game. Rest the pointer on the overlay
 for half a second, without moving it or pressing a button, to bring it back. To keep it in sight, switch off
 **Hide it until I point at the overlay** in the **Controls** menu in Settings. This is one setting for every overlay.
 
@@ -57,8 +57,11 @@ already uses the keys, the page says so and keeps your old ones.
 
 ## Layouts
 
-A layout is a set of readings with their order, sizes and names. Three come with the app. The first time it starts, the overlay
-shows **WireView Pro 2** if it finds a WireView within a few seconds, otherwise **Gaming**.
+A layout is a set of readings with their order, sizes and names. Three come with the app.
+
+The first time KelVolt starts, it opens its window and offers **Create overlay** or **Load overlay**. **Create overlay** asks for a name
+and opens an empty board; **Load overlay** opens the board with the three layouts in the list. Nothing is on the screen until you click
+**Save and deploy**. If you close the window after adding readings, it asks whether to save them. **Skip**, or closing an empty one, shows **WireView Pro 2** if a WireView is found within a few seconds, otherwise **Gaming**.
 
 - **Gaming:** FPS with 1% low and a frame-time graph, graphics card load, temperature and power, processor load, and memory, on one line.
 - **WireView Pro 2:** the six pin currents, above total power, total current, average voltage and imbalance.
@@ -73,17 +76,16 @@ shows **WireView Pro 2** if it finds a WireView within a few seconds, otherwise 
 Right-click the overlay and choose **Settings**, or click the gear. The **Overlays** page lists your layouts, with a tick by the one in use. Click another to switch to it.
 
 - **Rename**, **Duplicate** and **Delete** are in the row of the layout in use. The three presets cannot be renamed or deleted, but you can change them, and **Restore preset** puts one back.
-- **Create overlay** has **New**, for an empty one, and **Start from a ready-made layout**, with **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
-- **Show as** switches every overlay between **Tiles**, **Bar** and **Text line**.
-- **Arrange** puts all of them in a **Grid**, a **Column** or a **Row**, or **Freeform**, where each tile goes anywhere.
-
-Settings is for all overlays at once. When they differ it says so, and a click makes them the same. For just one, use its own menu.
+- **+ Create**, under the list, asks for a name and starts an empty layout.
+- Below it is the **board**: four squares, one for each overlay the layout can have, each with a small picture of it. Click a square to open its menu beside the board. A **+** starts another overlay.
+- While the layout has no readings, **Start from a ready-made one** offers **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
+- **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, and a small moving picture shows how to move it: rest the pointer on it while two sparks close in, a bar appears, drag the bar. **Reset** beside it empties the board, after asking; **Undo** brings it back.
 
 ![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](../images/overlay-custom.png)
 
 ### Arranging the tiles
 
-Point at an overlay and click the wrench beside it, or right-click it and choose its settings. With several overlays the wrench is on
+Point at an overlay and click the overlay's settings button beside it, or right-click it and choose its settings. With several overlays the button is on
 the overlay's number: click the number. The **bin** below removes that overlay, after asking. While that menu is open, the tiles of
 every overlay have an outline and can be moved on the screen, also when the overlay is locked. The blue frame shows which overlay the menu is about.
 
@@ -93,7 +95,7 @@ every overlay have an outline and can be moved on the screen, also when the over
 - Drag a tile from another overlay into this one to bring it here. Click a tile in another overlay and the menu goes there.
 - Drag a tile past the side of a grid and the grid grows. Further away it becomes its own overlay.
 - **Show as** and **Arrange** in the menu are for this overlay only. **Freeform** lets you place its tiles anywhere and drag any side or corner of a tile for any size. Drag a tile between or over others and they make way for it; move on and they go back. In a **Grid** a tile stays where you let it go, also below another or with a gap beside it; let go on another tile, the two change places. A grid is remembered while the overlay is something else, and comes back when you choose **Grid** again. While the menu is open there is extra room around the tiles, so a tile is easy to take hold of; drag the corner of the overlay itself, further out, to size all of it.
-- With several overlays, move a grid to the left or right side of the screen and KelVolt asks whether to switch to a column. Move it away and the grid comes back.
+- Move tiles that are beside each other, in a **Grid**, **Row** or **Freeform**, to the left or right side of the screen and KelVolt asks **Switch to Column?** Move them away and they are as before. Tick **Do not ask again** to keep your answer; **At a side of the screen** in the menu of an overlay (**Ask**, **Column** or **Stay**, for every overlay) changes it.
 - Click a tile for its own menu. **‹ Back** returns.
 - **Settings**, at the bottom of the menu, opens the settings for all overlays, as the gear in the title bar does.
 
@@ -104,24 +106,26 @@ Changes are saved at once. **Undo** puts back everything changed since the menu 
 Settings opens as a normal window, called **KelVolt**. It is in the taskbar, and you can minimize, maximize and resize it. Its **X** closes only the window; the app stays by the clock.
 While it is minimized it does not hold the overlay on screen, so **Alert mode** can hide the overlay again.
 
-To take a reading off a layout with the keyboard, click the wrench beside the overlay, click the tile, and press **Del**. **Undo** puts it back.
+To take a reading off a layout with the keyboard, click the overlay's settings button, click the tile, and press **Del**. **Undo** puts it back.
 
 ### Saving
 
-- In Settings, changes to a layout are a preview until you press **Save**, at the bottom. **Undo** drops the changes made since you last saved.
-- **Done**, closing the window, switching layouts, **New**, **Duplicate** and quitting the app all ask first if anything is unsaved. **Cancel** goes back.
+- In Settings, changes to a layout are a preview until you press **Save**, or **Save and deploy** on the **Overlays** page, at the bottom. **Undo** drops the changes made since you last saved.
+- **Done**, closing the window, switching layouts, **+ Create**, **Duplicate** and quitting the app all ask first if anything is unsaved. **Cancel** goes back.
+- The questions before removing an overlay, resetting the board and combining two overlays have **Do not ask again**. To have them asked again, or to switch the moving picture off, use **Tips and questions** in the **Controls** menu.
 - If the overlay is unlocked, **Done** also asks whether to lock it. Tick **Do not ask again** to keep your answer; **When I click Done** in the **Controls** menu changes it later.
 - **Delete** takes effect at once, after asking.
 - Everything else, such as **Appearance** and **Controls**, is saved as you change it.
 
 ## Choosing readings
 
-Point at the overlay, click the wrench beside it and then **Readings**. Or right-click the overlay or the tray icon and choose
+Point at the overlay, click the overlay's settings button and then **Readings**. Or right-click the overlay or the tray icon and choose
 **Readings…**, which opens the same menu with the list already open.
 
 ![The menu beside the overlay with Readings open: the readings that are on at the top, the others in categories below](../images/readings-menu.png)
 
-- **On this overlay**, at the top, has the readings it shows. The switch takes one off, the bell watches it in [alert mode](#alert-mode), and the small wrench, or the name, opens its own menu. Beside the name is its category: switch it off and that category opens, with the reading lit up in it. The last reading stays.
+- **Connector**, at the very top, says whose connector readings you see: your WireView's or your graphics card's. With both, the WireView is used until you pick the card. The choice is kept.
+- **On this overlay** has the readings it shows. The switch takes one off, the bell watches it in [alert mode](#alert-mode), and the reading's own settings button, or its name, opens its menu. Beside the name is its category: switch it off and that category opens, with the reading lit up in it. The last reading stays.
 - **More readings** has the rest in five categories. Click one to open it and switch a reading on. With several overlays, a reading that is in another one says so, and switching it on moves it here.
 - **Where readings come from**, at the bottom, is a link to the **Controls** menu in Settings, with the pin source, the GPU tool and **Undo FPS setup**.
 
@@ -172,17 +176,16 @@ A layout can be split into up to four overlays, each in its own place and size, 
 
 ![A game with three overlays: FPS, 1% low and frame time at the top, graphics card readings at the left and processor readings at the right](../images/overlay-separate.png)
 
-- **New overlay:** click the wrench beside an overlay and then **New overlay**, or right-click it or the tray icon and choose **New overlay…**. A box shows where it goes. Switch on the readings you want in it; one from another overlay moves over. Without any reading, no overlay is made.
-- **Split by dragging:** open the menu of the overlay with the wrench beside it and drag a tile far away from the others. It becomes an overlay of its own.
+- **New overlay:** click an overlay's settings button and then **New overlay**, or right-click it or the tray icon and choose **New overlay…**. A box shows where it goes. Switch on the readings you want in it; one from another overlay moves over. Without any reading, no overlay is made.
+- **Split by dragging:** open the menu of the overlay with its settings button and drag a tile far away from the others. It becomes an overlay of its own.
 - **Combine:** drop one overlay on another by its **Move** handle and click **Yes**. It takes the look of the one it lands on. Or right-click and choose **Combine into one overlay**.
 - **Move a reading:** open the menu of the overlay you want it in, click **Readings** and switch it on there. Or use the numbers in the menu of the reading.
 - **Hide:** right-click an overlay and choose **Hide overlay 2**. It keeps its place. **Show overlay 2**, in the same menu or that of the tray icon, brings it back.
 - **Remove:** right-click and choose **Remove overlay 2**. Its readings leave the layout with it. **Hide** and **Remove** are also at the top of the menu of an overlay. KelVolt asks first, and **Undo** puts it back.
 - **Monitors:** when a monitor is switched off, its overlays come to one that is left, and go back when it returns.
 
-**Its own look:** click the wrench beside an overlay, or right-click it and choose **Overlay 2 settings**. There you change its
-background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles. To make them all the
-same again, use **Show as** and **Arrange** in the **Overlays** menu in Settings.
+**Its own look:** click an overlay's settings button, or right-click it and choose **Overlay 2 settings**. There you change its
+background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles.
 
 ## Appearance
 

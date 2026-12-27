@@ -1,5 +1,24 @@
 # Bug fixes
 
+## 2026-12-28 — Found while testing the first run
+
+### Fixed
+- A single overlay could be dragged so flat or narrow that its readings were no longer visible. It now stops at half its usual size, and one saved that way opens large enough again.
+- The title bar of a single small overlay shrank with it, until its buttons were too small and crammed to use.
+- **Save and deploy** opened the menu of a **Freeform** overlay by itself.
+- The words **Do not ask again** in **Switch to Column?** were black on the dark box.
+- The **Connector** list looked pickable with only one device; its words are now grey.
+- The number and bin of an overlay could stand in the middle of a **Freeform** overlay instead of outside its edge.
+
+## 2026-12-27 — Found in review of the first run, before release
+
+- A **Global setting** link moved the KelVolt window across the screen.
+- A first overlay came out at about two thirds of its size: it kept the scale of the small window the app opened with.
+- **Skip** did not show **WireView Pro 2** when the WireView was already connected.
+- The **Overlay name** box kept the old layout's name after switching, and leaving it could give that name to every layout.
+- Closing the window on the board in the first start threw away what was built without asking.
+- A reading name still being typed beside the board was lost, without a question, when the window was closed.
+
 ## 2026-12-27 — Found in review of the new reading designs, before release
 
 - **History strip** no longer drops a short peak past a limit: each cell shows the worst of its time, not one sample.

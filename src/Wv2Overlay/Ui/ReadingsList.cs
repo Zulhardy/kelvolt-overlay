@@ -18,7 +18,8 @@ namespace Wv2Overlay.Ui
         private readonly ISet<string> _open;
         private readonly Dictionary<string, ReadingRow> _rows = new();
         private readonly StackPanel _here = new StackPanel();
-        private readonly Dictionary<ComponentGroup, (Border Card, Button Button, TextBlock More, StackPanel Rows, IReadOnlyList<string> Ids)> _categories = new();
+        private readonly Dictionary<ComponentGroup, (Border Card, Button Button, TextBlock Title, TextBlock More, StackPanel Rows)> _categories = new();
+        private readonly Dictionary<ComponentGroup, StackPanel> _insides = new();
         private readonly TextBlock _nothingOn = SideMenu.Small("Nothing yet. Open a category below and switch a reading on."), _nothingLeft = SideMenu.Small("Every reading is on this overlay.");
         private readonly Border _nothingLeftCard;
         private readonly Dictionary<string, Action> _folds = new();      // shows each category open or closed, as _open says
@@ -40,6 +41,13 @@ namespace Wv2Overlay.Ui
             FpsCard.SetUpClicked += () => setUpFps?.Invoke();
             Children.Add(FpsCard);
 
+            ConnectorBox = new ComboBox { MinWidth = 190, VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(ConnectorBox, "Connector");
+            ConnectorBox.SelectionChanged += (_, __) => PickConnector();
+            DockPanel.SetDock(ConnectorBox, Dock.Right);
+            ConnectorLine = Inner(new DockPanel { Margin = new Thickness(0, 6, 0, 6), Children = { ConnectorBox, new TextBlock { Text = "Connector", VerticalAlignment = VerticalAlignment.Center } } });
+            Children.Add(ConnectorLine);
+
             Children.Add(Section("On this overlay"));
             _nothingOn.Margin = _nothingLeft.Margin = new Thickness(0, 9, 0, 9);
             Children.Add(Inner(new StackPanel { Children = { _nothingOn, _here } }));
@@ -55,9 +63,11 @@ namespace Wv2Overlay.Ui
                     inside.Children.Add(FpsLine = SideMenu.Line("FPS is not set up yet", GoToFpsButton = new Button { Content = "Go to setup", VerticalAlignment = VerticalAlignment.Center }, SideMenu.Small("The steps are above the readings")));
                     FpsLine?.SetResourceReference(StyleProperty, "SubLine");
                 var more = SideMenu.Small();
-                var (button, card) = Fold(group.Key.ToString(), ComponentCatalog.GroupTitle(group.Key), inside, more);
+                var title = new TextBlock { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Text = ComponentCatalog.GroupTitle(group.Key) };
+                var (button, card) = Fold(group.Key.ToString(), title, inside, more);
                 button.ToolTip = ComponentCatalog.GroupNote(group.Key);
-                _categories[group.Key] = (card, button, more, rows, group.Select(i => i.Id).ToList());
+                _categories[group.Key] = (card, button, title, more, rows);
+                _insides[group.Key] = inside;
                 Children.Add(card);
             }
             GoToFpsButton!.Click += (_, __) => ShowTop();
@@ -70,6 +80,7 @@ namespace Wv2Overlay.Ui
             RequestBringIntoView += (_, e) => { if (_keepsStill) e.Handled = true; };      // before it gets to the scroller
             ShowSources();
             ShowFps();
+            ShowConnector();
             _overlay.PropertyChanged += OnOverlayChanged;
         }
 
@@ -92,6 +103,35 @@ namespace Wv2Overlay.Ui
         /// <summary>Goes to the pin source, the GPU tool and the way back out of the FPS setup, which are the same for all overlays.</summary>
         public System.Windows.Documents.Hyperlink SourcesLink { get; }
 
+        /// <summary>Whose connector readings these are; there with a WireView or a card with pin sensors, and to be picked with both.</summary>
+        public Border ConnectorLine { get; }
+        public ComboBox ConnectorBox { get; }
+        private bool _showingConnector;
+
+        /// <summary>The same choice as the pin source in the Controls menu. Picking the WireView leaves it first and the card for while it is unplugged.</summary>
+        private void PickConnector()
+        {
+            if (!_showingConnector && ConnectorBox.SelectedIndex >= 0 && ConnectorBox.Items.Count > 1)
+                _overlay.PinSource = ConnectorBox.SelectedIndex == 1 ? PinSource.Card : PinSource.Automatic;
+        }
+
+        private void ShowConnector()
+        {
+            var card = _overlay.PinCard?.Name;
+            bool wireView = _overlay.WireViewConnected || card != null && _overlay.PinSource == PinSource.WireView;
+            var names = new[] { wireView || card != null && _overlay.PinSource != PinSource.Automatic ? _overlay.WireViewModel ?? "WireView" : null, card }.Where(n => n != null).Cast<string>().ToList();
+            _showingConnector = true;
+            if (!ConnectorBox.Items.Cast<string>().SequenceEqual(names))
+            {
+                ConnectorBox.Items.Clear();
+                foreach (var name in names) ConnectorBox.Items.Add(name);
+            }
+            ConnectorBox.SelectedIndex = names.Count == 0 ? -1 : _overlay.Connector == PinsFrom.Card ? names.Count - 1 : 0;
+            ConnectorBox.IsEnabled = names.Count > 1;
+            ConnectorLine.Visibility = When(names.Count > 0);
+            _showingConnector = false;
+        }
+
         /// <summary>The reading that lit up last, until it is back in the overlay.</summary>
         public string? Lit => _lit?.Id;
 
@@ -105,6 +145,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The readings of a category that are not in the overlay.</summary>
         public IReadOnlyList<string> Off(ComponentGroup category) => Ids(_categories[category].Rows);
+
 
         private IReadOnlyList<string> Ids(Panel rows) => rows.Children.Cast<ReadingRow>().Select(r => _rows.First(p => p.Value == r).Key).ToList();
 
@@ -126,7 +167,7 @@ namespace Wv2Overlay.Ui
         {
             if (!on)
             {
-                string category = ComponentCatalog.CardOf(ComponentCatalog.Find(id)!).ToString();
+                string category = _overlay.CardOf(ComponentCatalog.Find(id)!).ToString();
                 if (_openedFor is { } before && before != category)      // so the list does not get long
                 {
                     _open.Remove(before);
@@ -159,19 +200,19 @@ namespace Wv2Overlay.Ui
             return card;
         }
 
-        private (Button Button, Border Card) Fold(string key, string title, FrameworkElement inside, TextBlock more)
+        private (Button Button, Border Card) Fold(string key, TextBlock title, FrameworkElement inside, TextBlock more)
         {
             var mark = new OpenMark();
             DockPanel.SetDock(more, Dock.Right);
             more.VerticalAlignment = VerticalAlignment.Center;
-            var line = new DockPanel { Children = { mark, more, new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center } } };
+            var line = new DockPanel { Children = { mark, more, title } };
             var button = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 3, 0, 3) };
             button.SetResourceReference(StyleProperty, "OpenLine");
             void Show()
             {
                 mark.IsOpen = _open.Contains(key);
                 Motion.Fold(inside, mark.IsOpen);
-                AutomationProperties.SetName(button, title + (mark.IsOpen ? ", open" : ", closed"));
+                AutomationProperties.SetName(button, title.Text + (mark.IsOpen ? ", open" : ", closed"));
             }
             button.Click += (_, __) => { if (_openedFor == key) _openedFor = null; if (!_open.Remove(key)) _open.Add(key); Show(); };
             Show();
@@ -192,14 +233,20 @@ namespace Wv2Overlay.Ui
             foreach (var (id, row) in _rows) row.Refresh(piece, last: (here.Count == 1 && here[0] == id) || (only && _layout.IsEnabled(id)));
             Fill(_here, here);
             bool left = false;
-            foreach (var (card, _, more, rows, ids) in _categories.Values)
+            var notHere = ComponentCatalog.Groups().SelectMany(g => g.Items).Where(i => _layout.PieceOf(i.Id) != piece).ToLookup(_overlay.CardOf, i => i.Id);
+            foreach (var (group, (card, button, title, more, rows)) in _categories)
             {
-                var off = ids.Where(id => _layout.PieceOf(id) != piece).ToList();
+                var off = notHere[group].ToList();
                 left |= off.Count > 0;
                 card.Visibility = When(off.Count > 0);
                 more.Text = $"{off.Count} more";
+                title.Text = _overlay.CardTitle(group);
+                AutomationProperties.SetName(button, title.Text + (_open.Contains(group.ToString()) ? ", open" : ", closed"));
                 Fill(rows, off);
             }
+            // the note about the WireView's own goes where those are listed
+            var notes = _insides[_overlay.Connector == PinsFrom.WireView ? ComponentGroup.WvpPower : ComponentGroup.WvpTemps];
+            if (BoardNote.Parent != notes) { ((Panel)BoardNote.Parent).Children.Remove(BoardNote); notes.Children.Insert(notes.Children.Count - 1, BoardNote); }
             _nothingOn.Visibility = When(here.Count == 0);
             _nothingLeftCard.Visibility = When(!left);
             if (held != null) KeepKeyboardOn(held);
@@ -211,7 +258,7 @@ namespace Wv2Overlay.Ui
             _keepsStill = true;
             UpdateLayout();
             if (row.Switch.IsVisible) row.Switch.Focus();
-            else Category(ComponentCatalog.CardOf(ComponentCatalog.Find(_rows.First(r => r.Value == row).Key)!)).Focus();
+            else Category(_overlay.CardOf(ComponentCatalog.Find(_rows.First(r => r.Value == row).Key)!)).Focus();
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => _keepsStill = false);      // Windows looks at the focus once more by itself
         }
 
@@ -231,6 +278,7 @@ namespace Wv2Overlay.Ui
         {
             if (e.PropertyName is nameof(OverlayViewModel.FpsStatus) or nameof(OverlayViewModel.FpsChange)) ShowFps();
             if (e.PropertyName is nameof(OverlayViewModel.PinsFrom) or nameof(OverlayViewModel.WireViewConnected) or nameof(OverlayViewModel.StatusText) or nameof(OverlayViewModel.HotSpotProvider)) ShowSources();
+            if (e.PropertyName is nameof(OverlayViewModel.PinSource) or nameof(OverlayViewModel.PinsFrom) or nameof(OverlayViewModel.WireViewConnected) or nameof(OverlayViewModel.GpuName)) { ShowConnector(); Refresh(_piece); }
         }
 
         private void ShowSources()
@@ -241,7 +289,14 @@ namespace Wv2Overlay.Ui
                 note.Margin = new Thickness(0, 0, 0, 4);
                 note.Visibility = When(text.Length > 0);
             }
-            Say(PinsNote, _overlay.PinsFrom != PinsFrom.None ? "" : $"No pin source. Total Power, Total Current and Average Voltage come from {_overlay.ToolName}; the others stay empty.");
+            Say(PinsNote, _overlay.PinsFrom != PinsFrom.None ? "" : "No WireView or pin sensor found. Total Power, Total Current and Average Voltage need GPU-Z, HWiNFO64 or AIDA64 running. Pins, Pin Max and Imbalance need a WireView or a card with pin sensors.");
+            if (PinsNote.Text.Length > 0)
+            {
+                var get = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Get one or pick yours")) { ToolTip = "Open it in Settings" };
+                get.Click += (_, __) => _overlay.OpenSetting(GlobalSetting.ReadingSources);
+                PinsNote.Inlines.Add(new System.Windows.Documents.LineBreak());
+                PinsNote.Inlines.Add(get);
+            }
             Say(BoardNote, !_overlay.WireViewConnected ? "These come only from a WireView connected over USB" : _overlay.WireViewModel?.StartsWith("WireView II") == true ? "A WireView II has no probes" : "");
         }
 

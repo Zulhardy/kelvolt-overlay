@@ -102,6 +102,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Whether the text and bars fade along with the tile; null follows the setting for all tiles.</summary>
         public bool? Fade { get => _fade; set => Set(ref _fade, value); }
 
+        /// <summary>What its overlay was before it became a column at the side of the screen; null otherwise.</summary>
+        public LayoutShape? ColumnFrom { get; set; }
+
         /// <summary>S, M or L: the box's own size (a Column draws every box at the column's width, but this is still what the menu changes).</summary>
         public string SizeText => SizeClass >= ComponentCatalog.Columns ? "L" : SizeClass >= 6 ? "M" : "S";
 
@@ -223,6 +226,7 @@ namespace Wv2Overlay.Ui
             _saved.Clear();
             _saved.AddRange(_baseline);
             _active = _baselineActive;
+            PlacedByStart = false;
             Load(_saved[_active].Layout);
             LibraryTouched();
             if (_homeBefore is { } home) StartUndone?.Invoke(home);
@@ -251,16 +255,21 @@ namespace Wv2Overlay.Ui
             bool clean = _baseline != null && !HasUnsavedChanges;
             Commit();
             _active = index;
+            PlacedByStart = false;
             (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
             Load(_saved[_active].Layout);
             if (clean) Rebase();      // picking a layout is not an edit, also when it comes from an older version
             LibraryTouched();
         }
 
-        public void New()
+        /// <summary>The layout on screen was made from a ready-made one, which has its own places.</summary>
+        public bool PlacedByStart { get; private set; }
+
+        public void New(string? wanted = null)
         {
             Commit();
-            string name = ComponentCatalog.UniqueLayoutName("Custom " + (_saved.Count - PresetCount + 1), _saved.Select(l => l.Name));
+            PlacedByStart = false;
+            string name = ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(wanted, "Custom " + (_saved.Count - PresetCount + 1)), _saved.Select(l => l.Name));
             _saved.Add(new NamedCustomLayout(name, ComponentCatalog.Blank));
             _active = _saved.Count - 1;
             Load(_saved[_active].Layout);
@@ -271,23 +280,27 @@ namespace Wv2Overlay.Ui
         /// A layout of the user's own that begins as a ready-made one. One made just before and not touched since, or a new one with nothing in it, is
         /// replaced, so the user can look at one after the other.
         /// </summary>
-        public void StartWith(StartLayout start)
+        public void StartWith(StartLayout start, string? name = null)
         {
             var home = OverlayHome?.Invoke();
             Commit();
+            bool fill = Preset == null && AllTiles().Count == 0 && !IsFreshStart;      // an emptied layout is filled where it stands
             if (IsFreshStart)
             {
                 _saved.RemoveAt(_active);
                 if (_active == _saved.Count) _active--;
             }
-            _saved.Add(new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(start.Name, _saved.Select(l => l.Name)), ComponentCatalog.Sanitize(start.Layout)));
-            _active = _saved.Count - 1;
+            var others = _saved.Where((_, i) => !fill || i != _active).Select(l => l.Name);
+            var made = new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(name, start.Name), others), ComponentCatalog.Sanitize(start.Layout));
+            if (fill) _saved[_active] = made;
+            else { _saved.Add(made); _active = _saved.Count - 1; }
             (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
             Load(_saved[_active].Layout);
             LibraryTouched();
             if (home is { } at) { _homeBefore ??= at; StartPlaced?.Invoke(start, at); }
             Commit();
             _fresh = _saved[_active];
+            PlacedByStart = true;
         }
 
         private NamedCustomLayout? _fresh;      // as it was made, once it had its place
@@ -314,6 +327,7 @@ namespace Wv2Overlay.Ui
             Commit();
             string name = ComponentCatalog.UniqueLayoutName(ActiveName + " copy", _saved.Select(l => l.Name));
             var copy = new NamedCustomLayout(name, _saved[_active].Layout);
+            PlacedByStart = false;
             _active = Math.Max(_active + 1, PresetCount);   // below the presets, which stay together
             _saved.Insert(_active, copy);
             Load(_saved[_active].Layout);
@@ -450,6 +464,7 @@ namespace Wv2Overlay.Ui
         public void SetShape(int piece, LayoutShape value)
         {
             if (piece < 0 || piece >= PieceCount) return;
+            EndSwitch(piece);      // chosen by hand: that stays
             if (PieceCount == 1) { Shape = value; return; }
             if (FormatOf(piece).Shape == value) return;
             var own = OwnOf(piece) with { Shape = value };
@@ -470,6 +485,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Arranges every overlay like this. A text the user arranged by hand arranges itself again; a bar has nothing to choose, and keeps its own.</summary>
         public void ArrangeAll(LayoutShape value)
         {
+            foreach (var tile in AllTiles()) tile.ColumnFrom = null;
             for (int p = 0; p < PieceCount; p++) if (FormatOf(p).ShowAs == ShowAs.Text) ResetArrangement(p);
             ChangeAll(_global with { Shape = value }, o => o with { Shape = null });
         }
@@ -579,6 +595,7 @@ namespace Wv2Overlay.Ui
             get => Usual.Shape;
             set
             {
+                foreach (var tile in AllTiles()) tile.ColumnFrom = null;
                 if (Shape == value) return;
                 Change(_global with { Shape = value, ShowAs = value == LayoutShape.Free ? ShowAs.Tiles : ShowAs });
             }
@@ -741,7 +758,8 @@ namespace Wv2Overlay.Ui
         private static IReadOnlyList<GridCell?>? Cells(IEnumerable<CustomItemViewModel> tiles) => tiles.Select(t => t.Cell).ToList() is var cells && cells.Any(c => c != null) ? cells : null;
 
         public double DesignWidth => Usual.IsFree ? FreeLayout.Framed(CanvasSize).Width : Usual.ShowAs == ShowAs.Bar && BarSize != null ? BarSize().Width : Usual.ShowAs == ShowAs.Text && TextSize != null ? TextSize().Width : ShapeLayout.DesignWidth(Usual.Shape, Spans(), Cells(Tiles));
-        public double DesignHeight => Usual.IsFree ? FreeLayout.Framed(CanvasSize).Height : Usual.ShowAs == ShowAs.Bar ? BarSize?.Invoke().Height ?? BarLayout.DesignHeight : Usual.ShowAs == ShowAs.Text && TextSize != null ? TextSize().Height : ShapeLayout.DesignHeight(Usual.Shape, Spans(), Usual.Roomy, Cells(Tiles));
+        public double DesignHeight => Usual.IsFree ? FreeLayout.Framed(CanvasSize).Height : Usual.ShowAs == ShowAs.Bar ? BarSize?.Invoke().Height ?? BarLayout.DesignHeight : Usual.ShowAs == ShowAs.Text && TextSize != null ? TextSize().Height : Tiles.Count == 0 ? ShapeLayout.HeaderAndPadding + ShapeLayout.RoomyRow      // room for "Add a reading"
+            : ShapeLayout.DesignHeight(Usual.Shape, Spans(), Usual.Roomy, Cells(Tiles));
 
         /// <summary>
         /// The design size with everything the layout has, also what is left out for now: the WireView tiles without a WireView, and a bar's FPS readings
@@ -1158,12 +1176,13 @@ namespace Wv2Overlay.Ui
                 PieceCount > 1 ? SavedPlaces() : Usual.IsFree ? new[] { new LayoutPiece(0, 0) } : null, Usual.FreeTiles, ShowsPieces ? null : Home);
         }
 
-        private LayoutItem ToItem(CustomItemViewModel t, (Size Size, Vector[] Offsets) area) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t, area), t.Swapped, t.Fade, t.Piece, t.Row, t.Line, null, t.Cell?.Row, t.Cell?.Column);
+        private LayoutItem ToItem(CustomItemViewModel t, (Size Size, Vector[] Offsets) area) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t, area), t.Swapped, t.Fade, t.Piece, t.Row, t.Line, null, t.Cell?.Row, t.Cell?.Column, t.ColumnFrom);
 
         private CustomItemViewModel FromItem(LayoutItem item, Size area)
         {
             var tile = NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen, item.Swapped);
             tile.Fade = item.Fade;
+            tile.ColumnFrom = item.ColumnFrom;
             tile.Piece = item.Piece;
             (tile.Row, tile.Line, tile.Cell) = (item.Row, item.Line, item.GridRow is { } row && item.GridColumn is { } column ? new GridCell(row, column) : null);
             if (item.Box is FreeBox b && area.Width > 0 && area.Height > 0) tile.Free = new Rect(b.X * area.Width, b.Y * area.Height, b.W * area.Width, b.H * area.Height);

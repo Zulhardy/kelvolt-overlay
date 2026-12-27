@@ -6,6 +6,9 @@ namespace Wv2Overlay.Settings
     /// <summary>What Done in Settings does while the overlay is unlocked.</summary>
     public enum LockWhenDone { Ask = 0, Lock = 1, LeaveUnlocked = 2 }
 
+    /// <summary>What happens to tiles beside each other when their overlay is let go at the left or right side of the screen.</summary>
+    public enum SideColumn { Ask = 0, Column = 1, Stay = 2 }
+
     /// <summary>How often the graph lines move between readings: about 15 times a second, about 30, or only when a reading arrives.</summary>
     public enum GraphMotion { Balanced = 0, Smooth = 1, Off = 2 }
 
@@ -40,6 +43,11 @@ namespace Wv2Overlay.Settings
         int CloseWaitSeconds = OverlaySettings.DefaultCloseWait,   // how long the header's X waits for its second click
         int DesignList = 0,   // which list of box designs the saved positions count in; 0 is a file from before Several readings was removed
         LockWhenDone LockWhenDone = LockWhenDone.Ask,
+        SideColumn AtSide = SideColumn.Ask,
+        bool TeachMove = true,      // the moving picture after a new layout is deployed
+        bool AskRemove = true,
+        bool AskReset = true,
+        bool AskCombine = true,
         GraphMotion GraphMotion = GraphMotion.Balanced,
         double GpuRamGB = 0,   // the graphics card's memory the saved GPU RAM limits belong to; 0 is not known yet
         bool FlowingGraphs = true,   // a minute on each line graph, newest stretched, smooth lines
@@ -51,7 +59,8 @@ namespace Wv2Overlay.Settings
         System.Collections.Generic.Dictionary<string, string>? GroupColours = null,   // only the groups of the bar and text line whose colour the user changed
         PinSource PinSource = PinSource.Automatic,
         bool TightGrid = false,   // the window was saved around a Grid as wide as its tiles; older versions always made it four S tiles wide
-        MenuColours MenuColours = MenuColours.SameAsWindows)
+        MenuColours MenuColours = MenuColours.SameAsWindows,
+        bool FirstRunPending = false)   // the welcome is not over: no overlay has been deployed or skipped yet
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);
 

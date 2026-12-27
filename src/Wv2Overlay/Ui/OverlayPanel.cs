@@ -19,7 +19,9 @@ namespace Wv2Overlay.Ui
     {
         private readonly CustomLayoutViewModel _layout;
         private readonly IOverlayOptions? _options;
-        private readonly List<Button> _showAs = new(), _arrange = new();
+        private readonly List<Button> _showAs = new(), _arrange = new(), _atSide = new();
+        private readonly Border _atSideLine;
+        private static readonly (SideColumn What, string Name)[] AtSides = { (SideColumn.Ask, "Ask"), (SideColumn.Column, "Column"), (SideColumn.Stay, "Stay") };
         private readonly Border _arrangeLine, _byHandLine, _groupsCard, _looksCard, _number;
         private readonly TextBlock _arrangeNote = Small();
         private readonly TextBlock _numberText = new TextBlock { FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }.Ink("OnAccent");
@@ -31,6 +33,7 @@ namespace Wv2Overlay.Ui
         private int _count;
         private readonly (int Piece, int Count) _opened;
         private readonly NewOverlay? _new;
+        private readonly Action<int>? _addOverlay;
         private bool _starting;
 
         private static readonly (string Name, ShowAs What)[] Looks = { ("Tiles", ShowAs.Tiles), ("Bar", ShowAs.Bar), ("Text line", ShowAs.Text) };
@@ -53,6 +56,7 @@ namespace Wv2Overlay.Ui
             Piece = piece;
             _opened = (piece, _count);
             _new = made;
+            _addOverlay = addOverlay;
             IsNew = made != null;
             _held = _layout.ReadingsOf(piece);
 
@@ -84,6 +88,8 @@ namespace Wv2Overlay.Ui
             if (_options != null) { lines.Children.Add(BackgroundLine); lines.Children.Add(TileLine); }
             lines.Children.Add(Line("Show as", looks, icon: IconArt.Bars));
             lines.Children.Add(_arrangeLine = Line("Arrange", shapes, _arrangeNote, IconArt.Layout));
+            var sides = Choice(AtSides.Select(a => (a.Name, (Action)(() => { _layout.AtSide = a.What; MarkAtSide(); }))), _atSide);
+            lines.Children.Add(_atSideLine = Line("At a side of the screen", sides, Small("For every overlay: whether the tiles become a column there"), IconArt.Layout));
             lines.Children.Add(_byHandLine = Line("Arranged by you", ArrangementReset, Small("It keeps this shape wherever you put it"), IconArt.Layout));
             if (reset != null) lines.Children.Add(Line("Position and size", ResetButton, icon: IconArt.Size));
 
@@ -160,13 +166,50 @@ namespace Wv2Overlay.Ui
         public OpacityLine TileLine { get; }
         public IReadOnlyList<Button> ShowAsButtons => _showAs;
         public IReadOnlyList<Button> ArrangeButtons => _arrange;
-        public string ArrangeNote => _arrangeNote.Text;
+        public string ArrangeNote => _lesson.Visibility == Visibility.Visible ? _lessonText.Text : _arrangeNote.Text;
+
+        /// <summary>Beside the board: the words about moving tiles, with a picture of the button to click.</summary>
+        public FrameworkElement ButtonPicture => _buttonPicture.Child is FrameworkElement picture ? picture : _buttonPicture;
+        private readonly TextBlock _lessonText = Small();
+        private readonly Border _buttonPicture = new Border { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+        private readonly DockPanel _lesson = new DockPanel { Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
 
         /// <summary>The groups of a bar, to put in order and switch on or off; there while this overlay is one.</summary>
         public BarGroupList Groups { get; } = new BarGroupList();
         public bool ShowsGroups => _groupsCard.Visibility == Visibility.Visible;
 
         public override void Commit() => Groups.Commit();
+
+        public Button AtSideButton(SideColumn what) => _atSide[(int)what];
+
+        private void MarkAtSide()
+        {
+            for (int i = 0; i < AtSides.Length; i++) Mark(_atSide[i], _layout.AtSide == AtSides[i].What);
+        }
+
+        /// <summary>The picture on the board cannot be dragged: said in the KelVolt window, with the reason.</summary>
+        private const string MoveOnTheOverlay = "To move tiles, click Save and deploy, then open the overlay's settings. This stops accidental moves while you play.";
+
+        protected override void OnEmbedded() => ShowLesson();
+
+        /// <summary>Under the whole line, where the words have room.</summary>
+        private void ShowLesson()
+        {
+            if (_lesson.Parent == null)
+            {
+                _lessonText.Text = MoveOnTheOverlay;
+                _lessonText.VerticalAlignment = VerticalAlignment.Center;
+                DockPanel.SetDock(_buttonPicture, Dock.Left);
+                _lesson.Children.Add(_buttonPicture);
+                _lesson.Children.Add(_lessonText);
+                var line = _arrangeLine.Child;
+                _arrangeLine.Child = null;
+                _arrangeLine.Child = new StackPanel { Children = { line, _lesson } };
+            }
+            _lesson.Visibility = Visibility.Visible;
+            _arrangeNote.Visibility = Visibility.Collapsed;
+            _buttonPicture.Child = NumberTab.Picture(Piece + 1, _count > 1);
+        }
 
         /// <summary>For a bar or text the user arranged by hand.</summary>
         public Button ArrangementReset { get; }
@@ -225,7 +268,7 @@ namespace Wv2Overlay.Ui
         private void ShowBox()
         {
             if (!IsNew) { Box?.Close(); Box = null; }
-            else if (Box == null) { Box = new NewOverlayBox(_new!.Box); Box.Show(); ClickThrough.Set(Box, true); }
+            else if (Box == null && !_new!.Box.IsEmpty) { Box = new NewOverlayBox(_new.Box); Box.Show(); ClickThrough.Set(Box, true); }
         }
 
         /// <summary>Overlays came or went, so the numbers may mean others now: finds this one by its readings.</summary>
@@ -259,7 +302,7 @@ namespace Wv2Overlay.Ui
             _looksCard.Visibility = When(!IsNew);      // it looks like the one it was asked for at
             NewButton.IsEnabled = _layout.CanAddPiece;
             NewButton.ToolTip = _layout.CanSplit ? "Make another overlay and choose its readings" : "Up to four overlays";
-            if (IsNew) NewButton.Visibility = Visibility.Collapsed; else if (_new != null) NewButton.Visibility = Visibility.Visible;
+            if (IsNew) NewButton.Visibility = Visibility.Collapsed; else if (_new != null && _addOverlay != null) NewButton.Visibility = Visibility.Visible;
             List.StartWith = IsNew ? Start : null;
             ShowBox();
 
@@ -280,6 +323,9 @@ namespace Wv2Overlay.Ui
             _arrange[^1].Visibility = When(format.ShowAs == ShowAs.Tiles);      // a bar and text cannot be placed freely
             _arrangeLine.Visibility = When(format.ShowAs != ShowAs.Bar);
             _byHandLine.Visibility = When(format.ShowAs != ShowAs.Tiles && _layout.IsArranged(Piece));
+            _atSideLine.Visibility = When(format.ShowAs == ShowAs.Tiles && !IsNew);
+            MarkAtSide();
+            if (IsEmbedded) ShowLesson();
             _arrangeNote.Text = format.ShowAs == ShowAs.Text ? "Drag a group or reading to move it" : format.IsFree ? "Drag a tile, or its side or corner" : "Drag its tiles to move them";
             _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar && !IsNew);
             if (ShowsGroups) Groups.Refresh();

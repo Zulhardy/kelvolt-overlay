@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -44,6 +45,19 @@ namespace Wv2Overlay.Ui
             all.Children.Add(Note);
             all.Children.Add(row);
             Content = all;
+        }
+
+        /// <summary>The tick "Do not ask again"; null where the question is always asked.</summary>
+        public CheckBox? DoNotAsk { get; private set; }
+
+        /// <summary>Adds that tick; <paramref name="remember"/> runs when yes is answered with it ticked.</summary>
+        public void OfferToRemember(Action remember)
+        {
+            DoNotAsk = new CheckBox { Content = "Do not ask again", Margin = new Thickness(0, 12, 0, 0) };
+            DoNotAsk.SetResourceReference(StyleProperty, "Tick");
+            var all = (StackPanel)Content;
+            all.Children.Insert(all.Children.Count - 1, DoNotAsk);      // above the buttons
+            Closed += (_, __) => { if (Answer == true && DoNotAsk.IsChecked == true) remember(); };
         }
 
         /// <summary>True for yes, false for no, null for Cancel or closing it.</summary>

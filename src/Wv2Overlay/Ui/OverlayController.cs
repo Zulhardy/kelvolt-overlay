@@ -38,6 +38,7 @@ namespace Wv2Overlay.Ui
         private bool HidesHeader => _hideHeader ?? true;
         private bool _passing;           // clicks go through because the top row is hidden
         private LockWhenDone _lockWhenDone;
+        private bool _teachMove, _askRemove, _askReset;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
         private string _visibleHotkey, _lockHotkey;
         private const int VisibleHotkeyId = 1, LockHotkeyId = 2;
@@ -75,6 +76,7 @@ namespace Wv2Overlay.Ui
             _hotSpot = initial.HotSpot;
             _locked = initial.Locked;
             _lockWhenDone = initial.LockWhenDone;
+            (_teachMove, _askRemove, _askReset) = (initial.TeachMove, initial.AskRemove, initial.AskReset);
             _vm.IsLocked = _locked;
             _vm.FlowingGraphs = initial.FlowingGraphs;
             _vm.GraphGrid = initial.GraphGrid;
@@ -117,15 +119,16 @@ namespace Wv2Overlay.Ui
             _window.Pieces.RemoveWanted += RemoveOverlay;
             _window.AddReadingRequested += OpenReadings;
             _vm.ReadingWanted += OpenReadingSettings;
+            _vm.Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.ActiveIndex)) EndWait(); };
             _vm.SettingWanted += setting =>
             {
-                OpenSettings(LayoutEditorWindow.PageOf(setting));
+                if (_editor == null) OpenSettings(LayoutEditorWindow.PageOf(setting));      // one that is open stays where the user put it
                 _editor?.ShowSetting(setting);
             };
 
             _tray = new NotifyIcon { Icon = MakeIcon(), Text = "KelVolt Overlay", Visible = true };
             _tray.MouseUp += (_, e) => { if (e.Button == MouseButtons.Right) _menu.ShowFromTray(Cursor.Position); };
-            _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleVisible(); };
+            _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) TrayClick(); };
 
             _window.SetPanelOpacity(_opacity);
             _window.SetTileOpacity(_tileOpacity);
@@ -133,6 +136,11 @@ namespace Wv2Overlay.Ui
             _window.CloseWait = TimeSpan.FromSeconds(initial.CloseWaitSeconds);
             _vm.HotSpotProvider = _hotSpot;
             _vm.PinSource = initial.PinSource;
+            _vm.Custom.AtSide = initial.AtSide;
+            _vm.Custom.AskCombine = initial.AskCombine;
+            _vm.Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.AtSide) or nameof(CustomLayoutViewModel.AskCombine)) SaveNow(); };
+            _firstRunPending = initial.FirstRunPending;
+            _startedWith = _vm.Custom.ActiveIndex;
             _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.PinSource)) SaveNow(); };
             ApplyClickThrough();
             _menu.Opened += () => _window.Pieces.SetMenuOpen(true);
@@ -251,8 +259,10 @@ namespace Wv2Overlay.Ui
                 return;
             }
             if (WaitsForAnswer()) { _editor!.WhenAnswered(Quit); return; }
+            _quitting = true;   // a welcome that is not over comes again at the next start
+            if (_firstRunPending && _editor != null) _editor.Quitting = true;      // nothing to ask: it all starts again
             _editor?.Close();   // asks about unsaved changes first; the windows it shows again must still be there
-            if (_editor != null) return;      // Cancel
+            if (_editor != null) { _quitting = false; return; }      // Cancel
             _menus.Close();
             _vm.Custom.EndEdit();
             System.Windows.Application.Current.Shutdown();
@@ -313,6 +323,12 @@ namespace Wv2Overlay.Ui
         private void ApplyVisibility()
         {
             if (_ended) return;   // Windows is closing the app (signing out, say): a closed window cannot be shown again
+            if (Withheld)
+            {
+                _strip.Hide(); _eye.Hide(); _alertMark.Hide();
+                _fade.Hide(fade: false);
+                return;
+            }
             bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing || _vm.KeepShown);
             _tray.Text = _vm.AlertActive ? "KelVolt Overlay \u2013 alert mode" : "KelVolt Overlay";
             if (show && _choice == VisibleChoice.Auto && _vm.AlertBoxesOnly)   // the alert's boxes at their own place, without the overlay
@@ -353,6 +369,29 @@ namespace Wv2Overlay.Ui
             ShowInCorner(_eye);
         }
 
+        /// <summary>Nothing of the overlay is on the screen, whatever asks for it: it is being made and not deployed yet.</summary>
+        public bool Withheld { get; private set; }
+
+        internal void Withhold() { Withheld = true; _countdown.Stop(); ApplyVisibility(); }
+
+        internal void Release()
+        {
+            if (!Withheld) return;
+            Withheld = false;
+            _choice = VisibleChoice.Shown;
+            ApplyVisibility();
+        }
+
+        private bool _firstRunPending;
+        private int _startedWith;
+
+        /// <summary>An overlay was deployed, or the welcome skipped: the next start shows no first run.</summary>
+        internal void EndFirstRun()
+        {
+            _firstRunPending = false;
+            SaveNow();
+        }
+
         /// <summary>For the preview of the alerts in Settings, which shows them at their real size.</summary>
         private void TellAlertScreen()
         {
@@ -385,6 +424,18 @@ namespace Wv2Overlay.Ui
 
         private readonly System.Diagnostics.Stopwatch _pointerClock = System.Diagnostics.Stopwatch.StartNew();
         private readonly HeaderReveal _reveal = new HeaderReveal();
+        private SparkWindow? _sparks;
+
+        /// <summary>The sparks around the pointer while they are on the screen, for tests.</summary>
+        internal SparkWindow? Sparks => _sparks is { IsVisible: true } ? _sparks : null;
+
+        private void ShowWait(System.Windows.Point pt)
+        {
+            if (_reveal.Progress > 0)
+                (_sparks ??= new SparkWindow()).Follow(PresentationSource.FromVisual(_window)?.CompositionTarget.TransformFromDevice.Transform(pt) ?? pt, _reveal.Progress, _reveal.Wake);
+            else if (_reveal.Shown) _sparks?.Finish();
+            else _sparks?.Drop();
+        }
         /// <summary>Device pixels a resting hand may wander without the wait starting again.</summary>
         private const double StillWithin = 10;
         private static readonly TimeSpan FadeInGrace = TimeSpan.FromMilliseconds(150);
@@ -420,6 +471,7 @@ namespace Wv2Overlay.Ui
             if (!_window.IsVisible)
             {
                 if (!_reveal.Shown) _reveal.Reset();      // a wait cut short does not carry over to the next time the overlay is up
+                _sparks?.Drop();
                 return;
             }
             if (pointerShowing && !buttonDown) _window.Pieces.PointAt(pt);
@@ -441,7 +493,8 @@ namespace Wv2Overlay.Ui
                 _reveal.Tick(now, resting, keep);
                 if (!was && _reveal.Shown) _shownAt = now;
                 _window.Pieces.SetWake(_reveal.Progress);
-                _window.SetHeaderHidden(!_reveal.Shown);
+                ShowWait(pt);
+                _window.HeaderHidden = !_reveal.Shown;
                 if (!_reveal.Shown)
                 {
                     if (was || !_passing) { _passing = true; _hoverInteractive = false; _window.Pieces.SetClickThrough(true); }   // nothing is caught until the row is back
@@ -454,7 +507,8 @@ namespace Wv2Overlay.Ui
             {
                 _reveal.Reset();
                 _window.Pieces.SetWake(0);
-                _window.SetHeaderHidden(false);
+                _sparks?.Drop();
+                _window.HeaderHidden = false;
             }
             if (_passing) { _passing = false; ApplyClickThrough(); }
             if (!_locked || _vm.IsEditing) return;
@@ -477,10 +531,10 @@ namespace Wv2Overlay.Ui
             _vm.OverlayName,
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
             (int)_window.CloseWait.TotalSeconds,
-            LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
+            LockWhenDone: _lockWhenDone, TeachMove: _teachMove, AskRemove: _askRemove, AskReset: _askReset, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
             HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates,
             GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
-            PinSource: _vm.PinSource, TightGrid: true, MenuColours: _menuColours); }
+            PinSource: _vm.PinSource, AtSide: _vm.Custom.AtSide, AskCombine: _vm.Custom.AskCombine, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending); }
 
         public void SaveNow()
         {
@@ -526,6 +580,12 @@ namespace Wv2Overlay.Ui
             TellAlertScreen();
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, this, page);
             editor.OverlayWanted += KeepShown;
+            editor.RemoveOverlay = RemoveOverlay;
+            editor.SetUpFps = SetUpFps;
+            editor.MiddleSpot = size => Middle(PlaceOfEditor(editor), size);
+            bool deploy = false;
+            editor.DeployWanted += () => deploy = true;
+            editor.CreateWanted += () => AskName(editor);
             editor.StateChanged += (_, __) =>      // minimized, it is as if it were closed: the overlay is not held on screen
             {
                 if (editor.WindowState == System.Windows.WindowState.Minimized) LetGo();
@@ -537,10 +597,161 @@ namespace Wv2Overlay.Ui
             PlaceEditor();
             _editor.Closed += (_, __) =>
             {
+                _deployNear = PlaceOfEditor(editor);
                 _editor = null;
                 LetGo();
+                if (deploy || Undeployed) Deploy();      // closing and saving deploys a new overlay too; discarded, there is none left
+                else if (_firstRunPending && !_quitting && !_ended) Skip();
             };
             _editor.Show();
+        }
+
+        // ---- A new overlay, made off the screen and deployed onto it -------------------------------------------
+
+        private int? _undeployed;            // the layout that is being made, while it is not deployed
+        private System.Windows.Rect _deployNear;
+        private DragHint? _hint;
+        private System.Windows.Threading.DispatcherTimer? _hintTimer;
+
+        /// <summary>There is a new overlay that is not on the screen yet.</summary>
+        internal bool Undeployed => _undeployed != null;
+
+        /// <summary>The line saying that the overlay can be dragged; null when it is not on screen.</summary>
+        internal string? DeployHint => _hint is { IsVisible: true } ? _hint.Words : null;
+
+        /// <summary>How long that line stays when nothing is moved.</summary>
+        internal TimeSpan HintTime { get; set; } = TimeSpan.FromSeconds(20);
+
+        // ---- A first start -----------------------------------------------------------------------------------
+
+        private bool _quitting;
+
+        /// <summary>Opens the welcome in the KelVolt window. Nothing of the overlay is on screen until it is deployed or skipped.</summary>
+        public void BeginFirstRun()
+        {
+            Withhold();
+            _window.ResetSize();      // what is made here starts at its own size, not the small one the window opened with
+            OpenSettings(SettingsPage.Overlays);
+            var editor = _editor!;
+            editor.Welcoming = true;
+            var view = new FirstRunView();
+            view.Named += name => { CreateOverlay(name); editor.CloseFirstRun(); };
+            view.LoadWanted += editor.CloseFirstRun;
+            view.Skipped += editor.Close;      // closing the window does the same
+            editor.ShowFirstRun(view);
+        }
+
+        /// <summary>The name screen by itself, for + Create.</summary>
+        private void AskName(LayoutEditorWindow editor)
+        {
+            var view = new FirstRunView(nameOnly: true);
+            view.Named += name => { CreateOverlay(name); editor.CloseFirstRun(); };
+            view.Cancelled += editor.CloseFirstRun;
+            editor.ShowFirstRun(view);
+        }
+
+        /// <summary>No overlay of one's own: the ready-made one comes, as it always did, and a WireView found in time takes over.</summary>
+        private void Skip()
+        {
+            Release();
+            EndFirstRun();
+            bool untouched = _vm.Custom.ActiveIndex == _startedWith;      // not one that was picked with Load
+            if (!untouched) return;
+            ResetPosition();      // the size of the preset
+            WatchFirstStart(TimeSpan.FromSeconds(8));
+            KeepTitleBar(TimeSpan.FromSeconds(8));      // and two more, as after pointing at it
+        }
+
+        private void TrayClick()
+        {
+            if (Withheld && _editor != null) _editor.BringUp();
+            else ToggleVisible();
+        }
+
+        /// <summary>Starts an empty overlay of this name, which stays off the screen until it is deployed. Asking about unsaved changes is the caller's.</summary>
+        internal void CreateOverlay(string name)
+        {
+            _menus.Close();
+            Withhold();
+            _undeployed = null;
+            _vm.Custom.New(name);
+            _undeployed = _vm.Custom.ActiveIndex;
+        }
+
+        /// <summary>Another layout came in place of the new one: there is nothing to wait for.</summary>
+        private void EndWait()
+        {
+            if (_undeployed == null || _vm.Custom.ActiveIndex == _undeployed) return;
+            _undeployed = null;
+            if (!_firstRunPending) Release();
+        }
+
+        private System.Windows.Rect PlaceOfEditor(System.Windows.Window editor) => new System.Windows.Rect(editor.Left, editor.Top, editor.ActualWidth, editor.ActualHeight);
+
+        private static System.Windows.Rect ScreenNear(System.Windows.Rect of) =>
+            of.IsEmpty || of.Width <= 0 ? System.Windows.SystemParameters.WorkArea : PlacementMath.PickArea(of, MainWindow.WorkAreasDip());
+
+        private static System.Windows.Point Middle(System.Windows.Rect near, System.Windows.Size size) => PlacementMath.DeploySpots(new[] { size }, ScreenNear(near))[0];
+
+        /// <summary>Puts the overlay on the screen, unlocked. One that was never there goes to the middle, several two by two.</summary>
+        public void Deploy()
+        {
+            bool fresh = (Undeployed || _firstRunPending) && !_vm.Custom.PlacedByStart;
+            bool made = Undeployed || _firstRunPending;
+            _undeployed = null;
+            Release();
+            _choice = VisibleChoice.Shown;
+            ApplyVisibility();
+            _window.UpdateLayout();
+            if (fresh) Arrange();
+            SetLocked(false);
+            EndFirstRun();
+            _window.UpdateLayout();
+            if (made && _teachMove) SayDrag();      // only a new layout needs showing how
+            else { _hintTimer?.Stop(); _hint?.Say(null, default); }
+        }
+
+        private void Arrange()
+        {
+            var custom = _vm.Custom;
+            var area = ScreenNear(_deployNear);
+            if (!custom.ShowsPieces)
+            {
+                var spot = PlacementMath.DeploySpots(new[] { _window.Bounds.Size }, area)[0];
+                _window.Left = spot.X; _window.Top = spot.Y;
+                _window.KeepHome(begin: true);
+                return;
+            }
+            var windows = _window.Pieces.Windows.OrderBy(w => w.Piece).ToList();
+            var spots = PlacementMath.DeploySpots(windows.Select(w => w.ShownBounds.Size).ToList(), area);
+            for (int i = 0; i < windows.Count; i++)
+            {
+                var place = custom.PlaceOf(windows[i].Piece) ?? new LayoutPiece(0, 0);
+                custom.SetPlace(windows[i].Piece, place with { Left = spots[i].X, Top = spots[i].Y, Scale = place.Scale > 0 ? place.Scale : windows[i].Scale });
+            }
+        }
+
+        /// <summary>A line by the overlay until it is moved, or for a few seconds.</summary>
+        private void SayDrag()
+        {
+            var shown = _window.Pieces.Windows.Where(w => w.IsShown).Select(w => w.ShownBounds).ToList();
+            if (shown.Count == 0) shown.Add(_window.ShownBounds);
+            var around = shown.Aggregate(System.Windows.Rect.Union);
+            _hint?.Close();
+            _hint = new DragHint(new MoveLesson());      // a new one plays from its start
+            _hint.Say("", around);
+            _hintTimer?.Stop();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var timer = _hintTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+            string Where() => string.Join(";", _window.Pieces.Windows.Where(w => w.IsShown).Select(w => $"{w.Left:0},{w.Top:0}"));
+            var at = Where();
+            timer.Tick += (_, __) =>
+            {
+                if (clock.Elapsed < HintTime && Where() == at) return;
+                timer.Stop();
+                _hint?.Say(null, default);
+            };
+            timer.Start();
         }
 
         /// <summary>Settings or the menu of a tile or an overlay closed, and nothing holds the overlay on screen.</summary>
@@ -607,6 +818,7 @@ namespace Wv2Overlay.Ui
         private void OpenMenu(Action show)
         {
             _endFirstStart?.Invoke();
+            if (Withheld && _editor != null) { _editor.BringUp(); return; }      // what is being made has no menu beside it yet
             if (WaitsForAnswer()) return;
             _editor?.Close();
             if (_editor != null) return;
@@ -752,6 +964,21 @@ namespace Wv2Overlay.Ui
                 ScheduleSave();
                 OptionsChanged?.Invoke();
             }
+        }
+        bool IOverlayOptions.TeachMove { get => _teachMove; set => Keep(ref _teachMove, value); }
+        bool IOverlayOptions.AskRemove { get => _askRemove; set => Keep(ref _askRemove, value); }
+        bool IOverlayOptions.AskReset { get => _askReset; set => Keep(ref _askReset, value); }
+        bool IOverlayOptions.AskCombine
+        {
+            get => _vm.Custom.AskCombine;
+            set { _vm.Custom.AskCombine = value; OptionsChanged?.Invoke(); }
+        }
+
+        private void Keep(ref bool field, bool value)
+        {
+            field = value;
+            ScheduleSave();
+            OptionsChanged?.Invoke();
         }
         bool IOverlayOptions.TellAboutUpdates
         {
@@ -909,8 +1136,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Puts the overlay back at its starting place and size.</summary>
         public void ResetPosition()
         {
-            _reveal.Reset();                  // the full height is set here, so the top row has to be there
-            _window.SetHeaderHidden(false);
+            _reveal.Reset();
+            _window.HeaderHidden = false;
             var d = OverlaySettings.Default;
             _window.Left = d.Left; _window.Top = d.Top;
             _window.ResetSize();
@@ -953,13 +1180,16 @@ namespace Wv2Overlay.Ui
         /// </summary>
         public void WatchFirstStart(TimeSpan wait)
         {
+            void Take()
+            {
+                SetCustomLayout(Presets.All.ToList().FindIndex(p => p.Preset == Presets.WireView));
+                _window.ResetSize();
+            }
+            if (_vm.WireViewConnected) { Take(); return; }      // connected before anyone was watching
             var timer = new DispatcherTimer { Interval = wait };
             void Look(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
             {
-                if (e.PropertyName != nameof(OverlayViewModel.WireViewConnected) || !_vm.WireViewConnected) return;
-                int preset = Presets.All.ToList().FindIndex(p => p.Preset == Presets.WireView);
-                SetCustomLayout(preset);
-                _window.ResetSize();
+                if (e.PropertyName == nameof(OverlayViewModel.WireViewConnected) && _vm.WireViewConnected) Take();
             }
             _endFirstStart = () => { timer.Stop(); _vm.PropertyChanged -= Look; _endFirstStart = null; };
             timer.Tick += (_, __) => _endFirstStart?.Invoke();
@@ -1038,7 +1268,13 @@ namespace Wv2Overlay.Ui
         {
             _endFirstStart?.Invoke();
             if (WaitsForAnswer() || !_vm.Custom.CanRemove(piece)) return;
+            if (!_askRemove)      // the box with Undo that follows is the way back
+            {
+                ChangeLayout(() => _window.Pieces.Remove(piece, _window.Pointer()));
+                return;
+            }
             var question = RemoveQuestion(piece + 1, _vm.Custom.ReadingsOf(piece).Select(_vm.Custom.TitleOf).ToList());
+            question.OfferToRemember(() => ((IOverlayOptions)this).AskRemove = false);
             // beside the overlay it is about, also when Settings is somewhere else
             question.WindowStartupLocation = System.Windows.WindowStartupLocation.Manual;
             question.Left = question.Top = -32000;      // its height is only known once it is there
@@ -1128,6 +1364,8 @@ namespace Wv2Overlay.Ui
         {
             if (_windowsColours != null) { _windowsColours.Changed -= OnWindowsColours; _windowsColours.Dispose(); }
             _menus.Close();
+            _hintTimer?.Stop();
+            _hint?.Close();
             _endFirstStart?.Invoke();
             _endUpdateWait?.Invoke();
             CloseNotice();

@@ -47,6 +47,7 @@ namespace Wv2Overlay.Ui
             InitializeComponent();
             MenuTheme.AttachWindow(this);
             AddStartButtons();
+            AttachBoard();
             Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
             MinHeight = Math.Min(600, Height);
             StateChanged += (_, __) => { if (WindowState != WindowState.Minimized) _shownAs = WindowState; SyncSpot(); };
@@ -98,7 +99,7 @@ namespace Wv2Overlay.Ui
                 _options.Changed += SyncOptions;
                 Closed += (_, __) => _options.Changed -= SyncOptions;
             }
-            Closing += (_, e) => { CommitNames(); if (!SaveOrDiscard(leaving: true)) e.Cancel = true; };
+            Closing += (_, e) => { CommitNames(); if (!Quitting && !(Welcoming && _vm.AllTiles().Count == 0) && !SaveOrDiscard(leaving: true)) e.Cancel = true; };
             Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); };
             ShowUsage();
             ShowPage(page);
@@ -193,6 +194,8 @@ namespace Wv2Overlay.Ui
             SyncSpot();
             if (!OnlyRead(Page)) WantOverlay();
             if (Edits(Page)) StartEditing();
+            else Column?.Close();
+            SyncBoard();
         }
 
         private void WantOverlay()
@@ -278,6 +281,7 @@ namespace Wv2Overlay.Ui
                 Choose(button, int.Parse((string)button.Tag) == (int)o.Look);
             foreach (var button in new[] { DoneAsks, DoneLocks, DoneLeaves })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
+            (TipMove.IsChecked, TipRemove.IsChecked, TipReset.IsChecked, TipCombine.IsChecked) = (o.TeachMove, o.AskRemove, o.AskReset, o.AskCombine);
             SyncOpacities();
             Hotkeys.Sync();
             PageAbout.Sync();
@@ -364,6 +368,15 @@ namespace Wv2Overlay.Ui
         {
             _options!.LockWhenDone = (Settings.LockWhenDone)int.Parse((string)((Button)sender).Tag);
             SyncOptions();
+        }
+
+        private void OnTip(object sender, RoutedEventArgs e)
+        {
+            bool on = ((CheckBox)sender).IsChecked == true;
+            if (sender == TipMove) _options!.TeachMove = on;
+            else if (sender == TipRemove) _options!.AskRemove = on;
+            else if (sender == TipCombine) _options!.AskCombine = on;
+            else _options!.AskReset = on;
         }
 
         private void OnColours(object sender, RoutedEventArgs e) => SetColours((Settings.MenuColours)int.Parse((string)((Button)sender).Tag));
@@ -664,31 +677,14 @@ namespace Wv2Overlay.Ui
             DeleteButton.IsEnabled = !preset && _vm.LayoutNames.Count > 1;
             RestoreButton.Visibility = preset ? Visibility.Visible : Visibility.Collapsed;
             RestoreButton.IsEnabled = _vm.PresetChanged;
-            var (shown, arranged) = (_vm.ShownByAll, _vm.ShapeOfAll);
-            foreach (var (button, shape) in new[] { (ShapeGrid, LayoutShape.Grid), (ShapeRow, LayoutShape.Row), (ShapeColumn, LayoutShape.Column), (ShapeFree, LayoutShape.Free) })
-                Choose(button, arranged == shape);
-            foreach (var (button, what) in new[] { (ShowTiles, ShowAs.Tiles), (ShowBar, ShowAs.Bar), (ShowText, ShowAs.Text) })
-                button.Style = (Style)FindResource(shown == what ? "PictureOn" : "Picture");
             SyncOpacities();
             CompactBox.IsChecked = !_vm.Roomy;
-            CompactText.Text = shown == ShowAs.Text ? "Compact lines" : "Compact tiles";
+            CompactText.Text = _vm.ShownByAll == ShowAs.Text ? "Compact lines" : "Compact tiles";
             // only what works with the way the overlays are shown
-            static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
-            bool several = _vm.PieceCount > 1;
-            const string Differ = "The overlays differ. Pick one for all of them";
-            HintText.Text = several ? "This changes every overlay at once. For just one, click the wrench beside it." : "To move its tiles, click the wrench beside the overlay.";
-            ShowAsLine.Visibility = When(several);
-            ShowAsNote.Text = shown == null ? Differ : "For all overlays";
-            ArrangeLine.Visibility = When(shown != ShowAs.Bar);
-            CompactLine.Visibility = When(Enumerable.Range(0, _vm.PieceCount).Any(p => _vm.FormatOf(p) is { ShowAs: not ShowAs.Bar, IsFree: false }));
-            ArrangeNote.Text = arranged switch
-            {
-                null => _vm.AnyArrangedText ? "Pick one to replace your own" : Differ,
-                LayoutShape.Row => "All in one line",
-                LayoutShape.Column => shown == ShowAs.Text ? "In groups, in one stack" : "All in one stack",
-                LayoutShape.Free => "Drag a tile, or its side or corner",
-                _ => shown == ShowAs.Text ? "In groups, like the bar" : "Wraps to new lines",
-            };
+            CompactLine.Visibility = Enumerable.Range(0, _vm.PieceCount).Any(p => _vm.FormatOf(p) is { ShowAs: not ShowAs.Bar, IsFree: false }) ? Visibility.Visible : Visibility.Collapsed;
+            HintText.Text = "Click a square to set up that overlay. A plus starts another one.";
+            SyncBoard();
+            if (_options != null && !OverlayNameBox.IsKeyboardFocused) OverlayNameBox.Text = _options.OverlayName;      // it follows the layout
             bool unsaved = _vm.HasUnsavedChanges;
             UnsavedText.Text = $"\u201C{_vm.ActiveName}\u201D has unsaved changes";
             UnsavedTools.Visibility = unsaved ? Visibility.Visible : Visibility.Collapsed;
@@ -832,16 +828,11 @@ namespace Wv2Overlay.Ui
         private void CommitNames()
         {
             WatchList.Commit();
+            Column?.Commit();
             if (System.Windows.Input.FocusManager.GetFocusedElement(this) is not TextBox box) return;
             if (box == NameBox) EndRename(keep: true);
             else if (box == OverlayNameBox) CommitOverlayName();
             else box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
-        }
-
-        private void OnNew(object sender, RoutedEventArgs e)
-        {
-            if (!SaveOrDiscard(leaving: false)) return;
-            _vm.New();
         }
 
         /// <summary>The ready-made layouts as small screens: what is drawn is where their overlays go.</summary>
@@ -877,8 +868,9 @@ namespace Wv2Overlay.Ui
                 button.Click += (_, __) =>
                 {
                     CommitNames();
-                    if (!_vm.IsFreshStart && !SaveOrDiscard(leaving: false)) return;
-                    _vm.StartWith(start);
+                    bool empty = _vm.Preset == null && _vm.AllTiles().Count == 0;      // an empty board is filled, and keeps its name
+                    if (!empty && !_vm.IsFreshStart && !SaveOrDiscard(leaving: false)) return;
+                    _vm.StartWith(start, empty ? _vm.ActiveName : null);
                 };
                 StartButtons.Children.Add(button);
             }
@@ -926,18 +918,6 @@ namespace Wv2Overlay.Ui
             EndRename(keep: e.Key == System.Windows.Input.Key.Enter);
             RenameButton.Focus();
             e.Handled = true;
-        }
-
-        private void OnShape(object sender, RoutedEventArgs e)
-        {
-            var shape = Enum.Parse<LayoutShape>((string)((Button)sender).Tag);
-            if (shape == LayoutShape.Free) _vm.ShowAllAs(ShowAs.Tiles);      // only tiles can be put anywhere
-            _vm.ArrangeAll(shape);
-        }
-
-        private void OnShowAs(object sender, RoutedEventArgs e)
-        {
-            _vm.ShowAllAs(Enum.Parse<ShowAs>((string)((Button)sender).Tag));
         }
 
         private void OnCompact(object sender, RoutedEventArgs e) => _vm.Roomy = CompactBox.IsChecked != true;

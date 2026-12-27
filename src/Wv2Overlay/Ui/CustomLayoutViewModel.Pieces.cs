@@ -320,10 +320,68 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>A Grid that would change if it became a column: several overlays, and tiles beside each other.</summary>
-        public bool AsksForColumn(int piece) => PieceCount > 1 && ShowsGrid(piece) && SpotsOf(piece) is var spots && spots.Select(s => s.Row).Distinct().Count() < spots.Count;
+        public bool AsksForColumn(int piece)
+        {
+            var format = FormatOf(piece);
+            var tiles = TilesOf(piece);
+            if (format.ShowAs != ShowAs.Tiles || tiles.Count < 2) return false;      // a bar and text stand up by themselves
+            if (format.IsFree) return tiles.Select(t => t.Box.X).Distinct().Count() > 1;
+            if (format.Shape == LayoutShape.Row) return true;
+            return ShowsGrid(piece) && SpotsOf(piece) is var spots && spots.Select(s => s.Row).Distinct().Count() < spots.Count;
+        }
 
-        /// <summary>The user said yes: a Grid at the side of the screen has its tiles one above the other.</summary>
-        public void SwitchToColumn(int piece) => SetPlace(piece, PlaceOf(piece) with { StaysGrid = false });
+        /// <summary>A Grid among several overlays is a column at the side by where it is; anything else has its arrangement changed, and changed back.</summary>
+        public bool StacksByPlace(int piece) => PieceCount > 1 && FormatOf(piece) is { ShowAs: ShowAs.Tiles, Shape: LayoutShape.Grid };
+
+        /// <summary>A piece at the side of the screen has its tiles one above the other.</summary>
+        public void SwitchToColumn(int piece)
+        {
+            if (StacksByPlace(piece)) { SetPlace(piece, PlaceOf(piece) with { StaysGrid = false }); return; }
+            var from = FormatOf(piece).Shape;
+            WithoutAnEdit(() =>
+            {
+                SetShape(piece, LayoutShape.Column);
+                foreach (var tile in AllTiles().Where(t => t.Piece == piece)) tile.ColumnFrom = from;
+            });
+        }
+
+        /// <summary>Away from the side again: as it was before it became a column.</summary>
+        public void SwitchBack(int piece)
+        {
+            if (TilesOf(piece).Select(t => t.ColumnFrom).FirstOrDefault(f => f != null) is { } from) WithoutAnEdit(() => SetShape(piece, from));
+        }
+
+        private void EndSwitch(int piece)
+        {
+            foreach (var tile in AllTiles().Where(t => t.Piece == piece)) tile.ColumnFrom = null;
+        }
+
+        /// <summary>Moving an overlay is not an edit, also when its arrangement follows.</summary>
+        private void WithoutAnEdit(Action change)
+        {
+            bool clean = _baseline != null && !HasUnsavedChanges;
+            change();
+            if (clean) Rebase();
+            Touched();
+        }
+
+        private bool _askCombine = true;
+
+        /// <summary>Ask before an overlay dropped on another is combined with it.</summary>
+        public bool AskCombine
+        {
+            get => _askCombine;
+            set => Set(ref _askCombine, value);
+        }
+
+        private SideColumn _atSide;
+
+        /// <summary>The same for every overlay and layout.</summary>
+        public SideColumn AtSide
+        {
+            get => _atSide;
+            set => Set(ref _atSide, value);
+        }
 
         /// <summary>A Grid piece that is a column at the side of the screen, where a tile beside another makes it a Grid again.</summary>
         public bool IsStack(int piece) => FormatOf(piece) is { ShowAs: ShowAs.Tiles, Shape: LayoutShape.Grid } && IsColumn(piece);

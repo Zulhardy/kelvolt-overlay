@@ -1,5 +1,45 @@
 # Changelog
 
+## 2026-12-28 — Sparks, questions and fixes
+
+### Added
+- While you rest the pointer on an overlay, a blue and a pink spark close in around it and flash as the bar appears. The move picture shows the same.
+- **Do not ask again** on the questions before removing an overlay, resetting the board and combining two overlays. **Tips and questions** in the **Controls** menu brings them back and can switch the move picture off.
+- Download links for GPU-Z, HWiNFO64 and AIDA64 in the **Controls** menu.
+
+### Changed
+- With no WireView or pin sensors, the list of readings says which readings need one of those programs, and which need a WireView or a supported card.
+- The move picture shows only for a new layout.
+- A single overlay has its title bar beside it, as several overlays do. It stays the size of a Windows title bar however small the overlay is, and showing it no longer changes the overlay's size.
+- The note about moving tiles, beside the board, is reworded and has a picture of the overlay's settings button. The move picture says "settings button" instead of "wrench".
+
+## 2026-12-28 — The move hint, the connector and columns
+
+### Added
+- A **Connector** drop-down at the top of the list of readings: the WireView or the graphics card, the same choice as **Pin source**. It can be picked when you have both.
+- **Switch to Column?** has **Do not ask again**. **At a side of the screen** in the menu of an overlay (**Ask**, **Column**, **Stay**) changes the answer.
+
+### Changed
+- After **Save and deploy**, a small moving picture shows that you rest the pointer on the overlay, a bar appears, and you drag it.
+- With a WireView in use, its readings and the connector's are one group, **WireView readings**. With the card as the source, the group carries the card's name.
+- **Switch to Column?** is asked for tiles in **Row** and **Freeform** too, and for a layout of one overlay.
+
+## 2026-12-27 — First run and the board
+
+### Added
+- A first start: a splash, then **Create overlay** or **Load overlay**. Creating asks for a name and opens an empty board. **Skip**, or closing the window, shows the ready-made overlay as before; closing after adding readings asks first.
+- The **Overlays** page is a board of four squares, one for each overlay of the layout, with a small picture of each. A click opens that overlay's menu beside it.
+- **Save and deploy** shows the overlays. A new one comes to the middle of the screen with "Drag it where you want it".
+- **Reset** empties the board, after asking.
+
+### Changed
+- The menu beside the board says that tiles are moved on the overlay after **Save and deploy**, and why.
+- **+ Create** asks for a name first. The title bar shows the layout's own name.
+- The ready-made layouts are offered while the board is empty.
+
+### Removed
+- **Show as**, **Arrange** and **New** for every overlay at once, on the **Overlays** page. Each overlay has these in its own menu.
+
 ## 2026-12-27 — Designs that match the reading
 
 ### Added

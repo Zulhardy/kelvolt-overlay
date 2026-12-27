@@ -55,9 +55,8 @@
                 </Grid>
             </Border>
 
-            <Border x:Name="Header" Grid.Row="0" CornerRadius="8">
-            <ui:TitleRow x:Name="HeaderContent" x:FieldModifier="public" VerticalAlignment="Center"/>
-            </Border>
+            <!-- the space the panel keeps above its readings; the title bar is a window of its own -->
+            <Border x:Name="Header" Grid.Row="0"/>
 
             <!-- a layout set to "Text line" shows the readings as plain text instead of boxes -->
             <ui:TextLineArt x:Name="CustomText" Grid.Row="1"

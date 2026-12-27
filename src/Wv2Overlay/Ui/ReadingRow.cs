@@ -42,7 +42,6 @@ namespace Wv2Overlay.Ui
             foreach (var right in new FrameworkElement[] { Switch, Bell, _wrench }) { SetDock(right, Dock.Right); Children.Add(right); }
             foreach (var category in new[] { _category, _plainCategory })
             {
-                category.Text = ComponentCatalog.GroupTitle(ComponentCatalog.CardOf(info));
                 category.Width = 104;
                 category.TextWrapping = TextWrapping.NoWrap;
                 category.VerticalAlignment = VerticalAlignment.Center;
@@ -96,6 +95,8 @@ namespace Wv2Overlay.Ui
             Switch.IsChecked = here;
             Switch.IsEnabled = !last;
             Switch.ToolTip = !last ? null : _layout.PieceCount > 1 ? "The last reading here stays. Remove takes the whole overlay away" : "The last reading stays";
+            var group = _overlay.CardOf(ComponentCatalog.Find(_id)!);
+            _category.Text = _plainCategory.Text = group == ComponentGroup.WvpPower && _overlay.Connector == PinsFrom.Card ? _overlay.PinCard!.Short : _overlay.CardTitle(group);
             Bell.IsChecked = _overlay.IsWatched(_id);
             Bell.Visibility = When(here);
             if (OpenButton != null) OpenButton.Visibility = When(here);

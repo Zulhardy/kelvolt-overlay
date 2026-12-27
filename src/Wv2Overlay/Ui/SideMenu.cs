@@ -15,6 +15,7 @@ namespace Wv2Overlay.Ui
         private readonly DockPanel _foot = new DockPanel { LastChildFill = false };
         private bool _placed;
         private FrameworkElement? _inside;
+        private Panel? _head;
 
         protected SideMenu()
         {
@@ -76,12 +77,29 @@ namespace Wv2Overlay.Ui
             DockPanel.SetDock(foot, Dock.Bottom);
             all.Children.Add(head);
             all.Children.Add(foot);
+            _head = head;
             // not focusable: a focusable one keeps every press for itself, and the window could not be dragged
             all.Children.Add(Scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = settings });
             _inside = all;
             var edge = new Border { BorderThickness = new Thickness(1), Child = all };
             edge.SetResourceReference(Border.BorderBrushProperty, "Edge");
             Content = edge;
+        }
+
+        /// <summary>Takes the contents out, to show them in another window; this one is then never shown, and still looks after them.</summary>
+        /// <summary>The menu is shown inside the KelVolt window, not beside the overlay.</summary>
+        protected bool IsEmbedded { get; private set; }
+
+        protected virtual void OnEmbedded() { }
+
+        internal FrameworkElement Embed()
+        {
+            var inside = (FrameworkElement)Content;
+            Content = null;
+            IsEmbedded = true;
+            OnEmbedded();
+            if (_head != null) { _head.Cursor = null; _head.ToolTip = null; }   // there is no window of its own to drag
+            return inside;
         }
 
         /// <summary>Buttons for the whole of what the menu is about, right after its name.</summary>
