@@ -1,5 +1,11 @@
 # Bug fixes
 
+## 2026-12-27 — Found in review of the KelVolt window, before release
+
+- Renaming a layout and then clicking another one now switches to it on the first click, and Enter leaves the keyboard on **Rename**.
+- Every page of the KelVolt window is the same width, also when maximized.
+- **Quit** while a question is minimized brings the question back.
+
 ## 2026-12-27 — The title bar still grew inside a single overlay
 
 - Problem: in a large overlay, such as a bar at three times its size, the title bar was three times the usual size.

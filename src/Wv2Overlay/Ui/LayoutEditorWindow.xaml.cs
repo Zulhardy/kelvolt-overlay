@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -705,7 +705,7 @@ namespace Wv2Overlay.Ui
             var focused = System.Windows.Input.Keyboard.FocusedElement as Button;
             bool hadFocus = focused != null && LayoutActions.IsKeyboardFocusWithin;
             var names = _vm.LayoutNames;
-            if (!names.SequenceEqual(_listed))
+            if (names.Count != _listed.Count)
             {
                 TakeRowParts();
                 _listed = names.ToList();
@@ -717,6 +717,14 @@ namespace Wv2Overlay.Ui
                     LayoutList.Items.Add(row);
                 }
             }
+            else
+                for (int i = 0; i < names.Count; i++)      // renamed: the row stays, so a click already on its way to it still lands
+                {
+                    if (_listed[i] == names[i]) continue;
+                    var row = (ListBoxItem)LayoutList.Items[i];
+                    ((DockPanel)((Grid)row.Content).Children[0]).Children.OfType<TextBlock>().Single().Text = _listed[i] = names[i];
+                    System.Windows.Automation.AutomationProperties.SetName(row, names[i]);
+                }
             LayoutList.SelectedIndex = _vm.ActiveIndex;
             var loaded = (Grid)((ListBoxItem)LayoutList.Items[_vm.ActiveIndex]).Content;
             if (LayoutActions.Parent == loaded.Children[0]) return;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -929,7 +929,7 @@ namespace Wv2Overlay.Ui
         {
             if (_question != null) { _question.Activate(); return true; }
             if (_editor is not { Asking: true }) return false;
-            _editor.Activate();
+            _editor.BringUp();
             return true;
         }
 

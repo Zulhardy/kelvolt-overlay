@@ -67,7 +67,9 @@
         </ui:GlidingTrack>
 
         <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
-            <Grid Margin="22,16,22,12" MaxWidth="700" HorizontalAlignment="Left">
+            <Grid Margin="22,16,22,12">
+                <!-- as wide as there is room for, up to a width that reads well; the same for every page -->
+                <Grid.ColumnDefinitions><ColumnDefinition MaxWidth="700"/></Grid.ColumnDefinitions>
                 <!-- Before the pages, not on top of them: Tab would come here last, and so would the cursor of a reset at the end of a page, which then jumps to the top. -->
                 <Button x:Name="LookButton" x:FieldModifier="public" Style="{StaticResource RowIcon}" Width="32" Height="32" Margin="0,-2,0,0"
                         HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed" Click="OnLookButton"/>
