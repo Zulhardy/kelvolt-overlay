@@ -19,7 +19,9 @@ namespace Wv2Overlay.Ui
     {
         private readonly CustomLayoutViewModel _layout;
         private readonly IOverlayOptions? _options;
-        private readonly List<Button> _showAs = new(), _arrange = new();
+        private readonly List<Button> _showAs = new(), _arrange = new(), _atSide = new();
+        private readonly Border _atSideLine;
+        private static readonly (SideColumn What, string Name)[] AtSides = { (SideColumn.Ask, "Ask"), (SideColumn.Column, "Column"), (SideColumn.Stay, "Stay") };
         private readonly Border _arrangeLine, _byHandLine, _groupsCard, _looksCard, _number;
         private readonly TextBlock _arrangeNote = Small();
         private readonly TextBlock _numberText = new TextBlock { FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }.Ink("OnAccent");
@@ -86,6 +88,8 @@ namespace Wv2Overlay.Ui
             if (_options != null) { lines.Children.Add(BackgroundLine); lines.Children.Add(TileLine); }
             lines.Children.Add(Line("Show as", looks, icon: IconArt.Bars));
             lines.Children.Add(_arrangeLine = Line("Arrange", shapes, _arrangeNote, IconArt.Layout));
+            var sides = Choice(AtSides.Select(a => (a.Name, (Action)(() => { _layout.AtSide = a.What; MarkAtSide(); }))), _atSide);
+            lines.Children.Add(_atSideLine = Line("At a side of the screen", sides, Small("For every overlay: whether the tiles become a column there"), IconArt.Layout));
             lines.Children.Add(_byHandLine = Line("Arranged by you", ArrangementReset, Small("It keeps this shape wherever you put it"), IconArt.Layout));
             if (reset != null) lines.Children.Add(Line("Position and size", ResetButton, icon: IconArt.Size));
 
@@ -169,6 +173,13 @@ namespace Wv2Overlay.Ui
         public bool ShowsGroups => _groupsCard.Visibility == Visibility.Visible;
 
         public override void Commit() => Groups.Commit();
+
+        public Button AtSideButton(SideColumn what) => _atSide[(int)what];
+
+        private void MarkAtSide()
+        {
+            for (int i = 0; i < AtSides.Length; i++) Mark(_atSide[i], _layout.AtSide == AtSides[i].What);
+        }
 
         /// <summary>The picture on the board cannot be dragged: said in the KelVolt window, with the reason.</summary>
         private const string MoveOnTheOverlay = "Move them after Save and deploy, with its wrench open, so never by accident in a game.";
@@ -287,6 +298,8 @@ namespace Wv2Overlay.Ui
             _arrange[^1].Visibility = When(format.ShowAs == ShowAs.Tiles);      // a bar and text cannot be placed freely
             _arrangeLine.Visibility = When(format.ShowAs != ShowAs.Bar);
             _byHandLine.Visibility = When(format.ShowAs != ShowAs.Tiles && _layout.IsArranged(Piece));
+            _atSideLine.Visibility = When(format.ShowAs == ShowAs.Tiles && !IsNew);
+            MarkAtSide();
             _arrangeNote.Text = IsEmbedded ? MoveOnTheOverlay : format.ShowAs == ShowAs.Text ? "Drag a group or reading to move it" : format.IsFree ? "Drag a tile, or its side or corner" : "Drag its tiles to move them";
             _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar && !IsNew);
             if (ShowsGroups) Groups.Refresh();

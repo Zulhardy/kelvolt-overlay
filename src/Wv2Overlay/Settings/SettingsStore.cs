@@ -142,6 +142,7 @@ namespace Wv2Overlay.Settings
                 Alerts = s.Alerts?.Clean(),
                 CloseWaitSeconds = Math.Clamp(s.CloseWaitSeconds, OverlaySettings.MinCloseWait, OverlaySettings.MaxCloseWait),
                 LockWhenDone = Enum.IsDefined(typeof(LockWhenDone), s.LockWhenDone) ? s.LockWhenDone : LockWhenDone.Ask,
+                AtSide = Enum.IsDefined(typeof(SideColumn), s.AtSide) ? s.AtSide : SideColumn.Ask,
                 GraphMotion = Enum.IsDefined(typeof(GraphMotion), s.GraphMotion) ? s.GraphMotion : GraphMotion.Balanced,
                 MenuColours = Enum.IsDefined(typeof(MenuColours), s.MenuColours) ? s.MenuColours : MenuColours.SameAsWindows,
                 Look = Enum.IsDefined(typeof(BoxLook), s.Look) ? s.Look : BoxLook.Flat,

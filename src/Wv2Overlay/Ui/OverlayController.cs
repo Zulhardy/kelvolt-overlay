@@ -134,6 +134,8 @@ namespace Wv2Overlay.Ui
             _window.CloseWait = TimeSpan.FromSeconds(initial.CloseWaitSeconds);
             _vm.HotSpotProvider = _hotSpot;
             _vm.PinSource = initial.PinSource;
+            _vm.Custom.AtSide = initial.AtSide;
+            _vm.Custom.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CustomLayoutViewModel.AtSide)) SaveNow(); };
             _firstRunPending = initial.FirstRunPending;
             _startedWith = _vm.Custom.ActiveIndex;
             _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.PinSource)) SaveNow(); };
@@ -514,7 +516,7 @@ namespace Wv2Overlay.Ui
             LockWhenDone: _lockWhenDone, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
             HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates,
             GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
-            PinSource: _vm.PinSource, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending); }
+            PinSource: _vm.PinSource, AtSide: _vm.Custom.AtSide, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending); }
 
         public void SaveNow()
         {

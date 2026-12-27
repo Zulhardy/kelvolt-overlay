@@ -102,6 +102,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Whether the text and bars fade along with the tile; null follows the setting for all tiles.</summary>
         public bool? Fade { get => _fade; set => Set(ref _fade, value); }
 
+        /// <summary>What its overlay was before it became a column at the side of the screen; null otherwise.</summary>
+        public LayoutShape? ColumnFrom { get; set; }
+
         /// <summary>S, M or L: the box's own size (a Column draws every box at the column's width, but this is still what the menu changes).</summary>
         public string SizeText => SizeClass >= ComponentCatalog.Columns ? "L" : SizeClass >= 6 ? "M" : "S";
 
@@ -461,6 +464,7 @@ namespace Wv2Overlay.Ui
         public void SetShape(int piece, LayoutShape value)
         {
             if (piece < 0 || piece >= PieceCount) return;
+            EndSwitch(piece);      // chosen by hand: that stays
             if (PieceCount == 1) { Shape = value; return; }
             if (FormatOf(piece).Shape == value) return;
             var own = OwnOf(piece) with { Shape = value };
@@ -481,6 +485,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Arranges every overlay like this. A text the user arranged by hand arranges itself again; a bar has nothing to choose, and keeps its own.</summary>
         public void ArrangeAll(LayoutShape value)
         {
+            foreach (var tile in AllTiles()) tile.ColumnFrom = null;
             for (int p = 0; p < PieceCount; p++) if (FormatOf(p).ShowAs == ShowAs.Text) ResetArrangement(p);
             ChangeAll(_global with { Shape = value }, o => o with { Shape = null });
         }
@@ -590,6 +595,7 @@ namespace Wv2Overlay.Ui
             get => Usual.Shape;
             set
             {
+                foreach (var tile in AllTiles()) tile.ColumnFrom = null;
                 if (Shape == value) return;
                 Change(_global with { Shape = value, ShowAs = value == LayoutShape.Free ? ShowAs.Tiles : ShowAs });
             }
@@ -1169,12 +1175,13 @@ namespace Wv2Overlay.Ui
                 PieceCount > 1 ? SavedPlaces() : Usual.IsFree ? new[] { new LayoutPiece(0, 0) } : null, Usual.FreeTiles, ShowsPieces ? null : Home);
         }
 
-        private LayoutItem ToItem(CustomItemViewModel t, (Size Size, Vector[] Offsets) area) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t, area), t.Swapped, t.Fade, t.Piece, t.Row, t.Line, null, t.Cell?.Row, t.Cell?.Column);
+        private LayoutItem ToItem(CustomItemViewModel t, (Size Size, Vector[] Offsets) area) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t, area), t.Swapped, t.Fade, t.Piece, t.Row, t.Line, null, t.Cell?.Row, t.Cell?.Column, t.ColumnFrom);
 
         private CustomItemViewModel FromItem(LayoutItem item, Size area)
         {
             var tile = NewItem(ComponentCatalog.Find(item.Id)!, item.Span, item.Opacity, item.Chosen, item.Swapped);
             tile.Fade = item.Fade;
+            tile.ColumnFrom = item.ColumnFrom;
             tile.Piece = item.Piece;
             (tile.Row, tile.Line, tile.Cell) = (item.Row, item.Line, item.GridRow is { } row && item.GridColumn is { } column ? new GridCell(row, column) : null);
             if (item.Box is FreeBox b && area.Width > 0 && area.Height > 0) tile.Free = new Rect(b.X * area.Width, b.Y * area.Height, b.W * area.Width, b.H * area.Height);

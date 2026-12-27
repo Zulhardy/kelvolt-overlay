@@ -18,7 +18,23 @@ namespace Wv2Overlay.Ui
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         }
 
-        private void OnYes(object sender, RoutedEventArgs e) { Close(); _yes(); }
-        private void OnNo(object sender, RoutedEventArgs e) => Close();
+        private Action<bool>? _remember;
+
+        /// <summary>Adds "Do not ask again"; ticked, the answer is handed on to be kept.</summary>
+        public void OfferToRemember(Action<bool> remember)
+        {
+            _remember = remember;
+            DoNotAskBox.Visibility = Visibility.Visible;
+        }
+
+        private void Answer(bool yes)
+        {
+            Close();
+            if (DoNotAskBox.IsChecked == true) _remember?.Invoke(yes);
+            if (yes) _yes();
+        }
+
+        private void OnYes(object sender, RoutedEventArgs e) => Answer(true);
+        private void OnNo(object sender, RoutedEventArgs e) => Answer(false);
     }
 }

@@ -7,7 +7,8 @@ namespace Wv2Overlay.Settings
     /// <summary>One component in the Custom layout: its catalogue id and how many of the 12 columns it spans.</summary>
     /// <summary>Opacity is the box-background override for this component (0..1); null follows the global Box opacity. Fade says whether its text and bars fade along; null follows the global switch. Piece is the number of the separate piece it is in (see <see cref="LayoutPieces"/>). GridRow and GridColumn are the place the user gave it in a Grid; null when it follows the tile before it. Cell is the same in one number, row * 12 + column, and only read: it is from before a Grid could be wider.</summary>
     /// <summary>Alt is the second design of a box (kept so older settings files and versions still read); Variant is the design's position when a box offers three (0 = first).</summary>
-    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null, bool Swapped = false, bool? Fade = null, int Piece = 0, int? Row = null, int Line = 0, int? Cell = null, int? GridRow = null, int? GridColumn = null)
+    public sealed record LayoutItem(string Id, int Span, double? Opacity = null, bool Alt = false, int Variant = 0, FreeBox? Box = null, bool Swapped = false, bool? Fade = null, int Piece = 0, int? Row = null, int Line = 0, int? Cell = null, int? GridRow = null, int? GridColumn = null,
+        LayoutShape? ColumnFrom = null)      // what its overlay was before it became a column at the side of the screen
     {
         /// <summary>The design position this item asks for: Variant, or 1 when only the older Alt flag is set.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -190,7 +191,7 @@ namespace Wv2Overlay.Settings
                 double? opacity = item.Opacity is double o && !double.IsNaN(o) && !double.IsInfinity(o) ? Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, o)) : null;
                 var at = CleanPlace(item);
                 items.Add(new LayoutItem(item.Id, Math.Min(Columns, Math.Max(1, item.Span)), opacity, item.Chosen == 1, item.Chosen, CleanBox(item.Box), item.Swapped, item.Fade, item.Piece, item.Row is { } row ? Math.Clamp(row, 0, 99) : null, Math.Clamp(item.Line, 0, 99),
-                    null, at?.Row, at?.Column));
+                    null, at?.Row, at?.Column, item.ColumnFrom is { } was && Enum.IsDefined(was) ? was : null));
             }
             return items;
         }

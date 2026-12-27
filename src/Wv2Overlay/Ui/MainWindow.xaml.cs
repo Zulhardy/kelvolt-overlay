@@ -870,6 +870,7 @@ namespace Wv2Overlay.Ui
             StayHere();
             BeforeDrag = Custom.ToSettings();
             _dragEdge = edge;
+            if (edge == ResizeEdge.Move) _stood = PlacementMath.IsAtSide(ShownBounds, PlacementMath.PickArea(ShownBounds, WorkAreasDip()));
             _dragStartRect = WithoutRoom;
             _dragStartMouse = Pointer();
             if (_inPieces) Pieces.StartSizing(this, ArmOf(source, edge));

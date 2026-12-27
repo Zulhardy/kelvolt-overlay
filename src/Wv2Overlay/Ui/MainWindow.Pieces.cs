@@ -395,20 +395,43 @@ namespace Wv2Overlay.Ui
         /// <summary>The window was dragged to another place.</summary>
         public void EndMove() { if (PutDown()) Pieces.AskForColumn(this, Pointer()); }
 
-        /// <summary>The same without the question. Returns whether to ask it: a Grid came to the left or right side of the screen, and stays a Grid until the user says yes.</summary>
+        private bool _stood;      // at the left or right side when the drag began, or after the last one
+
+        /// <summary>The same without the question. Returns whether to ask it: tiles beside each other came to the left or right side of the screen, and stay so until the user says yes.</summary>
         private bool PutDown()
         {
-            if (!Custom.ShowsPieces) return false;
-            var was = Custom.PlaceOf(Piece);
             var at = ShownBounds;
-            if (Custom.HasPlace(Piece) && Math.Abs(at.Left - was.Left) < 1 && Math.Abs(at.Top - was.Top) < 1) return false;      // only clicked
             var areas = WorkAreasDip();
             (Rect, bool) SideOf(Rect r) { var area = PlacementMath.PickArea(r, areas); return (area, r.Left - area.Left < area.Right - r.Right); }
+            bool stands = PlacementMath.IsAtSide(at, SideOf(at).Item1);
+            if (!Custom.ShowsPieces)
+            {
+                bool along = _stood && stands;
+                _stood = stands;
+                return SideMoved(stands, along);
+            }
+            var was = Custom.PlaceOf(Piece);
+            if (Custom.HasPlace(Piece) && Math.Abs(at.Left - was.Left) < 1 && Math.Abs(at.Top - was.Top) < 1) return false;      // only clicked
             var place = (was with { Left = at.Left, Top = at.Top, StaysGrid = false }).At(at, SideOf(at).Item1);
             bool same = was.Stands && place.Stands && SideOf(at) == SideOf(new Rect(was.Left, was.Top, at.Width, at.Height));      // moved along the side
-            bool asks = place.Stands && !same && Custom.AsksForColumn(Piece);
-            SetPlace(place with { StaysGrid = asks || same && was.StaysGrid });
+            if (!Custom.StacksByPlace(Piece))
+            {
+                SetPlace(place);
+                return SideMoved(place.Stands, same);
+            }
+            bool turns = place.Stands && !same && Custom.AsksForColumn(Piece);
+            bool asks = turns && Custom.AtSide == SideColumn.Ask;
+            SetPlace(place with { StaysGrid = asks || turns && Custom.AtSide == SideColumn.Stay || same && was.StaysGrid });
             return asks;
+        }
+
+        /// <summary>A Row, a Freeform or a Grid on its own changes its arrangement at a side, and back away from it.</summary>
+        private bool SideMoved(bool stands, bool along)
+        {
+            if (!stands) { Custom.SwitchBack(Piece); return false; }
+            if (along || !Custom.AsksForColumn(Piece)) return false;
+            if (Custom.AtSide == SideColumn.Column) Pieces.MakeColumn(this);
+            return Custom.AtSide == SideColumn.Ask;
         }
 
         internal Rect Bounds => new Rect(Left, Top, ActualWidth, ActualHeight);

@@ -269,10 +269,30 @@ namespace Wv2Overlay.Ui
             }), new[] { onto.Bounds, moved.Bounds }, pointer);
         }
 
-        /// <summary>Asks whether a Grid that was let go at the left or right side of the screen becomes a column. Until the answer it stays a Grid.</summary>
-        internal void AskForColumn(MainWindow moved, Point pointer) =>
-            Ask(new OverlayQuestionWindow("Switch to Column", "Switch to Column?",
-                "Yes puts the tiles below each other. Move the overlay away from the side and the grid comes back. No keeps the grid.", () => _custom.SwitchToColumn(moved.Piece)), new[] { moved.Bounds }, pointer);
+        /// <summary>Asks whether tiles that were let go at the left or right side of the screen become a column. Until the answer they stay as they are.</summary>
+        internal void AskForColumn(MainWindow moved, Point pointer)
+        {
+            var question = new OverlayQuestionWindow("Switch to Column", "Switch to Column?",
+                "Yes puts the tiles below each other. Move the overlay away from the side and they are as before. No leaves them.", () => MakeColumn(moved));
+            question.OfferToRemember(yes => _custom.AtSide = yes ? SideColumn.Column : SideColumn.Stay);
+            Ask(question, new[] { moved.Bounds }, pointer);
+        }
+
+        /// <summary>The overlay stays against its side while it becomes narrower.</summary>
+        internal void MakeColumn(MainWindow moved)
+        {
+            int piece = moved.Piece;
+            var area = PlacementMath.PickArea(moved.Bounds, MainWindow.WorkAreasDip());
+            bool left = moved.ShownBounds.Left - area.Left < area.Right - moved.ShownBounds.Right;
+            _custom.SwitchToColumn(piece);
+            var now = _custom.ShowsPieces ? Windows.FirstOrDefault(w => w.Piece == piece) : _first;      // the last one of Freeform gives way to the first window
+            if (now == null) return;
+            now.UpdateLayout();
+            double by = left ? area.Left - now.ShownBounds.Left : area.Right - now.ShownBounds.Right;
+            if (Math.Abs(by) < 0.5) return;
+            now.Left += by;
+            if (_custom.ShowsPieces) _custom.SetPlace(piece, _custom.PlaceOf(piece) with { Left = now.ShownBounds.Left });
+        }
 
         /// <summary>Asks near the pointer. The question goes away by itself when the overlays change meanwhile.</summary>
         private void Ask(OverlayQuestionWindow question, IReadOnlyList<Rect> clearOf, Point pointer)
