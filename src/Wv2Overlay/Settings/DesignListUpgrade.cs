@@ -6,7 +6,7 @@ namespace Wv2Overlay.Settings
 {
     /// <summary>
     /// A box's saved design is its position in the list the arrows step through, so taking a design out of that list moves the ones after it.
-    /// Each step moves the positions on by one list. The last leaves the lists for each size (<see cref="OldBoxDesigns"/>) for the one list there is now.
+    /// Each step moves the positions on by one list. Step 6 leaves the lists for each size (<see cref="OldBoxDesigns"/>) for one list, and step 7 gives each reading its own.
     /// </summary>
     public static class DesignListUpgrade
     {
@@ -21,7 +21,8 @@ namespace Wv2Overlay.Settings
                 if (from < 3) layout = MoveMedium(layout);
                 if (from < 4) layout = MoveLarge(layout);
                 if (from is 3 or 4) layout = MovePins(layout, from);       // the steps above already count in the lists of step 5
-                return ToOneList(layout);
+                if (from < 6) layout = ToOneList(layout);
+                return ToOwnLists(layout);
             }
             return s with
             {
@@ -69,10 +70,35 @@ namespace Wv2Overlay.Settings
         private static CustomLayoutSettings ToOneList(CustomLayoutSettings layout) =>
             Move(layout, Newest) with { BarOff = layout.BarOff?.Select(i => Newest(i, i.Span)).ToArray() };
 
+        /// <summary>Step 6 to 7: each reading has the designs its data suits. A tile keeps its design, or gets what takes its place.</summary>
+        private static CustomLayoutSettings ToOwnLists(CustomLayoutSettings layout) =>
+            Move(layout, Own) with { BarOff = layout.BarOff?.Select(i => Own(i, i.Span)).ToArray() };
+
+        private static LayoutItem Own(LayoutItem item, int shown)
+        {
+            var before = ListSix(item.Id);
+            var design = BoxDesigns.Offered(item.Id, before[Math.Clamp(item.Chosen, 0, before.Length - 1)]);
+            return At(item, Array.IndexOf(BoxDesigns.Options(item.Id), design));
+        }
+
+        /// <summary>The designs of list 6, one list of fifteen for every reading, after those that only one reading has.</summary>
+        private static TileDesign[] ListSix(string id)
+        {
+            var shared = Enum.GetValues<TileDesign>().Where(d => d <= TileDesign.BehindTheNumber);
+            return id switch
+            {
+                "pins" => shared.Prepend(TileDesign.OriginalPins).ToArray(),
+                "pinImbalance" => new[] { TileDesign.Balance, TileDesign.Spread, TileDesign.Ribbon }.Concat(shared).ToArray(),
+                "gpuFan" => shared.Prepend(TileDesign.SpinningFan).ToArray(),
+                "checks" => new[] { TileDesign.Checks },
+                _ => shared.ToArray(),
+            };
+        }
+
         private static LayoutItem Newest(LayoutItem item, int shown)
         {
             var old = OldBoxDesigns.For(item.Id, shown, item.Chosen);
-            return At(item, Math.Max(0, Array.IndexOf(BoxDesigns.Options(item.Id), OldBoxDesigns.Map(old)))) with { Swapped = item.Swapped && OldBoxDesigns.CouldSwap(old) };
+            return At(item, Math.Max(0, Array.IndexOf(ListSix(item.Id), OldBoxDesigns.Map(old)))) with { Swapped = item.Swapped && OldBoxDesigns.CouldSwap(old) };
         }
 
         /// <summary>The pins as six filled tiles, which Medium and Large still offer.</summary>

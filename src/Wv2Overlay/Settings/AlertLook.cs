@@ -19,8 +19,10 @@ namespace Wv2Overlay.Settings
         [System.Text.Json.Serialization.JsonIgnore]
         public int Span => Shape switch { AlertShape.Large => ComponentCatalog.Columns, AlertShape.Medium => 6, _ => ComponentCatalog.Small };
 
-        /// <summary>The design's position among those the reading has; the first when it does not have it.</summary>
-        public int Variant(string id) => IsTile && Design != null ? Math.Max(0, Array.FindIndex(BoxDesigns.Options(id), d => d.ToString() == Design || d == OldBoxDesigns.Named(Design))) : 0;
+        /// <summary>The design's position among those the reading has; that of the one which takes its place when the reading does not have it, else the first.</summary>
+        public int Variant(string id) => IsTile && Saved is { } design ? Array.IndexOf(BoxDesigns.Options(id), BoxDesigns.Offered(id, design)) : 0;
+
+        private TileDesign? Saved => Enum.TryParse(Design, out TileDesign design) && Enum.IsDefined(design) && design.ToString() == Design ? design : OldBoxDesigns.Named(Design);
 
         /// <summary>The same look with a design this reading has; null for a shape that does not exist.</summary>
         public AlertLook? For(string id) => !Enum.IsDefined(Shape) ? null
