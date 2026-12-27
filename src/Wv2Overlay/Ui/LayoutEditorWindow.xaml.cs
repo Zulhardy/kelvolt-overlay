@@ -49,7 +49,7 @@ namespace Wv2Overlay.Ui
             AddStartButtons();
             Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
             MinHeight = Math.Min(600, Height);
-            StateChanged += (_, __) => { if (WindowState != WindowState.Minimized) _shownAs = WindowState; };
+            StateChanged += (_, __) => { if (WindowState != WindowState.Minimized) _shownAs = WindowState; SyncSpot(); };
             _savedTimer.Tick += (_, __) => HideSaved();
             Closed += (_, __) => _savedTimer.Stop();
             _letGoTimer.Tick += (_, __) => PlayWhenLetGo();
@@ -614,7 +614,7 @@ namespace Wv2Overlay.Ui
 
         private void SyncSpot()
         {
-            bool wanted = IsVisible && Page == SettingsPage.Alerts && _overlay is { Alerts: { On: true, Place: Settings.AlertPlace.Own } a } && a.Show != Settings.AlertShow.Everything;
+            bool wanted = IsVisible && WindowState != WindowState.Minimized && Page == SettingsPage.Alerts && _overlay is { Alerts: { On: true, Place: Settings.AlertPlace.Own } a } && a.Show != Settings.AlertShow.Everything;
             if (!wanted) { SpotMarker?.Close(); SpotMarker = null; return; }
             if (SpotMarker != null) return;
             var marker = SpotMarker = new AlertSpotWindow { Owner = this };   // stays in front of this window
@@ -791,6 +791,7 @@ namespace Wv2Overlay.Ui
 
         private T Answer<T>(Func<T> question)
         {
+            if (WindowState == WindowState.Minimized) BringUp();      // a question nobody can see would look like a hang
             Asking = true;
             try { return question(); }
             finally

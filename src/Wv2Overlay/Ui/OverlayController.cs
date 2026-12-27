@@ -524,6 +524,11 @@ namespace Wv2Overlay.Ui
             TellAlertScreen();
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, this, page);
             editor.OverlayWanted += KeepShown;
+            editor.StateChanged += (_, __) =>      // minimized, it is as if it were closed: the overlay is not held on screen
+            {
+                if (editor.WindowState == System.Windows.WindowState.Minimized) LetGo();
+                else if (!LayoutEditorWindow.OnlyRead(editor.Page)) KeepShown();
+            };
             editor.ReadingsWanted += OpenReadings;
             editor.Sources.ChooseHotSpot = SetHotSpot;
             editor.Sources.UndoFpsSetup = UndoFpsSetup;
