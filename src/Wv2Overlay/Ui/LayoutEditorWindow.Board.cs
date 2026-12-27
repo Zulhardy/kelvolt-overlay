@@ -38,8 +38,11 @@ namespace Wv2Overlay.Ui
         /// <summary>The screens of a first start, or of a new name, over the window; null otherwise.</summary>
         public FirstRunView? FirstRun { get; private set; }
 
-        /// <summary>The first start: closing asks nothing, since that skips it.</summary>
+        /// <summary>The first start: closing skips it, and asks only if something was built.</summary>
         public bool Welcoming { get; set; }
+
+        /// <summary>The app is quitting in the first start, which comes again: nothing is asked.</summary>
+        public bool Quitting { get; set; }
 
         internal void ShowFirstRun(FirstRunView view)
         {

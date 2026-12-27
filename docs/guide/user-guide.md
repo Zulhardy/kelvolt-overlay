@@ -61,7 +61,7 @@ A layout is a set of readings with their order, sizes and names. Three come with
 
 The first time KelVolt starts, it opens its window and offers **Create overlay** or **Load overlay**. **Create overlay** asks for a name
 and opens an empty board; **Load overlay** opens the board with the three layouts in the list. Nothing is on the screen until you click
-**Save and deploy**. **Skip**, or closing the window, shows **WireView Pro 2** if a WireView is found within a few seconds, otherwise **Gaming**.
+**Save and deploy**. If you close the window after adding readings, it asks whether to save them. **Skip**, or closing an empty one, shows **WireView Pro 2** if a WireView is found within a few seconds, otherwise **Gaming**.
 
 - **Gaming:** FPS with 1% low and a frame-time graph, graphics card load, temperature and power, processor load, and memory, on one line.
 - **WireView Pro 2:** the six pin currents, above total power, total current, average voltage and imbalance.

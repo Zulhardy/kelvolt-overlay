@@ -255,6 +255,7 @@ namespace Wv2Overlay.Ui
             }
             if (WaitsForAnswer()) { _editor!.WhenAnswered(Quit); return; }
             _quitting = true;   // a welcome that is not over comes again at the next start
+            if (_firstRunPending && _editor != null) _editor.Quitting = true;      // nothing to ask: it all starts again
             _editor?.Close();   // asks about unsaved changes first; the windows it shows again must still be there
             if (_editor != null) { _quitting = false; return; }      // Cancel
             _menus.Close();
@@ -609,6 +610,7 @@ namespace Wv2Overlay.Ui
         public void BeginFirstRun()
         {
             Withhold();
+            _window.ResetSize();      // what is made here starts at its own size, not the small one the window opened with
             OpenSettings(SettingsPage.Overlays);
             var editor = _editor!;
             editor.Welcoming = true;
@@ -1143,13 +1145,16 @@ namespace Wv2Overlay.Ui
         /// </summary>
         public void WatchFirstStart(TimeSpan wait)
         {
+            void Take()
+            {
+                SetCustomLayout(Presets.All.ToList().FindIndex(p => p.Preset == Presets.WireView));
+                _window.ResetSize();
+            }
+            if (_vm.WireViewConnected) { Take(); return; }      // connected before anyone was watching
             var timer = new DispatcherTimer { Interval = wait };
             void Look(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
             {
-                if (e.PropertyName != nameof(OverlayViewModel.WireViewConnected) || !_vm.WireViewConnected) return;
-                int preset = Presets.All.ToList().FindIndex(p => p.Preset == Presets.WireView);
-                SetCustomLayout(preset);
-                _window.ResetSize();
+                if (e.PropertyName == nameof(OverlayViewModel.WireViewConnected) && _vm.WireViewConnected) Take();
             }
             _endFirstStart = () => { timer.Stop(); _vm.PropertyChanged -= Look; _endFirstStart = null; };
             timer.Tick += (_, __) => _endFirstStart?.Invoke();

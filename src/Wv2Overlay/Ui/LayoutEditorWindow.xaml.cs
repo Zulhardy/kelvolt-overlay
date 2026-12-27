@@ -99,7 +99,7 @@ namespace Wv2Overlay.Ui
                 _options.Changed += SyncOptions;
                 Closed += (_, __) => _options.Changed -= SyncOptions;
             }
-            Closing += (_, e) => { CommitNames(); if (!Welcoming && !SaveOrDiscard(leaving: true)) e.Cancel = true; };
+            Closing += (_, e) => { CommitNames(); if (!Quitting && !(Welcoming && _vm.AllTiles().Count == 0) && !SaveOrDiscard(leaving: true)) e.Cancel = true; };
             Closed += (_, __) => { _vm.Changed -= Sync; _vm.EndEdit(); };
             ShowUsage();
             ShowPage(page);
@@ -674,6 +674,7 @@ namespace Wv2Overlay.Ui
             CompactLine.Visibility = Enumerable.Range(0, _vm.PieceCount).Any(p => _vm.FormatOf(p) is { ShowAs: not ShowAs.Bar, IsFree: false }) ? Visibility.Visible : Visibility.Collapsed;
             HintText.Text = "Click a square to set up that overlay. A plus starts another one.";
             SyncBoard();
+            if (_options != null && !OverlayNameBox.IsKeyboardFocused) OverlayNameBox.Text = _options.OverlayName;      // it follows the layout
             bool unsaved = _vm.HasUnsavedChanges;
             UnsavedText.Text = $"\u201C{_vm.ActiveName}\u201D has unsaved changes";
             UnsavedTools.Visibility = unsaved ? Visibility.Visible : Visibility.Collapsed;
@@ -817,6 +818,7 @@ namespace Wv2Overlay.Ui
         private void CommitNames()
         {
             WatchList.Commit();
+            Column?.Commit();
             if (System.Windows.Input.FocusManager.GetFocusedElement(this) is not TextBox box) return;
             if (box == NameBox) EndRename(keep: true);
             else if (box == OverlayNameBox) CommitOverlayName();

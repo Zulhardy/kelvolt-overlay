@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-27 — Found in review of the first run, before release
+
+- A first overlay came out at about two thirds of its size: it kept the scale of the small window the app opened with.
+- **Skip** did not show **WireView Pro 2** when the WireView was already connected.
+- The **Overlay name** box kept the old layout's name after switching, and leaving it could give that name to every layout.
+- Closing the window on the board in the first start threw away what was built without asking.
+- A reading name still being typed beside the board was lost, without a question, when the window was closed.
+
 ## 2026-12-27 — Found in review of the new reading designs, before release
 
 - **History strip** no longer drops a short peak past a limit: each cell shows the worst of its time, not one sample.

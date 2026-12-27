@@ -3,7 +3,7 @@
 ## 2026-12-27 — First run and the board
 
 ### Added
-- A first start: a splash, then **Create overlay** or **Load overlay**. Creating asks for a name and opens an empty board. **Skip**, or closing the window, shows the ready-made overlay as before.
+- A first start: a splash, then **Create overlay** or **Load overlay**. Creating asks for a name and opens an empty board. **Skip**, or closing the window, shows the ready-made overlay as before; closing after adding readings asks first.
 - The **Overlays** page is a board of four squares, one for each overlay of the layout, with a small picture of each. A click opens that overlay's menu beside it.
 - **Save and deploy** shows the overlays. A new one comes to the middle of the screen with "Drag it where you want it".
 - **Reset** empties the board, after asking.
