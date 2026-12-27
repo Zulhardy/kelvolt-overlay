@@ -79,7 +79,7 @@ Right-click the overlay and choose **Settings**, or click the gear. The **Overla
 - **+ Create**, under the list, asks for a name and starts an empty layout.
 - Below it is the **board**: four squares, one for each overlay the layout can have, each with a small picture of it. Click a square to open its menu beside the board. A **+** starts another overlay.
 - While the layout has no readings, **Start from a ready-made one** offers **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
-- **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, ready to be dragged where you want it. **Reset** beside it empties the board, after asking.
+- **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, and a small moving picture shows how to move it: rest the pointer on it while two sparks close in, a bar appears, drag the bar. **Reset** beside it empties the board, after asking; **Undo** brings it back.
 
 ![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](../images/overlay-custom.png)
 
@@ -112,6 +112,7 @@ To take a reading off a layout with the keyboard, click the wrench beside the ov
 
 - In Settings, changes to a layout are a preview until you press **Save**, or **Save and deploy** on the **Overlays** page, at the bottom. **Undo** drops the changes made since you last saved.
 - **Done**, closing the window, switching layouts, **+ Create**, **Duplicate** and quitting the app all ask first if anything is unsaved. **Cancel** goes back.
+- The questions before removing an overlay, resetting the board and combining two overlays have **Do not ask again**. To have them asked again, or to switch the moving picture off, use **Tips and questions** in the **Controls** menu.
 - If the overlay is unlocked, **Done** also asks whether to lock it. Tick **Do not ask again** to keep your answer; **When I click Done** in the **Controls** menu changes it later.
 - **Delete** takes effect at once, after asking.
 - Everything else, such as **Appearance** and **Controls**, is saved as you change it.

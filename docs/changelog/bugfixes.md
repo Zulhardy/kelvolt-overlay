@@ -1,5 +1,13 @@
 # Bug fixes
 
+## 2026-12-28 — Found while testing the first run
+
+### Fixed
+- **Save and deploy** opened the menu of a **Freeform** overlay by itself.
+- The words **Do not ask again** in **Switch to Column?** were black on the dark box.
+- The **Connector** list looked pickable with only one device; its words are now grey.
+- The number and bin of an overlay could stand in the middle of a **Freeform** overlay instead of outside its edge.
+
 ## 2026-12-27 — Found in review of the first run, before release
 
 - A **Global setting** link moved the KelVolt window across the screen.

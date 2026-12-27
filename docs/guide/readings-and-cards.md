@@ -57,7 +57,7 @@ KelVolt never tries the pin sensor of a card that is not on the list, and it onl
 
 ## Without a WireView
 
-With no WireView and no card with pin sensors, the status says **No pin source**. The same happens when a WireView is unplugged, unsupported or has its USB lock blocked.
+With no WireView and no card with pin sensors, the status says **No pin source**. The same happens when a WireView is unplugged, unsupported or has its USB lock blocked. The list of readings then says what is needed: Total Power, Total Current and Average Voltage need GPU-Z, HWiNFO64 or AIDA64 running; Pins, Pin Max and Imbalance need a WireView or a card with pin sensors. The **Controls** menu in Settings has a download link for each program.
 
 - **Total Power**, **Total Current** and **Average Voltage** then come from the graphics card's 16-pin readings, through GPU-Z, HWiNFO64 or AIDA64. Each says so, for example **via GPU-Z**. [Pick the tool](#hot-spot-temp) as for Hot Spot Temp.
 - Pins, Pin Max, Imbalance and the WireView's temperatures show "—".

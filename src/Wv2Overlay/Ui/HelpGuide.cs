@@ -128,7 +128,7 @@ namespace Wv2Overlay.Ui
                     "Right-click the overlay and choose **Hide overlay 2**, or whichever number it has. It goes away and keeps its place.",
                     "To bring it back, right-click another overlay, or the icon near the clock, and choose **Show overlay 2**.",
                     "To take it out of the layout, right-click it and choose **Remove overlay 2**. Its readings go with it, so KelVolt asks first.",
-                }, "**Undo** in the box that follows puts a removed overlay back. **Hide** and **Remove** are also at the top of the menu of an overlay. A hidden overlay shows faintly while its own settings are open. The last one on screen stays on; **Hide all overlays** hides that one too. With **Alert mode** on, the readings of a hidden overlay can still set off an alert.", Words: "delete dismiss close show again bring back missing gone"),
+                }, "**Undo** in the box that follows puts a removed overlay back. Tick **Do not ask again** to skip that question; **Tips and questions** in the **Controls** menu brings it back. **Hide** and **Remove** are also at the top of the menu of an overlay. A hidden overlay shows faintly while its own settings are open. The last one on screen stays on; **Hide all overlays** hides that one too. With **Alert mode** on, the readings of a hidden overlay can still set off an alert.", Words: "delete dismiss close show again bring back missing gone"),
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
                     "At the first start, click **Create overlay**, name it and switch on the readings you want. **Load overlay** has ready ones.",
@@ -174,7 +174,7 @@ namespace Wv2Overlay.Ui
                     "Check that the USB cable is firmly connected to the WireView.",
                     "Try another USB port or cable.",
                     "Unplug the cable, wait a few seconds and plug it back in.",
-                }, "Some graphics cards have pin sensors of their own: open the **Controls** menu and click **Which cards work?** under **Where readings come from**. Neither? Total Power, Total Current and Average Voltage can come from GPU-Z, HWiNFO64 or AIDA64: pick yours beside **GPU tool** in the same place. “Unsupported device” means it is not a WireView this app knows.", Page: SettingsPage.Controls, Words: "WVP2 not detected USB connected"),
+                }, "Some graphics cards have pin sensors of their own: open the **Controls** menu and click **Which cards work?** under **Where readings come from**. Neither? Total Power, Total Current and Average Voltage can come from GPU-Z, HWiNFO64 or AIDA64: pick yours beside **GPU tool** in the same place, where there is also a download link for each. “Unsupported device” means it is not a WireView this app knows.", Page: SettingsPage.Controls, Words: "WVP2 not detected USB connected"),
                 new HelpTopic("I can't see the overlay", new[]
                 {
                     "Press {show}, or click the app's icon in the apps tray near the Windows clock.",

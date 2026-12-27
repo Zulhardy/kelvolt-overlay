@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-28 — Sparks, questions and fixes
+
+### Added
+- While you rest the pointer on an overlay, a blue and a pink spark close in around it and flash as the bar appears. The move picture shows the same.
+- **Do not ask again** on the questions before removing an overlay, resetting the board and combining two overlays. **Tips and questions** in the **Controls** menu brings them back and can switch the move picture off.
+- Download links for GPU-Z, HWiNFO64 and AIDA64 in the **Controls** menu.
+
+### Changed
+- With no WireView or pin sensors, the list of readings says which readings need one of those programs, and which need a WireView or a supported card.
+- The move picture shows only for a new layout.
+
 ## 2026-12-28 — The move hint, the connector and columns
 
 ### Added
