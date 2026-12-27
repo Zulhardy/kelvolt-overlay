@@ -42,6 +42,9 @@ namespace Wv2Overlay.Ui
         /// <summary>The button of a topic about the readings of an overlay.</summary>
         public event Action? ReadingsWanted;
 
+        /// <summary>Show me was clicked on a topic that has a lesson.</summary>
+        public event Action<Lesson>? LessonWanted;
+
         /// <summary>The topics to pick from now, as buttons whose Tag is the topic.</summary>
         public IReadOnlyList<ButtonBase> Shown => _shown;
 
@@ -160,6 +163,7 @@ namespace Wv2Overlay.Ui
             PictureHost.Child = Picture;
             PlayRow.Visibility = Picture == null ? Visibility.Collapsed : Visibility.Visible;
             PageButton.Visibility = topic.Page == null && !topic.Readings ? Visibility.Collapsed : Visibility.Visible;
+            ShowMeButton.Visibility = topic.Lesson == null ? Visibility.Collapsed : Visibility.Visible;
             PageButton.Content = topic.Readings ? "Open the readings" : $"Open the {topic.Page} menu";
             (StartPage.Visibility, TopicPage.Visibility) = (Visibility.Collapsed, Visibility.Visible);
             WriteSteps();
@@ -204,6 +208,11 @@ namespace Wv2Overlay.Ui
             Playing = !Playing;
             if (Playing) Advance();      // something happens at once
             SetTimer();
+        }
+
+        private void OnShowMe(object sender, RoutedEventArgs e)
+        {
+            if (Topic?.Lesson is { } lesson) LessonWanted?.Invoke(lesson);
         }
 
         private void OnPage(object sender, RoutedEventArgs e) 

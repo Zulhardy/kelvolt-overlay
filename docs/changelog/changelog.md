@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28 — Guided tutorials
+
+### Added
+- After the first **Save and deploy** of a first start, a small card offers three short lessons: **Lock it for your game**, **Change a reading** and **Add a reading**. You do each step on your own overlay; a blue and pink ring marks what to click. It is offered once.
+- **Show me** on the Help topics **Lock it for your game**, **Choose readings** and **Change one reading** starts the same lessons at any time.
+
 ## 2026-12-28 — Sparks, questions and fixes
 
 ### Added

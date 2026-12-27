@@ -13,7 +13,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>Glue between the window, its settings file and the tray icon/menu.</summary>
-    public sealed class OverlayController : IDisposable, IOverlayOptions
+    public sealed partial class OverlayController : IDisposable, IOverlayOptions
     {
         private readonly MainWindow _window;
         private readonly OverlayViewModel _vm;
@@ -592,6 +592,7 @@ namespace Wv2Overlay.Ui
                 else if (!LayoutEditorWindow.OnlyRead(editor.Page)) KeepShown();
             };
             editor.ReadingsWanted += OpenReadings;
+            editor.LessonWanted += lesson => editor.Dispatcher.BeginInvoke(() => StartLesson(lesson, fromHelp: true));      // once the click is over
             editor.Sources.ChooseHotSpot = SetHotSpot;
             editor.Sources.UndoFpsSetup = UndoFpsSetup;
             PlaceEditor();
@@ -697,7 +698,7 @@ namespace Wv2Overlay.Ui
         public void Deploy()
         {
             bool fresh = (Undeployed || _firstRunPending) && !_vm.Custom.PlacedByStart;
-            bool made = Undeployed || _firstRunPending;
+            bool made = Undeployed || _firstRunPending, welcome = _firstRunPending;
             _undeployed = null;
             Release();
             _choice = VisibleChoice.Shown;
@@ -709,6 +710,7 @@ namespace Wv2Overlay.Ui
             _window.UpdateLayout();
             if (made && _teachMove) SayDrag();      // only a new layout needs showing how
             else { _hintTimer?.Stop(); _hint?.Say(null, default); }
+            if (welcome) OfferLessons();
         }
 
         private void Arrange()
@@ -758,6 +760,7 @@ namespace Wv2Overlay.Ui
         private void LetGo()
         {
             if (!_vm.KeepShown) return;   // only Help or About was read
+            if (_lessonHolds) { SaveNow(); return; }      // a lesson keeps the overlay in sight until its card is closed
             if (_vm.Alerts.On) _choice = VisibleChoice.Shown;   // first, so the overlay does not start to fade in between
             _vm.KeepShown = false;
             if (_vm.AlertActive) _countdown.StartLater(_vm.Alerts.PeekSeconds);   // back to waiting after a last look
@@ -772,8 +775,6 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The menu open beside the overlay, for tests.</summary>
         public SideMenus Menus => _menus;
-
-        private static System.Windows.Rect PlaceOf(MainWindow w) => new System.Windows.Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);
 
         /// <summary>A reading was clicked on the screen while the menu of an overlay is open: its own menu opens.</summary>
         private void OpenReading(string id) { if (_vm.Edits(_vm.Custom.PieceOf(id))) OpenReadingSettings(id); }
@@ -1363,6 +1364,7 @@ namespace Wv2Overlay.Ui
         public void Dispose()
         {
             if (_windowsColours != null) { _windowsColours.Changed -= OnWindowsColours; _windowsColours.Dispose(); }
+            EndLessons();
             _menus.Close();
             _hintTimer?.Stop();
             _hint?.Close();

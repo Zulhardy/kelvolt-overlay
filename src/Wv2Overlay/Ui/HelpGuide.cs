@@ -7,7 +7,7 @@ namespace Wv2Overlay.Ui
     /// One question of the guide: its steps in order, an optional note, and the settings page it is about, or the readings in the menu of an overlay. Scene is the moving picture above the steps;
     /// Frames says which frame of it each step shows, when that is not simply the first for the first and so on. Words are what else somebody may search for.
     /// </summary>
-    public sealed record HelpTopic(string Title, string[] Steps, string Note = "", SettingsPage? Page = null, HelpScene Scene = HelpScene.None, int[]? Frames = null, string Words = "", bool Readings = false)
+    public sealed record HelpTopic(string Title, string[] Steps, string Note = "", SettingsPage? Page = null, HelpScene Scene = HelpScene.None, int[]? Frames = null, string Words = "", bool Readings = false, Lesson? Lesson = null)
     {
         public int FrameOf(int step) => Frames?[step] ?? step;
 
@@ -54,7 +54,7 @@ namespace Wv2Overlay.Ui
                     "It turns solid yellow. Your clicks now go to the game.",
                     "Click it again to unlock.",
                 }, "The buttons in the title bar work even while the overlay is locked. To choose whether **Done** asks to lock it, use **When I click Done** in the **Controls** menu.",
-                    SettingsPage.Controls, HelpScene.Lock, Words: "unlock click-through mouse"),
+                    SettingsPage.Controls, HelpScene.Lock, Words: "unlock click-through mouse", Lesson: Lesson.Lock),
                 new HelpTopic("Alerts only", new[]
                 {
                     "Open the **Alerts** menu and switch on **Alert mode**.",
@@ -69,7 +69,7 @@ namespace Wv2Overlay.Ui
                     "What it shows is under **On this overlay**, with the category of each. Switch one off and it lights up in that category. Under **More readings**, click a category to open it, and switch a reading on.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
                 }, "A right-click on the overlay, or on the icon near the clock, has **Readings…** too. With several overlays, each has its own list, and switching on a reading that is in another overlay moves it here. To put a preset back as it was, open the **Overlays** menu in Settings and click **Restore preset**.",
-                    Scene: HelpScene.Readings, Words: "add remove show sensor list", Readings: true),
+                    Scene: HelpScene.Readings, Words: "add remove show sensor list", Readings: true, Lesson: Lesson.AddReading),
                 new HelpTopic("Colours and limits", new[]
                 {
                     "Click the overlay's settings button, then **Readings**, and click the reading's own settings button beside one that is on, or its name.",
@@ -147,7 +147,7 @@ namespace Wv2Overlay.Ui
                     "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
                     "**Look** has its name, size, design and colour, **See-through** how much you see through it, and **Alarm** its **Alarm** switch and its **Warning** and **Critical** numbers.",
                     "Click **Done** to close the menu, or **Undo** to put back what you changed since it opened.",
-                }, "With several overlays, the numbers beside **Overlay** move the reading to another one. While the settings of an overlay are open, you can also just click a reading in it. Names belong to the layout, and the bar shows only new names of the probes.", Words: "rename"),
+                }, "With several overlays, the numbers beside **Overlay** move the reading to another one. While the settings of an overlay are open, you can also just click a reading in it. Names belong to the layout, and the bar shows only new names of the probes.", Words: "rename", Lesson: Lesson.ChangeReading),
                 new HelpTopic("Use the keyboard", new[]
                 {
                     "Press {show} to show or hide the overlay.",

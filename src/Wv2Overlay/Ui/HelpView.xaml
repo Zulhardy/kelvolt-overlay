@@ -29,7 +29,11 @@
                 <TextBlock Text="Click a step to see it." Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"/>
             </DockPanel>
             <StackPanel x:Name="StepHost" Margin="0,4,0,0"/>
-            <Button x:Name="PageButton" x:FieldModifier="public" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Padding="14,5" Margin="0,8,0,4" Click="OnPage"/>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
+                <Button x:Name="ShowMeButton" x:FieldModifier="public" Content="Show me" Style="{StaticResource PrimaryButton}" Padding="14,5" Margin="0,0,8,0"
+                        ToolTip="Closes this window and takes you through it on your own overlay" Click="OnShowMe"/>
+                <Button x:Name="PageButton" x:FieldModifier="public" Style="{StaticResource PrimaryButton}" Padding="14,5" Click="OnPage"/>
+            </StackPanel>
         </StackPanel>
         <Border Style="{StaticResource Line}" Margin="0,14,0,10">
             <DockPanel>
