@@ -36,7 +36,6 @@ namespace Wv2Overlay.Ui
             Piece = piece;
             Pieces = first?.Pieces ?? new PieceSet(this, viewModel.Custom);
             InitializeComponent();
-            Connect(HeaderContent);
             CustomBar.SetUpFpsClicked += () => SetUpFpsRequested?.Invoke();
             SizeChanged += (_, __) => { UpdateScale(); WatchScreens(); EnforceOnScreen(); };
             LocationChanged += (_, __) => { WatchScreens(); EnforceOnScreen(); };
@@ -45,11 +44,10 @@ namespace Wv2Overlay.Ui
             Closed += (_, __) => SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             LocationChanged += (_, __) => (_first ?? this).PlaceChanged?.Invoke();
             SizeChanged += (_, __) => (_first ?? this).PlaceChanged?.Invoke();
+            _headerHidden = true;      // the window has the readings only; the title bar is a window of its own
+            MinHeight = 14;
             if (first != null)
             {
-                _headerHidden = _headerWanted = true;      // the top row is on the first piece
-                HeaderContent.Visibility = Visibility.Collapsed;
-                MinHeight = 14;
                 PanelBrush.Opacity = first.PanelBrush.Opacity;
                 MenuRequested += id => first.MenuRequested?.Invoke(id);
                 ReadingClicked += id => first.ReadingClicked?.Invoke(id);
@@ -97,6 +95,7 @@ namespace Wv2Overlay.Ui
             // a layout with a place of its own was picked; at the start the window is there already
             if (Custom.Home is { } home && home != _shownHome && ActualWidth > 0) PutWhole(new Point(home.Left, home.Top), home.Scale > 0 ? home.Scale : Scale, home.StretchX, home.StretchY);
             _shownHome = Custom.Home;
+            Pieces.PlaceTitle();
         }
 
         /// <summary>The user put or sized the window: a layout with a place of its own remembers that.</summary>
@@ -165,7 +164,7 @@ namespace Wv2Overlay.Ui
             if (!_inPieces)
             {
                 double scale = Math.Min(home.Scale, Math.Min(area.Width / _designWidth, ShapeLayout.ScaleForHeight(area.Height, _designHeight)));
-                PutWhole(PlacementMath.StartPlace(start.Spots[0], new Size(scale * _designWidth, ShapeLayout.WholeHeight(scale, _designHeight)), area) ?? new Point(home.Left, home.Top), scale);
+                PutWhole(PlacementMath.StartPlace(start.Spots[0], new Size(scale * _designWidth, (_designHeight - ShapeLayout.HiddenHeaderSaves) * scale), area) ?? new Point(home.Left, home.Top), scale);
                 KeepHome(begin: true);
                 return;
             }
@@ -217,8 +216,8 @@ namespace Wv2Overlay.Ui
             }
             if (_inPieces) { Pieces.Show(scale); return; }
             var start = WithRoom(saved, (_designWidth - _fullDesign.Width) * scale, (_designHeight - _fullDesign.Height) * scale);
-            Left = start.Left; Top = start.Top; Width = start.Width; Height = start.Height;
             WaitFor(start, scale);
+            PutAt(start, scale);      // the saved size has the title bar's row, which the window has not
         }
 
         /// <summary>What gets saved: the window with the top row showing and with room for everything the layout has.
@@ -288,8 +287,6 @@ namespace Wv2Overlay.Ui
         // ---- The fading top row ------------------------------------------------------------------
 
         private bool _headerHidden;
-        private const double FullMinHeight = 60;
-        private static readonly TimeSpan HeaderFade = TimeSpan.FromMilliseconds(150);
 
         /// <summary>The window's height at a scale, with the title row if it is in the window now.</summary>
         private double HeightAt(double scale) => _headerHidden ? (_designHeight - ShapeLayout.HiddenHeaderSaves) * scale : ShapeLayout.WholeHeight(scale, _designHeight);
@@ -300,7 +297,6 @@ namespace Wv2Overlay.Ui
         /// <summary>A drag or resize is under way, so the top row must not go.</summary>
         public bool IsDragging => _dragEdge != ResizeEdge.None || _tileDrag != null || _draggingBox;
 
-        public double HeaderPixels => Header.ActualHeight;
 
         /// <summary>The window in device pixels, as the pointer is reported.</summary>
         public Rect OnScreenPixels() =>
@@ -331,71 +327,13 @@ namespace Wv2Overlay.Ui
 
         public bool HeaderHidden
         {
-            get => _headerHidden;
-            set
-            {
-                if (_inPieces) { _headerWanted = value; Pieces.ShowTitle(!value); return; }      // a window of its own there
-                if (value == _headerHidden) return;
-                double scale = Scale, saves = ShapeLayout.RowSaves(scale);
-                var shown = ShownBounds;
-                var area = PlacementMath.PickArea(shown, WorkAreasDip());
-                double bottom = shown.Top + Math.Max(shown.Height, FullMinHeight);
-                bool onBottom = Math.Abs(bottom - area.Bottom) < 2;   // an overlay on the bottom edge stays on it
-                _headerHidden = value;
-                _enforcing = true;       // the height and the place are set one at a time
-                try
-                {
-                    HeaderContent.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
-                    Header.Height = HeaderHeight(scale);
-                    if (value)
-                    {
-                        MinHeight = 14;
-                        Height = shown.Height - saves;
-                        if (onBottom) Top = bottom - Height;
-                    }
-                    else
-                    {
-                        Top = shown.Top;
-                        Height = shown.Height;
-                        MinHeight = FullMinHeight;
-                    }
-                    Scale = scale;
-                }
-                finally { _enforcing = false; }
-                EnforceOnScreen();       // with the row it can be taller than the screen, or reach past its edge
-                ShowLostDot();
-            }
+            get => _titleAway;
+            set { _titleAway = value; Pieces.ShowTitle(!value); ShowLostDot(); }
         }
-
-        /// <summary>Hides or brings back the row with a short fade; the window changes height after it has faded out, and before it fades in.</summary>
-        public void SetHeaderHidden(bool hidden)
-        {
-            if (hidden == _headerWanted) return;
-            if (_inPieces) { HeaderHidden = hidden; return; }
-            _headerWanted = hidden;
-            HeaderContent.BeginAnimation(OpacityProperty, null);
-            if (!hidden)
-            {
-                HeaderHidden = false;
-                HeaderContent.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, HeaderFade));
-                return;
-            }
-            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, HeaderFade);
-            fade.Completed += (_, __) => FinishHiding();
-            HeaderContent.BeginAnimation(OpacityProperty, fade);
-        }
-        private bool _headerWanted;
-
-        /// <summary>Does the rest of a hide now, without waiting for the fade.</summary>
-        public void FinishHiding()
-        {
-            if (!_headerWanted || _inPieces) return;
-            HeaderHidden = true;
-            HeaderContent.BeginAnimation(OpacityProperty, null);
-        }
+        private bool _titleAway;
 
         internal void ShowLostDot() =>
-            LostDot.Visibility = (_inPieces ? !Pieces.TitleShown : _headerHidden) && Pieces.Lead == this && !((OverlayViewModel)DataContext).StatusOk ? Visibility.Visible : Visibility.Collapsed;
+            LostDot.Visibility = !Pieces.TitleShown && Pieces.Lead == this && !((OverlayViewModel)DataContext).StatusOk ? Visibility.Visible : Visibility.Collapsed;
 
         /// <summary>Screen rectangles (device pixels, slightly padded) of the header icons; used to make a locked overlay clickable only there.</summary>
         public IReadOnlyList<Rect> HotspotsOnScreen()
@@ -403,7 +341,7 @@ namespace Wv2Overlay.Ui
             var list = new List<Rect>();
             if (PresentationSource.FromVisual(this)?.CompositionTarget == null) return list;
             foreach (var w in Pieces.Windows) list.AddRange(w.ButtonsInSight());
-            if (!_inPieces) list.AddRange(HeaderContent.ButtonsOnScreen()); else if (Pieces.TitleShown) list.AddRange(Pieces.Title!.Row.ButtonsOnScreen());
+            if (Pieces.TitleShown) list.AddRange(Pieces.Title!.Row.ButtonsOnScreen());
             return list;
         }
 
@@ -425,19 +363,13 @@ namespace Wv2Overlay.Ui
             MenuRequested?.Invoke(ReadingAt(e));
         }
 
-        /// <summary>Below this design width the header has no room for the app icon or the status in words; the status dot stays.</summary>
-        private const double NarrowHeader = 240;
-
         private void UpdateScale()
         {
             double room = ActualHeight - 2 * _room;
             double high = _headerHidden ? room / (_designHeight - ShapeLayout.HiddenHeaderSaves) : ShapeLayout.ScaleForHeight(room, _designHeight);
             Scale = Math.Max(MinScale, Math.Min((ActualWidth - 2 * _room) / _designWidth, high));
             Header.Height = HeaderHeight(Scale);
-            HeaderContent.Scale = Math.Min(1, Scale);
-            bool tight = ActualWidth - 2 * _room < _designWidth * Scale - 1;                       // the text has stopped shrinking (MinScale)
             if (_inPieces && IsFree) DrawHug();
-            HeaderContent.Fit(ActualWidth - 2, _designWidth < NarrowHeader, tight);   // less the panel's border
         }
 
         // ---- Keeping the window on a monitor -------------------------------------------------

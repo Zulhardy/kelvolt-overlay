@@ -3,6 +3,7 @@
 ## 2026-12-28 — Found while testing the first run
 
 ### Fixed
+- The title bar of a single small overlay shrank with it, until its buttons were too small and crammed to use.
 - **Save and deploy** opened the menu of a **Freeform** overlay by itself.
 - The words **Do not ask again** in **Switch to Column?** were black on the dark box.
 - The **Connector** list looked pickable with only one device; its words are now grey.

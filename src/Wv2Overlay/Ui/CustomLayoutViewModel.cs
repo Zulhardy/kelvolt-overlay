@@ -758,7 +758,8 @@ namespace Wv2Overlay.Ui
         private static IReadOnlyList<GridCell?>? Cells(IEnumerable<CustomItemViewModel> tiles) => tiles.Select(t => t.Cell).ToList() is var cells && cells.Any(c => c != null) ? cells : null;
 
         public double DesignWidth => Usual.IsFree ? FreeLayout.Framed(CanvasSize).Width : Usual.ShowAs == ShowAs.Bar && BarSize != null ? BarSize().Width : Usual.ShowAs == ShowAs.Text && TextSize != null ? TextSize().Width : ShapeLayout.DesignWidth(Usual.Shape, Spans(), Cells(Tiles));
-        public double DesignHeight => Usual.IsFree ? FreeLayout.Framed(CanvasSize).Height : Usual.ShowAs == ShowAs.Bar ? BarSize?.Invoke().Height ?? BarLayout.DesignHeight : Usual.ShowAs == ShowAs.Text && TextSize != null ? TextSize().Height : ShapeLayout.DesignHeight(Usual.Shape, Spans(), Usual.Roomy, Cells(Tiles));
+        public double DesignHeight => Usual.IsFree ? FreeLayout.Framed(CanvasSize).Height : Usual.ShowAs == ShowAs.Bar ? BarSize?.Invoke().Height ?? BarLayout.DesignHeight : Usual.ShowAs == ShowAs.Text && TextSize != null ? TextSize().Height : Tiles.Count == 0 ? ShapeLayout.HeaderAndPadding + ShapeLayout.RoomyRow      // room for "Add a reading"
+            : ShapeLayout.DesignHeight(Usual.Shape, Spans(), Usual.Roomy, Cells(Tiles));
 
         /// <summary>
         /// The design size with everything the layout has, also what is left out for now: the WireView tiles without a WireView, and a bar's FPS readings

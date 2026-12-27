@@ -134,7 +134,6 @@ namespace Wv2Overlay.Ui
                 _inPieces = true;
                 _beforeFit = null;
                 _shownPlace = null;
-                if (_first == null) ShowRow(false);   // the title bar is a window of its own now
                 MinWidth = 40;                        // one small tile
                 CustomItems.ItemsSource = _own;
             }
@@ -326,8 +325,6 @@ namespace Wv2Overlay.Ui
             var place = Custom.PlaceOf(0);
             double scale = place.Scale > 0 ? place.Scale : Scale;
             _inPieces = false;
-            ShowRow(!_headerWanted);
-            if (!_headerHidden) place = place with { Top = place.Top - ShapeLayout.RowSaves(scale) };      // the row goes on top, the tiles stay
             CustomItems.SetBinding(ItemsControl.ItemsSourceProperty, new Binding("Custom.Tiles"));
             _own.Clear();
             ShowWhole();
@@ -338,19 +335,6 @@ namespace Wv2Overlay.Ui
             MinWidth = WholeMinWidth;
             EnforceOnScreen();
         }
-
-        /// <summary>Puts the top row in this window or takes it out; the window's size is for the caller.</summary>
-        private void ShowRow(bool on)
-        {
-            _headerHidden = !on;
-            HeaderContent.BeginAnimation(OpacityProperty, null);
-            HeaderContent.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            Header.Height = HeaderHeight(Scale);
-            MinHeight = on ? FullMinHeight : 14;
-            ShowLostDot();
-        }
-
-        internal void ShowTitleAsWanted() { if (_inPieces) Pieces.ShowTitle(!_headerWanted); }
 
         private void TakeOwnTiles()
         {
@@ -493,7 +477,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>A Grid as it was before a tile was let go, for <see cref="HoldTiles"/>.</summary>
-        internal readonly record struct GridBefore(Rect Shown, Size Usual, Size Cell, int Columns, int Rows, bool HasRow);
+        internal readonly record struct GridBefore(Rect Shown, Size Usual, Size Cell, int Columns, int Rows, bool CountsRow);
 
         internal GridBefore? BeforeDrop() => ShowsTiles && !IsFree && GridPanel is { Rows: > 0 } panel
             ? new GridBefore(ShownBounds, UsualSize, CellOnScreen(default, 1).Size, panel.Columns, panel.Rows, !_inPieces) : null;
@@ -506,10 +490,10 @@ namespace Wv2Overlay.Ui
         internal void HoldTiles(GridCell from, GridBefore was)
         {
             double scale = Scale;
-            if (was.HasRow == _inPieces)      // it became one of several, which have no top row, or the only one, which has
+            if (was.CountsRow == _inPieces)      // the size of the only overlay counts a row above it, that of one of several does not
             {
                 double row = ShapeLayout.RowSaves(scale) * (_inPieces ? 1 : -1);
-                was = was with { Shown = new Rect(was.Shown.X, was.Shown.Y + row, was.Shown.Width, Math.Max(1, was.Shown.Height - row)), Usual = new Size(was.Usual.Width, was.Usual.Height - row) };
+                was = was with { Shown = new Rect(was.Shown.X, was.Shown.Y, was.Shown.Width, Math.Max(1, was.Shown.Height - row)), Usual = new Size(was.Usual.Width, was.Usual.Height - row) };
             }
             var usual = UsualSize;
             // stretched by the user, new columns and rows are as large as those there were

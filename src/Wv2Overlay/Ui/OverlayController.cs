@@ -494,7 +494,7 @@ namespace Wv2Overlay.Ui
                 if (!was && _reveal.Shown) _shownAt = now;
                 _window.Pieces.SetWake(_reveal.Progress);
                 ShowWait(pt);
-                _window.SetHeaderHidden(!_reveal.Shown);
+                _window.HeaderHidden = !_reveal.Shown;
                 if (!_reveal.Shown)
                 {
                     if (was || !_passing) { _passing = true; _hoverInteractive = false; _window.Pieces.SetClickThrough(true); }   // nothing is caught until the row is back
@@ -508,7 +508,7 @@ namespace Wv2Overlay.Ui
                 _reveal.Reset();
                 _window.Pieces.SetWake(0);
                 _sparks?.Drop();
-                _window.SetHeaderHidden(false);
+                _window.HeaderHidden = false;
             }
             if (_passing) { _passing = false; ApplyClickThrough(); }
             if (!_locked || _vm.IsEditing) return;
@@ -717,7 +717,7 @@ namespace Wv2Overlay.Ui
             var area = ScreenNear(_deployNear);
             if (!custom.ShowsPieces)
             {
-                var spot = PlacementMath.DeploySpots(new[] { _window.ShownBounds.Size }, area)[0];
+                var spot = PlacementMath.DeploySpots(new[] { _window.Bounds.Size }, area)[0];
                 _window.Left = spot.X; _window.Top = spot.Y;
                 _window.KeepHome(begin: true);
                 return;
@@ -1136,8 +1136,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Puts the overlay back at its starting place and size.</summary>
         public void ResetPosition()
         {
-            _reveal.Reset();                  // the full height is set here, so the top row has to be there
-            _window.SetHeaderHidden(false);
+            _reveal.Reset();
+            _window.HeaderHidden = false;
             var d = OverlaySettings.Default;
             _window.Left = d.Left; _window.Top = d.Top;
             _window.ResetSize();

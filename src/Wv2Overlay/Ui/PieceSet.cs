@@ -70,7 +70,7 @@ namespace Wv2Overlay.Ui
 
         private bool _titleWanted = true;
 
-        /// <summary>Stands beside one of the pieces; a layout in one piece has its top row in the window instead. Null until it is first needed.</summary>
+        /// <summary>Stands beside one of the pieces, or beside the only one. Null until it is first needed.</summary>
         public HeaderWindow? Title { get; private set; }
         public bool TitleShown => Title?.IsVisible == true;
 
@@ -90,7 +90,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The pointer is there, in device pixels: the title bar goes to the piece under it.</summary>
         public void PointAt(Point px)
         {
-            if (!_custom.ShowsPieces || IsDragging) return;
+            if (IsDragging) return;
             if (!OnTitle(px) && TabAt(px) == null && Windows.FirstOrDefault(w => w.IsShown && w.OnScreenPixels().Contains(px)) is { } under) _custom.ActivePiece = under.Piece;
             PlaceTitle();
         }
@@ -103,7 +103,7 @@ namespace Wv2Overlay.Ui
         public void PlaceTitle()
         {
             if (_busy) return;
-            bool on = _titleWanted && _first.IsVisible && _custom.ShowsPieces && Pointed.IsShown;
+            bool on = _titleWanted && _first.IsVisible && Pointed.IsShown;
             bool was = TitleShown;
             if (on)
             {
@@ -387,11 +387,11 @@ namespace Wv2Overlay.Ui
                 KeepPlaces();
             }
             finally { _busy = false; }
-            _first.ShowTitleAsWanted();
+            PlaceTitle();
         }
 
         /// <summary>The layout is shown in one window again.</summary>
-        internal void Leave() { while (_others.Count > 0) CloseLast(); _first.Stand(away: false, faint: false); Title?.Hide(); }
+        internal void Leave() { while (_others.Count > 0) CloseLast(); _first.Stand(away: false, faint: false); }
 
         private MainWindow Make(int piece)
         {

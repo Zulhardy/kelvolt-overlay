@@ -26,7 +26,7 @@ The pictures show example readings.
 
 ### The title bar
 
-The title bar fades away by itself, so it takes less room and does not catch clicks in a game. Rest the pointer on the overlay
+The title bar stands beside the overlay and stays the same size, however small the overlay is. It fades away by itself and does not catch clicks in a game. Rest the pointer on the overlay
 for half a second, without moving it or pressing a button, to bring it back. To keep it in sight, switch off
 **Hide it until I point at the overlay** in the **Controls** menu in Settings. This is one setting for every overlay.
 
