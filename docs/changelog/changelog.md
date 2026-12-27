@@ -7,9 +7,12 @@
 - **Show me** on the Help topics **Lock it for your game**, **Choose readings** and **Change one reading** starts the same lessons at any time.
 - A lesson rings what its words name, with a ring that zooms in again and again,, names the line to choose, keeps the title bar in sight and has **Back to lessons**.
 - Help draws the buttons it speaks of.
+- **Reset lessons** on the card of the lessons.
+- The card stands by the first overlay; another overlay in its place makes way and goes back afterwards.
 
 ### Changed
 - A new overlay on the board shows the readings with every group closed.
+- The list of readings has no **More readings** heading.
 
 ### Fixed
 - Help said the locked padlock turns yellow; it turns red.

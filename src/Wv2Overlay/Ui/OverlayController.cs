@@ -784,7 +784,7 @@ namespace Wv2Overlay.Ui
         {
             if (_window.Pieces.WindowOf(id) is not { } on || on.AreaOf(id) is not { } area) return;
             area.Offset(on.Left, on.Top);
-            _menus.ShowReading(id, area, on.PlaceForMenu);
+            _menus.ShowReading(id, area, Clear(on.PlaceForMenu));
         });
 
         /// <summary>The menu of one overlay: how it looks, what is in it and where it is.</summary>
@@ -794,7 +794,7 @@ namespace Wv2Overlay.Ui
         {
             piece = Math.Min(piece, _window.Pieces.Windows.Count - 1);
             if (_menus.Current == null) ForgetFailedFps();
-            _menus.ShowOverlay(piece, _window.Pieces.Windows[piece].PlaceForMenu, readings);
+            _menus.ShowOverlay(piece, Clear(_window.Pieces.Windows[piece].PlaceForMenu), readings);
         });
 
         /// <summary>The menu of an overlay that comes with the first reading switched on there. Until then a box stands in its place, beside the overlay it was asked for at.</summary>

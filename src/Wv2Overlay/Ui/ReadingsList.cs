@@ -60,7 +60,6 @@ namespace Wv2Overlay.Ui
             _nothingOn.Margin = _nothingLeft.Margin = new Thickness(0, 9, 0, 9);
             Children.Add(Inner(new StackPanel { Children = { _nothingOn, _here } }));
 
-            Children.Add(Section("More readings"));
             foreach (var group in ComponentCatalog.Groups().SelectMany(g => g.Items).GroupBy(ComponentCatalog.CardOf))
             {
                 var rows = new StackPanel();

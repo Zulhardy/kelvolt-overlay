@@ -66,7 +66,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Choose readings", new[]
                 {
                     "Point at the overlay, click its settings button {i:settings} beside it and then **Readings**.",
-                    "What it shows is under **On this overlay**, with the category of each. Switch one off and it lights up in that category. Under **More readings**, click a category to open it, and switch a reading on.",
+                    "What it shows is under **On this overlay**, with the category of each. Switch one off and it lights up in that category. Below those, click a category to open it, and switch a reading on.",
                     "Click **Done**, or **Undo** to put back what you changed since the menu opened.",
                 }, "A right-click on the overlay, or on the icon {i:app} near the clock, has **Readings…** too. With several overlays, each has its own list, and switching on a reading that is in another overlay moves it here. To put a preset back as it was, open the **Overlays** menu in Settings and click **Restore preset**.",
                     Scene: HelpScene.Readings, Words: "add remove show sensor list", Readings: true, Lesson: Lesson.AddReading),

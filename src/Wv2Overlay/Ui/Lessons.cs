@@ -19,7 +19,7 @@ namespace Wv2Overlay.Ui
         public static string Title(Lesson lesson) => lesson switch
         {
             Lesson.Lock => "Lock it for your game",
-            Lesson.ChangeReading => "Change a reading",
+            Lesson.ChangeReading => "Change how a reading looks",
             _ => "Add a reading",
         };
     }

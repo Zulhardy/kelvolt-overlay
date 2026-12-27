@@ -16,7 +16,8 @@ namespace Wv2Overlay.Ui
         private LessonCard? _card;
         private readonly List<LessonRing> _rings = new();
         private DispatcherTimer? _lessonTimer;
-        private bool _offerWaits, _fromHelp, _lessonHolds, _cardPlaced;
+        private bool _offerWaits, _fromHelp, _lessonHolds;
+        private readonly Dictionary<MainWindow, (Point Was, Point To)> _madeWay = new();
         private Mark _marked;
 
         /// <summary>The card of the lessons while it is on the screen.</summary>
@@ -67,6 +68,7 @@ namespace Wv2Overlay.Ui
             _rings.Clear();
             _card?.Close(); _card = null;
             _marked = Mark.None;
+            GiveBack();
             if (!_lessonHolds) return;
             _lessonHolds = false;
             if (_editor == null && _menus.Current == null) LetGo();
@@ -107,7 +109,7 @@ namespace Wv2Overlay.Ui
             else if (!_fromHelp)
             {
                 if (_locked) { EndLessons(); return; }      // the game is on: the offer is in the way
-                if (!_window.IsVisible) { card.Hide(); return; }
+                if (!_window.IsVisible) { card.Hide(); GiveBack(); return; }
                 card.ShowOffer(_learnt);
             }
             PlaceCard(card);
@@ -122,7 +124,7 @@ namespace Wv2Overlay.Ui
         private LessonCard NewCard()
         {
             var card = _card = new LessonCard();
-            _cardPlaced = false;
+            card.ResetWanted += () => { _learnt.Clear(); LessonTick(); };
             card.Wanted += lesson => StartLesson(lesson, fromHelp: false);
             card.Stopped += StopLesson;
             card.Dismissed += EndLessons;
@@ -184,26 +186,51 @@ namespace Wv2Overlay.Ui
                 target.TransformFromDevice.Transform(of.PointToScreen(new Point(of.ActualWidth, of.ActualHeight))));
         }
 
+        /// <summary>The card stands by the first overlay and nowhere else. Another overlay in its place makes way, and goes back when the card is closed.</summary>
         private void PlaceCard(LessonCard card)
         {
-            var overlay = _window.Pieces.Windows.Where(w => w.IsShown).Select(w => w.ShownBounds).Aggregate(Rect.Empty, Rect.Union);
-            var menus = new List<Rect>();
-            if (_window.Pieces.TitleShown) menus.Add(PlaceOf(_window.Pieces.Title!));
-            menus.AddRange(_window.Pieces.Numbers.Select(PlaceOf));
-            if (_menus.Current is { } side) menus.Add(PlaceOf(side));
-            if (_menu.IsOpen && ScreenRect(_menu.Menu) is { } open) menus.Add(open);
+            var lead = _window.Pieces.Lead.ShownBounds;
             if (!card.IsVisible) card.Show();
             card.UpdateLayout();
-            var spot = LessonCard.Place(new Size(card.ActualWidth, card.ActualHeight), overlay, menus, ScreenNear(overlay));
-            // it stays put while it is still beside something and on nothing: a button must not run from the pointer
-            var now = new Rect(card.Left, card.Top, card.ActualWidth, card.ActualHeight);
-            var all = menus.Append(overlay).ToList();
-            var near = now;
-            near.Inflate(LessonCard.Away + 4, LessonCard.Away + 4);
-            bool stays = _cardPlaced && ScreenNear(overlay).Contains(now) && !all.Any(r => r.IntersectsWith(now)) && all.Any(r => r.IntersectsWith(near));
-            if (!stays) { card.Left = spot.X; card.Top = spot.Y; }
-            _cardPlaced = true;
+            var size = new Size(card.ActualWidth, card.ActualHeight);
+            var spot = LessonCard.Place(size, lead, ScreenNear(lead));
+            card.Left = spot.X; card.Top = spot.Y;
+            MakeWay(new Rect(spot, size));
         }
+
+        private void MakeWay(Rect card)
+        {
+            if (_window.Pieces.IsDragging) return;
+            var lead = _window.Pieces.Lead;
+            var shown = _window.Pieces.Windows.Where(w => w.IsShown).ToList();
+            foreach (var other in shown.Where(w => w != lead && w.ShownBounds.IntersectsWith(card)))
+            {
+                var at = other.ShownBounds;
+                var to = PlacementMath.NewSpot(lead.ShownBounds, at.Size, shown.Where(w => w != other).Select(w => w.ShownBounds).Append(card).ToList(), MainWindow.WorkAreasDip());
+                var was = _madeWay.TryGetValue(other, out var earlier) ? earlier.Was : new Point(other.Left, other.Top);
+                other.Left += to.X - at.X; other.Top += to.Y - at.Y;
+                _madeWay[other] = (was, new Point(other.Left, other.Top));
+            }
+        }
+
+        /// <summary>Puts them back, but not one the user has since put somewhere else.</summary>
+        private void GiveBack()
+        {
+            foreach (var (window, (was, to)) in _madeWay)
+            {
+                if (!window.IsLoaded || Math.Abs(window.Left - to.X) > 1 || Math.Abs(window.Top - to.Y) > 1) continue;
+                var moved = window.ShownBounds;
+                window.Left = was.X; window.Top = was.Y;
+                // a click on it while it stood aside would have written that place down
+                var place = _vm.Custom.PlaceOf(window.Piece);
+                if (_vm.Custom.ShowsPieces && Math.Abs(place.Left - moved.Left) < 1 && Math.Abs(place.Top - moved.Top) < 1)
+                    _vm.Custom.SetPlace(window.Piece, place with { Left = window.ShownBounds.Left, Top = window.ShownBounds.Top }, byUser: false);
+            }
+            _madeWay.Clear();
+        }
+
+        /// <summary>A menu beside an overlay stays clear of the card too.</summary>
+        private Rect Clear(Rect overlay) => Card is { } card ? Rect.Union(overlay, PlaceOf(card)) : overlay;
 
         private static Rect PlaceOf(Window w) => new Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);
     }

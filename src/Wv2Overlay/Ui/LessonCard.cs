@@ -11,8 +11,8 @@ namespace Wv2Overlay.Ui
     /// <summary>The small card of the lessons, beside the overlay: the three to pick from, or the step of the one under way. It never takes the keyboard.</summary>
     public sealed class LessonCard : Window
     {
-        /// <summary>The gap it leaves beside what it stands by.</summary>
-        public const double Away = 12;
+        /// <summary>The gap it leaves to the overlay: a title bar fits in it.</summary>
+        public const double Past = 48;
         private readonly StackPanel _lines = new StackPanel();
         private string _showing = "";
 
@@ -39,6 +39,9 @@ namespace Wv2Overlay.Ui
         /// <summary>The card is not wanted any more: Not now, or Close.</summary>
         public event Action? Dismissed;
 
+        /// <summary>Reset lessons was clicked: the ticks go.</summary>
+        public event Action? ResetWanted;
+
         /// <summary>The buttons on it now, by their accessible names.</summary>
         public IReadOnlyList<Button> Buttons { get; private set; } = Array.Empty<Button>();
 
@@ -64,6 +67,12 @@ namespace Wv2Overlay.Ui
             }
             var foot = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
             foot.Children.Add(Add(all ? "Close" : "Not now", null, () => Dismissed?.Invoke()));
+            if (learnt.Count > 0)
+            {
+                var reset = Add("Reset lessons", null, () => ResetWanted?.Invoke());
+                reset.Margin = new Thickness(8, 0, 0, 0);
+                foot.Children.Add(reset);
+            }
             var also = Text("Also in Help", 12, secondary: true);
             also.Margin = new Thickness(10, 0, 0, 0);
             foot.Children.Add(also);
@@ -87,18 +96,17 @@ namespace Wv2Overlay.Ui
             Foot("Close", () => Dismissed?.Invoke());
         }
 
-        /// <summary>Beside the overlay, clear of it and of every menu; in a corner of the screen when there is no room.</summary>
-        public static Point Place(Size card, Rect overlay, IReadOnlyList<Rect> menus, Rect area)
+        /// <summary>
+        /// Below the overlay, past where its title bar stands; above it where there is no room below; beside it where there is none either. Only the overlay decides,
+        /// so it stays put as menus and the title bar come and go.
+        /// </summary>
+        public static Point Place(Size card, Rect overlay, Rect area)
         {
-            var taken = menus.Prepend(overlay).Where(r => !r.IsEmpty).ToList();
-            foreach (var by in taken)
-                foreach (var spot in new[] { new Point(by.Right + Away, by.Top), new Point(by.Left - Away - card.Width, by.Top),
-                    new Point(by.Left, by.Bottom + Away), new Point(by.Left, by.Top - Away - card.Height) })
-                {
-                    var at = new Rect(spot, card);
-                    if (area.Contains(at) && !taken.Any(t => t.IntersectsWith(at))) return spot;
-                }
-            return new Point(area.Right - card.Width - Away, area.Top + Away);
+            double left = Math.Max(area.Left, Math.Min(overlay.Left, area.Right - card.Width));
+            if (overlay.Bottom + Past + card.Height <= area.Bottom) return new Point(left, overlay.Bottom + Past);
+            if (overlay.Top - Past - card.Height >= area.Top) return new Point(left, overlay.Top - Past - card.Height);
+            double top = Math.Max(area.Top, Math.Min(overlay.Top, area.Bottom - card.Height));
+            return new Point(overlay.Right + Past + card.Width <= area.Right ? overlay.Right + Past : Math.Max(area.Left, overlay.Left - Past - card.Width), top);
         }
 
         /// <summary>False when this is on it already: a button under the pointer is then left as it is.</summary>

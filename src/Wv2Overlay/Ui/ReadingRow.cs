@@ -71,7 +71,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Opens the same menu, for who does not think of clicking the name.</summary>
         public Button Wrench => _wrench;
 
-        /// <summary>Where it is under More readings once it is switched off.</summary>
+        /// <summary>Where it is in the groups below once it is switched off.</summary>
         public string Category => _category.Text;
 
         public string Title => _plain.Text;
