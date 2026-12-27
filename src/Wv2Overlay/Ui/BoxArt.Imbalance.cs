@@ -5,10 +5,11 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using Wv2Overlay.Display;
+using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The designs of Imbalance alone: Balance, Spread and Ribbon. Each shows the highest pin, the lowest, and the gap between them.</summary>
+    /// <summary>The designs of Imbalance alone: Balance, Spread, Ribbon, Six bars, Two pins and Connector. Each shows the highest pin, the lowest, and the gap between them.</summary>
     public sealed partial class BoxArt
     {
         /// <summary>A tile this small names the two pins under the number instead of drawing them.</summary>
@@ -114,6 +115,188 @@ namespace Wv2Overlay.Ui
             dc.DrawEllipse(HighBrush, DotEdge, new Point(to, y), dot, dot);
             Write(dc, labels[1], from - dot - 5, y, size, LowBrush, TextAlignment.Right);
             Write(dc, labels[0], to + dot + 5, y, size, HighBrush, TextAlignment.Left);
+        }
+
+        /// <summary>A pin's colour on the connector: blue while cool, through green to yellow at the warning, red from the critical limit.</summary>
+        internal static Color PinHeat(double amps, double warning, double critical)
+        {
+            double cool = warning * 0.75;
+            double hue = amps <= warning ? 210 - 155 * Math.Clamp((amps - cool) / (warning - cool), 0, 1) : 55 * (1 - Math.Clamp((amps - warning) / Math.Max(0.1, critical - warning), 0, 1));
+            return FromHue(hue);
+        }
+
+        /// <summary>A colour of this hue, as bright on the dark tile whatever the hue: 85 % saturation, 55 % lightness.</summary>
+        private static Color FromHue(double hue)
+        {
+            const double lightness = 0.55, chroma = (1 - 0.1) * 0.85;
+            double sector = hue / 60, second = chroma * (1 - Math.Abs(sector % 2 - 1)), low = lightness - chroma / 2;
+            var (r, g, b) = sector switch { < 1 => (chroma, second, 0.0), < 2 => (second, chroma, 0.0), < 3 => (0.0, chroma, second), _ => (0.0, second, chroma) };
+            return Color.FromRgb((byte)((r + low) * 255), (byte)((g + low) * 255), (byte)((b + low) * 255));
+        }
+
+        /// <summary>Six bars, Two pins and Connector: like the other imbalance designs, but pictures of the pins themselves.</summary>
+        private void PaintPinGap(DrawingContext dc, TileDesign design, double w, double h)
+        {
+            var g = Reading();
+            var pins = PinGauges();
+            var amps = pins.Select(p => p.Value).ToArray();
+            var sides = new GapSides(PinStats.Of(amps), amps);
+            _wordsOnly = design == TileDesign.SixBars;      // nothing to swap
+            if (sides.Pins.MaxIndex < 0 || double.IsNaN(g.Value)) { _wordsOnly = true; Words(dc, g, PlainArea(w, h), below: true); return; }
+            bool roomy = h >= GapPictureFromHeight && (w >= GapPictureFromWidth || h >= 100);
+            // where the sides can be swapped, the words stand beside the picture; six bars, which cannot, go beside theirs as soon as that gains them height
+            bool wide = design == TileDesign.SixBars ? w / h > 1.6 && h < 125 : TileLayout.IsBeside(design, w, h);
+            double pad = TileLayout.Place(w, h, false).Pad;
+            Rect words, picture;
+            if (wide)
+            {
+                double column = w * (w > 420 ? 0.3 : 0.4) - pad, rest = w - column - pad * 2.5;
+                bool right = !Swapped || design == TileDesign.SixBars;
+                words = new Rect(right ? pad : w - pad - column, pad * 0.4, column, h - pad * 0.8);
+                picture = new Rect(right ? column + pad * 1.5 : pad, pad * 0.5, rest, h - pad);
+            }
+            else
+            {
+                double top = design == TileDesign.SixBars ? 0 : Math.Max(WordsAbove, h * 0.3);
+                words = new Rect(pad, pad * 0.4, Math.Max(0, w - pad * 2), Math.Max(0, top - pad * 0.4));
+                picture = new Rect(pad, design == TileDesign.SixBars ? pad * 0.4 : top, words.Width, Math.Max(0, h - (design == TileDesign.SixBars ? pad * 0.8 : top + pad * 0.6)));
+            }
+            bool named = design != TileDesign.SixBars || wide;
+            if (!roomy || picture.Width < 60 || picture.Height < 22 || named && !HoldsWords(g, words)) { PaintSign(dc, design, w, h); return; }
+            if (named) NameAndNumber(dc, g, words, g.Ink, Soft);
+            Glide(pins);
+            if (design == TileDesign.SixBars) SixBars(dc, g, pins, sides, picture, stacked: !wide);
+            else if (design == TileDesign.TwoPins) TwoPins(dc, g, sides, picture);
+            else Connector(dc, pins, sides, picture);
+        }
+
+        /// <summary>A bar for each pin, the highest and lowest lit and the others dimmed. Stacked, with the name above and the gap below, and tags that say which two.</summary>
+        private void SixBars(DrawingContext dc, Gauge g, IReadOnlyList<Gauge> pins, GapSides sides, Rect r, bool stacked)
+        {
+            double top = r.Y, bottom = r.Bottom;
+            if (stacked)
+            {
+                double size = Math.Clamp(r.Height * 0.12, TileLayout.LeastText, 22), line = size * 1.35;
+                string High(string word, int pin) => $"{word} P{pin + 1} {Number(g.Trend, sides.Amps[pin])} {pins[pin].Unit}";
+                string[] tags = { High("High", sides.Pins.MaxIndex), High("Low", sides.Pins.MinIndex) };
+                double tagSize = Math.Min(12, (r.Width / 2 - 8) / tags.Max(WidthOf));
+                if (r.Height >= 110 && tagSize >= TileLayout.LeastText)
+                {
+                    bottom -= 18;
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var box = new Rect(r.X + i * r.Width / 2 + 2, bottom + 1, r.Width / 2 - 4, 17);
+                        dc.DrawRoundedRectangle(Track, null, box, 4, 4);
+                        Write(dc, tags[i], box.X + box.Width / 2, box.Y + box.Height / 2, tagSize, Brushes.White);
+                    }
+                }
+                bottom -= line;
+                double middle = r.X + r.Width / 2, gap = WidthOf("Gap") * size, number = WidthOf(g.ValueText) * size, from = middle - (gap + size * 0.3 + number) / 2;
+                if (number <= r.Width && from >= r.X)
+                {
+                    Write(dc, "Gap", from, bottom + line / 2, size, Soft, TextAlignment.Left);
+                    Write(dc, g.ValueText, from + gap + size * 0.3, bottom + line / 2, size, g.Ink, TextAlignment.Left);
+                }
+                else Write(dc, g.ValueText, middle, bottom + line / 2, Fit(g.ValueText, r.Width, size), g.Ink);
+                if (r.Height >= 76 && NameFor(g, r.Width, Math.Clamp(r.Height * 0.11, 11, 16)) is { Item1: { Length: > 0 } name, Item2: var nameSize })
+                {
+                    Write(dc, name, middle, top + nameSize * 0.6, nameSize, Soft);
+                    top += nameSize * 1.5;
+                }
+            }
+            double each = r.Width / pins.Count;
+            bool labelled = bottom - top >= 32 && WidthOf("P6") * 11 + 2 <= each;
+            if (labelled)
+            {
+                bottom -= 14;
+                for (int i = 0; i < pins.Count; i++) Write(dc, "P" + (i + 1), r.X + (i + 0.5) * each, bottom + 8, 11, i == sides.Pins.MaxIndex || i == sides.Pins.MinIndex ? Brushes.White : Soft);
+            }
+            var bars = new Rect(r.X, top, r.Width, Math.Max(4, bottom - top));
+            _meterParts.Add(d => BarsOfSix(d, g, pins, sides, bars));
+        }
+
+        private static void BarsOfSix(DrawingContext d, Gauge g, IReadOnlyList<Gauge> pins, GapSides sides, Rect r)
+        {
+            double each = r.Width / pins.Count, gap = Math.Min(4, each * 0.25);
+            for (int i = 0; i < pins.Count; i++)
+            {
+                bool lit = i == sides.Pins.MaxIndex || i == sides.Pins.MinIndex;
+                double high = Math.Max(1, r.Height * pins[i].Level);
+                if (!lit) d.PushOpacity(0.55);
+                Lit(d, lit ? g.Look : BoxLook.Flat, lit ? g.Colour : Dim, new Rect(r.X + i * each + gap / 2, r.Bottom - high, Math.Max(1, each - gap), high), 2);
+                if (!lit) d.Pop();
+            }
+        }
+
+        /// <summary>The highest and lowest pin as two bars, on a scale that starts just under them, with the gap marked between their tops.</summary>
+        private void TwoPins(DrawingContext dc, Gauge g, GapSides sides, Rect r)
+        {
+            bool labelled = r.Height >= 44;
+            double bottom = r.Bottom - (labelled ? LabelRoom : 0), high = bottom - r.Y - 4, wide = Math.Min(34, r.Width * 0.24);
+            double top = sides.Pins.MaxA, floor = Math.Max(0, top - Math.Max(3, sides.Pins.ImbalanceA * 1.5));
+            double Y(double amps) => bottom - high * (top > floor ? Math.Clamp((amps - floor) / (top - floor), 0.08, 1) : 0.08);
+            double first = r.X + r.Width * 0.12, second = r.Right - r.Width * 0.12 - wide, middle = (first + wide + second) / 2, above = Y(top), below = Y(sides.Pins.MinA);
+            if (labelled)
+            {
+                Write(dc, sides.High, first + wide / 2, bottom + LabelRoom * 0.6, LabelSize, HighBrush);
+                Write(dc, sides.Low, second + wide / 2, bottom + LabelRoom * 0.6, LabelSize, LowBrush);
+            }
+            Lit(dc, g.Look, HighBrush, new Rect(first, above, wide, bottom - above), 3);
+            Lit(dc, g.Look, LowBrush, new Rect(second, below, wide, bottom - below), 3);
+            var thin = new Pen(Soft, 1) { DashStyle = DashStyles.Dash };
+            dc.DrawLine(thin, new Point(first + wide, above), new Point(middle, above));
+            dc.DrawLine(thin, new Point(second, below), new Point(middle, below));
+            var mark = new Pen(g.Colour, 2.5);
+            dc.DrawLine(mark, new Point(middle, above), new Point(middle, below));
+            dc.DrawLine(mark, new Point(middle - 5, above), new Point(middle + 5, above));
+            dc.DrawLine(mark, new Point(middle - 5, below), new Point(middle + 5, below));
+        }
+
+        /// <summary>The plug seen face-on: each power pin in a colour for its current, the highest and lowest outlined, with the ground pins under them where there is room.</summary>
+        private void Connector(DrawingContext dc, IReadOnlyList<Gauge> pins, GapSides sides, Rect r)
+        {
+            var style = Overlay!.StyleOf("pins");
+            double warning = style.Warning.On ? style.Warning.Limit : 8.5, critical = style.Critical.On ? style.Critical.Limit : 9.5;
+            bool ground = r.Height >= 56;
+            double q = Math.Min((r.Width - 12) / 6, (r.Height - 10) / (ground ? 2.15 : 1.1));
+            if (q < 6) return;
+            double left = r.X + (r.Width - q * 6) / 2, plug = q * (ground ? 2.1 : 1.05), top = r.Y + (r.Height - plug) / 2;
+            dc.DrawRoundedRectangle(Track, new Pen(Soft, 1.5), new Rect(left - 5, top - 4, q * 6 + 10, plug + 8), 6, 6);
+            string[] amps = pins.Select(p => p.Value).Select(v => double.IsNaN(v) ? "\u2014" : v.ToString("F1", CultureInfo.InvariantCulture)).ToArray();
+            double number = Math.Min(15, q * 0.9 / amps.Max(WidthOf));
+            for (int i = 0; i < pins.Count; i++)
+            {
+                var hole = new Rect(left + i * q + q * 0.08, top + q * 0.04, q * 0.84, q * 0.92);
+                bool read = !double.IsNaN(pins[i].Value), marked = i == sides.Pins.MaxIndex || i == sides.Pins.MinIndex;
+                dc.DrawRoundedRectangle(read ? Frozen(PinHeat(pins[i].Value, warning, critical)) : GridBrush, marked ? DotEdge : null, hole, 3, 3);
+                if (number >= TileLayout.LeastText) Write(dc, amps[i], hole.X + hole.Width / 2, hole.Y + hole.Height / 2, number, Track);
+                else Write(dc, (i + 1).ToString(), hole.X + hole.Width / 2, hole.Y + hole.Height / 2, Math.Min(13, q * 0.75), Track);
+                if (ground) dc.DrawRoundedRectangle(GridBrush, null, new Rect(hole.X, hole.Y + q * 1.05, hole.Width, hole.Height), 3, 3);
+            }
+        }
+
+        /// <summary>The three made small.</summary>
+        private void PinGapSign(DrawingContext dc, TileDesign design, Gauge g, Rect r)
+        {
+            var pins = PinGauges();
+            var amps = pins.Select(p => p.Value).ToArray();
+            var sides = new GapSides(PinStats.Of(amps), amps);
+            if (sides.Pins.MaxIndex < 0) return;
+            if (design == TileDesign.SixBars) { Glide(pins); _meterParts.Add(d => BarsOfSix(d, g, pins, sides, r)); return; }
+            double middle = r.Y + r.Height / 2;
+            if (design == TileDesign.TwoPins)
+            {
+                double share = Math.Clamp(sides.Pins.MaxA > 0 ? sides.Pins.MinA / sides.Pins.MaxA : 1, 0.2, 1);
+                Lit(dc, g.Look, HighBrush, new Rect(r.X + r.Width * 0.1, r.Y, r.Width * 0.3, r.Height), 2);
+                Lit(dc, g.Look, LowBrush, new Rect(r.X + r.Width * 0.6, r.Bottom - r.Height * share, r.Width * 0.3, r.Height * share), 2);
+                return;
+            }
+            var style = Overlay!.StyleOf("pins");
+            double q = r.Width / 6, high = Math.Min(r.Height, q * 1.4);
+            for (int i = 0; i < pins.Count; i++)
+                if (!double.IsNaN(amps[i]))
+                    dc.DrawRoundedRectangle(Frozen(PinHeat(amps[i], style.Warning.On ? style.Warning.Limit : 8.5, style.Critical.On ? style.Critical.Limit : 9.5)), null,
+                        new Rect(r.X + i * q, middle - high / 2, Math.Max(1, q - 1), high), 1, 1);
         }
 
         /// <summary>The highest and the lowest of these readings at every moment.</summary>

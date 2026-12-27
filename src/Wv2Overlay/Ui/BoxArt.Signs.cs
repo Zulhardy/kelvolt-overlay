@@ -38,7 +38,7 @@ namespace Wv2Overlay.Ui
         {
             _wordsOnly = true;      // nothing to swap
             var g = Reading();
-            if (design is not (TileDesign.Arrow or TileDesign.Steps or TileDesign.TrafficLight)) Glide(new[] { g });
+            if (design is not (TileDesign.Arrow or TileDesign.Steps or TileDesign.TrafficLight or TileDesign.SixBars)) Glide(new[] { g });      // six bars glide with the pins
             var all = PlainArea(w, h);
             bool gapOnly = design is TileDesign.Balance or TileDesign.Spread or TileDesign.Ribbon;      // these name the two pins wherever they can
             var (shape, tall, wide) = SignShape(design);
@@ -132,6 +132,7 @@ namespace Wv2Overlay.Ui
                 case TileDesign.LowNowHigh: Between(dc, g, r); break;
                 case >= TileDesign.Peak and <= TileDesign.HistoryStrip: HistorySign(dc, design, g, r); break;
                 case >= TileDesign.Blocks and <= TileDesign.FrameBars: KindSign(dc, design, g, r); break;
+                case >= TileDesign.SixBars and <= TileDesign.Connector: PinGapSign(dc, design, g, r); break;
                 case TileDesign.Outline: _meterParts.Add(d => SmallFrame(d, g, r)); break;
                 case TileDesign.SpinningFan: _meterParts.Add(d => { var at = new Point(r.X + r.Width / 2, r.Y + r.Height / 2); FanRing(d, g, at, r.Height / 2); FanBlades(d, g, at, r.Height / 2, 0); }); break;
                 case TileDesign.Balance or TileDesign.Spread or TileDesign.Ribbon: GapSign(dc, design, g, r); break;

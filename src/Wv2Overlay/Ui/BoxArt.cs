@@ -210,6 +210,7 @@ namespace Wv2Overlay.Ui
             if (Design == TileDesign.Flow && Box != null) parts.Add(Direction(Reading()));
             if (Box != null) { parts.Add(HistoryShowing(Design)); parts.Add(KindShowing(Design)); }
             parts.Add(Overlay.StyleOf(Box?.Tile == null ? "pins" : Box.Id));
+            if (Design == TileDesign.Connector) parts.Add(Overlay.StyleOf("pins"));      // whose limits colour its pins
             return string.Join("|", parts);
         }
 
@@ -274,6 +275,7 @@ namespace Wv2Overlay.Ui
                 case >= TileDesign.Arrow and <= TileDesign.TrafficLight: PaintSign(dc, design, w, h); break;
                 case >= TileDesign.Peak and <= TileDesign.ColourTile: PaintHistoryDesign(dc, design, w, h); break;
                 case >= TileDesign.Blocks and <= TileDesign.FrameBars: PaintKind(dc, design, w, h); break;
+                case >= TileDesign.SixBars and <= TileDesign.Connector: PaintPinGap(dc, design, w, h); break;
                 default: WordsAlone(dc, Reading(), PlainArea(w, h)); break;
             }
         }
