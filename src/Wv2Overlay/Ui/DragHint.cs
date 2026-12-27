@@ -10,22 +10,27 @@ namespace Wv2Overlay.Ui
     {
         private readonly TextBlock _words = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = FaultViewModel.Frozen("#0B131B") };
 
-        public DragHint()
+        private readonly MoveLesson? _lesson;
+
+        /// <param name="lesson">A moving picture in place of the line of words.</param>
+        public DragHint(MoveLesson? lesson = null)
         {
+            _lesson = lesson;
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
             Topmost = true; ShowInTaskbar = false; ShowActivated = false; IsHitTestVisible = false; Focusable = false;
             SizeToContent = SizeToContent.WidthAndHeight;
             Title = "KelVolt hint";
             Content = new Border { Background = FaultViewModel.Frozen("#17A9E1"), CornerRadius = new CornerRadius(5), Padding = new Thickness(11, 4, 11, 5), VerticalAlignment = VerticalAlignment.Top, Child = _words };
+            if (lesson != null) Content = lesson;
         }
 
-        public string Words => _words.Text;
+        public string Words => _lesson?.Words ?? _words.Text;
 
         /// <summary>Says it below something on the screen, or above that when there is no room; null takes it away.</summary>
         public void Say(string? words, Rect beside)
         {
-            if (words == null) { if (IsVisible) Hide(); return; }
-            _words.Text = words;
+            if (words == null) { _lesson?.Stop(); if (IsVisible) Hide(); return; }
+            _words.Text = words;      // a lesson has its own
             if (!IsVisible) { Show(); ClickThrough.Set(this, true); }
             UpdateLayout();
             var area = PlacementMath.PickArea(beside, MainWindow.WorkAreasDip());

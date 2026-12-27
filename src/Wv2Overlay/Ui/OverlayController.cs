@@ -600,7 +600,7 @@ namespace Wv2Overlay.Ui
         internal string? DeployHint => _hint is { IsVisible: true } ? _hint.Words : null;
 
         /// <summary>How long that line stays when nothing is moved.</summary>
-        internal TimeSpan HintTime { get; set; } = TimeSpan.FromSeconds(8);
+        internal TimeSpan HintTime { get; set; } = TimeSpan.FromSeconds(20);
 
         // ---- A first start -----------------------------------------------------------------------------------
 
@@ -718,8 +718,9 @@ namespace Wv2Overlay.Ui
             var shown = _window.Pieces.Windows.Where(w => w.IsShown).Select(w => w.ShownBounds).ToList();
             if (shown.Count == 0) shown.Add(_window.ShownBounds);
             var around = shown.Aggregate(System.Windows.Rect.Union);
-            _hint ??= new DragHint();
-            _hint.Say("Drag it where you want it", around);
+            _hint?.Close();
+            _hint = new DragHint(new MoveLesson());      // a new one plays from its start
+            _hint.Say("", around);
             _hintTimer?.Stop();
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var timer = _hintTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
