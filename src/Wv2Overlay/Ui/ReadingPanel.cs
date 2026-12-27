@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -28,6 +28,9 @@ namespace Wv2Overlay.Ui
         private readonly SettingNote _fadeNote;
         private readonly Rectangle _colour = new Rectangle { Width = 14, Height = 14, RadiusX = 4, RadiusY = 4, Margin = new Thickness(0, 2, 9, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _all = new StackPanel { Margin = new Thickness(14, 0, 14, 6) };
+
+        /// <summary>Takes the reading off the layout, as the Remove button does.</summary>
+        public void RemoveFromLayout() => RemoveButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
 
         /// <param name="options">The global settings; without them it shows those of the overlay.</param>
         /// <param name="remove">Takes it off the layout; left out, that is all it does.</param>
@@ -103,8 +106,14 @@ namespace Wv2Overlay.Ui
 
             _all.Resources["Line"] = FindResource("ShortLine");      // so all of it is in sight on a laptop
 
-            RemoveButton = new Button { Content = "Remove", ToolTip = "Take it off this layout" }.Ink("Danger");
+            RemoveButton = new Button { Content = "Remove", ToolTip = "Take it off this layout (Del)" }.Ink("Danger");
             RemoveButton.Click += (_, __) => { if (remove != null) remove(id); else _layout.SetEnabled(id, false); };      // which closes this
+            PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Delete || e.OriginalSource is TextBox) return;      // in a box it takes a letter away
+                e.Handled = true;
+                RemoveFromLayout();
+            };
             ResetButton = new ResetButton { Words = "Reset to default", ToolTip = id == "checks" ? "Its usual name, and the global opacity" : "Its usual name, colours, limits and alarm, and the global opacity. Its size and design stay." };
             ResetButton.Click += (_, __) =>
             {

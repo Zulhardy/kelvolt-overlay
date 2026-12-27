@@ -110,6 +110,7 @@ namespace Wv2Overlay.Ui
 
             _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, AddOverlay = AddOverlay, OpenSettings = OpenEditor, KeepPlace = _window.KeepPlace, SetUpFps = SetUpFps,
                 RemoveReading = id => { _window.Pieces.RemoveReading(id, _window.Pointer()); SaveNow(); } };
+            _window.DeletePressed = () => _menus.Reading?.RemoveFromLayout();      // the tile whose menu is open
             _menus.Changed += FollowMenu;
             _menus.Ended += LetGo;
             _window.Pieces.MenuWanted += OpenOverlaySettings;

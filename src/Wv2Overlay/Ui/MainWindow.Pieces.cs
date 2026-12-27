@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -74,6 +74,15 @@ namespace Wv2Overlay.Ui
         }
 
         private readonly MainWindow? _first;      // null for the first window itself
+
+        /// <summary>Del was pressed on one of the overlay's windows; set on the first one.</summary>
+        public Action? DeletePressed { get; set; }
+
+        protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+        {
+            base.OnPreviewKeyDown(e);
+            if (e.Key == System.Windows.Input.Key.Delete && e.OriginalSource is not System.Windows.Controls.TextBox) (_first ?? this).DeletePressed?.Invoke();
+        }
         private readonly ObservableCollection<CustomItemViewModel> _own = new();
         private LayoutPiece? _shownPlace;         // where the layout last had this piece
         private bool _inPieces, _draggingBox;
