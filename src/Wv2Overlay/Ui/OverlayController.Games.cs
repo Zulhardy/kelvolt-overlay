@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows.Forms;
 using System.Windows.Threading;
 using Wv2Overlay.Games;
+using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
@@ -53,11 +54,12 @@ namespace Wv2Overlay.Ui
             var layouts = _vm.Custom.Library;
             var open = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var layout in layouts)
-                if (layout.Game is { } game && _programs.IsRunning(game.Exe)) open.Add(game.Exe);
-            var step = _session.Step(layouts, _vm.Custom.WithGames, open, _vm.Custom.AnyGame ? _programs.Front() : null);
+                if (layout.Game is { } game && _programs.IsRunning(game.Exe, game.Folder)) open.Add(game.Key);
+            var step = _session.Step(layouts, _vm.Custom.WithGames, open, _vm.Custom.AnyGame ? InFront(layouts) : null);
             if (step == null) return;
 
-            if (step.Fresh && (step.Hide || !_countdown.Active)) { _countdown.Stop(); _choice = Display.VisibleChoice.Auto; }      // a last look is left to run out
+            bool kept = _choice == Display.VisibleChoice.Hidden && !step.Anew;      // hidden by hand stays hidden through Alt+Tab
+            if (step.Fresh && !kept && (step.Hide || !_countdown.Active)) { _countdown.Stop(); _choice = Display.VisibleChoice.Auto; }      // a last look is left to run out
             _gameHidden = step.Hide;
             if (step.Show is int index && index != _vm.Custom.ActiveIndex)
             {
@@ -70,9 +72,17 @@ namespace Wv2Overlay.Ui
             ApplyVisibility();
         }
 
+        /// <summary>The key of the tied game whose program is in front.</summary>
+        private string? InFront(IReadOnlyList<NamedCustomLayout> layouts)
+        {
+            if (_programs!.Front() is not { } exe) return null;
+            var front = new GameTie(exe, exe, _programs.FrontFolder());
+            return layouts.Select(l => l.Game).FirstOrDefault(g => g != null && g.SameGame(front))?.Key;
+        }
+
         /// <summary>What the rules are made of; it is compared to tell whether the window changed any of it.</summary>
         private string GameChoices() => $"{_vm.Custom.SavedWithGames} {_vm.Custom.ActiveIndex} {_vm.Custom.ActiveName} "
-            + string.Join("|", _vm.Custom.Library.Select(l => $"{l.Game?.Exe}/{l.Everyday}"));
+            + string.Join("|", _vm.Custom.Library.Select(l => $"{l.Game?.Key}/{l.Everyday}/{l.Starts}"));
 
         /// <summary>The KelVolt window is gone: after a change the rules apply afresh, and the first time they hide the overlay the clock icon says why.</summary>
         private void GamesAfterEditor(bool changed)
@@ -87,6 +97,54 @@ namespace Wv2Overlay.Ui
             _tray.ShowBalloonTip(5000, "KelVolt Overlay", GameNotice, ToolTipIcon.None);
             _toldGameWait = true;
             SaveNow();
+        }
+
+        /// <summary>The name last shown by the overlay after the hotkey.</summary>
+        internal string? SwitchNote { get; private set; }
+        private DragHint? _switchHint;
+        private readonly DispatcherTimer _switchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+
+        /// <summary>
+        /// The next overlay: of the running game's own, or with none running of those with no game. A game with one overlay steps
+        /// between it and those with no game. Or, if chosen so, of all of them.
+        /// </summary>
+        internal void NextOverlay()
+        {
+            if (_question != null || Withheld) return;
+            var layouts = _vm.Custom.Library;
+            var pool = Enumerable.Range(0, layouts.Count).ToList();
+            if (!_nextCyclesAll)
+            {
+                var games = new List<int>();
+                if (_programs != null && _vm.Custom.AnyGame)
+                {
+                    var running = pool.Where(i => layouts[i].Game is { } g && _programs.IsRunning(g.Exe, g.Folder)).ToList();
+                    var key = InFront(layouts) ?? (running.Count > 0 ? layouts[running[0]].Game!.Key : null);
+                    games = running.Where(i => layouts[i].Game!.Key == key).ToList();
+                }
+                var fit = games.Count > 1 ? games : pool.Where(i => layouts[i].Game == null || games.Contains(i)).ToList();
+                if (fit.Count > 0) pool = fit;
+            }
+            int current = _vm.Custom.ActiveIndex;
+            int next = pool.Where(i => i > current).DefaultIfEmpty(pool[0]).First();
+            SetCustomLayout(next);
+            SwitchNote = $"{_vm.Custom.ActiveName} \u00B7 {pool.IndexOf(next) + 1} of {pool.Count}";
+
+            var around = _window.Pieces.Windows.Where(w => w.IsShown).Select(w => w.ShownBounds).ToList();
+            if (around.Count == 0 && _window.IsVisible) around.Add(_window.ShownBounds);
+            if (around.Count == 0) return;
+            _switchHint ??= new DragHint();
+            _switchHint.Say(SwitchNote, around.Aggregate(System.Windows.Rect.Union));
+            _switchTimer.Stop();
+            _switchTimer.Tick -= OnSwitchTimer;
+            _switchTimer.Tick += OnSwitchTimer;
+            _switchTimer.Start();
+        }
+
+        private void OnSwitchTimer(object? sender, EventArgs e)
+        {
+            _switchTimer.Stop();
+            _switchHint?.Say(null, default);
         }
 
         /// <summary>The user chose this overlay by hand: it stays, and is seen.</summary>

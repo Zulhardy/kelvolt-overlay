@@ -126,6 +126,7 @@ namespace Wv2Overlay.Settings
                 TileOpacity = Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, Finite(s.TileOpacity, 1.0))),
                 VisibleHotkey = CleanHotkey(s.VisibleHotkey),
                 LockHotkey = CleanHotkey(s.LockHotkey),
+                NextHotkey = CleanHotkey(s.NextHotkey),
                 CustomLayouts = library,
                 ActiveCustom = active,
                 Left = left,

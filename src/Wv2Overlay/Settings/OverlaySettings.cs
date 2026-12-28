@@ -36,6 +36,7 @@ namespace Wv2Overlay.Settings
         int ActiveCustom = 0,
         string? VisibleHotkey = null,
         string? LockHotkey = null,
+        string? NextHotkey = null,
         double TileOpacity = 1.0,
         bool FadeBoxContent = false,
         HotSpotProvider HotSpot = HotSpotProvider.GpuZ,
@@ -51,6 +52,7 @@ namespace Wv2Overlay.Settings
         bool AskRemove = true,
         bool AskReset = true,
         bool AskCombine = true,
+        bool NameScreen = false,   // + Create overlay asks on a screen of its own instead of in the list
         GraphMotion GraphMotion = GraphMotion.Balanced,
         double GpuRamGB = 0,   // the graphics card's memory the saved GPU RAM limits belong to; 0 is not known yet
         bool FlowingGraphs = true,   // a minute on each line graph, newest stretched, smooth lines
@@ -58,6 +60,7 @@ namespace Wv2Overlay.Settings
         BoxLook Look = BoxLook.Flat,   // one style for every box
         bool? HideHeader = null,   // the top row fades away until the pointer rests on the overlay; null until the user chooses
         double WakeDelay = 0.5,   // how long the pointer rests before it comes back
+        bool NextCyclesAll = false,     // false: the next-overlay key keeps to what is being done
         bool TellAboutUpdates = true,   // ask GitHub at each start whether there is a newer version
         System.Collections.Generic.Dictionary<string, string>? GroupColours = null,   // only the groups of the bar and text line whose colour the user changed
         PinSource PinSource = PinSource.Automatic,
@@ -65,7 +68,9 @@ namespace Wv2Overlay.Settings
         MenuColours MenuColours = MenuColours.SameAsWindows,
         bool FirstRunPending = false,   // the welcome is not over: no overlay has been deployed or skipped yet
         GameMode WithGames = GameMode.Change,
-        bool ToldGameWait = false)   // the clock icon has said once that the overlay comes with the game
+        bool ToldGameWait = false,   // the clock icon has said once that the overlay comes with the game
+        bool PresetsGone = false,
+        bool AskToSave = true)      // unsaved changes are asked about when another overlay comes in
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);
 
@@ -73,11 +78,12 @@ namespace Wv2Overlay.Settings
 
         public const int DefaultCloseWait = 2, MinCloseWait = 1, MaxCloseWait = 10;
 
-        public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L";
+        public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L", DefaultNextHotkey = "Ctrl+Alt+N";
 
         /// <summary>The show/hide hotkey; null means the default and an empty string means disabled.</summary>
         public string EffectiveVisibleHotkey => VisibleHotkey ?? DefaultVisibleHotkey;
         public string EffectiveLockHotkey => LockHotkey ?? DefaultLockHotkey;
+        public string EffectiveNextHotkey => NextHotkey ?? DefaultNextHotkey;
 
         public const int MaxOverlayNameLength = 32;
 

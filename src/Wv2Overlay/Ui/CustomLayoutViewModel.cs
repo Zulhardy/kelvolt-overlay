@@ -145,26 +145,8 @@ namespace Wv2Overlay.Ui
         public int ActiveIndex => _active;
         public string ActiveName => _saved[_active].Name;
 
-        /// <summary>Which preset the active layout is; null for one of the user's own.</summary>
+        /// <summary>The mark of a Temperatures overlay from an earlier version; null for every other.</summary>
         public string? Preset => _saved[_active].Preset;
-
-        /// <summary>How many of the layouts are presets; they come first.</summary>
-        public int PresetCount => _saved.Count(l => l.Preset != null);
-
-        /// <summary>The active layout as the app makes it, with this layout's names; null when it is not a preset.</summary>
-        private NamedCustomLayout? Original => Presets.Find(Preset) is { } p
-            ? p with { Layout = ComponentCatalog.Sanitize(p.Layout) with { External1Name = _name1, External2Name = _name2, Names = _names }, Game = _saved[_active].Game, Everyday = _saved[_active].Everyday } : null;
-
-        public bool PresetChanged => Original is { } original && !Same(new[] { _saved[_active] with { Layout = ToSettings() } }, new[] { original });
-
-        /// <summary>Puts the active preset back as the app makes it. Until it is saved this can be undone like any other change.</summary>
-        public void RestorePreset()
-        {
-            if (Original is not { } original) return;
-            _saved[_active] = original;
-            Load(original.Layout);
-            LibraryTouched();
-        }
 
         /// <summary>What should be stored: the library with the active layout folded in, plus which one is active.
         /// While the editor holds unsaved changes this is the library as last saved.</summary>
@@ -268,13 +250,56 @@ namespace Wv2Overlay.Ui
         /// <summary>The layout on screen was made from a ready-made one, which has its own places.</summary>
         public bool PlacedByStart { get; private set; }
 
+        /// <summary>The rows changed places; what is loaded stays loaded.</summary>
+        public event Action? Reordered;
+
+        /// <summary>Puts a layout elsewhere in the list. The order is not an edit: it is kept at once, and Undo leaves it.</summary>
+        public void MoveLayout(int from, int to)
+        {
+            if (from < 0 || from >= _saved.Count || to < 0 || to >= _saved.Count || from == to) return;
+            Commit();
+            var active = _saved[_active];
+            var moved = _saved[from];
+            _saved.RemoveAt(from);
+            _saved.Insert(to, moved);
+            _active = _saved.FindIndex(l => ReferenceEquals(l, active));
+            if (_baseline != null) ReorderBaseline();
+            Reordered?.Invoke();
+            LibraryTouched();
+        }
+
+        /// <summary>The saved copies in the order of the rows. Only the loaded one can differ from its copy, so it takes the place no other claims.</summary>
+        private void ReorderBaseline()
+        {
+            var was = _baseline![_baselineActive];
+            var left = _baseline.ToList();
+            var order = _saved.Select(layout =>
+            {
+                var copy = left.FirstOrDefault(b => b.Name == layout.Name && b.Preset == layout.Preset);
+                if (copy != null) left.Remove(copy);
+                return copy;
+            }).ToList();
+            for (int i = 0; i < order.Count && left.Count > 0; i++)
+                if (order[i] == null && ReferenceEquals(_saved[i], _saved[_active])) { order[i] = left[0]; left.RemoveAt(0); }
+            _baseline = order.Where(c => c != null).Select(c => c!).Concat(left).ToArray();
+            _baselineActive = Math.Max(0, Array.FindIndex(_baseline, c => ReferenceEquals(c, was)));
+        }
+
+        /// <summary>"My overlay #1", and on from the highest one there is.</summary>
+        internal string NextName()
+        {
+            const string start = "My overlay #";
+            int highest = _saved.Select(l => l.Name.StartsWith(start, StringComparison.Ordinal) && int.TryParse(l.Name.AsSpan(start.Length), out int n) ? n : 0).DefaultIfEmpty().Max();
+            return start + (highest + 1);
+        }
+
         public void New(string? wanted = null)
         {
             Commit();
             Leaving();
             PlacedByStart = false;
-            string name = ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(wanted, "Custom " + (_saved.Count - PresetCount + 1)), _saved.Select(l => l.Name));
-            _saved.Add(new NamedCustomLayout(name, ComponentCatalog.Blank));
+            string name = ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(wanted, "Custom " + (_saved.Count + 1)), _saved.Select(l => l.Name));
+            _saved.Add(new NamedCustomLayout(name, ComponentCatalog.Blank));      // a new one goes to the end
             _active = _saved.Count - 1;
             Load(_saved[_active].Layout);
             LibraryTouched();
@@ -288,7 +313,7 @@ namespace Wv2Overlay.Ui
         {
             var home = OverlayHome?.Invoke();
             Commit();
-            bool fill = Preset == null && AllTiles().Count == 0 && !IsFreshStart;      // an emptied layout is filled where it stands
+            bool fill = AllTiles().Count == 0 && !IsFreshStart;      // an emptied layout is filled where it stands
             var kept = fill || IsFreshStart ? _saved[_active] : null;      // its game and mark stay with what takes its place
             if (kept == null) Leaving();
             if (IsFreshStart)
@@ -297,7 +322,7 @@ namespace Wv2Overlay.Ui
                 if (_active == _saved.Count) _active--;
             }
             var others = _saved.Where((_, i) => !fill || i != _active).Select(l => l.Name);
-            var made = new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(name, start.Name), others), ComponentCatalog.Sanitize(start.Layout), null, kept?.Game, kept?.Everyday ?? false);
+            var made = new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(name, start.Name), others), ComponentCatalog.Sanitize(start.Layout), null, kept?.Game, kept?.Everyday ?? false, kept?.Starts ?? false);
             if (fill) _saved[_active] = made;
             else { _saved.Add(made); _active = _saved.Count - 1; }
             (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
@@ -317,9 +342,32 @@ namespace Wv2Overlay.Ui
             get
             {
                 Commit();
-                if (Preset != null || _baseline == null || _baseline.Any(l => l.Name == ActiveName)) return false;
+                if (_baseline == null || _baseline.Any(l => l.Name == ActiveName)) return false;
                 return AllTiles().Count == 0 || _fresh != null && Same(new[] { _fresh }, new[] { _saved[_active] });
             }
+        }
+
+        /// <summary>The first start's overlay turns into a ready-made one, where it stands, and goes to its place.</summary>
+        public void FirstLayout(StartLayout start)
+        {
+            var home = OverlayHome?.Invoke();
+            _saved[_active] = new NamedCustomLayout(start.Name, ComponentCatalog.Sanitize(start.Layout));
+            (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
+            Load(_saved[_active].Layout);
+            LibraryTouched();
+            if (home is { } at) StartPlaced?.Invoke(start, at);
+            Commit();
+        }
+
+        /// <summary>The first start's ready-made overlay goes when the user has made their own in its place.</summary>
+        public void DropUnused(string name)
+        {
+            int i = _saved.FindIndex(l => l.Name == name && l.Game == null && !l.Everyday);
+            if (i < 0 || i == _active || _saved.Count < 2) return;
+            _saved.RemoveAt(i);
+            if (i < _active) _active--;
+            if (_baseline != null) Rebase();
+            LibraryTouched();
         }
 
         /// <summary>Where the overlay is and how large, for a starting layout to begin from, and to go back to when it is undone.</summary>
@@ -335,8 +383,8 @@ namespace Wv2Overlay.Ui
             string name = ComponentCatalog.UniqueLayoutName(ActiveName + " copy", _saved.Select(l => l.Name));
             var copy = new NamedCustomLayout(name, _saved[_active].Layout);
             PlacedByStart = false;
-            _active = Math.Max(_active + 1, PresetCount);   // below the presets, which stay together
-            _saved.Insert(_active, copy);
+            _saved.Add(copy);
+            _active = _saved.Count - 1;
             Load(_saved[_active].Layout);
             LibraryTouched();
         }
@@ -344,20 +392,21 @@ namespace Wv2Overlay.Ui
         public void Rename(string name)
         {
             string clean = ComponentCatalog.CleanLayoutName(name, "");
-            if (clean.Length == 0 || clean == ActiveName || Preset != null) return;
+            if (clean.Length == 0 || clean == ActiveName) return;
             clean = ComponentCatalog.UniqueLayoutName(clean, _saved.Where((_, i) => i != _active).Select(l => l.Name));
             if (clean == ActiveName) return;
-            _saved[_active] = _saved[_active] with { Name = clean };
+            _saved[_active] = _saved[_active] with { Name = clean, Preset = null };      // a renamed one is nothing but the user's
             LibraryTouched();
         }
 
-        /// <summary>Deletes the active layout and activates its neighbour. A preset and the last remaining layout cannot be deleted.</summary>
+        /// <summary>Deletes the active layout and activates its neighbour. The last remaining layout cannot be deleted.</summary>
         public bool DeleteActive()
         {
-            if (_saved.Count <= 1 || Preset != null) return false;
+            if (_saved.Count <= 1) return false;
             bool everyday = _saved[_active].Everyday;
             _saved.RemoveAt(_active);
             _active = Math.Min(_active, _saved.Count - 1);
+            ComponentCatalog.MarkStarters(_saved);
             if (!AnyGame) Mark(-1);
             else if (everyday) Mark(_active);
             Load(_saved[_active].Layout);

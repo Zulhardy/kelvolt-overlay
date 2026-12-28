@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -9,7 +10,7 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The two global hotkeys. Click one and press the new keys; they are in force once they are let go.</summary>
+    /// <summary>The global hotkeys. Click one and press the new keys; they are in force once they are let go.</summary>
     public partial class HotkeysCard : UserControl
     {
         private IOverlayOptions? _options;
@@ -29,6 +30,9 @@ namespace Wv2Overlay.Ui
         {
             Show(ShowKeys, ShowOff, "Show or hide", _options!.VisibleHotkey);
             Show(LockKeys, LockOff, "Lock or unlock", _options.LockHotkey);
+            Show(NextKeys, NextOff, "Next overlay", _options.NextHotkey);
+            NextThrough.SelectedIndex = _options.NextCyclesAll ? 1 : 0;
+            NoteThrough();
         }
 
         private void Show(Button keys, Button off, string name, string? hotkey)
@@ -100,13 +104,31 @@ namespace Wv2Overlay.Ui
         public void Release()
         {
             if (_pressed is not { } keys) return;
-            bool show = _waiting == ShowKeys;
+            var changed = _waiting;
             Stop();
-            string other = show ? _options!.LockHotkey : _options!.VisibleHotkey;
-            if (HotkeyGesture.TryParse(other, out var taken) && taken == keys)
-                Say($"{(show ? "Lock or unlock" : "Show or hide")} already uses {keys}.", problem: true);
-            else if (show) Apply(keys.ToString(), other);
-            else Apply(other, keys.ToString());
+            var user = new[] { (ShowKeys, "Show or hide", _options!.VisibleHotkey), (LockKeys, "Lock or unlock", _options.LockHotkey), (NextKeys, "Next overlay", _options.NextHotkey) }
+                .Where(o => o.Item1 != changed && HotkeyGesture.TryParse(o.Item3, out var taken) && taken == keys).Select(o => o.Item2).FirstOrDefault();
+            if (user != null) Say($"{user} already uses {keys}.", problem: true);
+            else if (changed == NextKeys) ApplyNext(keys.ToString());
+            else if (changed == ShowKeys) Apply(keys.ToString(), _options.LockHotkey);
+            else Apply(_options.VisibleHotkey, keys.ToString());
+        }
+
+        private void OnThrough(object sender, SelectionChangedEventArgs e)
+        {
+            if (_options == null || NextThrough.SelectedIndex < 0) return;
+            if (_options.NextCyclesAll != (NextThrough.SelectedIndex == 1)) _options.NextCyclesAll = NextThrough.SelectedIndex == 1;
+            NoteThrough();
+        }
+
+        private void NoteThrough() => ThroughNote.Text = NextThrough.SelectedIndex == 1
+            ? "Every overlay in the list, game ones too."
+            : "While a game is open: that game's. Otherwise: the ones with no game.";
+
+        private void ApplyNext(string next)
+        {
+            Say(_options!.SetNextHotkey(next) ? "" : $"Another program already uses {next}.", problem: true);
+            Sync();
         }
 
         private void Apply(string visible, string lockKey)
@@ -122,13 +144,18 @@ namespace Wv2Overlay.Ui
         private void OnOff(object sender, RoutedEventArgs e)
         {
             Stop();
-            if (sender == ShowOff) Apply("", _options!.LockHotkey); else Apply(_options!.VisibleHotkey, "");
+            if (sender == NextOff) ApplyNext("");
+            else if (sender == ShowOff) Apply("", _options!.LockHotkey); else Apply(_options!.VisibleHotkey, "");
         }
 
         private void OnDefaults(object sender, RoutedEventArgs e)
         {
             Stop();
             Apply(OverlaySettings.DefaultVisibleHotkey, OverlaySettings.DefaultLockHotkey);
+            string problem = Message.Visibility == Visibility.Visible ? Message.Text : "";
+            ApplyNext(OverlaySettings.DefaultNextHotkey);
+            NextThrough.SelectedIndex = 0;
+            if (problem.Length > 0) Say(problem, problem: true);
         }
     }
 }

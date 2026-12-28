@@ -5,8 +5,11 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Games
 {
-    /// <summary>Show: the layout to load, or null to leave it. Hide: the choice takes the overlay off the screen. Fresh: a show or hide by hand is over.</summary>
-    public sealed record GameStep(int? Show, bool Hide, bool Fresh);
+    /// <summary>
+    /// Show: the layout to load, or null to leave it. Hide: the choice takes the overlay off the screen. Fresh: a show or pick by hand is over.
+    /// Anew: a game started or closed, or the choice changed, so a hide by hand is over too.
+    /// </summary>
+    public sealed record GameStep(int? Show, bool Hide, bool Fresh, bool Anew = false);
 
     /// <summary>
     /// Says what should be on screen, from the tied games that are open and the program in front. It asks for something only when that changes,
@@ -19,6 +22,7 @@ namespace Wv2Overlay.Games
         private readonly Dictionary<string, int> _open = new(StringComparer.OrdinalIgnoreCase);      // tied games that are open, and how often in a row one was missed
         private string? _last;       // the tied game that was in front last
         private string? _key;        // what a change of ends a choice by hand
+        private string? _games;      // the same, without which program is in front
         private (int? Show, bool Hide) _want;
         private bool _picked, _tied;
 
@@ -29,13 +33,13 @@ namespace Wv2Overlay.Games
         {
             var games = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < layouts.Count; i++)
-                if (layouts[i].Game is { } game) games.TryAdd(game.Exe, i);
+                if (layouts[i].Game is { } game && (layouts[i].Starts || !games.ContainsKey(game.Key))) games[game.Key] = i;
             if (games.Count == 0)
             {
                 if (!_tied) return null;
-                (_tied, _picked, _key, _last) = (false, false, null, null);
+                (_tied, _picked, _key, _games, _last) = (false, false, null, null, null);
                 _open.Clear();
-                return new GameStep(null, false, true);
+                return new GameStep(null, false, true, true);
             }
             _tied = true;
 
@@ -58,18 +62,20 @@ namespace Wv2Overlay.Games
                 : mode == GameMode.Change ? (everyday < 0 ? null : everyday, false)
                 : ((int?)null, true);
 
-            string key = $"{mode} {string.Join("|", _open.Keys.Select(k => k.ToLowerInvariant()).OrderBy(k => k, StringComparer.Ordinal))} {mode == GameMode.WhileInFront && inFront != null}";
-            bool fresh = key != _key;
+            string running = $"{mode} {string.Join("|", _open.Keys.Select(k => k.ToLowerInvariant()).OrderBy(k => k, StringComparer.Ordinal))}";
+            string key = $"{running} {mode == GameMode.WhileInFront && inFront != null}";
+            bool fresh = key != _key, anew = running != _games;
+            _games = running;
             if (fresh) _picked = false;
             else if (_picked || want == _want) return null;
             (_key, _want) = (key, want);
-            return new GameStep(want.Item1, want.Item2, fresh);
+            return new GameStep(want.Item1, want.Item2, fresh, anew);
         }
 
         /// <summary>The user chose an overlay by hand: it stays until a game starts or closes, or on the third choice comes to the front or leaves it.</summary>
         public void Picked() => _picked = true;
 
         /// <summary>The next step applies the rules again, as after the KelVolt window was open.</summary>
-        public void Reset() => (_key, _picked) = (null, false);
+        public void Reset() => (_key, _games, _picked) = (null, null, false);
     }
 }

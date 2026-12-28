@@ -42,7 +42,7 @@ namespace Wv2Overlay.Ui
         {
             if (fromHelp)
             {
-                if (!LeaveHelp()) return;
+                LeaveHelp();
                 _fromHelp = true;
             }
             _offerWaits = false;
@@ -55,21 +55,26 @@ namespace Wv2Overlay.Ui
         /// <summary>Asked for in Help: the card of the three comes back, none of them ticked.</summary>
         internal void ShowStarter()
         {
-            if (!LeaveHelp()) return;
+            LeaveHelp();
             EndRun();
             if (_locked) SetLocked(false);      // the card is put away while the game is on
             OfferLessons();
             LessonTick();
         }
 
-        /// <summary>Closes the window and has the overlay on the screen; false when the window stayed open.</summary>
-        private bool LeaveHelp()
+        /// <summary>Puts Settings on the taskbar and has the overlay on the screen.</summary>
+        private void LeaveHelp()
         {
-            _editor?.Close();
-            if (_editor != null) return false;      // it asked about unsaved changes and was kept open
             _menus.Close();
-            if (!_window.IsVisible || _vm.Alerts.On) { KeepShown(); _lessonHolds = true; }
-            return true;
+            _editor?.Column?.Close();
+            bool hold = !_window.IsVisible || _vm.Alerts.On;
+            if (hold) _lessonHolds = true;
+            if (_editor != null && _editor.WindowState != WindowState.Minimized)
+            {
+                _editor.WindowState = WindowState.Minimized;
+                _minimizedForLesson = true;
+            }
+            if (hold) KeepShown();
         }
 
         /// <summary>No lesson is under way any more.</summary>
@@ -95,9 +100,14 @@ namespace Wv2Overlay.Ui
             _marked = Mark.None;
             GiveBack();
             (_window.Pieces.Held, _window.Pieces.FirstMoved) = (null, null);
-            if (!_lessonHolds) return;
+            bool held = _lessonHolds;
             _lessonHolds = false;
-            if (_editor == null && _menus.Current == null) LetGo();
+            if (_minimizedForLesson)
+            {
+                _minimizedForLesson = false;
+                if (!_locked && !_quitting && !_ended) _editor?.BringUp();      // not over a game
+            }
+            if (held && !SettingsHolds && _menus.Current == null) LetGo();
         }
 
         private void WatchLessons()
@@ -114,7 +124,7 @@ namespace Wv2Overlay.Ui
         {
             if (_offerWaits)
             {
-                if (_hint is { IsVisible: true } || _menu.IsOpen || _menus.Current != null || _editor != null || !_window.IsVisible) return;
+                if (_hint is { IsVisible: true } || _menu.IsOpen || _menus.Current != null || _editor is { WindowState: not WindowState.Minimized } || !_window.IsVisible) return;
                 _offerWaits = false;
                 NewCard().ShowOffer(_learnt);
             }

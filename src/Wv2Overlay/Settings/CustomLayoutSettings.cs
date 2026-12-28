@@ -47,10 +47,20 @@ namespace Wv2Overlay.Settings
     /// <summary>One saved layout: a display name plus its arrangement, and for a preset which one it is (see <see cref="Presets"/>).</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null,
         GameTie? Game = null,      // the game this overlay belongs to
-        bool Everyday = false);    // the overlay that is there while no tied game is; only while some overlay is tied
+        bool Everyday = false,    // the overlay that is there while no tied game is; only while some overlay is tied
+        bool Starts = false);     // of the overlays of one game, the one the game opens
 
     /// <summary>A game an overlay belongs to: the file name of its program, without ".exe", and the name shown.</summary>
-    public sealed record GameTie(string Exe, string Title);
+    public sealed record GameTie(string Exe, string Title, string? Folder = null)
+    {
+        /// <summary>One file name in two folders is two games. Where either folder is not known, the name has to do.</summary>
+        public bool SameGame(GameTie other) => string.Equals(Exe, other.Exe, StringComparison.OrdinalIgnoreCase)
+            && (Folder == null || other.Folder == null || string.Equals(Folder, other.Folder, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>What the game goes by while it is watched.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string Key => Folder == null ? Exe : Exe + "|" + Folder;
+    }
 
     /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Hot Spot shares the GPU's card, and the checks are on the card of the board temps.</summary>
     public enum ComponentGroup { WvpPower, WvpTemps, Gpu, GpuZReadings, Cpu, Performance }
@@ -245,25 +255,45 @@ namespace Wv2Overlay.Settings
         {
             if (layouts == null) return (null, 0);
             var result = new List<NamedCustomLayout>();
-            var tied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var tied = new List<GameTie>();      // each game as it was first written
             bool marked = false;
             foreach (var l in layouts)
             {
                 if (l == null) continue;
-                var game = CleanGame(l.Game) is { } tie && tied.Add(tie.Exe) ? tie : null;      // a game belongs to the first that names it
+                var game = CleanGame(l.Game);
+                if (game != null)
+                {
+                    if (tied.FirstOrDefault(game.SameGame) is { } known) game = known;      // overlays of one game say it alike
+                    else tied.Add(game);
+                }
                 bool everyday = l.Everyday && !marked;
                 marked |= everyday;
                 if (Presets.Find(l.Preset) is { } preset && result.All(r => r.Preset != preset.Preset))
                 {
-                    result.Add(preset with { Layout = Sanitize(l.Layout ?? preset.Layout), Game = game, Everyday = everyday });
+                    result.Add(preset with { Layout = Sanitize(l.Layout ?? preset.Layout), Game = game, Everyday = everyday, Starts = l.Starts });
                     continue;
                 }
                 var own = result.Where(r => r.Preset == null).Select(r => r.Name).ToList();
-                result.Add(new NamedCustomLayout(UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (own.Count + 1)), own), Sanitize(l.Layout), null, game, everyday));
+                result.Add(new NamedCustomLayout(UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (own.Count + 1)), own), Sanitize(l.Layout), null, game, everyday, l.Starts));
             }
             if (result.Count == 0) return (null, 0);
             if (tied.Count == 0) result = result.Select(r => r with { Everyday = false }).ToList();
+            MarkStarters(result);
             return (result.ToArray(), Math.Min(result.Count - 1, Math.Max(0, active)));
+        }
+
+        /// <summary>Every game in use opens exactly one of its overlays: the marked one, or else the first.</summary>
+        public static void MarkStarters(IList<NamedCustomLayout> layouts)
+        {
+            var starter = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < layouts.Count; i++)
+                if (layouts[i].Game is { } game && (!starter.TryGetValue(game.Key, out int first) || layouts[i].Starts && !layouts[first].Starts))
+                    starter[game.Key] = i;
+            for (int i = 0; i < layouts.Count; i++)
+            {
+                bool starts = layouts[i].Game is { } game && starter[game.Key] == i;
+                if (layouts[i].Starts != starts) layouts[i] = layouts[i] with { Starts = starts };
+            }
         }
 
         public const int MaxGameTitleLength = 40;
@@ -276,7 +306,9 @@ namespace Wv2Overlay.Settings
             if (exe.Length == 0) return null;
             string title = (game!.Title ?? "").Trim();
             if (title.Length > MaxGameTitleLength) title = title[..MaxGameTitleLength].TrimEnd();
-            return new GameTie(exe, title.Length == 0 ? exe : title);
+            string folder = (game.Folder ?? "").Trim().TrimEnd('\\', '/');
+            bool store = folder.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase);      // renamed by every update
+            return new GameTie(exe, title.Length == 0 ? exe : title, folder.Length == 0 || store ? null : folder);
         }
 
         /// <summary>A trimmed name of a sensible length. "External 1" and "External 2" are the names older layouts saved for probes nobody renamed.</summary>

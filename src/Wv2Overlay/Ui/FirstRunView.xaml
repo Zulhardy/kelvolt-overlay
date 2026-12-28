@@ -37,6 +37,10 @@
             <TextBlock Text="Name your overlay!" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center"/>
             <TextBox x:Name="Box" MaxLength="24" FontSize="18" Padding="10,8" Margin="0,22,0,0" KeyDown="OnNameKey" AutomationProperties.Name="Overlay name"/>
             <TextBlock Text="Name it after your game, like &quot;WoW&quot;. Each game can have its own." FontSize="12" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" Foreground="{DynamicResource Secondary}"/>
+            <StackPanel x:Name="NoMoreLine" Margin="0,20,0,0" HorizontalAlignment="Center">
+                <CheckBox x:Name="NoMoreBox" x:FieldModifier="public" Content="Do not show again" Style="{StaticResource Tick}" HorizontalAlignment="Center"/>
+                <TextBlock Text="You can switch it back on under Controls, Tips and questions." FontSize="12" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0" Foreground="{DynamicResource Secondary}"/>
+            </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,24,0,0">
                 <Button x:Name="NameBack" Content="Back" MinWidth="110" Padding="0,8" Margin="0,0,12,0" Click="OnBack"/>
                 <Button x:Name="NameNext" Content="Next" MinWidth="110" Padding="0,8" Style="{StaticResource PrimaryButton}" Click="OnNameNext"/>

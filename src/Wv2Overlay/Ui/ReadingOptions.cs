@@ -285,7 +285,7 @@ namespace Wv2Overlay.Ui
             var alerts = _overlay.Alerts;
             bool on = alerts.AlarmOn(_editor.Id), limit = _overlay.HasLimit(_editor.Id);
             AlarmTick.IsChecked = on;
-            AlarmNote.Text = alerts.On ? "Not used while on-screen alerts are on" : on && !limit ? "Switch on Warning or Critical to use it" : "Pulses while it is past its limits";
+            AlarmNote.Text = alerts.On ? "Not used while on-screen alerts are on" : on && !limit ? "Switch on Warning or Critical to use it" : "Pulsates while it is past its limits";
             AlarmNote.Ink(!alerts.On && on && !limit ? "Warning" : "Secondary");
             AlarmTiming.Visibility = on && limit && !alerts.On ? Visibility.Visible : Visibility.Collapsed;
             AlarmTiming.Refresh();

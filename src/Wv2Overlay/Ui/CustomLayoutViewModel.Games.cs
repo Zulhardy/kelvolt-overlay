@@ -33,21 +33,39 @@ namespace Wv2Overlay.Ui
 
         public GameMode SavedWithGames => HasUnsavedChanges ? _baselineWithGames : _withGames;
 
-        /// <summary>Gives the loaded layout this game, taking it from any other; null unties.</summary>
+        /// <summary>Gives the loaded layout this game, which others may have too; null unties.</summary>
         public void Tie(GameTie? game)
         {
             game = ComponentCatalog.CleanGame(game);
             bool first = !AnyGame;
+            var mine = _saved[_active];
+            bool same = game != null && mine.Game?.SameGame(game) == true;
             if (game != null)
+            {
+                if (game.Folder == null && _saved.Select(l => l.Game).FirstOrDefault(g => g?.Folder != null && g.SameGame(game)) is { } known) game = game with { Folder = known.Folder };
                 for (int i = 0; i < _saved.Count; i++)
-                    if (i != _active && string.Equals(_saved[i].Game?.Exe, game.Exe, StringComparison.OrdinalIgnoreCase)) _saved[i] = _saved[i] with { Game = null };
-            _saved[_active] = _saved[_active] with { Game = game };
+                    if (i != _active && _saved[i].Game?.SameGame(game) == true) _saved[i] = _saved[i] with { Game = game };      // said alike
+            }
+            _saved[_active] = mine with { Game = game, Starts = same && mine.Starts };
+            ComponentCatalog.MarkStarters(_saved);
             if (!AnyGame) Mark(-1);
             else if (first)
             {
                 int before = _saved.FindIndex(l => l.Name == _lastPlain && l.Game == null);
                 Mark(before >= 0 ? before : _active);
             }
+            LibraryTouched();
+        }
+
+        /// <summary>The loaded overlay has a game that other overlays have too, and is not the one it opens.</summary>
+        public bool CanUseInGame => _saved[_active] is { Game: { } game, Starts: false } && _saved.Count(l => l.Game?.SameGame(game) == true) > 1;
+
+        public void UseInGame()
+        {
+            if (!CanUseInGame) return;
+            var game = _saved[_active].Game!;
+            for (int i = 0; i < _saved.Count; i++)
+                if (_saved[i].Game?.SameGame(game) == true) _saved[i] = _saved[i] with { Starts = i == _active };
             LibraryTouched();
         }
 

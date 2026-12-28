@@ -11,7 +11,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
-    public sealed record MenuState(bool Visible, bool Locked, IReadOnlyList<string> CustomNames, int PresetCount, int ActiveCustom,
+    public sealed record MenuState(bool Visible, bool Locked, IReadOnlyList<string> CustomNames, int ActiveCustom,
         string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs? ShowAs = Settings.ShowAs.Tiles, bool CanCombine = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false, bool CanAdd = true, LayoutShape? Shape = LayoutShape.Grid);
 
     /// <summary>One of several overlays in the menu. The last one on the screen can be neither hidden nor removed.</summary>
@@ -340,20 +340,16 @@ namespace Wv2Overlay.Ui
 
         private static IEnumerable<MenuLine> All(ItemsControl of) => of.Items.OfType<MenuLine>().SelectMany(l => All(l).Prepend(l));
 
-        private int _presetsShown;
-
-        /// <summary>The presets, a line, and the user's own layouts.</summary>
+        /// <summary>The layouts in the order of the list in Settings.</summary>
         private void UpdateLayouts(MenuLine layouts, MenuState state)
         {
             var items = layouts.Items;
-            if (_presetsShown != state.PresetCount || !items.OfType<MenuLine>().Select(i => i.Text).SequenceEqual(state.CustomNames))
+            if (!items.OfType<MenuLine>().Select(i => i.Text).SequenceEqual(state.CustomNames))
             {
-                _presetsShown = state.PresetCount;
                 items.Clear();
                 for (int i = 0; i < state.CustomNames.Count; i++)
                 {
                     int index = i;
-                    if (i == state.PresetCount && i > 0) items.Add(Line());
                     items.Add(Command("custom." + index, state.CustomNames[index], () => _actions.SetCustom(index)));
                 }
             }

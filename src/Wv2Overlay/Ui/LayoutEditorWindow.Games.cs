@@ -9,7 +9,7 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The games on the Overlays page: a mark on each row, and the two buttons of the loaded one.</summary>
+    /// <summary>The games on the Overlays page: marks on each tile, and the two buttons for the loaded one.</summary>
     public sealed partial class LayoutEditorWindow
     {
         /// <summary>The programs with a window right now; set by the controller.</summary>
@@ -20,31 +20,49 @@ namespace Wv2Overlay.Ui
 
         private string? PickProgram() => PickFile(new Microsoft.Win32.OpenFileDialog { Title = "Choose your game", Filter = "Programs (*.exe)|*.exe" });
 
-        private static ListBoxItem GameRow(string name)
+        private ListBoxItem GameRow(string name)
         {
-            var title = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis };
-            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), MaxWidth = 240, HorizontalAlignment = HorizontalAlignment.Left };
-            DockPanel.SetDock(words, Dock.Left);
-            words.Children.Add(title);
-            words.Children.Add(new WrapPanel { Children = { Chip("WarningBack", "Warning"), Chip("Chosen", "Accent") } });      // under the name: beside it there is no room
-            return new ListBoxItem { Content = new Grid { Children = { new DockPanel { Children = { words } } } } };
+            var title = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            var home = IconArt.Icon(IconArt.Home, 13);
+            (home.Tag, home.ToolTip, home.Margin, home.Visibility) = ("everyday", "Everyday", new Thickness(4, 0, 0, 0), Visibility.Collapsed);
+            home.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Accent");
+            DockPanel.SetDock(home, Dock.Right);
+            var first = new DockPanel { Children = { home, title } };      // the name and its mark
+            var game = Chip("WarningBack", "Warning");
+            game.HorizontalAlignment = HorizontalAlignment.Left;
+            game.Margin = new Thickness(0, 2, 0, 0);
+            var words = new StackPanel { Tag = "words", Children = { first, game }, VerticalAlignment = VerticalAlignment.Center };
+            var row = new ListBoxItem();
+            row.Content = new Grid { Background = System.Windows.Media.Brushes.Transparent, Children = { words } };
+            Draggable(row);
+            return row;
         }
 
-        private static Border Chip(string back, string ink)
+        internal static Border Chip(string back, string ink)
         {
-            var words = new TextBlock { FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis };
+            var words = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };      // the exe name is never cut off
             words.SetResourceReference(TextBlock.ForegroundProperty, ink);
-            var chip = new Border { Tag = "chip", Child = words, CornerRadius = new CornerRadius(3), Padding = new Thickness(5, 0, 5, 1), Margin = new Thickness(0, 2, 4, 0), Visibility = Visibility.Collapsed };
+            var chip = new Border { Tag = "chip", Child = words, CornerRadius = new CornerRadius(3), Padding = new Thickness(5, 0, 5, 1), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
             chip.SetResourceReference(Border.BackgroundProperty, back);
             chip.SetResourceReference(Border.BorderBrushProperty, ink);
             chip.BorderThickness = new Thickness(1);
             return chip;
         }
 
-        private static StackPanel WordsOf(ListBoxItem row) => ((DockPanel)((Grid)row.Content).Children[0]).Children.OfType<StackPanel>().Single(p => p.Orientation == Orientation.Vertical);
-        private static TextBlock NameOf(ListBoxItem row) => (TextBlock)WordsOf(row).Children[0];
+        /// <summary>Yellow for what the game opens; grey for another overlay of the same game.</summary>
+        internal static void Paint(Border label, bool opens)
+        {
+            string ink = opens ? "Warning" : "Secondary";
+            label.SetResourceReference(Border.BorderBrushProperty, ink);
+            ((TextBlock)label.Child).SetResourceReference(TextBlock.ForegroundProperty, ink);
+            if (opens) label.SetResourceReference(Border.BackgroundProperty, "WarningBack");
+            else label.Background = System.Windows.Media.Brushes.Transparent;
+        }
 
-        /// <summary>The marks of every row and the two buttons; the rows themselves stay.</summary>
+        private static StackPanel WordsOf(ListBoxItem row) => (StackPanel)((Grid)row.Content).Children[0];
+        private static TextBlock NameOf(ListBoxItem row) => (TextBlock)((DockPanel)WordsOf(row).Children[0]).Children[1];
+
+        /// <summary>The marks of every tile and the two buttons; the tiles themselves stay.</summary>
         private void SyncGames()
         {
             var library = _vm.Library;
@@ -52,21 +70,37 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < library.Count; i++)
             {
                 var row = (ListBoxItem)LayoutList.Items[i];
-                var chips = (WrapPanel)WordsOf(row).Children[1];
                 var game = library[i].Game;
                 bool everyday = everydayCounts && library[i].Everyday;
-                Show((Border)chips.Children[0], game?.Title);
-                Show((Border)chips.Children[1], everyday ? "Everyday" : null);
-                WordsOf(row).MinWidth = game != null || everyday ? 140 : 0;      // the buttons wrap before a game's name is cut off
-                AutomationProperties.SetName(row, library[i].Name + (game == null ? "" : ", " + game.Title) + (everyday ? ", Everyday" : ""));
+                var label = (Border)WordsOf(row).Children[1];
+                bool shared = game != null && library.Count(l => l.Game?.SameGame(game) == true) > 1;
+                Show(label, game == null ? null : (shared && library[i].Starts ? "\u25B6 " : "") + Under(library[i].Name, game));
+                Paint(label, !shared || library[i].Starts);
+                ((DockPanel)WordsOf(row).Children[0]).Children[0].Visibility = everyday ? Visibility.Visible : Visibility.Collapsed;
+                AutomationProperties.SetName(row, library[i].Name + (game == null ? "" : ", " + Named(game)) + (shared && library[i].Starts ? ", starts with the game" : "") + (everyday ? ", Everyday" : ""));
             }
-            EverydayButton.Visibility = everydayCounts && !library[_vm.ActiveIndex].Everyday ? Visibility.Visible : Visibility.Collapsed;
+            // With a "Show only" choice there is no everyday overlay: the button stays, greyed, and the choice below says why.
+            EverydayButton.Visibility = _vm.AnyGame && !(everydayCounts && library[_vm.ActiveIndex].Everyday) ? Visibility.Visible : Visibility.Collapsed;
+            EverydayButton.IsEnabled = everydayCounts;
+            StartsButton.Visibility = _vm.CanUseInGame ? Visibility.Visible : Visibility.Collapsed;
 
             static void Show(Border chip, string? words)
             {
                 ((TextBlock)chip.Child).Text = words ?? "";
                 chip.Visibility = words == null ? Visibility.Collapsed : Visibility.Visible;
             }
+        }
+
+        /// <summary>A game and its launcher often have the same title; the program's file tells them apart.</summary>
+        private static string Named(GameTie game) => $"{game.Title} ({game.Exe}.exe)";
+
+        /// <summary>Under an overlay's name the game's name is not repeated: "Cyberpunk" says "Cyberpunk 2077" already.</summary>
+        private static string Under(string name, GameTie game)
+        {
+            string[] Words(string text) => System.Text.RegularExpressions.Regex.Split(text.ToUpperInvariant(), @"[^\p{L}\p{Nd}]+").Where(w => w.Length > 0).ToArray();
+            string[] a = Words(name), b = Words(game.Title);
+            int shared = Math.Min(a.Length, b.Length);
+            return shared > 0 && a.Take(shared).SequenceEqual(b.Take(shared)) ? $"{game.Exe}.exe" : Named(game);      // whole words from the start, either way round
         }
 
         internal ContextMenu GameMenu()
@@ -87,7 +121,7 @@ namespace Wv2Overlay.Ui
                 menu.Items.Add(rule);
             }
             Add("start", "Start your game, then choose it here", null);
-            foreach (var game in RunningGames()) Add("running", game.Title, () => _vm.Tie(game));
+            foreach (var game in RunningGames()) Add("running", Named(game), () => _vm.Tie(game));
             Rule();
             Add("browse", "Browse for the game\u2026", BrowseForGame);
             Add("none", "No game", () => _vm.Tie(null));
@@ -100,7 +134,7 @@ namespace Wv2Overlay.Ui
             string exe = Path.GetFileNameWithoutExtension(path);
             if (exe.Equals("KelVolt", StringComparison.OrdinalIgnoreCase)) return;
             string? title = File.Exists(path) ? System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileDescription : null;
-            _vm.Tie(new GameTie(exe, string.IsNullOrWhiteSpace(title) ? exe : title));
+            _vm.Tie(new GameTie(exe, string.IsNullOrWhiteSpace(title) ? exe : title, Path.GetDirectoryName(path)));
         }
 
         private void OnGame(object sender, RoutedEventArgs e)
@@ -114,5 +148,7 @@ namespace Wv2Overlay.Ui
         }
 
         private void OnEveryday(object sender, RoutedEventArgs e) => _vm.MakeEveryday();
+
+        private void OnUseInGame(object sender, RoutedEventArgs e) => _vm.UseInGame();
     }
 }

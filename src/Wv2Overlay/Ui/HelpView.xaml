@@ -18,7 +18,7 @@
                            VerticalAlignment="Center" IsHitTestVisible="False"/>
             </Grid>
             <Button x:Name="StarterButton" x:FieldModifier="public" Content="Show the starter lesson" HorizontalAlignment="Left" Margin="0,6,0,2" Padding="14,5"
-                    ToolTip="Closes this window and brings back the card with the three things worth knowing" Click="OnStarter"/>
+                    ToolTip="Puts this window on the taskbar and shows the card with the three things worth knowing" Click="OnStarter"/>
             <StackPanel x:Name="Host"/>
             <TextBlock x:Name="NothingText" x:FieldModifier="public" Text="Nothing found for that." Foreground="{DynamicResource Secondary}" Margin="2,12,0,12" Visibility="Collapsed"/>
         </StackPanel>
@@ -33,7 +33,7 @@
             <StackPanel x:Name="StepHost" Margin="0,4,0,0"/>
             <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
                 <Button x:Name="ShowMeButton" x:FieldModifier="public" Content="Show me" Style="{StaticResource PrimaryButton}" Padding="14,5" Margin="0,0,8,0"
-                        ToolTip="Closes this window and takes you through it on your own overlay" Click="OnShowMe"/>
+                        ToolTip="Puts this window on the taskbar and takes you through it on your own overlay" Click="OnShowMe"/>
                 <Button x:Name="PageButton" x:FieldModifier="public" Style="{StaticResource PrimaryButton}" Padding="14,5" Click="OnPage"/>
             </StackPanel>
         </StackPanel>

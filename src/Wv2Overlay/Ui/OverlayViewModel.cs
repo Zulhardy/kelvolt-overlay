@@ -915,7 +915,7 @@ namespace Wv2Overlay.Ui
             set
             {
                 var name = OverlaySettings.CleanOverlayName(value);
-                if (name == _pcName || name == FollowedName) name = null;
+                if (name == FollowedName) name = null;
                 if (Set(ref _overlayName, name)) { Raise(nameof(HeaderName)); Raise(nameof(PcHeaderVisible)); }
             }
         }
@@ -929,8 +929,8 @@ namespace Wv2Overlay.Ui
 
         public string? HeaderName => _overlayName ?? FollowedName;
 
-        /// <summary>What the title bar shows without a name of one's own: a layout the user made has its name there, a preset the PC's.</summary>
-        private string? FollowedName => Custom.Preset == null ? Custom.ActiveName : _pcName;
+        /// <summary>What the title bar shows without a name of one's own.</summary>
+        private string? FollowedName => Custom.ActiveName;
 
         public bool PcHeaderVisible => _showPcName && !string.IsNullOrWhiteSpace(HeaderName);
 

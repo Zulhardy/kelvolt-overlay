@@ -34,6 +34,9 @@ namespace Wv2Overlay.Ui
         /// <summary>What each picture shows: an overlay's name or "nothing"; for Desktop, Playing, Alt+Tab and Game closed.</summary>
         internal IReadOnlyList<string> Pictures => _pictures;
 
+        /// <summary>Why "Make everyday" is greyed.</summary>
+        internal Border Reason { get; }
+
         public GameChoiceView()
         {
             var title = new TextBlock { Text = "With your games" };
@@ -49,6 +52,11 @@ namespace Wv2Overlay.Ui
             Children.Add(note);
             Children.Add(Choice);
             Children.Add(_line);
+            var why = new TextBlock { Text = "No everyday overlay with this choice. To use one, pick \u201CChange overlay with the game\u201D.", TextWrapping = TextWrapping.Wrap };
+            Reason = new Border { Child = why, BorderThickness = new Thickness(3, 0, 0, 0), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 4, 0, 4), Visibility = Visibility.Collapsed };
+            Reason.SetResourceReference(Border.BackgroundProperty, "Chosen");
+            Reason.SetResourceReference(Border.BorderBrushProperty, "Accent");
+            Children.Add(Reason);
             Children.Add(_row);
         }
 
@@ -57,6 +65,7 @@ namespace Wv2Overlay.Ui
             _layouts = layouts;
             var library = layouts.Library;
             var shown = library[layouts.ActiveIndex].Game != null ? library[layouts.ActiveIndex] : library.FirstOrDefault(l => l.Game != null);
+            if (shown is { Game: { } its, Starts: false }) shown = library.FirstOrDefault(l => l.Starts && l.Game!.SameGame(its)) ?? shown;      // the one the game would open
             Visibility = shown == null ? Visibility.Collapsed : Visibility.Visible;
             if (shown == null) return;
 
@@ -65,6 +74,7 @@ namespace Wv2Overlay.Ui
             Choice.SelectedIndex = (int)mode;
             _showing = false;
             _line.Text = Choices[(int)mode].Line;
+            Reason.Visibility = mode == GameMode.Change ? Visibility.Collapsed : Visibility.Visible;
 
             string game = shown.Name;
             string idle = mode == GameMode.Change && layouts.EverydayIndex >= 0 ? library[layouts.EverydayIndex].Name : "nothing";

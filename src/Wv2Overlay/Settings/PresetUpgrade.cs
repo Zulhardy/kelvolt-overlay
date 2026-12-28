@@ -4,35 +4,37 @@ using System.Linq;
 namespace Wv2Overlay.Settings
 {
     /// <summary>
-    /// The saved layouts always hold the presets. A file from when there were fixed layouts (Basic, Power and All) also gets the one that was showing, as a
-    /// saved layout of that name, so the overlay keeps its readings where they were. Changes nothing the second time.
+    /// Brings an older file up to date. A file from when there were fixed layouts (Basic, Power and All) gets the one that was showing, as a saved
+    /// layout of that name, so the overlay keeps its readings where they were. The presets of earlier versions are no longer listed: one that is in
+    /// use or was changed becomes the user's own (see <see cref="Presets.Retire"/>). Changes nothing the second time.
     /// </summary>
     public static class PresetUpgrade
     {
-        /// <summary>True for a file no version with presets has written yet.</summary>
-        public static bool Needed(OverlaySettings s) => s.Layout != OverlayLayout.Custom || s.CustomLayouts?.Any(l => l?.Preset != null) != true;
+        public static bool Needed(OverlaySettings s) => s.Layout != OverlayLayout.Custom || !s.PresetsGone;
 
         public static OverlaySettings Apply(OverlaySettings s)
         {
+            if (!Needed(s)) return s;
             var own = (s.Library() ?? Array.Empty<NamedCustomLayout>()).ToList();
             var names = own.Count > 0 ? own[Math.Clamp(s.ActiveCustom, 0, own.Count - 1)].Layout : s.Custom ?? ComponentCatalog.Blank;
             int active = s.ActiveCustom;
             if (s.Layout != OverlayLayout.Custom)
             {
                 var layout = Fixed(s.Layout) with { External1Name = names.External1Name, External2Name = names.External2Name };
-                own.Add(new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(s.Layout.ToString(), own.Where(l => l.Preset == null).Select(l => l.Name)), layout));
+                own.Add(new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(s.Layout.ToString(), own.Select(l => l.Name)), layout));
                 active = own.Count - 1;
             }
             else if (own.Count == 0) own.Add(new NamedCustomLayout("Custom 1", ComponentCatalog.Default));   // what Custom showed with nothing saved yet
-            var (layouts, now) = Presets.Complete(own, active, names.External1Name, names.External2Name);
-            return s with { Layout = OverlayLayout.Custom, CustomLayouts = layouts, ActiveCustom = now };
+            var (layouts, now) = Presets.Retire(own, Math.Clamp(active, 0, own.Count - 1));
+            return s with { Layout = OverlayLayout.Custom, CustomLayouts = layouts, ActiveCustom = now, PresetsGone = true };
         }
 
-        /// <summary>What a new user starts with: the presets, Gaming showing.</summary>
+        /// <summary>What a new user starts with: the ready-made overlay at the left side of the screen.</summary>
         public static OverlaySettings FirstStart()
         {
-            var (layouts, active) = Presets.Complete(null, 0, ComponentCatalog.DefaultExternal1, ComponentCatalog.DefaultExternal2);
-            return OverlaySettings.Default with { Layout = OverlayLayout.Custom, CustomLayouts = layouts, ActiveCustom = active, FirstRunPending = true };
+            var start = StartLayout.Left;
+            var layouts = new[] { new NamedCustomLayout(start.Name, ComponentCatalog.Sanitize(start.Layout)) };
+            return OverlaySettings.Default with { Layout = OverlayLayout.Custom, CustomLayouts = layouts, ActiveCustom = 0, FirstRunPending = true, PresetsGone = true };
         }
 
         private static CustomLayoutSettings Fixed(OverlayLayout layout)

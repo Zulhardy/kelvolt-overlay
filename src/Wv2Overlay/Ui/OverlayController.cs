@@ -40,8 +40,9 @@ namespace Wv2Overlay.Ui
         private LockWhenDone _lockWhenDone;
         private bool _teachMove, _askRemove, _askReset;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
-        private string _visibleHotkey, _lockHotkey;
-        private const int VisibleHotkeyId = 1, LockHotkeyId = 2;
+        private string _visibleHotkey, _lockHotkey, _nextHotkey;
+        private bool _nextCyclesAll;
+        private const int VisibleHotkeyId = 1, LockHotkeyId = 2, NextHotkeyId = 3;
 
         /// <summary>The overlay's window where and as large as it was saved.</summary>
         public static MainWindow CreateWindow(OverlayViewModel vm, FpsMonitor fps, OverlaySettings settings)
@@ -77,6 +78,8 @@ namespace Wv2Overlay.Ui
             _locked = initial.Locked;
             _lockWhenDone = initial.LockWhenDone;
             (_teachMove, _askRemove, _askReset) = (initial.TeachMove, initial.AskRemove, initial.AskReset);
+            _nameScreen = initial.NameScreen;
+            _askToSave = initial.AskToSave;
             _vm.IsLocked = _locked;
             _vm.FlowingGraphs = initial.FlowingGraphs;
             _vm.GraphGrid = initial.GraphGrid;
@@ -84,9 +87,11 @@ namespace Wv2Overlay.Ui
             _hideHeader = initial.HideHeader;
             _wakeSeconds = initial.WakeDelay;
             _tellAboutUpdates = initial.TellAboutUpdates;
+            _nextCyclesAll = initial.NextCyclesAll;
 
             _visibleHotkey = initial.EffectiveVisibleHotkey;
             _lockHotkey = initial.EffectiveLockHotkey;
+            _nextHotkey = initial.EffectiveNextHotkey;
             _fade = new WindowFade(_window);
             _strip = new AlertStripWindow(_vm);
             _stripFade = new WindowFade(_strip);
@@ -112,9 +117,12 @@ namespace Wv2Overlay.Ui
 
             _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, AddOverlay = AddOverlay, OpenSettings = OpenEditor, KeepPlace = _window.KeepPlace, SetUpFps = SetUpFps,
                 RemoveReading = id => { _window.Pieces.RemoveReading(id, _window.Pointer()); SaveNow(); } };
+            _menus.KeepOff = () => _editor is { IsVisible: true } settings && settings.WindowState != System.Windows.WindowState.Minimized
+                ? settings.WindowState == System.Windows.WindowState.Maximized ? null : PlaceOf(settings) : (System.Windows.Rect?)null;
+            _menus.MoveKeptOff = spot => { _editor!.Left = spot.X; _editor.Top = spot.Y; };
             _window.DeletePressed = () => _menus.Reading?.RemoveFromLayout();      // the tile whose menu is open
             _menus.Changed += FollowMenu;
-            _menus.Ended += LetGo;
+            _menus.Ended += () => { if (!SettingsHolds) LetGo(); };
             _window.Pieces.MenuWanted += OpenOverlaySettings;
             _window.Pieces.RemoveWanted += RemoveOverlay;
             _window.AddReadingRequested += OpenReadings;
@@ -123,6 +131,7 @@ namespace Wv2Overlay.Ui
             _vm.SettingWanted += setting =>
             {
                 if (_editor == null) OpenSettings(LayoutEditorWindow.PageOf(setting));      // one that is open stays where the user put it
+                _editor?.BringUp();
                 _editor?.ShowSetting(setting);
             };
 
@@ -138,6 +147,7 @@ namespace Wv2Overlay.Ui
             _vm.PinSource = initial.PinSource;
             _vm.Custom.AtSide = initial.AtSide;
             _vm.Custom.AskCombine = initial.AskCombine;
+            _vm.Custom.Reordered += () => { if (_undeployed != null) _undeployed = _vm.Custom.ActiveIndex; };      // the new one only changed its row
             _vm.Custom.WithGames = initial.WithGames;
             _toldGameWait = initial.ToldGameWait;
             _vm.Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.AtSide) or nameof(CustomLayoutViewModel.AskCombine)) SaveNow(); };
@@ -200,7 +210,7 @@ namespace Wv2Overlay.Ui
                 Control.MouseButtons != MouseButtons.None, PointerShowing());
             _hoverTimer.Start();
 
-            _hotkeys.Pressed += id => { if (id == VisibleHotkeyId) ToggleVisible(); else if (id == LockHotkeyId) SetLocked(!_locked); };
+            _hotkeys.Pressed += id => { if (id == VisibleHotkeyId) ToggleVisible(); else if (id == LockHotkeyId) SetLocked(!_locked); else if (id == NextHotkeyId) NextOverlay(); };
             RegisterHotkeys(_visibleHotkey, _lockHotkey);   // a combination another program already owns is simply left inactive
         }
 
@@ -217,7 +227,14 @@ namespace Wv2Overlay.Ui
         {
             bool v = RegisterOne(VisibleHotkeyId, visible, null);
             bool l = RegisterOne(LockHotkeyId, lockKey, visible);
+            RegisterNext();
             return (v, l);
+        }
+
+        private bool RegisterNext()
+        {
+            bool taken = HotkeyGesture.TryParse(_nextHotkey, out var next) && HotkeyGesture.TryParse(_visibleHotkey, out var show) && next == show;
+            return !taken && RegisterOne(NextHotkeyId, _nextHotkey, _lockHotkey);
         }
 
         /// <summary>
@@ -531,16 +548,16 @@ namespace Wv2Overlay.Ui
         }
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); var bounds = _window.SavedBounds; return new OverlaySettings(
-            bounds.X, bounds.Y, bounds.Width, bounds.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, OverlayLayout.Custom, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
+            bounds.X, bounds.Y, bounds.Width, bounds.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, OverlayLayout.Custom, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _nextHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
             _vm.StyleOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, BoxStyle>(_vm.StyleOverrides),
             _vm.OverlayName,
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
             (int)_window.CloseWait.TotalSeconds,
             LockWhenDone: _lockWhenDone, TeachMove: _teachMove, AskRemove: _askRemove, AskReset: _askReset, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
-            HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates,
+            HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates, NextCyclesAll: _nextCyclesAll,
             GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
-            PinSource: _vm.PinSource, AtSide: _vm.Custom.AtSide, AskCombine: _vm.Custom.AskCombine, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending,
-            WithGames: _vm.Custom.SavedWithGames, ToldGameWait: _toldGameWait); }
+            PinSource: _vm.PinSource, AtSide: _vm.Custom.AtSide, AskCombine: _vm.Custom.AskCombine, NameScreen: _nameScreen, AskToSave: _askToSave, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending,
+            WithGames: _vm.Custom.SavedWithGames, ToldGameWait: _toldGameWait, PresetsGone: true); }
 
         public void SaveNow()
         {
@@ -568,8 +585,9 @@ namespace Wv2Overlay.Ui
         private void OpenEditor() => OpenSettings(SettingsPage.Overlays);
 
         /// <summary>
-        /// Opens the settings window on a page, in place of a menu beside the overlay. Help and About leave the overlay as it is, the others keep it in sight.
-        /// The tiles stay as they are: those belong to the menu of their overlay. A window that is already open keeps its page when asked for Layout, which is what the gear and the menu do.
+        /// Opens the settings window on a page. A menu beside the overlay stays open; on the Overlays page it moves into the window, which has a place for it.
+        /// Help and About leave the overlay as it is, the others keep it in sight. A window that is already open keeps its page when asked for Layout,
+        /// which is what the gear and the menu do.
         /// </summary>
         private void OpenSettings(SettingsPage page)
         {
@@ -579,11 +597,10 @@ namespace Wv2Overlay.Ui
             {
                 if (page != SettingsPage.Overlays || LayoutEditorWindow.OnlyRead(_editor.Page)) _editor.ShowPage(page);
                 _editor.BringUp();
-                PlaceEditor();
-                return;
+                Gather();
+                return;      // where the user has it
             }
-            _menus.Close();
-            if (!LayoutEditorWindow.OnlyRead(page)) KeepShown();
+            if (!LayoutEditorWindow.OnlyRead(page)) KeepForSettings();
             ForgetFailedFps();
             _savedChoices = Choices(Snapshot());
             TellAlertScreen();
@@ -591,7 +608,13 @@ namespace Wv2Overlay.Ui
             editor.PageAbout.ShowTransfer();
             editor.PageAbout.ExportWanted += ExportSettings;
             editor.PageAbout.ImportWanted += () => ImportSettings(confirm: true);
-            editor.OverlayWanted += KeepShown;
+            editor.OverlayWanted += KeepForSettings;
+            editor.ColumnOpening += () => _menus.Close();      // one menu at a time, wherever it is
+            editor.ColumnChanged += FollowMenu;
+            editor.MenuLeft += (piece, reading) => { if (reading != null) OpenReadingSettings(reading); else OpenOverlaySettings(piece); };
+            editor.OverlaysShown += Gather;
+            editor.Activated += (_, __) => SettingsTaken();
+            editor.Deactivated += (_, __) => SettingsLeft();
             editor.RemoveOverlay = RemoveOverlay;
             editor.Startup = Startup;
             editor.SetUpFps = SetUpFps;
@@ -601,28 +624,70 @@ namespace Wv2Overlay.Ui
             bool deploy = false;
             editor.DeployWanted += () => deploy = true;
             editor.CreateWanted += () => AskName(editor);
-            editor.StateChanged += (_, __) =>      // minimized, it is as if it were closed: the overlay is not held on screen
+            editor.CreateNamed += CreateOverlay;
+            editor.StateChanged += (_, __) =>      // minimized, it is as if it were closed: the overlay is not held on screen, unless a menu holds it
             {
-                if (editor.WindowState == System.Windows.WindowState.Minimized) LetGo();
-                else if (!LayoutEditorWindow.OnlyRead(editor.Page)) KeepShown();
+                if (editor.WindowState == System.Windows.WindowState.Minimized)
+                {
+                    _settingsKept = false;
+                    if (_menus.Current == null) LetGo();
+                }
+                else
+                {
+                    _minimizedForLesson = false;
+                    if (!LayoutEditorWindow.OnlyRead(editor.Page)) KeepForSettings();
+                }
             };
             editor.ReadingsWanted += OpenReadings;
             editor.LessonWanted += lesson => editor.Dispatcher.BeginInvoke(() => StartLesson(lesson, fromHelp: true));      // once the click is over
             editor.StarterWanted += () => editor.Dispatcher.BeginInvoke(ShowStarter);
             editor.Sources.ChooseHotSpot = SetHotSpot;
             editor.Sources.UndoFpsSetup = UndoFpsSetup;
-            PlaceEditor();
             _editor.Closed += (_, __) =>
             {
                 _deployNear = PlaceOfEditor(editor);
                 _editor = null;
-                LetGo();
+                (_settingsKept, _minimizedForLesson, _seenBySettings) = (false, false, null);
+                _menus.Rebase();      // what was thrown away on the way out is not the menu's to put back
+                if (deploy || Undeployed) _menus.Close();      // it is about what is on the screen until now
+                if (_menus.Current == null) LetGo();
                 if (deploy || Undeployed) Deploy();      // closing and saving deploys a new overlay too; discarded, there is none left
                 else if (_firstRunPending && !_quitting && !_ended) Skip();
                 if (!_quitting && !_ended) GamesAfterEditor(deploy || games != GameChoices());
             };
+            PlaceEditor();
             _editor.Show();
+            Gather();
         }
+
+        private bool _settingsKept, _minimizedForLesson;
+        private UndoPoint? _seenBySettings;
+
+        /// <summary>The overlay is held on screen for Settings, so closing a menu does not let it go.</summary>
+        private bool SettingsHolds => _editor != null && _settingsKept;
+
+        private void KeepForSettings()
+        {
+            _settingsKept = true;
+            KeepShown();
+        }
+
+        /// <summary>The overlays page of Settings is on screen, which has a place of its own for the menu of an overlay. A lesson needs it beside the overlay.</summary>
+        private bool MenusInSettings => _lesson == null && !Withheld && _editor is { IsVisible: true, Page: SettingsPage.Overlays } editor && editor.WindowState != System.Windows.WindowState.Minimized;
+
+        /// <summary>Moves a menu that is open beside the overlay into Settings.</summary>
+        private void Gather()
+        {
+            if (!MenusInSettings) return;
+            if (_menus.Reading is { Id: var id }) _editor!.ShowReadingColumn(id);
+            else if (_menus.Overlay is { IsNew: false } open) _editor!.ShowMenu(open.Piece, open.ShowsReadings);
+        }
+
+        /// <summary>Settings was picked up.</summary>
+        internal void SettingsTaken() => _seenBySettings = _menus.Current == null ? null : new UndoPoint(_vm, this);
+
+        /// <summary>Settings was put down: Undo in a menu puts back what is done in the menu from here on, not what was changed in Settings.</summary>
+        internal void SettingsLeft() { if (_seenBySettings?.Changed == true) _menus.Rebase(); _seenBySettings = null; }
 
         // ---- A new overlay, made off the screen and deployed onto it -------------------------------------------
 
@@ -654,7 +719,7 @@ namespace Wv2Overlay.Ui
             editor.Welcoming = true;
             var view = new FirstRunView();
             view.Named += name => { CreateOverlay(name); editor.CloseFirstRun(); };
-            view.LoadWanted += editor.CloseFirstRun;
+            view.LoadWanted += () => { editor.CloseFirstRun(); editor.ShowPicker(true); };
             view.ImportWanted += () => ImportSettings(confirm: false);      // nothing to lose yet
             view.Skipped += editor.Close;      // closing the window does the same
             editor.ShowFirstRun(view);
@@ -688,6 +753,7 @@ namespace Wv2Overlay.Ui
             string? path = PickImport != null ? PickImport() : editor.PickFile(new Microsoft.Win32.OpenFileDialog
                 { Title = "Import settings", Filter = SettingsTransfer.FileFilter });
             if (path == null) return;
+            _menus.Close();
             var imported = SettingsTransfer.Read(path);
             if (imported == null)
             {
@@ -708,7 +774,12 @@ namespace Wv2Overlay.Ui
         private void AskName(LayoutEditorWindow editor)
         {
             var view = new FirstRunView(nameOnly: true);
-            view.Named += name => { CreateOverlay(name); editor.CloseFirstRun(); };
+            view.Named += _ =>
+            {
+                if (view.NoMoreBox.IsChecked == true) ((IOverlayOptions)this).NameScreen = false;
+                CreateOverlay(view.NameBox.Text.Trim() is { Length: > 0 } typed ? typed : _vm.Custom.NextName());
+                editor.CloseFirstRun();
+            };
             view.Cancelled += editor.CloseFirstRun;
             editor.ShowFirstRun(view);
         }
@@ -720,7 +791,8 @@ namespace Wv2Overlay.Ui
             EndFirstRun();
             bool untouched = _vm.Custom.ActiveIndex == _startedWith;      // not one that was picked with Load
             if (!untouched) return;
-            ResetPosition();      // the size of the preset
+            ResetPosition();      // the size of the ready-made one
+            _vm.Custom.FirstLayout(StartLayout.Left);      // and at its side of the screen
             WatchFirstStart(TimeSpan.FromSeconds(8));
             KeepTitleBar(TimeSpan.FromSeconds(8));      // and two more, as after pointing at it
         }
@@ -768,6 +840,7 @@ namespace Wv2Overlay.Ui
             _window.UpdateLayout();
             if (fresh) Arrange();
             SetLocked(false);
+            if (welcome) _vm.Custom.DropUnused(StartLayout.Left.Name);      // the one that stood in until now
             EndFirstRun();
             _window.UpdateLayout();
             if (made && _teachMove) SayDrag();      // only a new layout needs showing how
@@ -847,7 +920,7 @@ namespace Wv2Overlay.Ui
             if (_window.Pieces.WindowOf(id) is not { } on || on.AreaOf(id) is not { } area) return;
             area.Offset(on.Left, on.Top);
             _menus.ShowReading(id, area, Clear(on.PlaceForMenu));
-        });
+        }, editor => editor.ShowReadingColumn(id));
 
         /// <summary>The menu of one overlay: how it looks, what is in it and where it is.</summary>
         private void OpenOverlaySettings(int piece) => ShowOverlayMenu(piece, readings: false);
@@ -857,7 +930,7 @@ namespace Wv2Overlay.Ui
             piece = Math.Min(piece, _window.Pieces.Windows.Count - 1);
             if (_menus.Current == null) ForgetFailedFps();
             _menus.ShowOverlay(piece, Clear(_window.Pieces.Windows[piece].PlaceForMenu), readings);
-        });
+        }, editor => editor.ShowMenu(Math.Min(piece, _vm.Custom.PieceCount - 1), readings));
 
         /// <summary>The menu of an overlay that comes with the first reading switched on there. Until then a box stands in its place, beside the overlay it was asked for at.</summary>
         private void AddOverlay(int like) => OpenMenu(() =>
@@ -869,7 +942,7 @@ namespace Wv2Overlay.Ui
             var size = new System.Windows.Size(NewOverlayBox.WideAs, NewOverlayBox.HighAs);
             var at = PlacementMath.NewSpot(PlaceOf(from), size, windows.Where(w => w.IsShown).Select(PlaceOf).ToList(), MainWindow.WorkAreasDip());
             _menus.ShowNew(new NewOverlay(from.Piece, new LayoutPiece(at.X, at.Y, Scale: from.Scale), new System.Windows.Rect(at, size)), PlaceOf(from));
-        });
+        }, editor => editor.ShowMenu(_vm.Custom.PieceCount, readings: true));
 
         /// <summary>That the FPS permission was refused is old news once a menu or Settings opens again.</summary>
         private void ForgetFailedFps() { if (_vm.FpsChange == FpsChange.Failed) _vm.FpsChange = FpsChange.None; }
@@ -877,18 +950,24 @@ namespace Wv2Overlay.Ui
         /// <summary>The menu of the overlay a new reading goes to, with its readings open.</summary>
         private void OpenReadings() => ShowOverlayMenu(_vm.Custom.NewPiece, readings: true);
 
-        /// <summary>A menu takes the place of Settings, which asks about unsaved changes first; Cancel there leaves everything as it is.</summary>
-        private void OpenMenu(Action show)
+        /// <summary>Opens a menu beside the overlay, with Settings left open, or in Settings while that shows the overlays.</summary>
+        private void OpenMenu(Action show, Action<LayoutEditorWindow> inSettings)
         {
             _endFirstStart?.Invoke();
             if (Withheld && _editor != null) { _editor.BringUp(); return; }      // what is being made has no menu beside it yet
             if (WaitsForAnswer()) return;
-            _editor?.Close();
-            if (_editor != null) return;
+            if (MenusInSettings)
+            {
+                _menus.Close();
+                _editor!.BringUp();
+                inSettings(_editor);
+                return;
+            }
+            _editor?.Column?.Close();
             KeepShown();
             _window.UpdateLayout();      // editing can bring back tiles that were left out
             show();
-            if (_menus.Current == null) LetGo();
+            if (_menus.Current == null) { if (!SettingsHolds) LetGo(); }
         }
 
         private void ResetOverlay(int piece)
@@ -920,7 +999,8 @@ namespace Wv2Overlay.Ui
         {
             if (_editor == null || _editor.WindowState != System.Windows.WindowState.Normal) return;      // a maximized window stays put
             _window.UpdateLayout();      // editing can bring back tiles that were left out
-            var overlay = _window.Pieces.Bounds;
+            var overlay = _window.Pieces.Bounds.ToList();
+            if (!onlyIfCovering && _menus.Current is { IsVisible: true } menu) overlay.Add(PlaceOf(menu));
             var size = _editor.IsLoaded ? new System.Windows.Size(_editor.ActualWidth, _editor.ActualHeight) : new System.Windows.Size(_editor.Width, _editor.Height);
             if (onlyIfCovering && !overlay.Any(new System.Windows.Rect(new System.Windows.Point(_editor.Left, _editor.Top), size).IntersectsWith)) return;
             var spot = PlacementMath.EditorSpot(overlay, size, MainWindow.WorkAreasDip(), onlyIfCovering ? null : _window.Pointer());
@@ -1031,6 +1111,10 @@ namespace Wv2Overlay.Ui
         bool IOverlayOptions.TeachMove { get => _teachMove; set => Keep(ref _teachMove, value); }
         bool IOverlayOptions.AskRemove { get => _askRemove; set => Keep(ref _askRemove, value); }
         bool IOverlayOptions.AskReset { get => _askReset; set => Keep(ref _askReset, value); }
+        private bool _nameScreen;
+        private bool _askToSave;
+        bool IOverlayOptions.NameScreen { get => _nameScreen; set => Keep(ref _nameScreen, value); }
+        bool IOverlayOptions.AskToSave { get => _askToSave; set => Keep(ref _askToSave, value); }
         bool IOverlayOptions.AskCombine
         {
             get => _vm.Custom.AskCombine;
@@ -1138,6 +1222,23 @@ namespace Wv2Overlay.Ui
         }
         string IOverlayOptions.VisibleHotkey => _visibleHotkey;
         string IOverlayOptions.LockHotkey => _lockHotkey;
+        string IOverlayOptions.NextHotkey => _nextHotkey;
+
+        bool IOverlayOptions.NextCyclesAll
+        {
+            get => _nextCyclesAll;
+            set { _nextCyclesAll = value; SaveNow(); }
+        }
+
+        bool IOverlayOptions.SetNextHotkey(string next)
+        {
+            var old = _nextHotkey;
+            _nextHotkey = next;
+            if (!RegisterNext() && !string.IsNullOrEmpty(next)) { _nextHotkey = old; RegisterNext(); return false; }
+            SaveNow();
+            OptionsChanged?.Invoke();
+            return true;
+        }
         (bool VisibleOk, bool LockOk) IOverlayOptions.SetHotkeys(string visible, string lockKey) => TryApplyHotkeys(visible, lockKey);
 
         bool IOverlayOptions.HotkeysPaused
@@ -1147,6 +1248,7 @@ namespace Wv2Overlay.Ui
                 if (!value) { RegisterHotkeys(_visibleHotkey, _lockHotkey); return; }
                 _hotkeys.Unregister(VisibleHotkeyId);
                 _hotkeys.Unregister(LockHotkeyId);
+                _hotkeys.Unregister(NextHotkeyId);
             }
         }
 
@@ -1210,7 +1312,7 @@ namespace Wv2Overlay.Ui
             SaveNow();
         }
 
-        private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.PresetCount, _vm.Custom.ActiveIndex,
+        private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShownByAll, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1,
             _vm.Custom.PieceCount < 2 ? null : Enumerable.Range(0, _vm.Custom.PieceCount).Select(p => new OverlayState(_vm.Custom.IsHidden(p), _vm.Custom.CanHide(p), _vm.Custom.FormatOf(p).ShowAs, _vm.Custom.FormatOf(p).Shape)).ToList(),
             HeldBySettings: _editor != null && _vm.KeepShown, CanAdd: _vm.Custom.CanAddPiece, Shape: _vm.Custom.ShapeOfAll);
@@ -1238,14 +1340,14 @@ namespace Wv2Overlay.Ui
         private Action? _endFirstStart;
 
         /// <summary>
-        /// The first start shows Gaming. If a WireView is found within <paramref name="wait"/>, its preset takes over, once, unless the user has already
+        /// The first start shows a ready-made overlay. If a WireView is found within <paramref name="wait"/>, the pins take over, once, unless the user has already
         /// picked a layout or opened Settings. It never switches by itself again.
         /// </summary>
         public void WatchFirstStart(TimeSpan wait)
         {
             void Take()
             {
-                SetCustomLayout(Presets.All.ToList().FindIndex(p => p.Preset == Presets.WireView));
+                _vm.Custom.FirstLayout(StartLayout.Pins);
                 _window.ResetSize();
             }
             if (_vm.WireViewConnected) { Take(); return; }      // connected before anyone was watching
@@ -1449,6 +1551,8 @@ namespace Wv2Overlay.Ui
             SaveNow();
             _hoverTimer.Stop();
             _countdown.Stop();
+            _switchTimer.Stop();
+            _switchHint?.Close();
             _hotkeys.Dispose();
             _eye.Close();
             _alertMark.Close();

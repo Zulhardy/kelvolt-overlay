@@ -57,11 +57,11 @@ namespace Wv2Overlay.Ui
             Children.Add(_body);
 
             WaitSlider = Add("Wait before alarm", "Skips short spikes", 0, AlarmTimes.Most, (own, v) => own with { Wait = v }, (times, v) => times with { Wait = v });
-            PulseSlider = Add("Alarm for", "How long it pulses", 1, AlarmTimes.Most, (own, v) => own with { Pulse = v }, (times, v) => times with { Pulse = v });
-            RestSlider = Add("Then rest for", "Before it pulses again", 0, AlarmTimes.Once, (own, v) => own with { Rest = v }, (times, v) => times with { Rest = v });
+            PulseSlider = Add("Alarm for", "How long it pulsates", 1, AlarmTimes.Most, (own, v) => own with { Pulse = v }, (times, v) => times with { Pulse = v });
+            RestSlider = Add("Then rest for", "Before it pulsates again", 0, AlarmTimes.Once, (own, v) => own with { Rest = v }, (times, v) => times with { Rest = v });
             Picture = new AlarmPicture();
             _body.Children.Add(Picture);
-            var note = new TextBlock { Text = "At Critical it pulses twice as fast, without a rest", FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) };
+            var note = new TextBlock { Text = "At Critical it pulsates twice as fast, without a rest", FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) };
             note.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
             _body.Children.Add(note);
             if (!inAlertMode) return;

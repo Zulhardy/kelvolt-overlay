@@ -50,9 +50,10 @@ The X stays red for 2 seconds. **Second click on X within**, in the **Controls**
 |---|---|
 | **Ctrl+Alt+O** | Show or hide the overlay |
 | **Ctrl+Alt+L** | Lock or unlock it |
+| **Ctrl+Alt+N** | Switch to the next overlay; its name shows beside it for a moment. While a game is open it steps through that game's overlays, otherwise through those with no game. A game with one overlay steps between it and those with no game. To go through every overlay, choose **All my overlays** under **The key goes through** |
 
 They work anywhere in Windows, also inside a game. To change one, open the **Controls** menu in Settings, click the keys and press
-the new ones together, with Ctrl, Alt or Win. **✕** turns one off, and **Reset to default** puts both back. If another program
+the new ones together, with Ctrl, Alt or Win. **✕** turns one off, and **Reset to default** puts them all back. If another program
 already uses the keys, the page says so and keeps your old ones.
 
 ## Start with Windows
@@ -65,17 +66,11 @@ one: an old copy that is still there keeps starting. Before you delete KelVolt, 
 
 ## Layouts
 
-A layout is a set of readings with their order, sizes and names. Three come with the app.
+A layout is a set of readings with their order, sizes and names.
 
 The first time KelVolt starts, it opens its window and offers **Create overlay** or **Load overlay**. **Create overlay** asks for a name
-and opens an empty board; **Import settings from a file** brings over your settings from another PC ([Updates and settings file](#updates-and-settings-file)). **Load overlay** opens the board with the three layouts in the list. Nothing is on the screen until you click
-**Save and deploy**. If you close the window after adding readings, it asks whether to save them. **Skip**, or closing an empty one, shows **WireView Pro 2** if a WireView is found within a few seconds, otherwise **Gaming**.
-
-- **Gaming:** FPS with 1% low and a frame-time graph, graphics card load, temperature and power, processor load, and memory, on one line.
-- **WireView Pro 2:** the six pin currents, above total power, total current, average voltage and imbalance.
-- **Temperatures:** GPU Core, Hot Spot and GPU RAM, and the WireView's four. Those four are left out while there is no WireView.
-
-![Temperatures layout: three graphics card temperatures above four WireView temperatures](../images/overlay-temperatures.png)
+and opens an empty board; **Import settings from a file** brings over your settings from another PC ([Updates and settings file](#updates-and-settings-file)). **Load overlay** opens the board with the ready-made layouts showing. Nothing is on the screen until you click
+**Save and deploy**. If you close the window after adding readings, it asks whether to save them. **Skip**, or closing an empty one, shows **12VHPWR Pins** if a WireView is found within a few seconds, otherwise **Left screen border**.
 
 **Switch** by right-clicking the overlay or the tray icon and picking one under **Layout**. The text size stays the same.
 
@@ -83,10 +78,11 @@ and opens an empty board; **Import settings from a file** brings over your setti
 
 Right-click the overlay and choose **Settings**, or click the gear. The **Overlays** page lists your layouts, with a tick by the one in use. Click another to switch to it.
 
-- **Rename**, **Duplicate** and **Delete** are in the row of the layout in use. The three presets cannot be renamed or deleted, but you can change them, and **Restore preset** puts one back.
-- **+ Create**, under the list, asks for a name and starts an empty layout.
+- **Your overlays** shows each layout as a tile. The buttons above the tiles are for the one in use: **Rename** (pencil), **Duplicate** (two pages) and **Delete** (bin). Rest the mouse on one to see its name.
+- To sort, drag a tile (a closed hand carries a copy of it, a line shows where it will land, and Esc puts it back), or press **Alt** with an arrow key to move the layout in use. The tray and right-click menus use the same order. New layouts and copies go to the end.
+- Changing to another layout with unsaved changes asks whether to save them. Tick **Do not ask again** and click **Yes**, and from then on they are saved without asking; **Ask to save before changing overlays**, under **Tips and questions** in the **Controls** menu, brings the question back. Closing Settings always asks.
+- **+ Create overlay**, above the tiles, offers what a new layout starts from: **Empty**, **12VHPWR Pins**, **Left screen border**, **Right screen border** and **Top, Left and Right**. For **Empty**, type a name and press Enter, or Esc to cancel. Left empty, it is called **My overlay #1**, then **#2** and so on. To be asked on a full screen instead, switch on **Show the name screen for a new overlay** under **Tips and questions** in the **Controls** menu.
 - Below it is the **board**: four squares, one for each overlay the layout can have, each with a small picture of it. Click a square to open its menu beside the board. A **+** starts another overlay.
-- While the layout has no readings, **Start from a ready-made one** offers **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
 - **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, and a small moving picture shows how to move it: rest the cursor on it while two sparks close in, a bar appears, drag the bar. **Reset** beside it empties the board, after asking; **Undo** brings it back.
 
 ![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](../images/overlay-custom.png)
@@ -118,8 +114,8 @@ To take a reading off a layout with the keyboard, click the overlay's settings b
 
 ### Saving
 
-- In Settings, changes to a layout are a preview until you press **Save**, or **Save and deploy** on the **Overlays** page, at the bottom. **Undo** drops the changes made since you last saved.
-- **Done**, closing the window, switching layouts, **+ Create**, **Duplicate** and quitting the app all ask first if anything is unsaved. **Cancel** goes back.
+- In Settings, changes to a layout are a preview until you press **Save** or **Save and deploy**, at the bottom. **Save** keeps them and leaves you where you are; **Save and deploy**, on the **Overlays** page, also puts the overlay on your screen. **Undo** drops the changes made since you last saved.
+- **Done**, closing the window, switching layouts, **+ Create overlay**, **Duplicate** and quitting the app all ask first if anything is unsaved. **Cancel** goes back.
 - The questions before removing an overlay, resetting the board and combining two overlays have **Do not ask again**. To have them asked again, or to switch the moving picture off, use **Tips and questions** in the **Controls** menu.
 - If the overlay is unlocked, **Done** also asks whether to lock it. Tick **Do not ask again** to keep your answer; **When I click Done** in the **Controls** menu changes it later.
 - **Delete** takes effect at once, after asking.
@@ -129,8 +125,8 @@ To take a reading off a layout with the keyboard, click the overlay's settings b
 
 ![The Overlays page: two overlays, each marked with its game, and below them the choice "Change overlay with the game" with four small pictures of what you will see](../images/games.png)
 
-1. In Settings, open the **Overlays** page and click the overlay for your game. A ready-made one works too.
-2. Start the game, then click **Game ▾** and choose it in the list. **Browse for the game…** picks its `.exe` file instead, and **No game** takes the game away again.
+1. In Settings, open the **Overlays** page and click the overlay for your game. 
+2. Start the game, then click **Game ▾** and choose it in the list. Each is shown with its file name, such as `(GameClient.exe)`, to tell a game from its launcher. In **Your overlays** the game is written under the overlay's name; an overlay named after its game, even in part (**Cyberpunk** for **Cyberpunk 2077**), shows only the file name there. KelVolt remembers the folder too, so two games with the same file name stay apart; after moving or reinstalling a game, choose it again. Web browsers and game launchers are not listed. **Browse for the game…** picks its `.exe` file instead, and **No game** takes the game away again.
 3. Under **With your games**, pick what happens. It is one choice for all your games.
 
 | Choice | No game open | Game open, you are elsewhere | In the game |
@@ -139,10 +135,12 @@ To take a reading off a layout with the keyboard, click the overlay's settings b
 | **Show only while the game is open** | Nothing | The game's overlay | The game's overlay |
 | **Show only while I am in the game** | Nothing | Nothing | The game's overlay |
 
-The **everyday** overlay is marked in the list. To use another one, click it and then **Make everyday**.
+Several overlays can have the same game. The one it opens has a yellow label with **▶**, the others a grey one; to change it, click another and then **Use in game**. While you play, right-click the overlay or use the tray icon to switch to one of the others.
+
+The **everyday** overlay is marked in the list. **Make everyday** is the house button on a row, and **Use in game** the **▶** button. To use another one, click it and then **Make everyday**. The two **Show only** choices have no everyday overlay, so the button is greyed and a line under the choice says why.
 
 - Click **Save and deploy** to keep the changes. Nothing changes on screen while the KelVolt window is open.
-- An overlay you show, hide or pick by hand stays that way until a game starts or closes. With the third choice, it also ends when you switch into or out of the game.
+- An overlay you show, hide or pick by hand stays that way until a game starts or closes. With the third choice, showing or picking by hand also ends when you switch into or out of the game; an overlay you hide stays hidden.
 - Play in **Borderless** or **Windowed fullscreen**. Nothing can show over a game in exclusive fullscreen.
 - With **On-screen alerts** on, an alert still comes up while the choice keeps the overlay off the screen.
 - KelVolt reads only the names of running programs and their window titles. Nothing is added to the game.
@@ -308,20 +306,20 @@ Highest and lowest count from when the overlay starts; unlock the overlay and do
 
 ## Alerts
 
-What you hear, you also see: a reading that sets off a sound pulses on the overlay. The top of the **Alerts** menu names it under **Going off now**; click the name to open its menu.
+What you hear, you also see: a reading that sets off a sound pulsates on the overlay. The top of the **Alerts** menu names it under **Going off now**; click the name to open its menu.
 A **Warning** or **Critical** that is switched off never alerts and makes no sound.
 
 There are two kinds, and only one is in use at a time. Both can have an [alarm sound](#alarm-sound).
 
 ### Alarm
 
-While the overlay is on screen, a reading past its Warning value pulses in yellow. Past Critical it pulses in red, twice as fast.
-With tiles the whole tile pulses; on a bar or text line, a block of colour behind the number does.
+While the overlay is on screen, a reading past its Warning value pulsates in yellow. Past Critical it pulsates in red, twice as fast.
+With tiles the whole tile pulsates; on a bar or text line, a block of colour behind the number does.
 
 - Switch it on in the menu of a reading, or for all of them in the **Alerts** menu. Only the pins have it on from the start.
-- It waits 3 seconds, pulses for 5 and rests for 10, until the reading is back to normal. It keeps its colour while it rests. Critical does not rest.
+- It waits 3 seconds, pulsates for 5 and rests for 10, until the reading is back to normal. It keeps its colour while it rests. Critical does not rest.
 - **Timing** changes that for every reading, or for one in its own menu.
-- On a bar the pins pulse together. In text only the pin that is past its limit does.
+- On a bar the pins pulsate together. In text only the pin that is past its limit does.
 
 ### Alert mode
 
@@ -335,7 +333,7 @@ Alert mode keeps the overlay hidden until a watched reading reaches its Warning 
 - **How large it is:** the preview shows the alerts at their real size. Mouse over a reading in it and drag its corner, or use the **Size** slider under its look. The tiles in your overlays do not change. An alert you never resized is as large as your overlay, and the round arrow beside the slider puts that back. Alerts that do not fit on the screen together shrink until they do.
 - **Where:** alerts appear at the top left of the screen, in the order they went off. **Where** moves them to the top center, the top right or a spot of your own.
 - **Wait before showing** (0 to 60 seconds, 0 at the start) is how long a reading must stay past its number first.
-- **Alarm for** (5 seconds at the start) and **Then rest for** (10) are how long the alert pulses and rests. They are the same times as those of the [alarm](#alarm). At Critical it does not rest.
+- **Alarm for** (5 seconds at the start) and **Then rest for** (10) are how long the alert pulsates and rests. They are the same times as those of the [alarm](#alarm). At Critical it does not rest.
 - **Keep showing for** (1 to 60 seconds, 5 at the start) is how long the alert stays once the reading is back to normal.
 
 **To peek while it waits,** click the small bell in the corner of the screen. The overlay shows for 5 seconds, counted down in the bell; **Hide again after**, under **Timing**, changes that.
@@ -345,7 +343,7 @@ It does not count while your cursor is on the overlay, and starts 3 seconds afte
 
 Pick **Glass chime**, **Wooden tap** or **Soft pulse** beside **Alarm sound** in the **Alerts** menu. It is off until you do. The button beside it plays the Warning sound and then the Critical one.
 
-- It repeats until the reading is back to normal, with one sound for Warning and another for Critical. With **Timing** set to **Don't repeat**, Warning stops when the pulsing does.
+- It repeats until the reading is back to normal, with one sound for Warning and another for Critical. With **Timing** set to **Don't repeat**, Warning stops when the pulsating does.
 - It follows the alerts you have: the readings with their alarm on, or in alert mode the ones it watches.
 - While you have hidden the overlay it is silent. With several overlays, a hidden one is.
 - **Repeat** opens two sliders that set how often each of them repeats, from 1 to 10 seconds (2 at the start). Let go of one to hear its sound twice, that far apart; the timeline below shows both. The round arrow puts back the usual times.

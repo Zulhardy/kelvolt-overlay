@@ -2,16 +2,23 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
 using Wv2Overlay.Hardware;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Games
 {
-    /// <summary>What Windows says about the programs that are running. Only their names and window titles are read.</summary>
+    /// <summary>What Windows says about the programs that are running. Only their names, window titles and file paths are read.</summary>
     public interface IRunningPrograms
     {
         bool IsRunning(string exe);
+        /// <summary>The same, run from this folder. A program whose folder cannot be read counts by its name.</summary>
+        bool IsRunning(string exe, string? folder) => IsRunning(exe);
+        /// <summary>The folder of the program in front; null where that cannot be told.</summary>
+        string? FrontFolder() => null;
         /// <summary>The program in front; KelVolt itself counts as whatever was there before. Null where that cannot be told.</summary>
         string? Front();
         /// <summary>The programs with a window, to choose a game from: without KelVolt and Windows' own.</summary>
@@ -20,11 +27,18 @@ namespace Wv2Overlay.Games
 
     public sealed class WindowsPrograms : IRunningPrograms
     {
-        private static readonly HashSet<string> Shell = new(StringComparer.OrdinalIgnoreCase) { "explorer", "ApplicationFrameHost", "TextInputHost", "SystemSettings", "ShellExperienceHost" };
+        /// <summary>Known not to be games. Only these are left out, so that a game can never go missing from the list.</summary>
+        private static readonly HashSet<string> NotGames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "explorer", "ApplicationFrameHost", "TextInputHost", "SystemSettings", "ShellExperienceHost",      // Windows
+            "msedge", "chrome", "firefox", "brave", "opera", "vivaldi", "msedgewebview2",      // browsers, and web windows inside other apps
+            "Arc", "steam", "steamwebhelper", "EpicGamesLauncher", "Battle.net", "EADesktop", "upc", "UbisoftConnect", "GalaxyClient",      // game launchers
+            "NVIDIA Overlay", "claude", "Discord", "Taskmgr", "Task Manager",
+        };
 
         private readonly Func<int> _foreground;
         private readonly int _ownPid;
-        private string? _front;
+        private string? _front, _frontFolder;
 
         public WindowsPrograms() : this(FpsTargetPicker.ForegroundProcessId, Environment.ProcessId) { }
 
@@ -34,27 +48,54 @@ namespace Wv2Overlay.Games
             _ownPid = ownPid;
         }
 
-        public bool IsRunning(string exe)
+        public bool IsRunning(string exe) => IsRunning(exe, null);
+
+        public bool IsRunning(string exe, string? folder)
         {
-            var found = Process.GetProcessesByName(exe);
-            foreach (var p in found) p.Dispose();
-            return found.Length > 0;
+            bool running = false;
+            foreach (var p in Process.GetProcessesByName(exe))
+                using (p)
+                    running = running || folder == null || (FolderOf(p.Id) is not { } from || from.Equals(folder, StringComparison.OrdinalIgnoreCase));
+            return running;
         }
+
+        public string? FrontFolder() => _frontFolder;
+
+        /// <summary>Only Windows is asked, as Task Manager does: the program itself is not opened for reading or writing.</summary>
+        private static string? FolderOf(int pid)
+        {
+            var process = OpenProcess(QueryLimitedInformation, false, pid);
+            if (process == IntPtr.Zero) return null;      // refused
+            try
+            {
+                var path = new StringBuilder(1024);
+                int length = path.Capacity;
+                return QueryFullProcessImageName(process, 0, path, ref length) ? Path.GetDirectoryName(path.ToString()) : null;
+            }
+            finally { CloseHandle(process); }
+        }
+
+        private const int QueryLimitedInformation = 0x1000;
+        [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(int access, bool inherit, int pid);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr process, int flags, StringBuilder name, ref int size);
+        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
 
         public string? Front()
         {
             int pid = _foreground();
             if (pid == _ownPid) return _front;
-            if (pid == 0) return _front = null;
+            if (pid == 0) return _frontFolder = _front = null;
             try
             {
                 using var p = Process.GetProcessById(pid);
-                return _front = p.ProcessName;
+                _front = p.ProcessName;
+                _frontFolder = FolderOf(pid);
+                return _front;
             }
-            catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is Win32Exception) { return _front = null; }      // gone, or protected
+            catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is Win32Exception) { return _frontFolder = _front = null; }      // gone, or protected
         }
 
-        internal static bool Listed(string name) => !Shell.Contains(name);
+        internal static bool Listed(string name) => !NotGames.Contains(name);
 
         public IReadOnlyList<GameTie> WithWindows()
         {
@@ -65,7 +106,8 @@ namespace Wv2Overlay.Games
                     try
                     {
                         if (p.Id == _ownPid || p.MainWindowHandle == IntPtr.Zero || !Listed(p.ProcessName) || string.IsNullOrWhiteSpace(p.MainWindowTitle)) continue;
-                        found.TryAdd(p.ProcessName, ComponentCatalog.CleanGame(new GameTie(p.ProcessName, p.MainWindowTitle))!);
+                        var game = ComponentCatalog.CleanGame(new GameTie(p.ProcessName, p.MainWindowTitle, FolderOf(p.Id)))!;
+                        found.TryAdd(game.Key, game);
                     }
                     catch (Exception ex) when (ex is InvalidOperationException || ex is Win32Exception) { }      // it ended meanwhile
                 }

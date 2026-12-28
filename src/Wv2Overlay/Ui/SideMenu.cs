@@ -53,7 +53,7 @@ namespace Wv2Overlay.Ui
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Close(); } };
             Deactivated += (_, __) => { if (!IsClosing) Commit(); };      // a click on the overlay: what was typed counts
             Closing += (_, __) => { IsClosing = true; Commit(); };
-            SizeChanged += (_, __) => StayOnScreen();                     // what folds open makes it higher
+            SizeChanged += (_, __) => { if (Foot is { } foot && _placed) Top = foot - ActualHeight; StayOnScreen(); };      // what folds open makes it higher
         }
 
         protected bool IsClosing { get; private set; }
@@ -193,6 +193,7 @@ namespace Wv2Overlay.Ui
             var from = new Point(Left, Top);
             MoveWithMouse();
             if (new Point(Left, Top) == from) return;
+            Foot = null;
             StayOnScreen();
             Moved?.Invoke();
         }
@@ -217,12 +218,25 @@ namespace Wv2Overlay.Ui
             if (from == 0) Motion.GrowOpen(inside); else Motion.FromSide(inside, 60 * from);
         }
 
+        /// <summary>A window the menu is put clear of, such as Settings; none while this says nothing.</summary>
+        internal Func<Rect?>? KeepOff { get; set; }
+
+        /// <summary>Moves that window out of the menu's way.</summary>
+        internal Action<Point>? MoveKeptOff { get; set; }
+
+        /// <summary>The lower edge the menu stands on, where it opened above or level with the bottom of its overlay: it grows upwards from there.</summary>
+        protected double? Foot { get; set; }
+
         public void Place(Rect overlay, Rect part)
         {
+            Foot = null;
             LimitHeight(part);
-            var spot = PlacementMath.PanelSpot(overlay, part, new Size(ActualWidth, ActualHeight), MainWindow.WorkAreasDip());
+            var spot = Spot(overlay, part);
             Left = spot.X; Top = spot.Y;
         }
+
+        protected virtual Point Spot(Rect overlay, Rect part) =>
+            PlacementMath.PanelSpot(overlay, part, new Size(ActualWidth, ActualHeight), MainWindow.WorkAreasDip(), KeepOff?.Invoke());
 
         private void LimitHeight(Rect part)
         {

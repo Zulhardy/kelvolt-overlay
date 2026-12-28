@@ -14,17 +14,12 @@ namespace Wv2Overlay.Ui
     /// <summary>The Help page of the settings window: the topics of <see cref="HelpGuide"/> to search and pick from, and one topic at a time with its moving picture.</summary>
     public partial class HelpView : UserControl
     {
-        /// <summary>The frame each card shows, the one that says most.</summary>
-        private static readonly Dictionary<HelpScene, int> CardFrames = new()
-        {
-            [HelpScene.Tiles] = 2, [HelpScene.Lock] = 1, [HelpScene.Alerts] = 2, [HelpScene.Readings] = 1, [HelpScene.Colours] = 2, [HelpScene.Bar] = 1,
-        };
-
         private readonly DispatcherTimer _next = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.6) };
-        private readonly Dictionary<HelpTopic, FrameworkElement> _cards = new();      // drawn once, as searching shows and hides them
+        private readonly List<Button> _categories = new();      // drawn once, as searching takes them away and back
+        private HelpSection? _open;      // the category whose topics are listed below the pictures
         private readonly List<ButtonBase> _shown = new();
         private readonly List<(FrameworkElement Row, Border? Number)> _steps = new();
-        private (string Show, string Lock) _keys = ("", "");
+        private (string Show, string Lock, string Next) _keys = ("", "", "");
         private HelpTimes _times = new HelpTimes();
         private double _listAt;      // where the list was scrolled to when a topic was opened
 
@@ -33,7 +28,7 @@ namespace Wv2Overlay.Ui
             InitializeComponent();
             _next.Tick += (_, __) => Advance();
             // the pictures are only made, and only move, while somebody can see them
-            IsVisibleChanged += (_, __) => { if (IsVisible && _shown.Count == 0 && SearchBox.Text.Length == 0) List(); SetTimer(); };
+            IsVisibleChanged += (_, __) => { if (IsVisible && Host.Children.Count == 0) List(); SetTimer(); };
         }
 
         /// <summary>The button of a topic for a page of Settings was clicked.</summary>
@@ -50,6 +45,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The topics to pick from now, as buttons whose Tag is the topic.</summary>
         public IReadOnlyList<ButtonBase> Shown => _shown;
+
+        /// <summary>The pictures of the categories, as buttons whose Tag is the section.</summary>
+        public IReadOnlyList<ButtonBase> Categories => _categories;
 
         /// <summary>The topic being read; null on the start page.</summary>
         public HelpTopic? Topic { get; private set; }
@@ -69,10 +67,10 @@ namespace Wv2Overlay.Ui
         public IReadOnlyList<FrameworkElement> StepRows => _steps.Select(s => s.Row).ToList();
 
         /// <summary>Names the user's own hotkeys in the steps; empty means that hotkey is off.</summary>
-        public void SetHotkeys(string show, string @lock)
+        public void SetHotkeys(string show, string @lock, string next = "")
         {
-            if (_keys == (show, @lock)) return;
-            _keys = (show, @lock);
+            if (_keys == (show, @lock, next)) return;
+            _keys = (show, @lock, next);
             WriteSteps();
         }
 
@@ -93,39 +91,44 @@ namespace Wv2Overlay.Ui
             List();
         }
 
+        /// <summary>The pictures of the categories with the open one's topics below; while searching, every topic found, under its category.</summary>
         private void List()
         {
             _shown.Clear();
-            foreach (var grid in Host.Children.OfType<UniformGrid>()) grid.Children.Clear();      // the cards are used again
+            foreach (var grid in Host.Children.OfType<UniformGrid>()) grid.Children.Clear();      // the pictures are used again
             Host.Children.Clear();
-            foreach (var section in HelpGuide.Sections)
+            if (SearchBox.Text.Length == 0)
             {
-                var found = section.Topics.Where(t => t.Matches(SearchBox.Text)).ToList();
-                if (found.Count == 0) continue;
-                Host.Children.Add(new TextBlock { Text = section.Title, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 10, 0, 6) }.Ink("Secondary"));
-                if (section.Cards)
+                if (_categories.Count == 0) _categories.AddRange(HelpGuide.Sections.Select((section, i) => Category(section, i)));
+                var grid = new UniformGrid { Columns = 3, Margin = new Thickness(-4, 4, -4, 4) };
+                foreach (var card in _categories)
                 {
-                    var grid = new UniformGrid { Columns = 3, Margin = new Thickness(-4, -4, -4, 0) };
-                    foreach (var topic in found)
-                    {
-                        if (!_cards.TryGetValue(topic, out var card)) _cards[topic] = card = Card(topic);
-                        grid.Children.Add(card);
-                        _shown.Add((ButtonBase)card);
-                    }
-                    Host.Children.Add(grid);
-                    continue;
+                    card.SetResourceReference(StyleProperty, card.Tag == _open ? "PictureOn" : "Picture");
+                    grid.Children.Add(card);
                 }
-                var rows = new StackPanel();
-                foreach (var topic in found)
-                {
-                    var row = Pick(topic, "OpenLine", new DockPanel { Children = { Arrow(), new TextBlock { Text = topic.Title, TextWrapping = TextWrapping.Wrap } } });
-                    row.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-                    rows.Children.Add(new Border { Style = (Style)FindResource("Line"), Child = row });
-                    _shown.Add(row);
-                }
-                Host.Children.Add(new Border { Style = (Style)FindResource("CardBox"), Child = rows });
+                Host.Children.Add(grid);
+                if (_open != null) Rows(_open.Title, _open.Topics);
             }
-            NothingText.Visibility = _shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            else
+                foreach (var section in HelpGuide.Sections)
+                {
+                    var found = section.Topics.Where(t => t.Matches(SearchBox.Text)).ToList();
+                    if (found.Count > 0) Rows(section.Title, found);
+                }
+            NothingText.Visibility = SearchBox.Text.Length > 0 && _shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void Rows(string title, IEnumerable<HelpTopic> topics)
+        {
+            Host.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 10, 0, 6) }.Ink("Secondary"));
+            var rows = new StackPanel();
+            foreach (var topic in topics)
+            {
+                var row = Pick(topic);
+                rows.Children.Add(new Border { Style = (Style)FindResource("Line"), Child = row });
+                _shown.Add(row);
+            }
+            Host.Children.Add(new Border { Style = (Style)FindResource("CardBox"), Child = rows });
         }
 
         private TextBlock Arrow()
@@ -135,20 +138,32 @@ namespace Wv2Overlay.Ui
             return arrow;
         }
 
-        private Button Card(HelpTopic topic)
+        private Button Category(HelpSection section, int place)
         {
-            var picture = new HelpPicture(topic.Scene, small: true);
-            picture.Show(CardFrames[topic.Scene], false);
-            var card = Pick(topic, "Picture", new StackPanel { Children = { picture, new TextBlock { Text = topic.Title, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 7, 2, 2) } } });
-            card.Margin = new Thickness(4);
-            card.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-            card.VerticalContentAlignment = VerticalAlignment.Top;
+            var words = new StackPanel
+            {
+                Children =
+                {
+                    new Viewbox { Child = new CategoryArt(place) },
+                    new TextBlock { Text = section.Title, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 7, 2, 0) }.Ink("Text"),
+                    new TextBlock { Text = $"{section.Topics.Length} topics", FontSize = 12, Margin = new Thickness(2, 0, 2, 2) }.Ink("Secondary"),
+                },
+            };
+            var card = new Button { Content = words, Tag = section, Margin = new Thickness(4), Padding = new Thickness(6), HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Top };
+            AutomationProperties.SetName(card, section.Title);
+            card.Click += (_, __) =>
+            {
+                _open = _open == section ? null : section;      // the same one again folds it away
+                List();
+                card.Focus();
+                if (_open != null) Host.Children.OfType<Border>().LastOrDefault()?.BringIntoView();
+            };
             return card;
         }
 
-        private Button Pick(HelpTopic topic, string style, object content)
+        private Button Pick(HelpTopic topic)
         {
-            var button = new Button { Style = (Style)FindResource(style), Content = content, Tag = topic };
+            var button = new Button { Style = (Style)FindResource("OpenLine"), Content = new DockPanel { Children = { Arrow(), new TextBlock { Text = topic.Title, TextWrapping = TextWrapping.Wrap } } }, Tag = topic, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             AutomationProperties.SetName(button, topic.Title);
             button.Click += (_, __) => Open(topic);
             return button;
@@ -287,7 +302,7 @@ namespace Wv2Overlay.Ui
         private TextBlock Rich(string text)
         {
             static string Key(string keys, string what) => keys.Length > 0 ? $"**{keys.Replace("+", "\u2060+\u2060")}**" : $"the {what} hotkey (off now)";
-            text = _times.Fill(text).Replace("{show}", Key(_keys.Show, "show/hide")).Replace("{lock}", Key(_keys.Lock, "lock"));
+            text = _times.Fill(text).Replace("{show}", Key(_keys.Show, "show/hide")).Replace("{lock}", Key(_keys.Lock, "lock")).Replace("{next}", Key(_keys.Next, "next overlay"));
             var block = new TextBlock { TextWrapping = TextWrapping.Wrap };
             InlineText.Fill(block, text);
             return block;

@@ -20,6 +20,7 @@ namespace Wv2Overlay.Ui
         {
             InitializeComponent();
             _nameOnly = nameOnly;
+            NoMoreLine.Visibility = NoMoreBox.Visibility = nameOnly ? Visibility.Visible : Visibility.Collapsed;
             _splash.Tick += (_, __) => { if (Step == FirstRunStep.Splash) Go(FirstRunStep.Home); };
             PreviewMouseLeftButtonDown += (_, e) => { if (Step == FirstRunStep.Splash) { e.Handled = true; Go(FirstRunStep.Home); } };
             Unloaded += (_, __) => _splash.Stop();

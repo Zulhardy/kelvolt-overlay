@@ -83,74 +83,98 @@
                     <TextBlock x:Name="HintText" x:FieldModifier="public" Style="{StaticResource PageNote}"/>
                     <TextBlock Text="Your overlays" Style="{StaticResource CardTitle}"/>
                     <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="5">
-                        <Grid>
-                            <!-- no scrolling of its own: the page scrolls, and the wheel over the list scrolls the page -->
-                            <ListBox x:Name="LayoutList" x:FieldModifier="public" SelectionChanged="OnLayoutSelected" AutomationProperties.Name="Your overlays" IsTextSearchEnabled="False"
-                                     KeyboardNavigation.TabNavigation="Local" Background="Transparent" BorderThickness="0" Margin="4">
-                                <ListBox.Template>
-                                    <ControlTemplate TargetType="ListBox">
-                                        <ItemsPresenter Margin="{TemplateBinding Margin}"/>
-                                    </ControlTemplate>
-                                </ListBox.Template>
-                                <ListBox.ItemContainerStyle>
-                                    <Style TargetType="ListBoxItem">
-                                        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
-                                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="ListBoxItem">
-                                                    <Border x:Name="Frame" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="8,3" MinHeight="40">
-                                                        <DockPanel>
-                                                            <TextBlock x:Name="Tick" Text="&#x2713;" Width="20" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" Visibility="Hidden"/>
-                                                            <ContentPresenter VerticalAlignment="Center"/>
-                                                        </DockPanel>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
-                                                        <Trigger Property="IsSelected" Value="True">
-                                                            <Setter TargetName="Frame" Property="Background" Value="Transparent"/>      <!-- its buttons stand out on the card -->
-                                                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                                                            <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
-                                                        </Trigger>
-                                                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource FocusRing}"/></Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </Style>
-                                </ListBox.ItemContainerStyle>
-                            </ListBox>
-                            <!-- held here until they are moved into the row of the loaded layout -->
-                            <Grid x:Name="RowParts" Visibility="Collapsed">
-                                <WrapPanel x:Name="LayoutActions" HorizontalAlignment="Right" VerticalAlignment="Center" KeyDown="OnRowKey">
-                                    <Button x:Name="GameButton" x:FieldModifier="public" Content="Game &#x25BE;" Margin="0,2" Click="OnGame" ToolTip="Give this overlay a game of its own"/>
-                                    <Button x:Name="EverydayButton" x:FieldModifier="public" Content="Make everyday" Click="OnEveryday" Margin="6,2,0,2" Visibility="Collapsed"
-                                            ToolTip="Make this the overlay you see when no game is on"/>
-                                    <Button x:Name="RenameButton" Margin="6,2,0,2" Content="Rename" Click="OnRename" ToolTipService.ShowOnDisabled="True"/>
-                                    <Button x:Name="DuplicateButton" Content="Duplicate" Click="OnDuplicate" Margin="6,2,0,2"/>
-                                    <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="6,2,0,2"/>
-                                    <ui:ResetButton x:Name="RestoreButton" Words="Restore preset" Click="OnRestore" Margin="6,2,0,2" ToolTip="Put this preset back as it came with the app"/>
+                        <StackPanel>
+                            <!-- one row of buttons for whichever overlay is loaded -->
+                            <Grid Margin="4,4,4,0" MinHeight="40">
+                                <WrapPanel x:Name="ListBar" x:FieldModifier="public">
+                                    <Button x:Name="CreateButton" x:FieldModifier="public" Content="+ Create overlay" Click="OnCreate" Margin="0,2,8,2" VerticalAlignment="Center"
+                                            FocusVisualStyle="{x:Null}" Foreground="{DynamicResource Accent}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Frame" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="8,3" MinHeight="32">
+                                                    <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource FocusRing}"/></Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    <WrapPanel x:Name="LayoutActions" x:FieldModifier="public" VerticalAlignment="Center">
+                                        <Button x:Name="GameButton" x:FieldModifier="public" Content="Game &#x25BE;" Margin="0,2" Click="OnGame" ToolTip="Give this overlay a game of its own"/>
+                                        <Button x:Name="EverydayButton" x:FieldModifier="public" Click="OnEveryday" Margin="6,2,0,2" Padding="8,4" Visibility="Collapsed"
+                                                AutomationProperties.Name="Make everyday" ToolTipService.ShowOnDisabled="True" ToolTip="Make everyday: the overlay you see when no game is on"/>
+                                        <Button x:Name="StartsButton" x:FieldModifier="public" Click="OnUseInGame" Margin="6,2,0,2" Padding="8,4" Visibility="Collapsed"
+                                                AutomationProperties.Name="Use in game" ToolTip="Use in game: the game opens this overlay. You can switch to the others while you play"/>
+                                        <Button x:Name="RenameButton" x:FieldModifier="public" Margin="6,2,0,2" Padding="8,4" Click="OnRename" AutomationProperties.Name="Rename" ToolTip="Rename"/>
+                                        <Button x:Name="DuplicateButton" x:FieldModifier="public" Click="OnDuplicate" Margin="6,2,0,2" Padding="8,4" AutomationProperties.Name="Duplicate" ToolTip="Duplicate"/>
+                                        <Button x:Name="DeleteButton" x:FieldModifier="public" Click="OnDelete" Margin="6,2,0,2" Padding="8,4" AutomationProperties.Name="Delete" ToolTip="Delete"/>
+                                    </WrapPanel>
                                 </WrapPanel>
-                                <DockPanel x:Name="RenameLine" Visibility="Collapsed" KeyDown="OnRowKey">
-                                    <Button x:Name="RenameOk" DockPanel.Dock="Right" Content="OK" Click="OnNameCommit" Margin="8,0,0,0"/>
-                                    <TextBox x:Name="NameBox" DockPanel.Dock="Right" Width="230" MaxLength="24" LostFocus="OnNameCommit" KeyDown="OnNameKey"
+                                <DockPanel x:Name="RenameLine" Visibility="Collapsed" Margin="8,0,0,0">
+                                    <Button x:Name="RenameOk" DockPanel.Dock="Right" Content="OK" Click="OnNameCommit" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    <TextBlock DockPanel.Dock="Left" Text="New name" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBox x:Name="NameBox" MaxLength="24" LostFocus="OnNameCommit" KeyDown="OnNameKey" VerticalAlignment="Center"
                                              AutomationProperties.Name="Layout name"/>
-                                    <TextBlock Text="New name" VerticalAlignment="Center"/>
                                 </DockPanel>
                             </Grid>
-                        </Grid>
+                            <StackPanel x:Name="Picker" x:FieldModifier="public" Margin="9,2,9,6" Visibility="Collapsed">
+                                <TextBlock Text="Start from" FontSize="12" Foreground="{DynamicResource Secondary}" Margin="3,0,0,4"/>
+                                <WrapPanel x:Name="StartButtons" x:FieldModifier="public"/>
+                            </StackPanel>
+                            <StackPanel x:Name="NewNameLine" x:FieldModifier="public" Margin="13,8,9,6" Visibility="Collapsed">
+                                <TextBox x:Name="NewNameBox" x:FieldModifier="public" MaxLength="24" MinWidth="260" HorizontalAlignment="Left" KeyDown="OnNewNameKey"
+                                         LostKeyboardFocus="OnNewNameLeft" AutomationProperties.Name="Name of the new overlay"/>
+                                <TextBlock x:Name="NewNameHint" x:FieldModifier="public" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}"/>
+                            </StackPanel>
+                            <Border Height="1" Margin="4,4,4,0" Background="{DynamicResource Edge}"/>
+                            <Grid>
+                                <ListBox x:Name="LayoutList" x:FieldModifier="public" SelectionChanged="OnLayoutSelected" AutomationProperties.Name="Your overlays" IsTextSearchEnabled="False"
+                                         KeyboardNavigation.TabNavigation="Once" Background="Transparent" BorderThickness="0" Margin="4" PreviewKeyDown="OnListKey" SizeChanged="OnListSized">
+                                    <ListBox.Template>
+                                        <ControlTemplate TargetType="ListBox">
+                                            <ItemsPresenter Margin="{TemplateBinding Margin}"/>
+                                        </ControlTemplate>
+                                    </ListBox.Template>
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="3" VerticalAlignment="Top" Loaded="OnTilesLoaded"/>
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+                                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <Border x:Name="Frame" Background="Transparent" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="4" Padding="8,3" MinHeight="42" Margin="2">
+                                                            <ContentPresenter VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                                                            <Trigger Property="IsSelected" Value="True">
+                                                                <Setter TargetName="Frame" Property="Background" Value="{DynamicResource Hover}"/>
+                                                                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource FocusRing}"/></Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                </ListBox>
+                                <Canvas IsHitTestVisible="False">
+                                    <Rectangle x:Name="DropLine" Width="2" Fill="{DynamicResource Accent}" Visibility="Collapsed"/>
+                                </Canvas>
+                            </Grid>
+                        </StackPanel>
                     </Border>
                     <ui:GameChoiceView x:Name="GameChoice" x:FieldModifier="public" Visibility="Collapsed" Margin="0,4,0,0"/>
-                    <Button x:Name="CreateButton" x:FieldModifier="public" Content="+ Create" HorizontalAlignment="Left" Margin="0,8,0,4" Click="OnCreate"/>
                     <ui:BoardView x:Name="Board" x:FieldModifier="public">
-                        <Border x:Name="ReadyCard" Style="{StaticResource CardBox}">
-                            <ui:SettingLine Icon="{x:Static ui:IconArt.Layout}">
-                                <StackPanel>
-                                    <TextBlock Text="Start from a ready-made one"/>
-                                    <UniformGrid x:Name="StartButtons" x:FieldModifier="public" Rows="1" Margin="-3,8,-3,4"/>
-                                </StackPanel>
-                            </ui:SettingLine>
-                        </Border>
                         <Border x:Name="CompactLine" x:FieldModifier="public" Style="{StaticResource CardBox}">
                             <ui:SettingLine Icon="{x:Static ui:IconArt.Size}">
                                 <ui:SwitchBox x:Name="CompactBox" Style="{StaticResource Switch}" Click="OnCompact" AutomationProperties.Name="{Binding Text, ElementName=CompactText}">
@@ -425,10 +449,10 @@
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button x:Name="AlarmsOn" x:FieldModifier="public" Content="All on" Click="OnAllAlarms" Margin="0,0,6,0" ToolTip="Every reading gets its alarm"/>
-                                            <Button x:Name="AlarmsOff" x:FieldModifier="public" Content="All off" Click="OnAllAlarms" ToolTip="No reading pulses"/>
+                                            <Button x:Name="AlarmsOff" x:FieldModifier="public" Content="All off" Click="OnAllAlarms" ToolTip="No reading pulsates"/>
                                         </StackPanel>
                                         <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                            <TextBlock Text="Pulse a reading that is past its limits"/>
+                                            <TextBlock Text="Pulsate a reading that is past its limits"/>
                                             <TextBlock x:Name="AlarmCount" x:FieldModifier="public" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                                         </StackPanel>
                                     </DockPanel>
@@ -615,6 +639,12 @@
                                 <CheckBox x:Name="TipCombine" x:FieldModifier="public" Style="{DynamicResource Switch}" Content="Ask before combining two overlays" Click="OnTip"/>
                             </ui:SettingLine>
                             <ui:SettingLine Icon="{x:Static ui:IconArt.Info}">
+                                <CheckBox x:Name="TipName" x:FieldModifier="public" Style="{DynamicResource Switch}" Content="Show the name screen for a new overlay" Click="OnTip"/>
+                            </ui:SettingLine>
+                            <ui:SettingLine Icon="{x:Static ui:IconArt.Info}">
+                                <CheckBox x:Name="TipSave" x:FieldModifier="public" Style="{DynamicResource Switch}" Content="Ask to save before changing overlays" Click="OnTip"/>
+                            </ui:SettingLine>
+                            <ui:SettingLine Icon="{x:Static ui:IconArt.Info}">
                                 <CheckBox x:Name="TipReset" x:FieldModifier="public" Style="{DynamicResource Switch}" Content="Ask before resetting the board" Click="OnTip"/>
                             </ui:SettingLine>
                         </StackPanel>
@@ -683,5 +713,6 @@
             </Grid>
         </ScrollViewer>
     </DockPanel>
+    <Canvas x:Name="DragLayer" IsHitTestVisible="False" Panel.ZIndex="20"/>
     </Grid>
 </Window>

@@ -796,6 +796,9 @@ namespace Wv2Overlay.Ui
             SetCursorPos((int)Math.Round(to.X * scale), (int)Math.Round(to.Y * scale));
         }
 
+        /// <summary>The pointer goes down by so many pixels of the screen, up when negative.</summary>
+        internal static void NudgePointer(double pixels) => MoveMouse(MouseDip() + new Vector(0, pixels / SystemScale()));
+
         /// <summary>The layout before the last drag of this window.</summary>
         internal Settings.CustomLayoutSettings? BeforeDrag { get; private set; }
 

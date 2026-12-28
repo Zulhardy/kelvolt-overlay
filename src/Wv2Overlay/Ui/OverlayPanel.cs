@@ -178,6 +178,19 @@ namespace Wv2Overlay.Ui
         public BarGroupList Groups { get; } = new BarGroupList();
         public bool ShowsGroups => _groupsCard.Visibility == Visibility.Visible;
 
+        protected override Point Spot(Rect overlay, Rect part)
+        {
+            var areas = MainWindow.WorkAreasDip();
+            if (areas.Count == 0) return base.Spot(overlay, part);
+            var area = PlacementMath.PickArea(overlay, areas);
+            UpdateLayout();      // as high as it now is
+            var (menu, low, settings) = PlacementMath.MenuSpot(overlay, new Size(ActualWidth, ActualHeight), area, KeepOff?.Invoke());
+            MaxHeight = low ? menu.Bottom - area.Top : area.Bottom - menu.Top;      // unfolding scrolls, rather than cover the overlay
+            Foot = low ? menu.Bottom : null;
+            if (settings is { } aside) MoveKeptOff?.Invoke(aside);
+            return menu.TopLeft;
+        }
+
         public override void Commit() => Groups.Commit();
 
         public Button AtSideButton(SideColumn what) => _atSide[(int)what];

@@ -12,7 +12,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>The moving pictures of the Help page.</summary>
-    public enum HelpScene { None, Tiles, Lock, Alerts, Readings, Colours, Bar, Start, Buttons, Separate, Pulse, Sound, Preset, One, Hide, Looks, Keys, SeeThrough, Games }
+    public enum HelpScene { None, Tiles, Lock, Alerts, Readings, Colours, Bar, Start, Buttons, Separate, Pulse, Sound, Preset, One, Hide, Looks, Keys, SeeThrough, Games, Share, Order }
 
     /// <summary>
     /// A small screen with an overlay on it, and a mouse pointer that shows a step. The tiles and the bar are the app's own drawings with made-up numbers, so they
@@ -39,22 +39,19 @@ namespace Wv2Overlay.Ui
         private readonly Dictionary<string, (Canvas Holder, BoxArt Art, FrameworkElement Chosen)> _tiles = new();
         private readonly TitleRow _row;      // the title bar itself, beside the overlay as in the app
         private readonly Border _title, _wrench = new Border(), _litWrench = NumberTab.Picture(1, several: false), _darkWrench = NumberTab.Picture(1, several: false, lit: false);
-        private readonly bool _small;
         private const double TitleScale = 0.8, TitleHeight = 32 * TitleScale;
         private readonly Path _mouse;
         private readonly Ellipse _ring;
-        private readonly Border _tag, _bell, _eye;
+        private readonly Border _tag, _bell, _eye, _note;
         private readonly FrameworkElement _alert;
         private BarArt? _bar;
         private readonly Border _other = new Border { Width = TileWidth + 16, CornerRadius = new CornerRadius(8), Background = FaultViewModel.Frozen("#D0000000"), Opacity = 0 };      // a second overlay, under the tiles that go to it
         private readonly Dictionary<(FrameworkElement, DependencyProperty), double> _goals = new();      // where everything belongs in this frame
         private bool _glides;
 
-        /// <param name="small">On a card, where the word on it would be too small to read.</param>
-        public HelpPicture(HelpScene scene, bool small = false)
+        public HelpPicture(HelpScene scene)
         {
             _scene = scene;
-            _small = small;
             CornerRadius = new CornerRadius(6);
             BorderBrush = FaultViewModel.Frozen("#2E3B4A");
             BorderThickness = new Thickness(1);
@@ -106,8 +103,11 @@ namespace Wv2Overlay.Ui
 
             AddClose();
 
-            _tag = new Border { Visibility = small ? Visibility.Collapsed : Visibility.Visible, Background = Blue, CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 2, 10, 3), Child = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Dark, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = SceneWidth - 40 } };
+            _tag = new Border { Background = Blue, CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 2, 10, 3), Child = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Dark, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = SceneWidth - 40 } };
             _stage.Children.Add(_tag);
+            _note = new Border { Opacity = 0, Background = Card, BorderBrush = Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(7, 2, 7, 3), Child = new TextBlock { Text = "Healing \u00B7 2 of 2", FontSize = 11, Foreground = Words } };      // the name the Next overlay hotkey shows
+            Place(_note, 416, Top);
+            _stage.Children.Add(_note);
             _ring = new Ellipse { Width = 26, Height = 26, Stroke = Yellow, StrokeThickness = 2, Opacity = 0 };
             _stage.Children.Add(_ring);
             _mouse = new Path { Data = Geometry.Parse("M0,0 L0,17 L4.5,13 L7.5,20 L10.5,18.7 L7.5,12 L13,12 Z"), Fill = Brushes.White, Stroke = Brushes.Black, StrokeThickness = 1 };
@@ -118,7 +118,7 @@ namespace Wv2Overlay.Ui
         /// <summary>How many frames each picture has.</summary>
         public static int FramesOf(HelpScene scene) => scene switch
         {
-            HelpScene.None => 0, HelpScene.Tiles or HelpScene.Bar or HelpScene.Separate or HelpScene.One or HelpScene.Games => 5, HelpScene.Alerts or HelpScene.Buttons => 4, _ => 3,
+            HelpScene.None => 0, HelpScene.Tiles or HelpScene.Bar or HelpScene.Separate or HelpScene.One or HelpScene.Games => 5, HelpScene.Alerts or HelpScene.Buttons or HelpScene.Preset or HelpScene.Share or HelpScene.Keys => 4, _ => 3,
         };
 
         public int Frame { get; private set; }
@@ -152,6 +152,8 @@ namespace Wv2Overlay.Ui
                 HelpScene.Keys => Keys(frame),
                 HelpScene.SeeThrough => SeeThrough(frame),
                 HelpScene.Games => Games(frame),
+                HelpScene.Share => Share(frame),
+                HelpScene.Order => Order(frame),
                 _ => "",
             };
             foreach (var ((element, what), to) in _goals) Animate(element, what, to);
@@ -275,7 +277,7 @@ namespace Wv2Overlay.Ui
             {
                 PaintLocked();
                 Point(Left + 200, Top + 84, true);
-                return "Your click goes to the game";
+                return "Your clicks do not affect the overlay";
             }
             PointAtIcon(2);
             return frame == 0 ? "Lock" : "Unlocked";
@@ -407,7 +409,7 @@ namespace Wv2Overlay.Ui
                 first ??= button;
                 row.Children.Add(button);
             }
-            var card = Sheet(Title("Start from a ready-made one", "CardTitle"), row);
+            var card = Sheet(Title("Start from", "CardTitle"), row);
             card.Width = 460;
             return (card, first!);
         }
@@ -422,7 +424,7 @@ namespace Wv2Overlay.Ui
             {
                 case 0: return "Click again to close";
                 case 1: return "On-screen alerts are on";
-                case 2: Fade(_panel, 0); Fade(_eye, 1); return "Hidden: the small eye brings it back";
+                case 2: Fade(_panel, 0); Fade(_eye, 1); return "Hidden: the eye brings it back";
                 default: return "Locked";
             }
         }
