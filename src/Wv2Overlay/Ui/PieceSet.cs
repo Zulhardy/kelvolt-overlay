@@ -168,7 +168,8 @@ namespace Wv2Overlay.Ui
             var windows = Windows;
             var overlay = (OverlayViewModel)_first.DataContext;
             bool several = _custom.PieceCount > 1 && _custom.ShowsPieces;
-            bool all = overlay.IsEditing || overlay.KeepShown || (_menuOpen && several), on = all || _pointedAt;
+            // numbers name the overlays while a window or menu speaks of them; a lone wrench has nothing to name, and comes only with the pointer or its own menu
+            bool all = overlay.IsEditing || several && (overlay.KeepShown || _menuOpen), on = all || _pointedAt;
             while (_numbers.Count > (on ? windows.Count : 0)) { var last = _numbers[^1]; _numbers.RemoveAt(_numbers.Count - 1); last.Close(); }
             if (!on) return;
             while (_numbers.Count < windows.Count)
