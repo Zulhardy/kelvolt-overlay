@@ -582,6 +582,9 @@ namespace Wv2Overlay.Ui
             _savedChoices = Choices(Snapshot());
             TellAlertScreen();
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, this, page);
+            editor.PageAbout.ShowTransfer();
+            editor.PageAbout.ExportWanted += ExportSettings;
+            editor.PageAbout.ImportWanted += () => ImportSettings(confirm: true);
             editor.OverlayWanted += KeepShown;
             editor.RemoveOverlay = RemoveOverlay;
             editor.Startup = Startup;
@@ -643,8 +646,53 @@ namespace Wv2Overlay.Ui
             var view = new FirstRunView();
             view.Named += name => { CreateOverlay(name); editor.CloseFirstRun(); };
             view.LoadWanted += editor.CloseFirstRun;
+            view.ImportWanted += () => ImportSettings(confirm: false);      // nothing to lose yet
             view.Skipped += editor.Close;      // closing the window does the same
             editor.ShowFirstRun(view);
+        }
+
+        // ---- All settings as one file ------------------------------------------------------------------------
+
+        /// <summary>Settings from a file are to replace these once the app has shut down, and it is to start again.</summary>
+        public event Action<OverlaySettings>? ImportChosen;
+
+        internal Func<string?>? PickExport { get; set; }
+        internal Func<string?>? PickImport { get; set; }
+
+        private void ExportSettings()
+        {
+            var editor = _editor!;
+            string? path = PickExport != null ? PickExport() : editor.PickFile(new Microsoft.Win32.SaveFileDialog
+                { Title = "Export settings", Filter = SettingsTransfer.FileFilter, FileName = SettingsTransfer.FileName(DateTime.Now) });
+            if (path == null) return;
+            try
+            {
+                SettingsTransfer.Export(Snapshot(), path);
+                editor.PageAbout.ShowExported(null);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { editor.PageAbout.ShowExported(ex.Message); }
+        }
+
+        private void ImportSettings(bool confirm)
+        {
+            var editor = _editor!;
+            string? path = PickImport != null ? PickImport() : editor.PickFile(new Microsoft.Win32.OpenFileDialog
+                { Title = "Import settings", Filter = SettingsTransfer.FileFilter });
+            if (path == null) return;
+            var imported = SettingsTransfer.Read(path);
+            if (imported == null)
+            {
+                var refused = new QuestionWindow("Import settings", "This file can't be used",
+                    "It is not a KelVolt settings file, or it comes from a newer version. Nothing was changed.", "OK", no: null);
+                refused.CancelButton.Visibility = System.Windows.Visibility.Collapsed;
+                editor.AskAbout(refused);
+                return;
+            }
+            if (confirm && !editor.AskAbout(new QuestionWindow("Import settings", "Import these settings?",
+                    "Your overlays and settings are replaced by those in the file. A copy of yours is kept. KelVolt restarts.", "Import and restart", no: null))) return;
+            ImportChosen?.Invoke(imported);
+            editor.Quitting = true;      // what is unsaved is replaced too
+            editor.Dispatcher.BeginInvoke(new Action(Quit));
         }
 
         /// <summary>The name screen by itself, for + Create.</summary>

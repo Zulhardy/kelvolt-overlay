@@ -6,6 +6,12 @@
 - **Start with Windows** at the top of the **Controls** menu in Settings, off until you switch it on. At sign-in only the overlay and the icon in the system tray appear.
 - If it is turned off in Task Manager or Windows Settings, the switch says so. A moved or renamed `KelVolt.exe` is found again the next time you open it.
 
+## 2026-12-28 — Export and import settings
+
+### Added
+- **Export…** and **Import…** under **Your settings** on the **About** page: all overlays and settings as one file, to keep a copy or to move to another PC. Importing asks first, keeps a copy of your settings, and restarts KelVolt. A file that cannot be used changes nothing.
+- **Import settings from a file** on the first-start screen.
+
 ## 2026-12-28 — Help: moving pictures and clearer wording
 
 ### Changed

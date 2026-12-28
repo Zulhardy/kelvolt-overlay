@@ -20,6 +20,9 @@
         <StackPanel x:Name="HomeStep" VerticalAlignment="Center" HorizontalAlignment="Center" Width="280">
             <Button x:Name="HomeCreate" Content="Create overlay" Style="{StaticResource PrimaryButton}" FontSize="16" Padding="0,12" Margin="0,0,0,12" Click="OnCreate"/>
             <Button x:Name="HomeLoad" Content="Load overlay" FontSize="16" Padding="0,12" Click="OnLoad"/>
+            <TextBlock HorizontalAlignment="Center" Margin="0,16,0,0">
+                <Hyperlink x:Name="HomeImport" Click="OnImport">Import settings from a file</Hyperlink>
+            </TextBlock>
         </StackPanel>
 
         <StackPanel x:Name="WelcomeStep" VerticalAlignment="Center" HorizontalAlignment="Center">
