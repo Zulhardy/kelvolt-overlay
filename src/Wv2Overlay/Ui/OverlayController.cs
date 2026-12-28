@@ -142,6 +142,7 @@ namespace Wv2Overlay.Ui
             _toldGameWait = initial.ToldGameWait;
             _vm.Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.AtSide) or nameof(CustomLayoutViewModel.AskCombine)) SaveNow(); };
             _firstRunPending = initial.FirstRunPending;
+            _vm.Custom.NothingShownYet = _firstRunPending;
             _startedWith = _vm.Custom.ActiveIndex;
             _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.PinSource)) SaveNow(); };
             ApplyClickThrough();
@@ -392,6 +393,7 @@ namespace Wv2Overlay.Ui
         internal void EndFirstRun()
         {
             _firstRunPending = false;
+            _vm.Custom.NothingShownYet = false;
             SaveNow();
         }
 
@@ -595,6 +597,7 @@ namespace Wv2Overlay.Ui
             editor.SetUpFps = SetUpFps;
             editor.RunningGames = () => _programs?.WithWindows() ?? Array.Empty<Settings.GameTie>();
             editor.MiddleSpot = size => Middle(PlaceOfEditor(editor), size);
+            string games = GameChoices();
             bool deploy = false;
             editor.DeployWanted += () => deploy = true;
             editor.CreateWanted += () => AskName(editor);
@@ -616,7 +619,7 @@ namespace Wv2Overlay.Ui
                 LetGo();
                 if (deploy || Undeployed) Deploy();      // closing and saving deploys a new overlay too; discarded, there is none left
                 else if (_firstRunPending && !_quitting && !_ended) Skip();
-                if (!_quitting && !_ended) GamesAfterEditor();
+                if (!_quitting && !_ended) GamesAfterEditor(deploy || games != GameChoices());
             };
             _editor.Show();
         }

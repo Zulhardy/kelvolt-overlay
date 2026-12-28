@@ -39,11 +39,11 @@ namespace Wv2Overlay.Games
             }
             _tied = true;
 
-            string? inFront = front != null && games.ContainsKey(front) ? front : null;
+            string? inFront = front != null && games.ContainsKey(front) && open.Contains(front) ? front : null;
             foreach (var exe in _open.Keys.Where(k => !games.ContainsKey(k)).ToList()) _open.Remove(exe);
             foreach (var exe in games.Keys)
             {
-                if (open.Contains(exe) || exe.Equals(inFront, StringComparison.OrdinalIgnoreCase)) _open[exe] = 0;
+                if (open.Contains(exe)) _open[exe] = 0;
                 else if (_open.TryGetValue(exe, out int missed) && (_open[exe] = missed + 1) >= GoneAfter) _open.Remove(exe);
             }
             if (inFront != null) _last = inFront;

@@ -64,10 +64,13 @@ namespace Wv2Overlay.Ui
                 if (_saved[i].Everyday != (i == index)) _saved[i] = _saved[i] with { Everyday = i == index };
         }
 
+        /// <summary>A first start: what is loaded has not been on screen, so it was not "used".</summary>
+        internal bool NothingShownYet { get; set; }
+
         /// <summary>The loaded layout is about to make way for another.</summary>
         private void Leaving()
         {
-            if (_saved[_active].Game == null) _lastPlain = _saved[_active].Name;
+            if (!NothingShownYet && _saved[_active].Game == null) _lastPlain = _saved[_active].Name;
         }
     }
 }

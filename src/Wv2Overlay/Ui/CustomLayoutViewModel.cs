@@ -1183,7 +1183,7 @@ namespace Wv2Overlay.Ui
             bool bar = Usual.ShowAs == ShowAs.Bar;
             return new CustomLayoutSettings(items, _name1, _name2, Usual.Shape, Usual.Roomy, Usual.ShowAs == ShowAs.Text, area.Size.Width, area.Size.Height, bar,
                 BarOrder.ToSave(_barOrder, bar, items), _barOff.Count > 0 ? _barOff.ToArray() : null, _names,
-                PieceCount > 1 ? SavedPlaces() : Usual.IsFree ? new[] { new LayoutPiece(0, 0) } : null, Usual.FreeTiles, ShowsPieces ? null : Home);
+                PieceCount > 1 ? SavedPlaces() : Usual.IsFree ? new[] { new LayoutPiece(0, 0) } : null, Usual.FreeTiles, PieceCount > 1 ? null : Home);
         }
 
         private LayoutItem ToItem(CustomItemViewModel t, (Size Size, Vector[] Offsets) area) => new LayoutItem(t.Id, t.Span, t.Opacity, t.IsAlt, t.Variant, Fractions(t, area), t.Swapped, t.Fade, t.Piece, t.Row, t.Line, null, t.Cell?.Row, t.Cell?.Column, t.ColumnFrom);
@@ -1241,6 +1241,7 @@ namespace Wv2Overlay.Ui
             LeaveHidden();
             Place();
             if (HideOrShowTiles()) Place();
+            if (Home is { } at && Usual.IsFree && PieceCount == 1) _spots.Add(new Spot(at, Tiles.Count > 0 ? AreaOfPiece(0).TopLeft : null));
             Raise(nameof(NewPiece));
             RaiseLook();
             _name1 = s.External1Name; _name2 = s.External2Name; _names = s.Names;
@@ -1249,7 +1250,7 @@ namespace Wv2Overlay.Ui
 
         private CustomItemViewModel NewItem(ComponentInfo info, int span, double? opacity = null, int variant = 0, bool swapped = false) => new CustomItemViewModel(info.Id, info.Title, span, _resolve(info.Id), opacity, variant, swapped) { IsChosen = info.Id == _chosenReading };
 
-        private void Touched() { if (ShowsPieces) Home = null; Place(); RaiseLook(); Changed?.Invoke(); }
+        private void Touched() { if (PieceCount > 1) Home = null; Place(); RaiseLook(); Changed?.Invoke(); }
 
         private void RaiseLook()
         {

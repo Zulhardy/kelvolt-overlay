@@ -101,9 +101,12 @@ namespace Wv2Overlay.Ui
         /// <summary>The user put or sized the window: a layout with a place of its own remembers that.</summary>
         public void KeepHome(bool begin = false)
         {
-            if (_inPieces || Custom.ShowsPieces || (Custom.Home == null && !begin)) return;
-            var at = ShownBounds;
-            _shownHome = new LayoutPiece(at.Left, at.Top, StretchX: at.Width / (Scale * _designWidth), StretchY: at.Height / ShapeLayout.WholeHeight(Scale, _designHeight), Scale: Scale);
+            if (Custom.PieceCount > 1) return;
+            if (_inPieces || Custom.ShowsPieces) { if (begin) Custom.SetHome(Custom.PlaceOf(0)); return; }      // a Freeform knows its own place
+            if (Custom.Home == null && !begin) return;
+            var (at, scale, design) = (ShownBounds, Scale, new Size(_designWidth, _designHeight));
+            if (WaitsForMonitor) (at, scale, design) = (_home!.At, _home.Scale, _home.Design);      // where it belongs, not where it waits
+            _shownHome = new LayoutPiece(at.Left, at.Top, StretchX: at.Width / (scale * design.Width), StretchY: at.Height / ShapeLayout.WholeHeight(scale, design.Height), Scale: scale);
             Custom.SetHome(_shownHome);
         }
 

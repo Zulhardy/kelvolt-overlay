@@ -47,6 +47,7 @@ namespace Wv2Overlay.Ui
         {
             // nothing changes under an open window, menu or question: it is asked again afterwards
             if (_programs == null || _ended || _editor != null || _question != null || Withheld || _menu.IsOpen || _menus.Current != null) return;
+            if (_window.IsDragging || _window.Pieces.IsDragging || _window.Pieces.Question != null || _window.Pieces.Undo != null || _lesson != null) return;
             if (!_vm.Custom.AnyGame && !_session.Tied) return;
 
             var layouts = _vm.Custom.Library;
@@ -56,7 +57,7 @@ namespace Wv2Overlay.Ui
             var step = _session.Step(layouts, _vm.Custom.WithGames, open, _vm.Custom.AnyGame ? _programs.Front() : null);
             if (step == null) return;
 
-            if (step.Fresh) { _countdown.Stop(); _choice = Display.VisibleChoice.Auto; }
+            if (step.Fresh && (step.Hide || !_countdown.Active)) { _countdown.Stop(); _choice = Display.VisibleChoice.Auto; }      // a last look is left to run out
             _gameHidden = step.Hide;
             if (step.Show is int index && index != _vm.Custom.ActiveIndex)
             {
@@ -69,10 +70,14 @@ namespace Wv2Overlay.Ui
             ApplyVisibility();
         }
 
-        /// <summary>The KelVolt window is gone: the rules apply afresh, and the first time they hide the overlay the clock icon says why.</summary>
-        private void GamesAfterEditor()
+        /// <summary>What the rules are made of; it is compared to tell whether the window changed any of it.</summary>
+        private string GameChoices() => $"{_vm.Custom.SavedWithGames} {_vm.Custom.ActiveIndex} {_vm.Custom.ActiveName} "
+            + string.Join("|", _vm.Custom.Library.Select(l => $"{l.Game?.Exe}/{l.Everyday}"));
+
+        /// <summary>The KelVolt window is gone: after a change the rules apply afresh, and the first time they hide the overlay the clock icon says why.</summary>
+        private void GamesAfterEditor(bool changed)
         {
-            _session.Reset();
+            if (changed) _session.Reset();      // only reading Help leaves a show or hide by hand as it is
             StepGames();
             if (!_gameHidden || _toldGameWait || _choice != Display.VisibleChoice.Auto) return;
             var layouts = _vm.Custom.Library;
