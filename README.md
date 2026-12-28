@@ -56,6 +56,7 @@ We are still working on these. **They are not in the download yet.** The latest 
 - **Easier help.** The Help page has a search box and moving pictures.
 - **Settings is a normal window** that you can minimize and maximize, with your layouts in a list.
 - **Start with Windows.** One switch in Settings, and your overlay is there when you sign in.
+- **An overlay for each game.** Give a saved overlay a game. It comes up when the game starts, and you choose what you see the rest of the time.
 - **A tidier title bar**, with the X at the far right as in other Windows apps.
 - **Fixes.** Readings that stop come back by themselves. Overlays go back to their place on a second monitor.
 

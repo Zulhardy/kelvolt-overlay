@@ -107,6 +107,14 @@ namespace Wv2Overlay.Ui
                     "Click **+ Create** and give it a name. Under **Start from a ready-made one**, click a picture.",
                     "Click **Save and deploy** at the bottom to show it, or **Undo** to go back to what you had.",
                 }, "**Pins only** needs a WireView or a graphics card with pin sensors. A ready-made layout remembers where you put it, so picking it again takes the overlay there. Everything in it can be changed like in any other layout.", SettingsPage.Overlays, HelpScene.Preset, Words: "preset template gamer top left right new begin"),
+                new HelpTopic("Give each game its own overlay", new[]
+                {
+                    "Open the **Overlays** menu.",
+                    "Click the overlay for your game, then **Game \u25BE**. Start your game first, and choose it in the list.",
+                    "Under **With your games**, pick what happens. The small pictures show it.",
+                    "To choose the overlay you see when no game is on, click it, then **Make everyday**.",
+                    "Click **Save and deploy**.",
+                }, "Play in **Borderless** or **Windowed fullscreen**: nothing can show over a game in exclusive fullscreen. A game that is not in the list can be picked with **Browse for the game\u2026**. An overlay you show or hide by hand stays that way until a game starts or closes. With **On-screen alerts** on, a hidden overlay can still set off an alert.", SettingsPage.Overlays, HelpScene.Games, Words: "games per game automatic switch profile hide show only while playing alt tab desktop everyday wow"),
                 new HelpTopic("Split into several overlays, or combine them", new[]
                 {
                     "Mouse over the overlay and click its settings button {i:settings} beside it.",

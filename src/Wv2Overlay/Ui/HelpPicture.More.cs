@@ -95,6 +95,41 @@ namespace Wv2Overlay.Ui
             return "On your screen";
         }
 
+        private string Games(int frame)
+        {
+            static Button Press(string words) => new Button { Content = words, HorizontalAlignment = HorizontalAlignment.Left };
+            if (frame == 0)
+            {
+                var mine = Press("Gaming");
+                Zoom(Sheet(Title("Overlays"), Title("Your overlays", "CardTitle"), mine), mine, 1.3);
+                return "Open 'Overlays'";
+            }
+            if (frame == 1)
+            {
+                var running = Line("World of Warcraft");
+                Zoom(RightClick(running, Line("Browse for the game\u2026"), Line("No game")), running, 1.4, 0.6);
+                return "Start the game, then choose it";
+            }
+            if (frame == 2)
+            {
+                var drop = Press("Change overlay with the game  \u25BE");
+                Zoom(Sheet(Title("With your games", "CardTitle"), drop), drop, 1.2);
+                return "Pick what happens";
+            }
+            if (frame == 3)
+            {
+                var everyday = Press("Make everyday");
+                Zoom(Sheet(Title("Overlays"), everyday), everyday, 1.5);
+                return "For when no game is on";
+            }
+            var save = Press("Save and deploy");
+            save.SetResourceReference(StyleProperty, "PrimaryButton");
+            Zoom(Sheet(Title("Overlays"), save), save, 1.5);
+            Move(_panel, Beside, Top);
+            Then();
+            return "Ready for your game";
+        }
+
         private const double OtherX = 354, OtherY = 20, FirstX = 44;
 
         /// <summary>Two overlays, as in the picture of splitting: two tiles in the first, the last one in the second.</summary>

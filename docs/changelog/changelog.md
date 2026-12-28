@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28 — An overlay for each game
+
+### Added
+- **Game ▾** on the **Overlays** page: give a saved overlay a game, from the programs that are running or by browsing for its `.exe`.
+- **With your games**, under the list: **Change overlay with the game** (default), **Show only while the game is open** or **Show only while I am in the game**, with four small pictures of the chosen one.
+- An **Everyday** mark and **Make everyday**: the overlay you see when no game is on.
+- The Help topic **Give each game its own overlay**.
+
 ## 2026-12-28 — Start with Windows
 
 ### Added

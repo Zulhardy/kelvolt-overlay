@@ -125,6 +125,28 @@ To take a reading off a layout with the keyboard, click the overlay's settings b
 - **Delete** takes effect at once, after asking.
 - Everything else, such as **Appearance** and **Controls**, is saved as you change it.
 
+## An overlay for each game
+
+![The Overlays page: two overlays, each marked with its game, and below them the choice "Change overlay with the game" with four small pictures of what you will see](../images/games.png)
+
+1. In Settings, open the **Overlays** page and click the overlay for your game. A ready-made one works too.
+2. Start the game, then click **Game ▾** and choose it in the list. **Browse for the game…** picks its `.exe` file instead, and **No game** takes the game away again.
+3. Under **With your games**, pick what happens. It is one choice for all your games.
+
+| Choice | No game open | Game open, you are elsewhere | In the game |
+|---|---|---|---|
+| **Change overlay with the game** | Your everyday overlay | The game's overlay | The game's overlay |
+| **Show only while the game is open** | Nothing | The game's overlay | The game's overlay |
+| **Show only while I am in the game** | Nothing | Nothing | The game's overlay |
+
+The **everyday** overlay is marked in the list. To use another one, click it and then **Make everyday**.
+
+- Click **Save and deploy** to keep the changes. Nothing changes on screen while the KelVolt window is open.
+- An overlay you show, hide or pick by hand stays that way until a game starts or closes. With the third choice, it also ends when you switch into or out of the game.
+- Play in **Borderless** or **Windowed fullscreen**. Nothing can show over a game in exclusive fullscreen.
+- With **On-screen alerts** on, an alert still comes up while the choice keeps the overlay off the screen.
+- KelVolt reads only the names of running programs and their window titles. Nothing is added to the game.
+
 ## Choosing readings
 
 Mouse over the overlay, click the overlay's settings button and then **Readings**. Or right-click the overlay or the tray icon and choose

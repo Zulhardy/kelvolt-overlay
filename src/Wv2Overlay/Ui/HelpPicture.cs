@@ -12,7 +12,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>The moving pictures of the Help page.</summary>
-    public enum HelpScene { None, Tiles, Lock, Alerts, Readings, Colours, Bar, Start, Buttons, Separate, Pulse, Sound, Preset, One, Hide, Looks, Keys, SeeThrough }
+    public enum HelpScene { None, Tiles, Lock, Alerts, Readings, Colours, Bar, Start, Buttons, Separate, Pulse, Sound, Preset, One, Hide, Looks, Keys, SeeThrough, Games }
 
     /// <summary>
     /// A small screen with an overlay on it, and a mouse pointer that shows a step. The tiles and the bar are the app's own drawings with made-up numbers, so they
@@ -118,7 +118,7 @@ namespace Wv2Overlay.Ui
         /// <summary>How many frames each picture has.</summary>
         public static int FramesOf(HelpScene scene) => scene switch
         {
-            HelpScene.None => 0, HelpScene.Tiles or HelpScene.Bar or HelpScene.Separate or HelpScene.One => 5, HelpScene.Alerts or HelpScene.Buttons => 4, _ => 3,
+            HelpScene.None => 0, HelpScene.Tiles or HelpScene.Bar or HelpScene.Separate or HelpScene.One or HelpScene.Games => 5, HelpScene.Alerts or HelpScene.Buttons => 4, _ => 3,
         };
 
         public int Frame { get; private set; }
@@ -151,6 +151,7 @@ namespace Wv2Overlay.Ui
                 HelpScene.Looks => Looks(frame),
                 HelpScene.Keys => Keys(frame),
                 HelpScene.SeeThrough => SeeThrough(frame),
+                HelpScene.Games => Games(frame),
                 _ => "",
             };
             foreach (var ((element, what), to) in _goals) Animate(element, what, to);
