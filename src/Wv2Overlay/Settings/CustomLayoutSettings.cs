@@ -45,7 +45,12 @@ namespace Wv2Overlay.Settings
     }
 
     /// <summary>One saved layout: a display name plus its arrangement, and for a preset which one it is (see <see cref="Presets"/>).</summary>
-    public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null);
+    public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null,
+        GameTie? Game = null,      // the game this overlay belongs to
+        bool Everyday = false);    // the overlay that is there while no tied game is; only while some overlay is tied
+
+    /// <summary>A game an overlay belongs to: the file name of its program, without ".exe", and the name shown.</summary>
+    public sealed record GameTie(string Exe, string Title);
 
     /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Hot Spot shares the GPU's card, and the checks are on the card of the board temps.</summary>
     public enum ComponentGroup { WvpPower, WvpTemps, Gpu, GpuZReadings, Cpu, Performance }
@@ -240,19 +245,38 @@ namespace Wv2Overlay.Settings
         {
             if (layouts == null) return (null, 0);
             var result = new List<NamedCustomLayout>();
+            var tied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            bool marked = false;
             foreach (var l in layouts)
             {
                 if (l == null) continue;
+                var game = CleanGame(l.Game) is { } tie && tied.Add(tie.Exe) ? tie : null;      // a game belongs to the first that names it
+                bool everyday = l.Everyday && !marked;
+                marked |= everyday;
                 if (Presets.Find(l.Preset) is { } preset && result.All(r => r.Preset != preset.Preset))
                 {
-                    result.Add(preset with { Layout = Sanitize(l.Layout ?? preset.Layout) });
+                    result.Add(preset with { Layout = Sanitize(l.Layout ?? preset.Layout), Game = game, Everyday = everyday });
                     continue;
                 }
                 var own = result.Where(r => r.Preset == null).Select(r => r.Name).ToList();
-                result.Add(new NamedCustomLayout(UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (own.Count + 1)), own), Sanitize(l.Layout)));
+                result.Add(new NamedCustomLayout(UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (own.Count + 1)), own), Sanitize(l.Layout), null, game, everyday));
             }
             if (result.Count == 0) return (null, 0);
+            if (tied.Count == 0) result = result.Select(r => r with { Everyday = false }).ToList();
             return (result.ToArray(), Math.Min(result.Count - 1, Math.Max(0, active)));
+        }
+
+        public const int MaxGameTitleLength = 40;
+
+        /// <summary>The tie as it can be used; null when it names no program.</summary>
+        public static GameTie? CleanGame(GameTie? game)
+        {
+            string exe = (game?.Exe ?? "").Trim();
+            if (exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) exe = exe[..^4];
+            if (exe.Length == 0) return null;
+            string title = (game!.Title ?? "").Trim();
+            if (title.Length > MaxGameTitleLength) title = title[..MaxGameTitleLength].TrimEnd();
+            return new GameTie(exe, title.Length == 0 ? exe : title);
         }
 
         /// <summary>A trimmed name of a sensible length. "External 1" and "External 2" are the names older layouts saved for probes nobody renamed.</summary>

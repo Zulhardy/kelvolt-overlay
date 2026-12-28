@@ -148,6 +148,7 @@ namespace Wv2Overlay.Settings
                 AtSide = Enum.IsDefined(typeof(SideColumn), s.AtSide) ? s.AtSide : SideColumn.Ask,
                 GraphMotion = Enum.IsDefined(typeof(GraphMotion), s.GraphMotion) ? s.GraphMotion : GraphMotion.Balanced,
                 MenuColours = Enum.IsDefined(typeof(MenuColours), s.MenuColours) ? s.MenuColours : MenuColours.SameAsWindows,
+                WithGames = Enum.IsDefined(typeof(GameMode), s.WithGames) ? s.WithGames : GameMode.Change,
                 Look = Enum.IsDefined(typeof(BoxLook), s.Look) ? s.Look : BoxLook.Flat,
                 WakeDelay = OverlaySettings.ClampWake(s.WakeDelay),
             };

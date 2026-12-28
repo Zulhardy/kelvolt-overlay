@@ -18,6 +18,9 @@ namespace Wv2Overlay.Settings
     /// <summary>The colours of the menus: those Windows has for apps, or always dark or light. The overlay itself is always dark.</summary>
     public enum MenuColours { SameAsWindows = 0, Dark = 1, Light = 2 }
 
+    /// <summary>What is on screen while a tied game is played: its overlay takes the everyday one's place, or an overlay shows only while the game is open, or only while it is in front.</summary>
+    public enum GameMode { Change = 0, WhileOpen = 1, WhileInFront = 2 }
+
     public sealed record OverlaySettings(
         double Left,
         double Top,
@@ -60,7 +63,9 @@ namespace Wv2Overlay.Settings
         PinSource PinSource = PinSource.Automatic,
         bool TightGrid = false,   // the window was saved around a Grid as wide as its tiles; older versions always made it four S tiles wide
         MenuColours MenuColours = MenuColours.SameAsWindows,
-        bool FirstRunPending = false)   // the welcome is not over: no overlay has been deployed or skipped yet
+        bool FirstRunPending = false,   // the welcome is not over: no overlay has been deployed or skipped yet
+        GameMode WithGames = GameMode.Change,
+        bool ToldGameWait = false)   // the clock icon has said once that the overlay comes with the game
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);
 
