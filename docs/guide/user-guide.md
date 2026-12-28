@@ -22,13 +22,13 @@ The pictures show example readings.
 - **Resize:** drag any edge or corner; text and tiles scale. It stops at half the usual size, so the readings stay visible. The overlay always stays inside the screen.
 - **Lock:** click the padlock, or press **Ctrl+Alt+L**. Clicks then pass through to the game. Unlock it the same way, or from the tray icon.
 - **Hide or show:** left-click the tray icon, or press **Ctrl+Alt+O**.
-- **Menu:** right-click the overlay or the tray icon. It has the connection status, **Layout**, hide/show, **Lock overlay**, **Alert mode**, **Readings…**, **Settings**, **Help**, **Reset position and size** and **Quit**. Point at **Settings** and its pages slide out: **Layout**, **Appearance**, **Alerts** and **Controls**. Under **Show as**, point at **Tiles** to choose **Grid**, **Column**, **Row** or **Freeform**, also when the overlay is a bar or text now. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
+- **Menu:** right-click the overlay or the tray icon. It has the connection status, **Layout**, hide/show, **Lock overlay**, **Alert mode**, **Readings…**, **Settings**, **Help**, **Reset position and size** and **Quit**. Mouse over **Settings** and its pages slide out: **Layout**, **Appearance**, **Alerts** and **Controls**. Under **Show as**, mouse over **Tiles** to choose **Grid**, **Column**, **Row** or **Freeform**, also when the overlay is a bar or text now. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
 
 ### The title bar
 
-The title bar stands beside the overlay and stays the same size, however small the overlay is. It fades away by itself and does not catch clicks in a game. Rest the pointer on the overlay
+The title bar stands beside the overlay and stays the same size, however small the overlay is. It fades away by itself and does not catch clicks in a game. Rest the cursor on the overlay
 for half a second, without moving it or pressing a button, to bring it back. To keep it in sight, switch off
-**Hide it until I point at the overlay** in the **Controls** menu in Settings. This is one setting for every overlay.
+**Hide it until I mouse over the overlay** in the **Controls** menu in Settings. This is one setting for every overlay.
 
 Drag **Move** at its left end to move the overlay. It is there whenever the overlay is unlocked or its menu is open.
 
@@ -79,13 +79,13 @@ Right-click the overlay and choose **Settings**, or click the gear. The **Overla
 - **+ Create**, under the list, asks for a name and starts an empty layout.
 - Below it is the **board**: four squares, one for each overlay the layout can have, each with a small picture of it. Click a square to open its menu beside the board. A **+** starts another overlay.
 - While the layout has no readings, **Start from a ready-made one** offers **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
-- **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, and a small moving picture shows how to move it: rest the pointer on it while two sparks close in, a bar appears, drag the bar. **Reset** beside it empties the board, after asking; **Undo** brings it back.
+- **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, and a small moving picture shows how to move it: rest the cursor on it while two sparks close in, a bar appears, drag the bar. **Reset** beside it empties the board, after asking; **Undo** brings it back.
 
 ![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](../images/overlay-custom.png)
 
 ### Arranging the tiles
 
-Point at an overlay and click the overlay's settings button beside it, or right-click it and choose its settings. With several overlays the button is on
+Mouse over an overlay and click the overlay's settings button beside it, or right-click it and choose its settings. With several overlays the button is on
 the overlay's number: click the number. The **bin** below removes that overlay, after asking. While that menu is open, the tiles of
 every overlay have an outline and can be moved on the screen, also when the overlay is locked. The blue frame shows which overlay the menu is about.
 
@@ -119,7 +119,7 @@ To take a reading off a layout with the keyboard, click the overlay's settings b
 
 ## Choosing readings
 
-Point at the overlay, click the overlay's settings button and then **Readings**. Or right-click the overlay or the tray icon and choose
+Mouse over the overlay, click the overlay's settings button and then **Readings**. Or right-click the overlay or the tray icon and choose
 **Readings…**, which opens the same menu with the list already open.
 
 ![The menu beside the overlay with Readings open: the readings that are on at the top, the others in categories below](../images/readings-menu.png)
@@ -140,7 +140,7 @@ Click a reading while the menu of its overlay is open, right-click it at any tim
 
 - **Look:** size, design, sides and colour.
 - **Alarm:** the [alarm](#alarm) switch, and the Warning and Critical limits. **All alarm settings** beside it opens the **Alerts** menu in Settings.
-- **See-through:** the opacity of the tile. **Use for all** gives it to every tile in the same overlay. That of the overlay is in the menu of the overlay.
+- **Opacity:** how solid the tile is. **Use for all** gives it to every tile in the same overlay. That of the overlay is in the menu of the overlay.
 
 The six pins count as one tile. **Swap sides**, under **Look**, puts the picture on the other side of the words; it is grey while they are not beside each other. To remove a tile, click **Remove** in its menu or switch it off under **Readings**.
 
@@ -285,7 +285,7 @@ There are two kinds, and only one is in use at a time. Both can have an [alarm s
 
 ### Alarm
 
-While the overlay is on screen, a reading past its Warning number pulses in yellow. Past Critical it pulses in red, twice as fast.
+While the overlay is on screen, a reading past its Warning value pulses in yellow. Past Critical it pulses in red, twice as fast.
 With tiles the whole tile pulses; on a bar or text line, a block of colour behind the number does.
 
 - Switch it on in the menu of a reading, or for all of them in the **Alerts** menu. Only the pins have it on from the start.
@@ -295,21 +295,21 @@ With tiles the whole tile pulses; on a bar or text line, a block of colour behin
 
 ### Alert mode
 
-Alert mode keeps the overlay hidden until a watched reading reaches its Warning number, or its Critical one when Warning is off. Switch it on with the bell in the title bar, in the right-click menu or in the **Alerts** menu in Settings.
+Alert mode keeps the overlay hidden until a watched reading reaches its Warning value, or its Critical one when Warning is off. Switch it on with the bell in the title bar, in the right-click menu or in the **Alerts** menu in Settings.
 
 ![The Alerts menu in Settings, with the watched readings and what appears](../images/settings-alerts.png)
 
 - **What to watch:** choose the readings and their numbers in the **Alerts** menu. The bell beside a reading in the menu of its overlay does the same. The round arrow puts back the usual number, and the switch turns its Warning off or on.
 - **How it looks:** each reading can alert **As in layout** (the start), as a tile of size **S**, **M** or **L** in any design, as a short **Bar** strip, or as **Text**. **Use for all readings** copies one look and its size to the others, and the preview shows them together. The looks are the same in every layout. With **Show** set to **Everything** they are not used.
 - **Find a reading:** click it in the preview. Its line comes to the top of the list, with its look open.
-- **How large it is:** the preview shows the alerts at their real size. Point at a reading in it and drag its corner, or use the **Size** slider under its look. The tiles in your overlays do not change. An alert you never resized is as large as your overlay, and the round arrow beside the slider puts that back. Alerts that do not fit on the screen together shrink until they do.
+- **How large it is:** the preview shows the alerts at their real size. Mouse over a reading in it and drag its corner, or use the **Size** slider under its look. The tiles in your overlays do not change. An alert you never resized is as large as your overlay, and the round arrow beside the slider puts that back. Alerts that do not fit on the screen together shrink until they do.
 - **Where:** alerts appear at the top left of the screen, in the order they went off. **Where** moves them to the top center, the top right or a spot of your own.
 - **Wait before showing** (0 to 60 seconds, 0 at the start) is how long a reading must stay past its number first.
 - **Alarm for** (5 seconds at the start) and **Then rest for** (10) are how long the alert pulses and rests. They are the same times as those of the [alarm](#alarm). At Critical it does not rest.
 - **Keep showing for** (1 to 60 seconds, 5 at the start) is how long the alert stays once the reading is back to normal.
 
 **To peek while it waits,** click the small bell in the corner of the screen. The overlay shows for 5 seconds, counted down in the bell; **Hide again after**, under **Timing**, changes that.
-It does not count while your mouse is on the overlay, and starts 3 seconds after the mouse has left. The show/hide hotkey keeps the overlay up.
+It does not count while your cursor is on the overlay, and starts 3 seconds after the cursor has left. The show/hide hotkey keeps the overlay up.
 
 ### Alarm sound
 

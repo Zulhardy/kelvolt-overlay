@@ -28,7 +28,7 @@ namespace Wv2Overlay.Ui
 
         public static string Title(Lesson lesson) => lesson switch
         {
-            Lesson.Lock => "Lock it for your game",
+            Lesson.Lock => "Lock the overlay in place",
             Lesson.ChangeReading => "Change how a reading looks",
             Lesson.AddReading => "Add a reading",
             _ => "Set an alarm",
@@ -74,7 +74,7 @@ namespace Wv2Overlay.Ui
                     if (now.ReadingMenu) _seen = true;
                     else if (_seen) Done = true;
                     if (Done) break;
-                    if (now.ReadingMenu) return ((now.Alarm is { } alarm ? $"Its **Look**, **{alarm}** and **See-through** settings are here." : "Its **Look** and **See-through** settings are here.") + " Click **Done**.", Mark.ReadingMenu);
+                    if (now.ReadingMenu) return ((now.Alarm is { } alarm ? $"Its **Look**, **{alarm}** and **Opacity** settings are here." : "Its **Look** and **Opacity** settings are here.") + " Click **Done**.", Mark.ReadingMenu);
                     return Choose(now);
                 case Lesson.SetAlarm:
                     _hadAlerts ??= now.Alerts;
@@ -85,7 +85,7 @@ namespace Wv2Overlay.Ui
                             _seen = now.Alarm != null && now.AlarmOn && now.Limit;
                             if (now.Alarm is not { } name) return ("This reading has no alarm. Click **Done** and right-click another.", Mark.ReadingMenu);
                             if (!now.AlarmOn) return ($"Under **{name}**, switch on **Alarm**.", Mark.AlarmSwitch);
-                            return (now.Limit ? "It pulses when it passes **Warning** or **Critical**. Change the numbers if you like, then click **Done**."
+                            return (now.Limit ? "It pulses when it passes **Warning** or **Critical**. Change the values if you like, then click **Done**."
                                 : "Switch on **Warning** or **Critical** and type where it starts.", Mark.AlarmLimits);
                         }
                         if (!_seen) return Choose(now);

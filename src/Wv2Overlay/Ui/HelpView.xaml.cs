@@ -81,6 +81,7 @@ namespace Wv2Overlay.Ui
         {
             if (_times == times) return;
             _times = times;
+            if (Picture != null) Picture.Wait = times.Wait;
             WriteSteps();
         }
 
@@ -162,12 +163,12 @@ namespace Wv2Overlay.Ui
             (Topic, Step) = (topic, 0);
             Playing = topic.Scene != HelpScene.None && SystemParameters.ClientAreaAnimation;      // off in Windows: only moves on when asked to
             TopicTitle.Text = topic.Title;
-            Picture = topic.Scene == HelpScene.None ? null : new HelpPicture(topic.Scene);
+            Picture = topic.Scene == HelpScene.None ? null : new HelpPicture(topic.Scene) { Wait = _times.Wait };
             PictureHost.Child = Picture;
             PlayRow.Visibility = Picture == null ? Visibility.Collapsed : Visibility.Visible;
             PageButton.Visibility = topic.Page == null && !topic.Readings ? Visibility.Collapsed : Visibility.Visible;
             ShowMeButton.Visibility = topic.Lesson == null ? Visibility.Collapsed : Visibility.Visible;
-            PageButton.Content = topic.Readings ? "Open the readings" : $"Open the {topic.Page} menu";
+            PageButton.Content = topic.Readings ? "Open the readings" : $"Open the {(topic.Page == SettingsPage.Alerts ? "Alarms and alerts" : topic.Page.ToString())} menu";
             (StartPage.Visibility, TopicPage.Visibility) = (Visibility.Collapsed, Visibility.Visible);
             WriteSteps();
             Picture?.Show(topic.FrameOf(0), false);
@@ -231,6 +232,7 @@ namespace Wv2Overlay.Ui
         private void SetTimer()
         {
             _next.Stop();
+            if (Picture != null) _next.Interval = Picture.Dwell;
             if (Playing && IsVisible) _next.Start();
             PlayButton.Content = Playing ? "Pause" : "Play";
         }

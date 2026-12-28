@@ -12,17 +12,21 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>The moving pictures of the Help page.</summary>
-    public enum HelpScene { None, Tiles, Lock, Alerts, Readings, Colours, Bar, Start, Buttons, Separate }
+    public enum HelpScene { None, Tiles, Lock, Alerts, Readings, Colours, Bar, Start, Buttons, Separate, Pulse, Sound, Preset, One, Hide, Looks, Keys, SeeThrough }
 
     /// <summary>
     /// A small screen with an overlay on it, and a mouse pointer that shows a step. The tiles and the bar are the app's own drawings with made-up numbers, so they
     /// always look like the real ones. Each frame is described completely; going to another one lets things glide there.
     /// </summary>
-    public sealed class HelpPicture : Border
+    public sealed partial class HelpPicture : Border
     {
         public const double SceneWidth = 520, SceneHeight = 216;
-        private const double PanelWidth = 300, PanelHeight = 146, TileWidth = 138, TileHeight = 50;
-        private static readonly Duration Glide = TimeSpan.FromMilliseconds(600);
+        private const double PanelWidth = 300, PanelHeight = 120, TileWidth = 138, TileHeight = 50;
+        private Duration Glide => TimeSpan.FromMilliseconds(Unhurried ? 900 : 600);
+        private bool Unhurried => _scene is not (HelpScene.Lock or HelpScene.Buttons);      // the ones with menus to read
+
+        /// <summary>How long a step stays before the next one: long enough to read a menu and see what it did.</summary>
+        public TimeSpan Dwell => TimeSpan.FromSeconds(Unhurried ? 6 : 2.6);
         private static readonly IEasingFunction Ease = (IEasingFunction)new CubicEase { EasingMode = EasingMode.EaseOut }.GetAsFrozen();
         private static readonly Brush Blue = FaultViewModel.Frozen("#17A9E1"), Yellow = FaultViewModel.Frozen("#F2C200"), Red = FaultViewModel.Frozen("#C0392B"),
             Grey = FaultViewModel.Frozen("#7F93A8"), Card = FaultViewModel.Frozen("#1D2835"), Edge = FaultViewModel.Frozen("#3A4859"), Dark = FaultViewModel.Frozen("#0B131B"), Words = FaultViewModel.Frozen("#DFE7EF");
@@ -33,14 +37,14 @@ namespace Wv2Overlay.Ui
         private readonly Border _panel;
         private readonly Canvas _inside = new Canvas();
         private readonly Dictionary<string, (Canvas Holder, BoxArt Art, FrameworkElement Chosen)> _tiles = new();
-        private readonly Dictionary<string, (Border Frame, FrameworkElement Glyph)> _icons = new();
+        private readonly TitleRow _row;      // the title bar itself, beside the overlay as in the app
+        private readonly Border _title, _wrench = new Border(), _litWrench = NumberTab.Picture(1, several: false), _darkWrench = NumberTab.Picture(1, several: false, lit: false);
+        private readonly bool _small;
+        private const double TitleScale = 0.8, TitleHeight = 32 * TitleScale;
         private readonly Path _mouse;
         private readonly Ellipse _ring;
         private readonly Border _tag, _bell, _eye;
         private readonly FrameworkElement _alert;
-        private readonly Border _side = new Border { Background = Card, BorderBrush = Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(5), Width = 188 };
-        private readonly Canvas _lines = new Canvas();
-        private readonly List<(Canvas Line, Border Switch, Border Square)> _rows = new();
         private BarArt? _bar;
         private readonly Border _other = new Border { Width = TileWidth + 16, CornerRadius = new CornerRadius(8), Background = FaultViewModel.Frozen("#D0000000"), Opacity = 0 };      // a second overlay, under the tiles that go to it
         private readonly Dictionary<(FrameworkElement, DependencyProperty), double> _goals = new();      // where everything belongs in this frame
@@ -50,12 +54,14 @@ namespace Wv2Overlay.Ui
         public HelpPicture(HelpScene scene, bool small = false)
         {
             _scene = scene;
+            _small = small;
             CornerRadius = new CornerRadius(6);
             BorderBrush = FaultViewModel.Frozen("#2E3B4A");
             BorderThickness = new Thickness(1);
             Background = new LinearGradientBrush(Color.FromRgb(0x26, 0x39, 0x4A), Color.FromRgb(0x14, 0x1C, 0x26), 60);
             IsHitTestVisible = false;
             Child = new Viewbox { Child = _stage };
+            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/KelVolt;component/Ui/MenuStyles.xaml", UriKind.Relative) });      // the menus drawn here are made of the same parts
 
             _sample = new OverlayViewModel(new[] { new NamedCustomLayout("Help", ComponentCatalog.Blank with { Bar = scene == HelpScene.Bar, Items = scene == HelpScene.Bar
                 ? new[] { "fps", "gpuLoad", "gpuCore", "cpuLoad" }.Select(id => new LayoutItem(id, ComponentCatalog.Small)).ToArray() : Array.Empty<LayoutItem>() }) }, 0);
@@ -65,28 +71,42 @@ namespace Wv2Overlay.Ui
             _panel = new Border { Width = PanelWidth, Height = PanelHeight, CornerRadius = new CornerRadius(8), Background = FaultViewModel.Frozen("#D0000000"), Child = _inside };
             _stage.Children.Add(_other);
             _stage.Children.Add(_panel);
-            var name = new TextBlock { Text = "Gaming PC", FontSize = 11, Foreground = FaultViewModel.Frozen("#9FB0C3") };
-            Place(name, 10, 7);
-            _inside.Children.Add(name);
-            string[] icons = { "bell", "eye", "lock", "close" };      // X at the far right, as on the overlay
-            for (int i = 0; i < icons.Length; i++) AddIcon(icons[i], IconLeft(i));
+            _sample.ShowPcName = false;      // no room for a name on so small a bar
+            _row = new TitleRow { Scale = TitleScale, DataContext = _sample, Margin = new Thickness(0, -2, 0, -2) };
+            _row.Fit(PanelWidth - 2, false, false);
+            _row.Dot.Visibility = Visibility.Collapsed;      // no board is read here, so there is no status to show
+            (_row.StatusLabel.MaxWidth, _row.StatusLabel.Margin) = (0, new Thickness(0));
+            _title = new Border { Width = PanelWidth, Height = TitleHeight, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), BorderBrush = FaultViewModel.Frozen("#14FFFFFF"), Background = FaultViewModel.Frozen("#D0000000"), Child = _row };
+            _stage.Children.Add(_title);
+            _wrench.LayoutTransform = new ScaleTransform(TitleScale, TitleScale);
+            _stage.Children.Add(_wrench);
             if (scene is not (HelpScene.Bar or HelpScene.Colours)) foreach (string id in new[] { "gpuCore", "gpuLoad", "gpuPower" }) AddTile(id);
             if (scene == HelpScene.Colours) AddTile("gpuCore");
+            if (scene is HelpScene.Pulse or HelpScene.Sound)
+            {
+                _glow = new Rectangle { Width = TileWidth, Height = TileHeight, RadiusX = 6, RadiusY = 6, StrokeThickness = 4, Opacity = 0 };
+                _tiles["gpuCore"].Holder.Children.Add(_glow);
+            }
 
             var warm = AlertSample.Of(_sample, "gpuCore");
             _alert = new Viewbox { Width = 150, Child = AlertSample.Draw(_sample.AlertBox("gpuCore", new AlertLook(AlertShape.Small), warm), warm) };
-            _bell = Round(BellGlyph(16, Yellow));
-            _eye = Round(Glyph("\uE7B3", 12, Words));
+            _bell = Bubble(IconArt.Bell, "#FFC61A", "#FFC61A", 2);
+            _eye = Bubble(Geometry.Parse("M2 12c3-5 6.5-7 10-7s7 2 10 7c-3 5-6.5 7-10 7s-7-2-10-7z M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"), "#FFFFFF", null, 2.4);
             foreach (var corner in new FrameworkElement[] { _alert, _bell, _eye }) _stage.Children.Add(corner);
             Place(_alert, 46, 12);
             Place(_bell, 12, 12);
             Place(_eye, 12, 12);
 
-            _side.Child = _lines;
-            _stage.Children.Add(_side);
-            BuildSide();
+            if (scene == HelpScene.Bar)
+            {
+                _bar = new BarArt { Overlay = _sample, Width = SceneWidth - 40, Height = 34 };
+                Place(_bar, 20, 90);
+                _stage.Children.Add(_bar);
+            }
 
-            _tag = new Border { Visibility = small ? Visibility.Collapsed : Visibility.Visible, Background = Blue, CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 2, 10, 3), Child = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Dark } };
+            AddClose();
+
+            _tag = new Border { Visibility = small ? Visibility.Collapsed : Visibility.Visible, Background = Blue, CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 2, 10, 3), Child = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Dark, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = SceneWidth - 40 } };
             _stage.Children.Add(_tag);
             _ring = new Ellipse { Width = 26, Height = 26, Stroke = Yellow, StrokeThickness = 2, Opacity = 0 };
             _stage.Children.Add(_ring);
@@ -98,7 +118,7 @@ namespace Wv2Overlay.Ui
         /// <summary>How many frames each picture has.</summary>
         public static int FramesOf(HelpScene scene) => scene switch
         {
-            HelpScene.None => 0, HelpScene.Tiles or HelpScene.Bar or HelpScene.Separate => 5, HelpScene.Alerts or HelpScene.Buttons => 4, _ => 3,
+            HelpScene.None => 0, HelpScene.Tiles or HelpScene.Bar or HelpScene.Separate or HelpScene.One => 5, HelpScene.Alerts or HelpScene.Buttons => 4, _ => 3,
         };
 
         public int Frame { get; private set; }
@@ -123,6 +143,14 @@ namespace Wv2Overlay.Ui
                 HelpScene.Start => Start(frame),
                 HelpScene.Buttons => Buttons(frame),
                 HelpScene.Separate => Separate(frame),
+                HelpScene.Pulse => Pulse(frame),
+                HelpScene.Sound => Sound(frame),
+                HelpScene.Preset => Preset(frame),
+                HelpScene.One => One(frame),
+                HelpScene.Hide => Hide(frame),
+                HelpScene.Looks => Looks(frame),
+                HelpScene.Keys => Keys(frame),
+                HelpScene.SeeThrough => SeeThrough(frame),
                 _ => "",
             };
             foreach (var ((element, what), to) in _goals) Animate(element, what, to);
@@ -135,19 +163,20 @@ namespace Wv2Overlay.Ui
 
         // ---- the frames ----
 
-        private const double Left = 110, Top = 26, Beside = 208;      // of the panel, where a scene does not say otherwise
-        private static readonly (double X, double Y) SlotA = (8, 34), SlotB = (154, 34), SlotC = (8, 88);
+        private const double Left = 110, Top = 48, Beside = 208;      // of the panel, where a scene does not say otherwise
+        private static readonly (double X, double Y) SlotA = (8, 8), SlotB = (154, 8), SlotC = (8, 62);
 
         /// <summary>What every frame starts from.</summary>
         private void Usual()
         {
+            UsualMore();
             Move(_panel, Left, Top);
             Fade(_panel, 1);
-            foreach (var part in new FrameworkElement[] { _alert, _bell, _eye, _side }) Fade(part, 0);
-            Paint("close", Brushes.Transparent, Brushes.Transparent, Words);
-            Paint("bell", Brushes.Transparent, Brushes.Transparent, Grey);
-            Paint("eye", Brushes.Transparent, Brushes.Transparent, Words);
-            Paint("lock", Brushes.Transparent, Brushes.Transparent, Blue, "\uE785");
+            foreach (var part in new FrameworkElement[] { _alert, _bell, _eye, _wrench }) Fade(part, 0);
+            _sample.IsLocked = false;
+            _sample.Alerts = _sample.Alerts with { On = false };
+            _row.CloseIcon.Tag = null;
+            _wrench.Child = _darkWrench;
             int i = 0;
             foreach (var tile in _tiles.Values)
             {
@@ -163,9 +192,10 @@ namespace Wv2Overlay.Ui
         private string Tiles(int frame)
         {
             var (core, load, power) = (_tiles["gpuCore"], _tiles["gpuLoad"], _tiles["gpuPower"]);
-            if (frame is 0 or 2 or 3) (frame == 3 ? power : core).Chosen.Visibility = Visibility.Visible;
+            if (frame < 4) ShowWrench();
+            if (frame is 0 or 2 or 3) core.Chosen.Visibility = Visibility.Visible;
             if (frame >= 1) Move(load.Holder, SlotA.X, SlotA.Y);
-            if (frame == 1) { Move(core.Holder, SlotB.X, SlotB.Y); Point(Left + 225, Top + 52, true); return "Drag"; }
+            if (frame == 1) { Move(core.Holder, SlotB.X, SlotB.Y); Point(Left + 225, Top + 26, true); return "Drag"; }
             if (frame >= 2)
             {
                 Set(core, AlertShape.Large);
@@ -173,21 +203,52 @@ namespace Wv2Overlay.Ui
                 Widen(core, PanelWidth - 16);
                 Move(power.Holder, SlotB.X, SlotB.Y);
             }
-            if (frame == 2) { Point(Left + SlotC.X + 80, Top + SlotC.Y + 30, true); return "Size: Large"; }
-            if (frame >= 3) Set(power, AlertShape.Small, TileDesign.Ring);
-            if (frame == 3) { Point(Left + SlotB.X + 80, Top + SlotB.Y + 30, true); return "Another design"; }
-            if (frame == 4) { Point(330, SceneHeight - 16, true); return "✓ Saved"; }
+            if (frame >= 3) Fade(core.Holder, 0.55);
+            if (frame == 2)
+            {
+                var arrows = new StackPanel { Orientation = Orientation.Horizontal, Children = { Arrow("\u25C0"), new TextBlock { Text = "Fill", MinWidth = 90, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center }, Arrow("\u25B6") } };
+                var size = SideMenu.Line("Size", Choice(2, "Small", "Medium", "Large"), icon: IconArt.Size);
+                Zoom(Sheet(Title("Look", "CardTitle"), size, SideMenu.Line("Design", arrows, icon: IconArt.Bars)), size, 1.3, 0.85);
+                Then();
+                return "Size: Large";
+            }
+            if (frame == 3)
+            {
+                var opacity = new OpacityLine("This tile", OverlaySettings.MinBoxOpacity, _ => { }, null, 140);
+                opacity.Show(0.55, true);
+                Zoom(Sheet(Title("Opacity", "CardTitle"), opacity), opacity.Slider, 1.3, 0.55);
+                Then();
+                return "Adjust its opacity";
+            }
+            if (frame == 4) { Saved(); return "✓ Saved"; }
             Point(Left + SlotA.X + 80, Top + SlotA.Y + 30, true);
             return "Click a tile for its menu";
         }
 
+        private static Button Arrow(string arrow) => new Button { Content = arrow, Padding = new Thickness(8, 4, 8, 4) };
+
+        /// <summary>The wrench beside the overlay, blue as while its menu is open.</summary>
+        private void ShowWrench()
+        {
+            _wrench.Child = _litWrench;
+            Fade(_wrench, 1);
+        }
+
+        /// <summary>Done at the foot of the menu, then the overlay as it was left.</summary>
+        private void Saved()
+        {
+            var done = Done();
+            Zoom(Sheet(done), done, 1.5);
+            Then();
+        }
+
         private string Separate(int frame)
         {
-            const double panel = 14, tall = TileHeight + 16;
+            const double panel = 44, tall = TileHeight + 16;
             var (core, load, power) = (_tiles["gpuCore"], _tiles["gpuLoad"], _tiles["gpuPower"]);
             Move(_panel, panel, Top);
             _panel.Height = frame == 0 ? PanelHeight : PanelHeight - 54;
-            double x = frame < 3 ? 338 : 352, y = frame < 3 ? 52 : 12;
+            double x = frame < 3 ? 354 : 360, y = frame < 3 ? 52 : 12;
             Move(_other, x, y);
             Fade(_other, frame == 0 ? 0 : 1);
             _other.Height = frame < 2 ? tall : tall + 54;
@@ -199,11 +260,11 @@ namespace Wv2Overlay.Ui
             }
             switch (frame)
             {
-                case 0: Point(panel + SlotC.X + 80, Top + SlotC.Y + 30, false); return "Tiles";
+                case 0: ShowWrench(); Point(panel + SlotC.X + 80, Top + SlotC.Y + 30, false); return "Tiles";
                 case 1: Point(x + 90, y + 38, true); return "A new overlay";
                 case 2: Point(x + 90, y + 92, true); return "Joined";
                 case 3: Point(x + 30, y + 3, true); return "Moved";
-                default: Point(330, SceneHeight - 16, true); return "✓ Saved";
+                default: Saved(); return "✓ Saved";
             }
         }
 
@@ -212,7 +273,7 @@ namespace Wv2Overlay.Ui
             if (frame == 1)
             {
                 PaintLocked();
-                Point(Left + 200, Top + 110, true);
+                Point(Left + 200, Top + 84, true);
                 return "Your click goes to the game";
             }
             PointAtIcon(2);
@@ -221,10 +282,16 @@ namespace Wv2Overlay.Ui
 
         private string Alerts(int frame)
         {
-            Paint("bell", Brushes.Transparent, Brushes.Transparent, Yellow);
-            if (frame == 0) { PointAtIcon(0); return "On-screen alerts are on"; }
+            _sample.Alerts = _sample.Alerts with { On = true };
+            if (frame == 0)
+            {
+                var on = Switch("On-screen alerts", true);
+                Zoom(Sheet(Title("Alarms and alerts"), new SettingLine { Child = on }), on, 1.3);
+                Then();
+                return "On-screen alerts are on";
+            }
             Fade(_bell, 1);
-            if (frame == 3) { Point(26, 26, true); return "Back for a moment"; }
+            if (frame == 3) { Point(28, 28, true); return "Back for a moment"; }
             Fade(_panel, 0);
             Point(400, 150, false);
             if (frame == 1) return "Hidden, waiting";
@@ -232,76 +299,130 @@ namespace Wv2Overlay.Ui
             return "Too hot";
         }
 
+        /// <summary>The list of readings in the menu of an overlay, as it is, with these switched on.</summary>
+        private ReadingsList Listed(params string[] on)
+        {
+            foreach (string id in new[] { "gpuCore", "gpuLoad", "gpuPower" }) _sample.Custom.SetEnabled(id, on.Contains(id));
+            var list = new ReadingsList(_sample, new HashSet<string>(), _ => { });
+            list.Refresh(0);
+            return list;
+        }
+
         private string Readings(int frame)
         {
-            Move(_panel, Beside, Top);
-            Fade(_side, 1);
             var power = _tiles["gpuPower"];
             Fade(power.Holder, frame == 0 ? 0 : 1);
-            Turn(_rows[2].Switch, frame > 0);
-            if (frame == 1) { Point(177, Top + 126, true); return "On"; }
-            Point(frame == 0 ? 60 : 330, frame == 0 ? Top + 18 : SceneHeight - 16, false);
-            return frame == 0 ? "The readings" : "On the overlay at once";
+            ShowWrench();
+            if (frame == 2) { Saved(); return "On the overlay at once"; }
+            var list = Listed(frame == 0 ? new[] { "gpuCore", "gpuLoad" } : new[] { "gpuCore", "gpuLoad", "gpuPower" });
+            var sheet = Sheet(Title("Readings"), list);
+            Zoom(sheet, () => Named<SwitchBox>(sheet, frame == 0 ? "GPU Core Temp" : "GPU Power") ?? (FrameworkElement)list, 1.2, 0.5);
+            if (frame == 1) Then();
+            return frame == 0 ? "The readings" : "On";
         }
 
         private string Colours(int frame)
         {
-            Move(_panel, Beside, Top);
-            Fade(_side, 1);
             var core = _tiles["gpuCore"];
             Widen(core, PanelWidth - 16);
+            ShowWrench();
             var usual = BoxStyles.Default("gpuCore");
             _sample.SetStyle("gpuCore", frame == 0 ? usual : usual with { Normal = "#7E4BC9", Warning = usual.Warning with { On = true, Limit = frame == 2 ? 60 : 200 } });
             Set(core, AlertShape.Medium);
-            if (frame == 0) { Point(80, Top + 18, true); return "The menu of a reading"; }
-            if (frame == 1) { Point(114, Top + 62, true); return "New colour"; }
-            Point(152, Top + 100, true);
-            return "Yellow from this number";
+            if (frame == 0)
+            {
+                var list = Listed("gpuCore", "gpuLoad", "gpuPower");
+                var sheet = Sheet(Title("Readings"), list);
+                Zoom(sheet, () => Named<Button>(sheet, "GPU Core Temp") ?? (FrameworkElement)list, 1.2, 0.5);
+                return "The menu of a reading";
+            }
+            var options = Options();
+            if (frame == 1) Zoom(Sheet(Title("Look", "CardTitle"), options.Look), options.Look, 1.3, 0.64);
+            else
+            {
+                var menu = Reading(options);
+                Zoom(menu, () => Below<TextBox>(options) ?? (FrameworkElement)options, 1.3, 0.5);
+            }
+            Then();
+            return frame == 1 ? "New colour" : "Yellow from this value";
         }
 
         private string Bar(int frame)
         {
-            bool moved = frame >= 1;
             Fade(_panel, 0);
-            Fade(_side, 1);
-            Move(_side, 165, 62);
-            string[] order = moved ? new[] { "GPU", "FPS", "CPU" } : new[] { "FPS", "GPU", "CPU" };
-            for (int i = 0; i < 3; i++) Move(_rows[i].Line, 0, 8 + 32 * Array.IndexOf(order, RowNames[i]));
+            string[] order = frame >= 1 ? new[] { "GPU", "FPS", "CPU" } : new[] { "FPS", "GPU", "CPU" };
             _sample.Custom.SetBarOrder(order.Concat(_sample.Custom.BarGroups.Except(order)).SelectMany(_sample.Custom.BarReadings).ToArray());
             if (_sample.Custom.IsGroupOn("CPU") != frame < 2) _sample.Custom.SetGroupOn("CPU", frame < 2);
-            Turn(_rows[2].Switch, frame < 2);
-            string green = "#4ADE80", colour = frame >= 3 ? "#5BB8FF" : green;
-            _rows[1].Square.Background = FaultViewModel.Frozen(colour);
-            _sample.SetGroupColour("GPU", colour);
+            _sample.SetGroupColour("GPU", frame >= 3 ? "#5BB8FF" : "#4ADE80");
             _bar!.InvalidateVisual();
-            switch (frame)
+            if (frame == 1) { Point(90, 108, true); return "Drag"; }
+            if (frame == 4) { Saved(); return "✓ Saved"; }
+            if (frame == 0)
             {
-                case 0: Point(440, 170, false); return "The bar and its groups";
-                case 1: Point(250, 88, true); return "Drag";
-                case 2: Point(330, 156, true); return "Off";
-                case 3: Point(184, 88, true); return "Another colour";
-                default: Point(330, SceneHeight - 16, true); return "✓ Saved";
+                var show = SideMenu.Line("Show as", Choice(1, "Tiles", "Bar", "Text line"), icon: IconArt.Layout);
+                Zoom(Sheet(Title("Overlay"), show), show, 1.3, 0.75);
+                Then();
+                return "The bar and its groups";
             }
+            var groups = new BarGroupList();
+            groups.Attach(_sample);
+            foreach (var one in groups.Rows) if (!RowNames.Contains(one.Group)) one.Visibility = Visibility.Collapsed;      // only the groups on the bar drawn here
+            var menu = Sheet(Title("Groups on the bar", "CardTitle"), groups);
+            var row = groups.Row(frame == 2 ? "CPU" : "GPU");
+            Zoom(menu, () => frame == 2 ? Below<SwitchBox>(row) ?? (FrameworkElement)row : row.Square, 1.3, 0.5);
+            Then();
+            return frame == 2 ? "Off" : "Another colour";
         }
 
         private string Start(int frame)
         {
-            if (frame == 0) { Move(_panel, 180, 34); Point(270, 48, true); return "Drag"; }
-            if (frame == 1) { Fade(_side, 1); Move(_side, 240, 62); Point(300, 88, true); return "Pick a layout"; }
+            if (frame == 0)
+            {
+                Move(_panel, 180, Top);
+                PointAt(_row.Grip, 180);
+                return "Drag";
+            }
+            if (frame == 1)
+            {
+                var (card, first) = Starts();
+                Zoom(card, first, 1.1, 0.5);
+                Then();
+                return "Pick a layout";
+            }
             PaintLocked();
             PointAtIcon(2);
             return "Locked";
         }
 
+        /// <summary>The ready-made layouts as the Overlays menu shows them, and the first of them.</summary>
+        private (StackPanel Card, FrameworkElement First) Starts()
+        {
+            var row = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
+            Button? first = null;
+            for (int i = 0; i < StartLayout.All.Count; i++)
+            {
+                var button = new Button { Content = LayoutEditorWindow.StartPicture(i), Padding = new Thickness(2, 7, 2, 7), Margin = new Thickness(3, 0, 3, 0) };
+                button.SetResourceReference(StyleProperty, i == 0 ? "PictureOn" : "Picture");
+                first ??= button;
+                row.Children.Add(button);
+            }
+            var card = Sheet(Title("Start from a ready-made one", "CardTitle"), row);
+            card.Width = 460;
+            return (card, first!);
+        }
+
         private string Buttons(int frame)
         {
+            if (frame == 0) _row.CloseIcon.Tag = "Ready";
+            if (frame == 1) _sample.Alerts = _sample.Alerts with { On = true };
+            if (frame == 3) PaintLocked();
             PointAtIcon(frame == 0 ? 3 : frame - 1);      // the steps name X first, which stands last
             switch (frame)
             {
-                case 0: Paint("close", Red, Red, Brushes.White); return "Click again to close";
-                case 1: Paint("bell", Brushes.Transparent, Brushes.Transparent, Yellow); return "On-screen alerts are on";
+                case 0: return "Click again to close";
+                case 1: return "On-screen alerts are on";
                 case 2: Fade(_panel, 0); Fade(_eye, 1); return "Hidden: the small eye brings it back";
-                default: PaintLocked(); return "Locked";
+                default: return "Locked";
             }
         }
 
@@ -326,112 +447,18 @@ namespace Wv2Overlay.Ui
             _tiles[id] = (holder, art, chosen);
         }
 
-        private static double IconLeft(int i) => PanelWidth - 100 + i * 24;
+        /// <summary>The padlock of the title bar: solid red, and the overlay can't be moved.</summary>
+        private void PaintLocked() => _sample.IsLocked = true;
 
-        private void AddIcon(string name, double left)
+        /// <summary>One of the round buttons at the corner of the screen, as the hidden overlay leaves it.</summary>
+        private static Border Bubble(Geometry art, string stroke, string? fill, double thickness)
         {
-            FrameworkElement glyph = name == "bell" ? BellGlyph(13, Grey) : Glyph(name switch { "close" => "\uE711", "eye" => "\uE7B3", _ => "\uE785" }, name == "close" ? 9 : 10, Words);
-            var frame = new Border { Width = 19, Height = 19, CornerRadius = new CornerRadius(4), Child = glyph };
-            Place(frame, left, 6);
-            _inside.Children.Add(frame);
-            _icons[name] = (frame, glyph);
-        }
-
-        /// <summary>The padlock of a locked overlay, as on the title bar: solid red.</summary>
-        private void PaintLocked()
-        {
-            Paint("lock", Brushes.Transparent, Brushes.Transparent, Words);
-            var shut = new Path { Data = IconArt.Locked, Fill = FaultViewModel.Frozen("#E5483B") };
-            _icons["lock"].Frame.Child = new Viewbox { Width = 12, Height = 12, Child = new Canvas { Width = 24, Height = 24, Children = { shut } } };
-        }
-
-        private void Paint(string icon, Brush back, Brush edge, Brush glyph, string? text = null)
-        {
-            var (frame, drawing) = _icons[icon];
-            frame.Child = drawing;
-            (frame.Background, frame.BorderBrush) = (back, edge);
-            if (drawing is TextBlock t) { t.Foreground = glyph; if (text != null) t.Text = text; }
-            else
+            var path = new Path { Data = art, Stroke = FaultViewModel.Frozen(stroke), Fill = fill == null ? null : FaultViewModel.Frozen(fill), StrokeThickness = thickness, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+            return new Border
             {
-                var bell = (Path)((Canvas)((Viewbox)drawing).Child).Children[0];
-                bell.Stroke = glyph;
-                bell.Fill = glyph == Yellow ? Yellow : null;      // filled while alert mode is on, as on the overlay
-            }
-        }
-
-        private static TextBlock Glyph(string text, double size, Brush brush) => new TextBlock
-        {
-            Text = text, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = size, Foreground = brush, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-        };
-
-        private static Viewbox BellGlyph(double size, Brush brush) => new Viewbox
-        {
-            Width = size, Height = size,
-            Child = new Canvas { Width = 24, Height = 24, Children = { new Path { Data = IconArt.Bell, Stroke = brush, StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round } } },
-        };
-
-        private static Border Round(UIElement glyph) => new Border { Width = 27, Height = 27, CornerRadius = new CornerRadius(6), Background = Dark, BorderBrush = Grey, BorderThickness = new Thickness(1), Child = glyph };
-
-        /// <summary>The part of Settings, or the menu, that a scene is about.</summary>
-        private void BuildSide()
-        {
-            Place(_side, 12, Top);
-            void Say(string text, double x, double y, bool strong = false)
-            {
-                var block = new TextBlock { Text = text, FontSize = 12, Foreground = Words, FontWeight = strong ? FontWeights.SemiBold : FontWeights.Normal };
-                Place(block, x, y);
-                _lines.Children.Add(block);
-            }
-            void Row(string text, string colour, double y)
-            {
-                var line = new Canvas();
-                var square = new Border { Width = 11, Height = 11, CornerRadius = new CornerRadius(2), Background = FaultViewModel.Frozen(colour) };
-                var words = new TextBlock { Text = text, FontSize = 12, Foreground = Words };
-                var knob = new Border { Width = 26, Height = 14, CornerRadius = new CornerRadius(7), Child = new Ellipse { Width = 10, Height = 10, Fill = Brushes.White, Margin = new Thickness(2, 0, 2, 0) } };
-                Place(square, 12, 5); Place(words, 30, 0); Place(knob, 150, 3);
-                foreach (var part in new UIElement[] { square, words, knob }) line.Children.Add(part);
-                Place(line, 0, y);
-                Turn(knob, true);
-                _lines.Children.Add(line);
-                _rows.Add((line, knob, square));
-            }
-            switch (_scene)
-            {
-                case HelpScene.Readings:
-                    _side.Height = PanelHeight;
-                    Say("On this overlay", 10, 10, true);
-                    Row("GPU Core Temp", "#E5483B", 44); Row("GPU Load", "#109FDA", 78); Row("GPU Power", "#7E4BC9", 112);
-                    break;
-                case HelpScene.Colours:
-                    _side.Height = PanelHeight;
-                    Say("▾ GPU Core Temp", 10, 10, true);
-                    string[] swatches = { "#E5483B", "#2ECC71", "#17A9E1", "#7E4BC9", "#FB8C00" };
-                    for (int i = 0; i < swatches.Length; i++)
-                    {
-                        var swatch = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(3), Background = FaultViewModel.Frozen(swatches[i]) };
-                        Place(swatch, 12 + 26 * i, 42);
-                        _lines.Children.Add(swatch);
-                    }
-                    Say("Warning", 12, 80); Say("Critical", 12, 110);
-                    foreach (var (value, y) in new[] { ("60", 78.0), ("90", 108.0) })
-                    {
-                        var field = new Border { Width = 46, Height = 21, Background = Dark, BorderBrush = Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Child = new TextBlock { Text = value, FontSize = 12, Foreground = Words, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
-                        Place(field, 104, y);
-                        _lines.Children.Add(field);
-                    }
-                    break;
-                case HelpScene.Bar:
-                    _side.Height = 108;
-                    Row("FPS", "#F2C200", 8); Row("GPU", "#4ADE80", 40); Row("CPU", "#FF7B72", 72);
-                    _bar = new BarArt { Overlay = _sample, Width = SceneWidth - 40, Height = 34 };
-                    Place(_bar, 20, 14);
-                    _stage.Children.Add(_bar);
-                    break;
-                case HelpScene.Start:
-                    (_side.Width, _side.Height) = (150, 86);
-                    Say("Gaming", 26, 8); Say("WireView Pro 2", 26, 33); Say("Temperatures", 26, 58); Say("✓", 9, 8);
-                    break;
-            }
+                Width = 32, Height = 32, CornerRadius = new CornerRadius(16), Background = FaultViewModel.Frozen("#0C1117"), BorderBrush = Brushes.White, BorderThickness = new Thickness(2),
+                Child = new Viewbox { Width = 20, Height = 20, Child = new Canvas { Width = 24, Height = 24, Children = { path } } },
+            };
         }
 
         private void Set((Canvas Holder, BoxArt Art, FrameworkElement Chosen) tile, AlertShape shape, TileDesign design = TileDesign.Fill)
@@ -448,16 +475,19 @@ namespace Wv2Overlay.Ui
             _goals[(tile.Chosen, WidthProperty)] = width;
         }
 
-        private static void Turn(Border toggle, bool on)
-        {
-            toggle.Background = on ? Blue : FaultViewModel.Frozen("#4A5A6C");
-            ((Ellipse)toggle.Child).HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        }
-
         // ---- moving ----
 
-        /// <summary>Points at the corner of an icon, so the icon stays in sight.</summary>
-        private void PointAtIcon(int i) => Point(Left + IconLeft(i) + 15, Top + 21, true);
+        /// <summary>Points at a button of the title bar: bell, eye, padlock, X.</summary>
+        private void PointAtIcon(int i) => PointAt(new FrameworkElement[] { _row.AlertIcon, _row.HideIcon, _row.LockIcon, _row.CloseIcon }[i], Left);
+
+        /// <param name="panel">Where the overlay is going, as its title bar goes with it.</param>
+        private void PointAt(FrameworkElement part, double panel)
+        {
+            _stage.Measure(new Size(SceneWidth, SceneHeight));      // the bar is laid out to see where its buttons are
+            _stage.Arrange(new Rect(0, 0, SceneWidth, SceneHeight));
+            var at = part.TransformToAncestor(_title).Transform(new Point(part.ActualWidth / 2, part.ActualHeight / 2));
+            Point(panel + at.X, Top - TitleHeight - 3 + at.Y, true);
+        }
 
         private void Point(double x, double y, bool click)
         {
@@ -478,9 +508,16 @@ namespace Wv2Overlay.Ui
         {
             _goals[(e, Canvas.LeftProperty)] = x;
             _goals[(e, Canvas.TopProperty)] = y;
+            if (e != _panel) return;      // the title bar and the wrench stand beside the overlay and go with it
+            Move(_title, x, y - TitleHeight - 3);
+            Move(_wrench, x - NumberTab.Side * TitleScale - 5, y);
         }
 
-        private void Fade(FrameworkElement e, double to) => _goals[(e, OpacityProperty)] = to;
+        private void Fade(FrameworkElement e, double to)
+        {
+            _goals[(e, OpacityProperty)] = to;
+            if (e == _panel) _goals[(_title, OpacityProperty)] = to;
+        }
 
         private void Animate(FrameworkElement e, DependencyProperty what, double to)
         {

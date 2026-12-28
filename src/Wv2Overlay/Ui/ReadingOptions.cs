@@ -231,7 +231,7 @@ namespace Wv2Overlay.Ui
             on.Click += (_, __) => _editor.SetLevelOn(level, on.IsChecked == true);
 
             var number = new TextBox { Width = 64, MaxLength = 8, ToolTip = "Type a number. It is the same in every layout", VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(number, name + " number");
+            AutomationProperties.SetName(number, name + " value");
             number.KeyDown += (_, e) => { if (e.Key == Key.Enter) { CommitLimit(level); e.Handled = true; } };
             number.LostKeyboardFocus += (_, __) => CommitLimit(level);   // also when another window is clicked
 
@@ -245,7 +245,7 @@ namespace Wv2Overlay.Ui
                 foreach (var other in _levels.Values)
                     other.Choice.Visibility = other.Choice == choice && !choice.IsVisible ? Visibility.Visible : Visibility.Collapsed;
             };
-            var reset = new ResetButton($"Reset {name} number", $"Reset to this reading's usual {name} number") { Margin = new Thickness(0, 0, 6, 0) };
+            var reset = new ResetButton($"Reset {name} value", $"Reset to this reading's usual {name} value") { Margin = new Thickness(0, 0, 6, 0) };
             reset.Click += (_, __) =>
             {
                 bool focused = reset.IsKeyboardFocused;

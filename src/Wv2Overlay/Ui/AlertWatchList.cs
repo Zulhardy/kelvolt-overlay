@@ -141,9 +141,9 @@ namespace Wv2Overlay.Ui
                 if (row.ResetOne != null)
                 {
                     row.ResetOne.IsEnabled = !row.Editor.LimitIsDefault(BoxLevel.Warning);
-                    AutomationProperties.SetName(row.ResetOne, $"Reset {row.Name.Text} warning number");
+                    AutomationProperties.SetName(row.ResetOne, $"Reset {row.Name.Text} Warning value");
                 }
-                if (row.Number != null) AutomationProperties.SetName(row.Number, row.Name.Text + " warning number");
+                if (row.Number != null) AutomationProperties.SetName(row.Number, row.Name.Text + " Warning value");
             }
             ShowLooks();
             foreach (var (id, choice) in _choices) choice.Content = "+ " + new BoxStyleEditor(_overlay, id).Title;
@@ -225,7 +225,7 @@ namespace Wv2Overlay.Ui
                 on.SetResourceReference(StyleProperty, "Switch");
                 on.Click += (_, __) => { Commit(); editor.SetLevelOn(BoxLevel.Warning, on.IsChecked == true); };
                 Put(on, Dock.Right);
-                resetOne = new ResetButton { Margin = new Thickness(0, 0, ResetGap, 0), ToolTip = "Reset to this reading's usual warning number" };
+                resetOne = new ResetButton { Margin = new Thickness(0, 0, ResetGap, 0), ToolTip = "Reset to this reading's usual Warning value" };
                 resetOne.Click += (_, __) => ResetNumber(id);
                 Put(resetOne, Dock.Right);
                 number.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
@@ -244,7 +244,7 @@ namespace Wv2Overlay.Ui
 
         private const double ResetGap = 6, SwitchWidth = 32, SwitchGap = 10;
 
-        /// <summary>One reading's usual warning number again. Its button is then switched off, so the keyboard focus goes to the number.</summary>
+        /// <summary>One reading's usual Warning value again. Its button is then switched off, so the keyboard focus goes to the number.</summary>
         private void ResetNumber(string id)
         {
             var row = _rows[id];

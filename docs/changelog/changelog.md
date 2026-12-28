@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-28 — Help: moving pictures and clearer wording
+
+### Changed
+- The moving pictures under **How to** show the app's own title bar, settings button and menus, in place of drawn look-alikes.
+- The user guide, the alerts and reading settings (tips and screen reader names) and one caption say "Warning value" and "Mouse over", as Help does.
+- "Rest the pointer" is now "Rest the cursor" in Help, the title bar setting and the Move tutorial, and the countdown setting and user guide say "cursor" too.
+- Help uses one name for each thing: "Warning value", "the KelVolt icon in the system tray", "Alarms and alerts" on its button, and matching captions and titles ("FPS shows no number", "Hear a sound when alarms go off").
+- The "See-through" heading in Appearance and in the menu of a reading is now "Opacity".
+- More Help topics and picture captions reworded. The alarm picture names the waiting time set in Timing.
+- Help says "Mouse over the overlay" where it said "Point at", and so does the setting "Hide it until I mouse over the overlay".
+- Clearer wording in Help on moving tiles, opacity, undoing changes and locking; two topics are now "Lock the overlay in place" (also the tutorial) and "Adjust overlay opacity".
+
+### Added
+- Eight topics under **More** in Help have a moving picture, with the app's own menus drawn close up where a step is done in one: alarm pulse, alarm sound, ready-made layout, change one overlay, hide or remove an overlay, how a reading looks, keyboard and see-through.
+
 ## 2026-12-28 — Guided tutorials
 
 ### Added
