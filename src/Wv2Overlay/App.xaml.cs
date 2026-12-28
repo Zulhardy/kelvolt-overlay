@@ -40,6 +40,9 @@ namespace Wv2Overlay
                 return;
             }
 
+            var startup = WindowsStartup.ForThisApp();
+            startup?.Repair();      // a moved exe is found again when it is next opened
+
             var store = new SettingsStore(SettingsStore.DefaultPath);
             var settings = store.Load();
 
@@ -63,6 +66,7 @@ namespace Wv2Overlay
             window.Show();
             window.EnforceOnScreen();
             _controller = new OverlayController(window, vm, store, settings, _fps, new WindowsColours());
+            _controller.Startup = startup;      // before a first run opens the window
             _controller.ImportChosen += imported => _imported = imported;
             if (settings.FirstRunPending) _controller.BeginFirstRun();      // before anything of the overlay is drawn
 

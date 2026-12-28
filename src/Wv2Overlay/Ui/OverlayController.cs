@@ -556,6 +556,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Everything the user can set, to tell a change from a save that writes the same again. The overlay's place is left out: it moves by itself while editing.</summary>
         private static string Choices(OverlaySettings s) => System.Text.Json.JsonSerializer.Serialize(s with { Left = 0, Top = 0, Width = 0, Height = 0 });
 
+        /// <summary>Set by the app; null leaves the switch out of Settings.</summary>
+        public WindowsStartup? Startup { get; set; }
+
         private void OpenEditor() => OpenSettings(SettingsPage.Overlays);
 
         /// <summary>
@@ -584,6 +587,7 @@ namespace Wv2Overlay.Ui
             editor.PageAbout.ImportWanted += () => ImportSettings(confirm: true);
             editor.OverlayWanted += KeepShown;
             editor.RemoveOverlay = RemoveOverlay;
+            editor.Startup = Startup;
             editor.SetUpFps = SetUpFps;
             editor.MiddleSpot = size => Middle(PlaceOfEditor(editor), size);
             bool deploy = false;

@@ -558,7 +558,20 @@
 
                 <StackPanel x:Name="PageControls" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Controls" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="Hotkeys, locking, the title bar, the overlay's position, and where readings come from." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Start with Windows, hotkeys, locking, the title bar, the overlay's position, and where readings come from." Style="{StaticResource PageNote}"/>
+                    <StackPanel x:Name="StartupCard" x:FieldModifier="public" Visibility="Collapsed">
+                        <TextBlock Text="Startup" Style="{StaticResource CardTitle}"/>
+                        <Border Style="{StaticResource CardBox}">
+                            <ui:SettingLine Icon="{x:Static ui:IconArt.Info}">
+                                <ui:SwitchBox x:Name="StartupBox" x:FieldModifier="public" AutomationProperties.Name="Start with Windows" Style="{StaticResource Switch}" Click="OnStartWithWindows">
+                                    <StackPanel>
+                                        <TextBlock Text="Start with Windows"/>
+                                        <TextBlock x:Name="StartupText" x:FieldModifier="public" FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </ui:SwitchBox>
+                            </ui:SettingLine>
+                        </Border>
+                    </StackPanel>
                     <TextBlock Text="Hotkeys" Style="{StaticResource CardTitle}"/>
                     <ui:HotkeysCard x:Name="Hotkeys" x:FieldModifier="public"/>
                     <TextBlock Text="Lock" Style="{StaticResource CardTitle}"/>

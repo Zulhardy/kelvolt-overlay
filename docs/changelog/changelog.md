@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28 — Start with Windows
+
+### Added
+- **Start with Windows** at the top of the **Controls** menu in Settings, off until you switch it on. At sign-in only the overlay and the icon in the system tray appear.
+- If it is turned off in Task Manager or Windows Settings, the switch says so. A moved or renamed `KelVolt.exe` is found again the next time you open it.
+
 ## 2026-12-28 — Export and import settings
 
 ### Added
