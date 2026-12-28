@@ -94,19 +94,19 @@
                 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
                            FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=17}"/>
             </ui:IconButton>
-            <ui:IconButton x:Name="AlertIcon" AutomationProperties.Name="Alert mode" VerticalAlignment="Center" Cursor="Hand"
+            <ui:IconButton x:Name="AlertIcon" AutomationProperties.Name="On-screen alerts" VerticalAlignment="Center" Cursor="Hand"
                     Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
                     Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
                     MouseLeftButtonDown="OnAlertIconDown">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource BarButton}">
-                        <Setter Property="ToolTip" Value="Alert mode is off. Click to hide the overlay until something needs attention."/>
+                        <Setter Property="ToolTip" Value="On-screen alerts are off. Click to hide the overlay until something needs attention."/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding AlertsOn}" Value="True">
-                                <Setter Property="ToolTip" Value="Alert mode is on. Click to turn it off."/>
+                                <Setter Property="ToolTip" Value="On-screen alerts are on. Click to turn it off."/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding HidingSoon}" Value="True">
-                                <Setter Property="ToolTip" Value="The overlay hides when this reaches zero. Click to turn alert mode off and keep it up."/>
+                                <Setter Property="ToolTip" Value="The overlay hides when this reaches zero. Click to turn on-screen alerts off and keep it up."/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -171,8 +171,8 @@
                         <Setter Property="ToolTip" Value="Hide the overlay (it becomes a small eye at the top-left of the screen)"/>
                     </Style>
                 </Border.Style>
-                <TextBlock Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=17}"/>
+                <TextBlock Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Foreground="#FFFFFF" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=20}"/>
             </ui:IconButton>
             <ui:IconButton x:Name="LockIcon" AutomationProperties.Name="Lock or unlock the overlay" VerticalAlignment="Center" Cursor="Hand"
                     Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
@@ -189,8 +189,8 @@
                     </Style>
                 </Border.Style>
                 <Grid>
-                    <TextBlock Text="&#xE785;" FontFamily="Segoe MDL2 Assets" Foreground="#4AA3FF" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=16}">
+                    <TextBlock Text="&#xE785;" FontFamily="Segoe MDL2 Assets" Foreground="#4CC2FF" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=19}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Style.Triggers>

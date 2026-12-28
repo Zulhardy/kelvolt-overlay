@@ -222,7 +222,7 @@ namespace Wv2Overlay.Ui
         private string Alerts(int frame)
         {
             Paint("bell", Brushes.Transparent, Brushes.Transparent, Yellow);
-            if (frame == 0) { PointAtIcon(0); return "Alert mode is on"; }
+            if (frame == 0) { PointAtIcon(0); return "On-screen alerts are on"; }
             Fade(_bell, 1);
             if (frame == 3) { Point(26, 26, true); return "Back for a moment"; }
             Fade(_panel, 0);
@@ -299,7 +299,7 @@ namespace Wv2Overlay.Ui
             switch (frame)
             {
                 case 0: Paint("close", Red, Red, Brushes.White); return "Click again to close";
-                case 1: Paint("bell", Brushes.Transparent, Brushes.Transparent, Yellow); return "Alert mode is on";
+                case 1: Paint("bell", Brushes.Transparent, Brushes.Transparent, Yellow); return "On-screen alerts are on";
                 case 2: Fade(_panel, 0); Fade(_eye, 1); return "Hidden: the small eye brings it back";
                 default: PaintLocked(); return "Locked";
             }

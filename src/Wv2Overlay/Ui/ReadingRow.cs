@@ -33,7 +33,7 @@ namespace Wv2Overlay.Ui
             Switch.SetResourceReference(StyleProperty, "Switch");
             ToolTipService.SetShowOnDisabled(Switch, true);
             Switch.Click += (_, __) => turn(_id, Switch.IsChecked == true);
-            Bell = new SwitchBox { VerticalAlignment = VerticalAlignment.Center, ToolTip = "Watch this reading in alert mode, which is in the Alerts menu" };
+            Bell = new SwitchBox { VerticalAlignment = VerticalAlignment.Center, ToolTip = "Include this reading in on-screen alerts, which are in the Alarms and alerts menu" };
             Bell.SetResourceReference(StyleProperty, "Bell");
             Bell.Click += (_, __) => _overlay.SetWatched(_id, Bell.IsChecked == true);
             _wrench = new Button { Content = IconArt.Icon(IconArt.Wrench, 15), ToolTip = "Its size, colour, limits and alarm" };
@@ -71,7 +71,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Opens the same menu, for who does not think of clicking the name.</summary>
         public Button Wrench => _wrench;
 
-        /// <summary>Where it is under More readings once it is switched off.</summary>
+        /// <summary>Where it is in the groups below once it is switched off.</summary>
         public string Category => _category.Text;
 
         public string Title => _plain.Text;
@@ -108,7 +108,7 @@ namespace Wv2Overlay.Ui
             _square.Background = FaultViewModel.Frozen(Colour);
             _square.SetResourceReference(Border.BorderBrushProperty, "KnobEdge");
             AutomationProperties.SetName(Switch, $"Show {Title}" + (Elsewhere.Length > 0 ? $", in overlay {at + 1}" : ""));
-            AutomationProperties.SetName(Bell, $"Watch {Title} in alert mode");
+            AutomationProperties.SetName(Bell, $"Include {Title} in on-screen alerts");
             if (OpenButton != null) AutomationProperties.SetName(OpenButton, Title + " settings");
             AutomationProperties.SetName(_wrench, "Open the settings of " + Title);
         }

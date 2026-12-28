@@ -396,6 +396,7 @@ namespace Wv2Overlay.Ui
             }
             var was = Custom.PlaceOf(Piece);
             if (Custom.HasPlace(Piece) && Math.Abs(at.Left - was.Left) < 1 && Math.Abs(at.Top - was.Top) < 1) return false;      // only clicked
+            Pieces.FirstMoved ??= this;
             var place = (was with { Left = at.Left, Top = at.Top, StaysGrid = false }).At(at, SideOf(at).Item1);
             bool same = was.Stands && place.Stands && SideOf(at) == SideOf(new Rect(was.Left, was.Top, at.Width, at.Height));      // moved along the side
             if (!Custom.StacksByPlace(Piece))

@@ -80,10 +80,25 @@ namespace Wv2Overlay.Ui
             get
             {
                 var windows = Windows;
+                if (_held is { IsShown: true } held && windows.Contains(held)) return held;
                 var at = windows[Math.Min(_custom.ActivePiece, windows.Count - 1)];
                 return at.IsShown ? at : windows.FirstOrDefault(w => w.IsShown) ?? Lead;
             }
         }
+
+        /// <summary>The first piece the user moved since this was last cleared: the lessons stay with it.</summary>
+        internal MainWindow? FirstMoved { get; set; }
+
+        private MainWindow? _held;
+
+        /// <summary>A lesson keeps the title bar and the settings button at one piece, wherever the pointer goes; null lets them follow it again.</summary>
+        internal MainWindow? Held
+        {
+            set { if (_held == value) return; _held = value; PlaceTitle(); }
+        }
+
+        /// <summary>The number and wrench of a piece, while it is on the screen.</summary>
+        internal NumberTab? TabOf(MainWindow piece) => piece.Piece < _numbers.Count && _numbers[piece.Piece].IsVisible ? _numbers[piece.Piece] : null;
 
         private bool OnTitle(Point px) => TitleShown && new Rect(Title!.PointToScreen(new Point()), Title.PointToScreen(new Point(Title.ActualWidth, Title.ActualHeight))).Contains(px);
 
@@ -153,7 +168,8 @@ namespace Wv2Overlay.Ui
             var windows = Windows;
             var overlay = (OverlayViewModel)_first.DataContext;
             bool several = _custom.PieceCount > 1 && _custom.ShowsPieces;
-            bool all = overlay.IsEditing || overlay.KeepShown || (_menuOpen && several), on = all || _pointedAt;
+            // numbers name the overlays while a window or menu speaks of them; a lone wrench has nothing to name, and comes only with the pointer or its own menu
+            bool all = overlay.IsEditing || several && (overlay.KeepShown || _menuOpen), on = all || _pointedAt;
             while (_numbers.Count > (on ? windows.Count : 0)) { var last = _numbers[^1]; _numbers.RemoveAt(_numbers.Count - 1); last.Close(); }
             if (!on) return;
             while (_numbers.Count < windows.Count)

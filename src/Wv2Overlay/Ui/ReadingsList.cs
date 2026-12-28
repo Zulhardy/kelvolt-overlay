@@ -28,6 +28,14 @@ namespace Wv2Overlay.Ui
         private int _piece;
         private bool _keepsStill;
 
+        /// <summary>The arrows of the groups that have something to open.</summary>
+        public IReadOnlyList<FrameworkElement> Arrows => _categories.Values.Where(c => c.Card.Visibility == Visibility.Visible)
+            .Select(c => (FrameworkElement)((DockPanel)c.Button.Content).Children[0]).ToList();
+
+        /// <summary>The readings of the first group that is open; null while all are closed.</summary>
+        public FrameworkElement? OpenGroup => _categories.Where(c => c.Value.Card.Visibility == Visibility.Visible && _open.Contains(c.Key.ToString()))
+            .Select(c => (FrameworkElement)c.Value.Rows).FirstOrDefault();
+
         /// <param name="open">What is folded open. The caller keeps it, for coming back from the menu of a reading.</param>
         /// <param name="openReading">Opens the menu of a reading.</param>
         public ReadingsList(OverlayViewModel overlay, ISet<string> open, Action<string> openReading, Action? setUpFps = null)
@@ -52,7 +60,6 @@ namespace Wv2Overlay.Ui
             _nothingOn.Margin = _nothingLeft.Margin = new Thickness(0, 9, 0, 9);
             Children.Add(Inner(new StackPanel { Children = { _nothingOn, _here } }));
 
-            Children.Add(Section("More readings"));
             foreach (var group in ComponentCatalog.Groups().SelectMany(g => g.Items).GroupBy(ComponentCatalog.CardOf))
             {
                 var rows = new StackPanel();

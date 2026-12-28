@@ -158,7 +158,7 @@ namespace Wv2Overlay.Ui
             Restyle();
         }
 
-        // ---- Alert mode: stay hidden until a watched box reaches its Warning number ----
+        // ---- On-screen alerts: stay hidden until a watched box reaches its Warning number ----
 
         private readonly AlertMonitor _monitor = new AlertMonitor();
         private AlertSettings _alerts = new AlertSettings();
@@ -244,7 +244,7 @@ namespace Wv2Overlay.Ui
 
         public int WatchedOnScreen => BoxesOnScreen().Count(IsWatched);
 
-        /// <summary>Alert mode is on and something on screen is watched; with nothing watched the overlay stays up.</summary>
+        /// <summary>On-screen alerts are on and something on screen is watched; with nothing watched the overlay stays up.</summary>
         public bool AlertActive => _alerts.On && WatchedOnScreen > 0;
 
         public bool AlertShowing => AlertActive && _monitor.Showing;

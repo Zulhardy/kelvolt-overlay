@@ -58,6 +58,8 @@ namespace Wv2Overlay.Ui
             Closed += (_, __) => { _letGoTimer.Stop(); StopBeat(); };
             PageHelp.PageWanted += ShowPage;
             PageHelp.ReadingsWanted += () => ReadingsWanted?.Invoke();
+            PageHelp.LessonWanted += lesson => LessonWanted?.Invoke(lesson);
+            PageHelp.StarterWanted += () => StarterWanted?.Invoke();
             Sync();
             _vm.Changed += Sync;
             if (_overlay != null)
@@ -214,6 +216,10 @@ namespace Wv2Overlay.Ui
 
         /// <summary>A topic of the guide opens the readings of an overlay, whose menu takes the place of this window.</summary>
         public event Action? ReadingsWanted;
+
+        /// <summary>Show me was clicked in Help.</summary>
+        public event Action<Lesson>? LessonWanted;
+        public event Action? StarterWanted;
 
         /// <summary>The page a global setting is on.</summary>
         public static SettingsPage PageOf(GlobalSetting setting) => setting switch

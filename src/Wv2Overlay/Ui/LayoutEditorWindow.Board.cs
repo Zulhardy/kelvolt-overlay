@@ -103,8 +103,10 @@ namespace Wv2Overlay.Ui
             {
                 if (Column is OverlayPanel { IsNew: false } open && open.Piece == square) return;
                 _columnOpen.Clear();
-                if (Board.IsEmpty) OpenReadingsIn(_columnOpen);
+                bool empty = Board.IsEmpty;
+                if (empty) _columnOpen.Add(OverlayPanel.ReadingsKey);
                 ShowOverlayColumn(square, null);
+                if (empty) (Column as OverlayPanel)?.ShowReadings();
                 return;
             }
             if (Column is OverlayPanel { IsNew: true }) return;
@@ -115,14 +117,9 @@ namespace Wv2Overlay.Ui
             double scale = from.Scale > 0 ? from.Scale : 1;
             var at = MiddleSpot?.Invoke(new Size(size.Width * scale, size.Height * scale)) ?? new Point(from.Left + 40, from.Top + 40);
             _columnOpen.Clear();
-            OpenReadingsIn(_columnOpen);
+            _columnOpen.Add(OverlayPanel.ReadingsKey);
             ShowOverlayColumn(_vm.PieceCount, new NewOverlay(like, new LayoutPiece(at.X, at.Y, Scale: from.Scale), Rect.Empty));
-        }
-
-        private static void OpenReadingsIn(ISet<string> open)
-        {
-            open.Add(OverlayPanel.ReadingsKey);
-            open.Add(ComponentGroup.Performance.ToString());
+            (Column as OverlayPanel)?.ShowReadings();
         }
 
         private void ShowOverlayColumn(int piece, NewOverlay? made) => ShowColumn(() =>

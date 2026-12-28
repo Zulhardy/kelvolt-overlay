@@ -13,7 +13,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>Glue between the window, its settings file and the tray icon/menu.</summary>
-    public sealed class OverlayController : IDisposable, IOverlayOptions
+    public sealed partial class OverlayController : IDisposable, IOverlayOptions
     {
         private readonly MainWindow _window;
         private readonly OverlayViewModel _vm;
@@ -330,7 +330,7 @@ namespace Wv2Overlay.Ui
                 return;
             }
             bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing || _vm.KeepShown);
-            _tray.Text = _vm.AlertActive ? "KelVolt Overlay \u2013 alert mode" : "KelVolt Overlay";
+            _tray.Text = _vm.AlertActive ? "KelVolt Overlay \u2013 on-screen alerts" : "KelVolt Overlay";
             if (show && _choice == VisibleChoice.Auto && _vm.AlertBoxesOnly)   // the alert's boxes at their own place, without the overlay
             {
                 _eye.Hide();
@@ -360,7 +360,7 @@ namespace Wv2Overlay.Ui
                 if (_announceWaiting)
                 {
                     _announceWaiting = false;
-                    _tray.ShowBalloonTip(5000, "KelVolt Overlay", "Alert mode: the overlay is hidden until a watched reading needs attention."
+                    _tray.ShowBalloonTip(5000, "KelVolt Overlay", "On-screen alerts: the overlay is hidden until a watched reading needs attention."
                         + $" The bell in the corner shows it for {_vm.Alerts.PeekSeconds} seconds"
                         + (string.IsNullOrEmpty(_visibleHotkey) ? "." : $"; {_visibleHotkey} keeps it up."), ToolTipIcon.None);
                 }
@@ -592,6 +592,8 @@ namespace Wv2Overlay.Ui
                 else if (!LayoutEditorWindow.OnlyRead(editor.Page)) KeepShown();
             };
             editor.ReadingsWanted += OpenReadings;
+            editor.LessonWanted += lesson => editor.Dispatcher.BeginInvoke(() => StartLesson(lesson, fromHelp: true));      // once the click is over
+            editor.StarterWanted += () => editor.Dispatcher.BeginInvoke(ShowStarter);
             editor.Sources.ChooseHotSpot = SetHotSpot;
             editor.Sources.UndoFpsSetup = UndoFpsSetup;
             PlaceEditor();
@@ -697,7 +699,7 @@ namespace Wv2Overlay.Ui
         public void Deploy()
         {
             bool fresh = (Undeployed || _firstRunPending) && !_vm.Custom.PlacedByStart;
-            bool made = Undeployed || _firstRunPending;
+            bool made = Undeployed || _firstRunPending, welcome = _firstRunPending;
             _undeployed = null;
             Release();
             _choice = VisibleChoice.Shown;
@@ -709,6 +711,7 @@ namespace Wv2Overlay.Ui
             _window.UpdateLayout();
             if (made && _teachMove) SayDrag();      // only a new layout needs showing how
             else { _hintTimer?.Stop(); _hint?.Say(null, default); }
+            if (welcome) OfferLessons();
         }
 
         private void Arrange()
@@ -758,6 +761,7 @@ namespace Wv2Overlay.Ui
         private void LetGo()
         {
             if (!_vm.KeepShown) return;   // only Help or About was read
+            if (_lessonHolds) { SaveNow(); return; }      // a lesson keeps the overlay in sight until its card is closed
             if (_vm.Alerts.On) _choice = VisibleChoice.Shown;   // first, so the overlay does not start to fade in between
             _vm.KeepShown = false;
             if (_vm.AlertActive) _countdown.StartLater(_vm.Alerts.PeekSeconds);   // back to waiting after a last look
@@ -773,8 +777,6 @@ namespace Wv2Overlay.Ui
         /// <summary>The menu open beside the overlay, for tests.</summary>
         public SideMenus Menus => _menus;
 
-        private static System.Windows.Rect PlaceOf(MainWindow w) => new System.Windows.Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);
-
         /// <summary>A reading was clicked on the screen while the menu of an overlay is open: its own menu opens.</summary>
         private void OpenReading(string id) { if (_vm.Edits(_vm.Custom.PieceOf(id))) OpenReadingSettings(id); }
 
@@ -783,7 +785,7 @@ namespace Wv2Overlay.Ui
         {
             if (_window.Pieces.WindowOf(id) is not { } on || on.AreaOf(id) is not { } area) return;
             area.Offset(on.Left, on.Top);
-            _menus.ShowReading(id, area, on.PlaceForMenu);
+            _menus.ShowReading(id, area, Clear(on.PlaceForMenu));
         });
 
         /// <summary>The menu of one overlay: how it looks, what is in it and where it is.</summary>
@@ -793,7 +795,7 @@ namespace Wv2Overlay.Ui
         {
             piece = Math.Min(piece, _window.Pieces.Windows.Count - 1);
             if (_menus.Current == null) ForgetFailedFps();
-            _menus.ShowOverlay(piece, _window.Pieces.Windows[piece].PlaceForMenu, readings);
+            _menus.ShowOverlay(piece, Clear(_window.Pieces.Windows[piece].PlaceForMenu), readings);
         });
 
         /// <summary>The menu of an overlay that comes with the first reading switched on there. Until then a box stands in its place, beside the overlay it was asked for at.</summary>
@@ -1363,6 +1365,7 @@ namespace Wv2Overlay.Ui
         public void Dispose()
         {
             if (_windowsColours != null) { _windowsColours.Changed -= OnWindowsColours; _windowsColours.Dispose(); }
+            EndLessons();
             _menus.Close();
             _hintTimer?.Stop();
             _hint?.Close();

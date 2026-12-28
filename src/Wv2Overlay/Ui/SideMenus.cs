@@ -119,12 +119,12 @@ namespace Wv2Overlay.Ui
             GoTo(-1);      // no overlay yet
             _foldedOpen.Clear();
             _foldedOpen.Add(OverlayPanel.ReadingsKey);
-            _foldedOpen.Add(ComponentGroup.Performance.ToString());      // shows at once how it goes
             Replace(() =>
             {
                 _layout.MarkedPiece = _layout.PieceCount;
                 return new OverlayPanel(_overlay, _layout.PieceCount, _options, ResetOverlay, RemoveOverlay, _foldedOpen, FromList, SetUpFps, AddOverlay, made, OpenSettings);
             }, Rect.Union(like, made.Box));
+            Overlay?.ShowReadings();
         }
 
         private void OpenOverlay(int piece, Rect overlay, Point? at = null) => Replace(() =>

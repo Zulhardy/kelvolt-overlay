@@ -42,6 +42,12 @@ namespace Wv2Overlay.Ui
         /// <summary>The button of a topic about the readings of an overlay.</summary>
         public event Action? ReadingsWanted;
 
+        /// <summary>Show me was clicked on a topic that has a lesson.</summary>
+        public event Action<Lesson>? LessonWanted;
+
+        /// <summary>The card of the three starter lessons was asked for again.</summary>
+        public event Action? StarterWanted;
+
         /// <summary>The topics to pick from now, as buttons whose Tag is the topic.</summary>
         public IReadOnlyList<ButtonBase> Shown => _shown;
 
@@ -160,6 +166,7 @@ namespace Wv2Overlay.Ui
             PictureHost.Child = Picture;
             PlayRow.Visibility = Picture == null ? Visibility.Collapsed : Visibility.Visible;
             PageButton.Visibility = topic.Page == null && !topic.Readings ? Visibility.Collapsed : Visibility.Visible;
+            ShowMeButton.Visibility = topic.Lesson == null ? Visibility.Collapsed : Visibility.Visible;
             PageButton.Content = topic.Readings ? "Open the readings" : $"Open the {topic.Page} menu";
             (StartPage.Visibility, TopicPage.Visibility) = (Visibility.Collapsed, Visibility.Visible);
             WriteSteps();
@@ -204,6 +211,13 @@ namespace Wv2Overlay.Ui
             Playing = !Playing;
             if (Playing) Advance();      // something happens at once
             SetTimer();
+        }
+
+        private void OnStarter(object sender, RoutedEventArgs e) => StarterWanted?.Invoke();
+
+        private void OnShowMe(object sender, RoutedEventArgs e)
+        {
+            if (Topic?.Lesson is { } lesson) LessonWanted?.Invoke(lesson);
         }
 
         private void OnPage(object sender, RoutedEventArgs e) 
@@ -273,9 +287,7 @@ namespace Wv2Overlay.Ui
             static string Key(string keys, string what) => keys.Length > 0 ? $"**{keys.Replace("+", "\u2060+\u2060")}**" : $"the {what} hotkey (off now)";
             text = _times.Fill(text).Replace("{show}", Key(_keys.Show, "show/hide")).Replace("{lock}", Key(_keys.Lock, "lock"));
             var block = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            var parts = text.Split("**");
-            for (int i = 0; i < parts.Length; i++)
-                block.Inlines.Add(new Run(parts[i]) { FontWeight = i % 2 == 1 ? FontWeights.SemiBold : FontWeights.Normal });
+            InlineText.Fill(block, text);
             return block;
         }
     }
