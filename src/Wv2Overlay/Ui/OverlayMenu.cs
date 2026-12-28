@@ -145,7 +145,7 @@ namespace Wv2Overlay.Ui
             Menu.Items.Add(Window("readings", "Readings…", () => _actions.Readings?.Invoke()));
             var settings = Window("settings", "Settings", _actions.Settings, clicksToo: true);      // the word itself opens it where it was, its list on a page
             foreach (var page in new[] { SettingsPage.Overlays, SettingsPage.Appearance, SettingsPage.Alerts, SettingsPage.Controls })
-                settings.Items.Add(Window("settings." + page, page.ToString(), () => _actions.SettingsPage?.Invoke(page)));
+                settings.Items.Add(Window("settings." + page, page == SettingsPage.Alerts ? "Alarms and alerts" : page.ToString(),() => _actions.SettingsPage?.Invoke(page)));
             Menu.Items.Add(settings);
             Menu.Items.Add(Window("help", "Help", _actions.Help));
             Menu.Items.Add(Line());      // it works at once, so not right beside Settings
