@@ -138,6 +138,8 @@ namespace Wv2Overlay.Ui
             _vm.PinSource = initial.PinSource;
             _vm.Custom.AtSide = initial.AtSide;
             _vm.Custom.AskCombine = initial.AskCombine;
+            _vm.Custom.WithGames = initial.WithGames;
+            _toldGameWait = initial.ToldGameWait;
             _vm.Custom.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CustomLayoutViewModel.AtSide) or nameof(CustomLayoutViewModel.AskCombine)) SaveNow(); };
             _firstRunPending = initial.FirstRunPending;
             _startedWith = _vm.Custom.ActiveIndex;
@@ -161,6 +163,7 @@ namespace Wv2Overlay.Ui
             _window.PlaceChanged += ScheduleSave;
             _window.PlaceChanged += TellAlertScreen;
             _vm.Custom.Changed += ScheduleSave;   // a drag changes the layout at every step
+            _vm.Custom.Changed += WatchGames;
             _vm.StylesChanged += ScheduleSave;   // colours and limits are saved shortly after the last change
             if (_fps != null)
             {
@@ -329,7 +332,7 @@ namespace Wv2Overlay.Ui
                 _fade.Hide(fade: false);
                 return;
             }
-            bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing || _vm.KeepShown);
+            bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing || _vm.KeepShown, _gameHidden);
             _tray.Text = _vm.AlertActive ? "KelVolt Overlay \u2013 on-screen alerts" : "KelVolt Overlay";
             if (show && _choice == VisibleChoice.Auto && _vm.AlertBoxesOnly)   // the alert's boxes at their own place, without the overlay
             {
@@ -350,7 +353,7 @@ namespace Wv2Overlay.Ui
                 return;
             }
             _fade.Hide(fade: _choice == VisibleChoice.Auto && _vm.AlertActive);   // hiding by hand is immediate
-            var mark = AlertVisibility.Mark(overlayVisible: false, _choice, _vm.AlertActive);
+            var mark = AlertVisibility.Mark(overlayVisible: false, _choice, _vm.AlertActive, _gameHidden);
             if (mark != CornerMark.Eye) _eye.Hide();
             if (mark != CornerMark.Alert) _alertMark.Hide();
             if (mark == CornerMark.None) return;
@@ -534,7 +537,8 @@ namespace Wv2Overlay.Ui
             LockWhenDone: _lockWhenDone, TeachMove: _teachMove, AskRemove: _askRemove, AskReset: _askReset, GraphMotion: _graphMotion, GpuRamGB: _vm.GpuRamGB, FlowingGraphs: _vm.FlowingGraphs, GraphGrid: _vm.GraphGrid, Look: _vm.Look,
             HideHeader: _hideHeader, WakeDelay: _wakeSeconds, TellAboutUpdates: _tellAboutUpdates,
             GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
-            PinSource: _vm.PinSource, AtSide: _vm.Custom.AtSide, AskCombine: _vm.Custom.AskCombine, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending); }
+            PinSource: _vm.PinSource, AtSide: _vm.Custom.AtSide, AskCombine: _vm.Custom.AskCombine, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending,
+            WithGames: _vm.Custom.SavedWithGames, ToldGameWait: _toldGameWait); }
 
         public void SaveNow()
         {
@@ -611,6 +615,7 @@ namespace Wv2Overlay.Ui
                 LetGo();
                 if (deploy || Undeployed) Deploy();      // closing and saving deploys a new overlay too; discarded, there is none left
                 else if (_firstRunPending && !_quitting && !_ended) Skip();
+                if (!_quitting && !_ended) GamesAfterEditor();
             };
             _editor.Show();
         }
@@ -1381,6 +1386,8 @@ namespace Wv2Overlay.Ui
             {
                 if (index != _vm.Custom.ActiveIndex) _menus.Close();      // first, so that a name still being typed there counts
                 _vm.Custom.SwitchTo(index);
+                PickedByHand();
+                ApplyVisibility();
             }
             SaveNow();
         }
@@ -1420,6 +1427,7 @@ namespace Wv2Overlay.Ui
             EndLessons();
             _menus.Close();
             _hintTimer?.Stop();
+            _gameTimer.Stop();
             _hint?.Close();
             _endFirstStart?.Invoke();
             _endUpdateWait?.Invoke();

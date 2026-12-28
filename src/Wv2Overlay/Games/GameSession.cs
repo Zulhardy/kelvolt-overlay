@@ -22,6 +22,9 @@ namespace Wv2Overlay.Games
         private (int? Show, bool Hide) _want;
         private bool _picked, _tied;
 
+        /// <summary>Some overlay was tied at the last step.</summary>
+        public bool Tied => _tied;
+
         public GameStep? Step(IReadOnlyList<NamedCustomLayout> layouts, GameMode mode, IReadOnlySet<string> open, string? front)
         {
             var games = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
