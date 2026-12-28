@@ -134,7 +134,7 @@ namespace Wv2Overlay.Ui
                     "At the first start, click **Create overlay**, name it and switch on the readings you want. **Load overlay** has ready ones.",
                     "Click **Save and deploy**, then drag the overlay to where you want it. Drag an edge or corner to resize it.",
                     "Lock it before you play: click the padlock {i:padlock}, or press {lock}.",
-                }, "In your game, choose **Borderless** or **Windowed fullscreen**. The overlay can't show over exclusive fullscreen.", Scene: HelpScene.Start, Words: "begin preset move"),
+                }, "In your game, choose **Borderless** or **Windowed fullscreen**. The overlay can't show over exclusive fullscreen. To have it ready every time, open the **Controls** menu and switch on **Start with Windows**.", Scene: HelpScene.Start, Words: "begin preset move startup sign in"),
                 new HelpTopic("What the buttons in the title bar do", new[]
                 {
                     "**X** {i:x} closes the app. The first click turns it red, and a second click within {close} closes it.",

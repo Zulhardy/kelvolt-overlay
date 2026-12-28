@@ -1,5 +1,9 @@
 # Bug fixes
 
+## 2026-12-28 — Start with Windows: switch out of date
+
+- Found in review, never released. With the **Controls** page left open, turning KelVolt off in Task Manager did not show on the switch. It is read again when the window comes back.
+
 ## 2026-12-28 — Sound picture in Help: heading cut in half
 
 - Seen in hand testing of the new pictures, never released. Zoomed in on **Volume**, the "Alarms and alerts" heading was half out of the picture. It is now left out of the close-up.
