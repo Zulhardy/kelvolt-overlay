@@ -142,7 +142,7 @@ namespace Wv2Overlay.Ui
                     "**Eye** {i:eye} hides the overlay. Click the small eye {i:eye} in the corner of the screen to bring it back.",
                     "**Padlock** {i:padlock} locks or unlocks the overlay. It is solid red {i:locked} when locked.",
                 }, "No title bar? Rest the pointer on the overlay. To change the time for the second click, use **Second click on X within** in the **Controls** menu.", Scene: HelpScene.Buttons, Words: "icons close quit exit hide"),
-                new HelpTopic("Change one reading", new[]
+                new HelpTopic("Change how a reading looks", new[]
                 {
                     "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
                     "**Look** has its name, size, design and colour, **See-through** how much you see through it, and **Alarm** its **Alarm** switch and its **Warning** and **Critical** numbers.",

@@ -19,6 +19,7 @@ namespace Wv2Overlay.Ui
         private bool _offerWaits, _fromHelp, _lessonHolds;
         private readonly Dictionary<MainWindow, (Point Was, Point To)> _madeWay = new();
         private Mark _marked;
+        private Rect _cardHome;
 
         /// <summary>The card of the lessons while it is on the screen.</summary>
         internal LessonCard? Card => _card is { IsVisible: true } ? _card : null;
@@ -52,11 +53,12 @@ namespace Wv2Overlay.Ui
             LessonTick();
         }
 
-        /// <summary>Back to the three lessons, also from one that was asked for in Help.</summary>
+        /// <summary>Back to the card of the three; a lesson asked for in Help is just closed.</summary>
         private void StopLesson()
         {
-            if (_locked) SetLocked(false);      // the list of lessons would otherwise be put away as the game is on
-            (_lesson, _fromHelp, _marked) = (null, false, Mark.None);
+            if (_locked) SetLocked(false);      // not left locked halfway through
+            if (_fromHelp) { EndLessons(); return; }
+            (_lesson, _marked) = (null, Mark.None);
             LessonTick();
         }
 
@@ -98,7 +100,7 @@ namespace Wv2Overlay.Ui
             if (_lesson is { } run)
             {
                 var (words, what) = run.Look(Scene(run.Lesson));
-                if (!run.Done) { card.ShowStep(run.Lesson, words); mark = what; }
+                if (!run.Done) { card.ShowStep(run.Lesson, words, _fromHelp); mark = what; }
                 else
                 {
                     _learnt.Add(run.Lesson);
@@ -186,16 +188,22 @@ namespace Wv2Overlay.Ui
                 target.TransformFromDevice.Transform(of.PointToScreen(new Point(of.ActualWidth, of.ActualHeight))));
         }
 
-        /// <summary>The card stands by the first overlay and nowhere else. Another overlay in its place makes way, and goes back when the card is closed.</summary>
+        /// <summary>
+        /// The card stands by the first overlay and nowhere else. Another overlay in its place makes way, and goes back when the card is closed;
+        /// for a right-click menu the card itself steps aside until the menu is gone.
+        /// </summary>
         private void PlaceCard(LessonCard card)
         {
             var lead = _window.Pieces.Lead.ShownBounds;
-            if (!card.IsVisible) card.Show();
+            if (!card.IsVisible) card.MoveTo(new Point(card.Left, card.Top));      // to be measured
             card.UpdateLayout();
             var size = new Size(card.ActualWidth, card.ActualHeight);
-            var spot = LessonCard.Place(size, lead, ScreenNear(lead));
-            card.Left = spot.X; card.Top = spot.Y;
-            MakeWay(new Rect(spot, size));
+            var area = ScreenNear(lead);
+            var home = new Rect(LessonCard.Place(size, lead, area), size);
+            var menu = _menu.IsOpen ? ScreenRect(_menu.Menu) : null;
+            card.MoveTo(menu is { } over ? LessonCard.Aside(home, over, area) : home.Location);
+            _cardHome = home;
+            MakeWay(home);
         }
 
         private void MakeWay(Rect card)
@@ -230,7 +238,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>A menu beside an overlay stays clear of the card too.</summary>
-        private Rect Clear(Rect overlay) => Card is { } card ? Rect.Union(overlay, PlaceOf(card)) : overlay;
+        private Rect Clear(Rect overlay) => Card != null ? Rect.Union(overlay, _cardHome) : overlay;
 
         private static Rect PlaceOf(Window w) => new Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);
     }

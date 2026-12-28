@@ -4,13 +4,14 @@
 
 ### Added
 - After the first **Save and deploy** of a first start, a small card offers three short lessons: **Lock it for your game**, **Change a reading** and **Add a reading**. You do each step on your own overlay; a blue and pink ring marks what to click. It is offered once.
-- **Show me** on the Help topics **Lock it for your game**, **Choose readings** and **Change one reading** starts the same lessons at any time.
-- A lesson rings what its words name, with a ring that zooms in again and again,, names the line to choose, keeps the title bar in sight and has **Back to lessons**.
+- **Show me** on the Help topics **Lock it for your game**, **Choose readings** and **Change how a reading looks** starts the same lessons at any time.
+- A lesson rings what its words name, with a ring that zooms in again and again, names the line to choose, keeps the title bar in sight and has **Back to lesson** (only **Close** when started from Help). The card glides aside for a right-click menu.
 - Help draws the buttons it speaks of.
 - **Reset lessons** on the card of the lessons.
 - The card stands by the first overlay; another overlay in its place makes way and goes back afterwards.
 
 ### Changed
+- The Help topic **Change one reading** is now **Change how a reading looks**, as its lesson.
 - A new overlay on the board shows the readings with every group closed.
 - The list of readings has no **More readings** heading.
 

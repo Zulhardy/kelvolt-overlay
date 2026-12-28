@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace Wv2Overlay.Ui
 {
@@ -13,6 +14,8 @@ namespace Wv2Overlay.Ui
     {
         /// <summary>The gap it leaves to the overlay: a title bar fits in it.</summary>
         public const double Past = 48;
+        /// <summary>Between the longest name of a lesson and its Show me.</summary>
+        private const double Wide = 300;
         private readonly StackPanel _lines = new StackPanel();
         private string _showing = "";
 
@@ -22,7 +25,7 @@ namespace Wv2Overlay.Ui
             Topmost = true; ShowInTaskbar = false; ShowActivated = false; Focusable = false;
             SizeToContent = SizeToContent.WidthAndHeight;
             Title = "KelVolt lesson";
-            var box = new Border { Width = 270, Padding = new Thickness(14, 12, 14, 12), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Child = _lines };
+            var box = new Border { Width = Wide, Padding = new Thickness(14, 12, 14, 12), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Child = _lines };
             MenuTheme.Attach(box);
             box.SetResourceReference(Border.BackgroundProperty, "Card");
             box.SetResourceReference(Border.BorderBrushProperty, "Edge");
@@ -33,7 +36,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Show me was clicked.</summary>
         public event Action<Lesson>? Wanted;
 
-        /// <summary>Back to lessons was clicked in one.</summary>
+        /// <summary>Back to lesson, or Close, was clicked in one.</summary>
         public event Action? Stopped;
 
         /// <summary>The card is not wanted any more: Not now, or Close.</summary>
@@ -62,7 +65,9 @@ namespace Wv2Overlay.Ui
                     DockPanel.SetDock(show, Dock.Right);
                     row.Children.Add(show);
                 }
-                row.Children.Add(Text((learnt.Contains(lesson) ? "✓ " : "") + Lessons.Title(lesson), 13));
+                var name = Text((learnt.Contains(lesson) ? "✓ " : "") + Lessons.Title(lesson), 13);
+                name.Margin = new Thickness(0, 0, 14, 0);
+                row.Children.Add(name);
                 _lines.Children.Add(row);
             }
             var foot = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
@@ -79,12 +84,13 @@ namespace Wv2Overlay.Ui
             _lines.Children.Add(foot);
         }
 
-        public void ShowStep(Lesson lesson, string words)
+        public void ShowStep(Lesson lesson, string words, bool fromHelp = false)
         {
-            if (!Begin("step " + lesson + words)) return;
+            if (!Begin("step " + lesson + words + fromHelp)) return;
             Head(Lessons.Title(lesson));
             _lines.Children.Add(Text(words, 13));
-            Foot("\u2039 Back to lessons", () => Stopped?.Invoke());
+            // the three on the card are one starter lesson to go back to; one asked for in Help stands on its own
+            Foot(fromHelp ? "Close" : "\u2039 Back to lesson", () => Stopped?.Invoke());
         }
 
         /// <summary>The end of a lesson that was asked for in Help.</summary>
@@ -107,6 +113,39 @@ namespace Wv2Overlay.Ui
             if (overlay.Top - Past - card.Height >= area.Top) return new Point(left, overlay.Top - Past - card.Height);
             double top = Math.Max(area.Top, Math.Min(overlay.Top, area.Bottom - card.Height));
             return new Point(overlay.Right + Past + card.Width <= area.Right ? overlay.Right + Past : Math.Max(area.Left, overlay.Left - Past - card.Width), top);
+        }
+
+        /// <summary>Where it stands while a menu lies over its place: the nearest spot clear of the menu, and its own place when there is none.</summary>
+        public static Point Aside(Rect card, Rect menu, Rect area)
+        {
+            if (!card.IntersectsWith(menu)) return card.Location;
+            const double gap = 12;
+            var spots = new[]
+            {
+                new Point(menu.Right + gap, card.Y), new Point(menu.Left - gap - card.Width, card.Y),
+                new Point(card.X, menu.Bottom + gap), new Point(card.X, menu.Top - gap - card.Height),
+            };
+            return spots.Where(p => area.Contains(new Rect(p, card.Size))).OrderBy(p => (p - card.Location).Length).DefaultIfEmpty(card.Location).First();
+        }
+
+        private Point? _at;
+
+        /// <summary>Puts it there; on the screen already, it glides there.</summary>
+        public void MoveTo(Point to)
+        {
+            if (IsVisible && _at == to) return;
+            var from = IsVisible && _at != null ? new Point(Left, Top) : to;
+            _at = to;
+            Slide(LeftProperty, from.X, to.X);
+            Slide(TopProperty, from.Y, to.Y);
+            if (!IsVisible) Show();
+        }
+
+        private void Slide(DependencyProperty what, double from, double to)
+        {
+            BeginAnimation(what, null);
+            SetValue(what, to);
+            if (from != to && Motion.On) BeginAnimation(what, new DoubleAnimation(from, to, Motion.Open) { EasingFunction = new CubicEase(), FillBehavior = FillBehavior.Stop });
         }
 
         /// <summary>False when this is on it already: a button under the pointer is then left as it is.</summary>
