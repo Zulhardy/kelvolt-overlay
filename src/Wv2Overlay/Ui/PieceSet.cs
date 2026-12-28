@@ -80,10 +80,25 @@ namespace Wv2Overlay.Ui
             get
             {
                 var windows = Windows;
+                if (_held is { IsShown: true } held && windows.Contains(held)) return held;
                 var at = windows[Math.Min(_custom.ActivePiece, windows.Count - 1)];
                 return at.IsShown ? at : windows.FirstOrDefault(w => w.IsShown) ?? Lead;
             }
         }
+
+        /// <summary>The first piece the user moved since this was last cleared: the lessons stay with it.</summary>
+        internal MainWindow? FirstMoved { get; set; }
+
+        private MainWindow? _held;
+
+        /// <summary>A lesson keeps the title bar and the settings button at one piece, wherever the pointer goes; null lets them follow it again.</summary>
+        internal MainWindow? Held
+        {
+            set { if (_held == value) return; _held = value; PlaceTitle(); }
+        }
+
+        /// <summary>The number and wrench of a piece, while it is on the screen.</summary>
+        internal NumberTab? TabOf(MainWindow piece) => piece.Piece < _numbers.Count && _numbers[piece.Piece].IsVisible ? _numbers[piece.Piece] : null;
 
         private bool OnTitle(Point px) => TitleShown && new Rect(Title!.PointToScreen(new Point()), Title.PointToScreen(new Point(Title.ActualWidth, Title.ActualHeight))).Contains(px);
 

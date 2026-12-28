@@ -32,6 +32,7 @@ namespace Wv2Overlay.Ui
         private void OfferLessons()
         {
             _learnt.Clear();
+            _window.Pieces.FirstMoved = null;      // from this deploy on
             (_offerWaits, _fromHelp) = (true, false);
             WatchLessons();
         }
@@ -91,6 +92,7 @@ namespace Wv2Overlay.Ui
             _card?.Close(); _card = null;
             _marked = Mark.None;
             GiveBack();
+            (_window.Pieces.Held, _window.Pieces.FirstMoved) = (null, null);
             if (!_lessonHolds) return;
             _lessonHolds = false;
             if (_editor == null && _menus.Current == null) LetGo();
@@ -134,6 +136,7 @@ namespace Wv2Overlay.Ui
                 if (!_window.IsVisible) { card.Hide(); GiveBack(); return; }
                 card.ShowOffer(_learnt);
             }
+            _window.Pieces.Held = _lesson != null ? Anchor : null;
             PlaceCard(card);
             if (mark != _marked) Reveal(mark);
             _marked = mark;
@@ -142,6 +145,9 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < _rings.Count; i++)
                 if (i < targets.Count) _rings[i].Mark(targets[i]); else _rings[i].Away();
         }
+
+        /// <summary>The overlay the lessons stand by: the one the user moved first, and the first one where none was moved.</summary>
+        private MainWindow Anchor => _window.Pieces.FirstMoved is { IsShown: true } moved && _window.Pieces.Windows.Contains(moved) ? moved : _window.Pieces.Lead;
 
         private LessonCard NewCard()
         {
@@ -175,7 +181,7 @@ namespace Wv2Overlay.Ui
                 Mark.Reading => new[] { FirstReading() },
                 Mark.ReadingLine => new[] { ReadingLine is { } line ? ScreenRect(line) : null },
                 Mark.ReadingMenu when reading != null => reading.Headings.Select(h => Seen(h, reading)).Append(ScreenRect(reading.DoneButton)),
-                Mark.SettingsButton => new[] { _window.Pieces.Numbers.FirstOrDefault() is { } tab ? ScreenRect(tab.Wrench) : null },
+                Mark.SettingsButton => new[] { _window.Pieces.TabOf(Anchor) is { } tab ? ScreenRect(tab.Wrench) : null },
                 Mark.ReadingsButton when overlay != null => new[] { Seen(overlay.ReadingsButton, overlay) },
                 Mark.GroupArrows when overlay != null => overlay.List.Arrows.Select(a => Seen(a, overlay)),
                 Mark.OpenGroup when overlay != null => new[] { overlay.List.OpenGroup is { } group ? Seen(group, overlay) : null },
@@ -194,7 +200,7 @@ namespace Wv2Overlay.Ui
 
         private Rect? FirstReading()
         {
-            var on = _window.Pieces.Lead;
+            var on = Anchor;
             foreach (var tile in _vm.Custom.AllTiles())
                 if (on.AreaOf(tile.Id) is { } area) { area.Offset(on.Left, on.Top); return area; }
             return null;
@@ -209,12 +215,12 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>
-        /// The card stands by the first overlay and nowhere else. Another overlay in its place makes way, and goes back when the card is closed;
+        /// The card stands by one overlay and nowhere else. Another overlay in its place makes way, and goes back when the card is closed;
         /// for a right-click menu the card itself steps aside until the menu is gone.
         /// </summary>
         private void PlaceCard(LessonCard card)
         {
-            var lead = _window.Pieces.Lead.ShownBounds;
+            var lead = Anchor.ShownBounds;
             if (!card.IsVisible) card.Show();      // to be measured; it has no place until then
             card.UpdateLayout();
             var size = new Size(card.ActualWidth, card.ActualHeight);
@@ -229,7 +235,7 @@ namespace Wv2Overlay.Ui
         private void MakeWay(Rect card)
         {
             if (_window.Pieces.IsDragging) return;
-            var lead = _window.Pieces.Lead;
+            var lead = Anchor;
             var shown = _window.Pieces.Windows.Where(w => w.IsShown).ToList();
             foreach (var other in shown.Where(w => w != lead && w.ShownBounds.IntersectsWith(card)))
             {

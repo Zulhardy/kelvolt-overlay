@@ -9,7 +9,7 @@
 - Help draws the buttons it speaks of.
 - **Reset lessons** on the card of the lessons.
 - **Show the starter lesson** in Help brings the card back.
-- The card stands by the first overlay; another overlay in its place makes way and goes back afterwards.
+- The card stands by the overlay you moved first (else the first overlay), and a lesson keeps the title bar there; another overlay in the card's place makes way and goes back afterwards.
 
 ### Changed
 - The Help topic **Change one reading** is now **Change how a reading looks**, as its lesson.
