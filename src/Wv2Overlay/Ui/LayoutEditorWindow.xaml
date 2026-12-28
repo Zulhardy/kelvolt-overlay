@@ -181,7 +181,7 @@
                             </DockPanel>
                         </ui:SettingLine>
                     </Border>
-                    <TextBlock Text="See-through" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Opacity" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <ui:SettingLine x:Name="PanelLine" Icon="{x:Static ui:IconArt.Drop}">
@@ -546,7 +546,7 @@
                                                 <TextBlock Text="Hide again after"/>
                                                 <ui:InfoTip Of="{Binding ElementName=PeekSlider}"/>
                                             </StackPanel>
-                                            <TextBlock Text="The countdown when you click the corner bell. It waits while your mouse is on the overlay" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Secondary}"/>
+                                            <TextBlock Text="The countdown when you click the corner bell. It waits while your cursor is on the overlay" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
@@ -606,14 +606,14 @@
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <ui:SettingLine Icon="{x:Static ui:IconArt.List}">
-                                <ui:SwitchBox x:Name="HideHeaderBox" x:FieldModifier="public" AutomationProperties.Name="Hide it until I point at the overlay" Style="{StaticResource Switch}" Click="OnHideHeader"
-                                              ToolTip="The title bar (name, close, settings, lock) fades away and takes no room. Rest the pointer on the overlay to bring it back; until then clicks go to the game.">
+                                <ui:SwitchBox x:Name="HideHeaderBox" x:FieldModifier="public" AutomationProperties.Name="Hide it until I mouse over the overlay" Style="{StaticResource Switch}" Click="OnHideHeader"
+                                              ToolTip="The title bar (name, close, settings, lock) fades away and takes no room. Rest the cursor on the overlay to bring it back; until then clicks go to the game.">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Hide it until I point at the overlay"/>
+                                            <TextBlock Text="Hide it until I mouse over the overlay"/>
                                             <ui:InfoTip Of="{Binding ElementName=HideHeaderBox}"/>
                                         </StackPanel>
-                                        <TextBlock Text="Rest the pointer on it to bring the buttons back" FontSize="12" Foreground="{DynamicResource Secondary}"/>
+                                        <TextBlock Text="Rest the cursor on it to bring the buttons back" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                                     </StackPanel>
                                 </ui:SwitchBox>
                             </ui:SettingLine>

@@ -60,7 +60,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>The button as it looks while it is lit, to show in a menu which one to click. The only overlay has just the wrench.</summary>
-        public static Border Picture(int number, bool several)
+        public static Border Picture(int number, bool several, bool lit = true)
         {
             var whole = new Grid();
             if (several)
@@ -76,10 +76,15 @@ namespace Wv2Overlay.Ui
                 whole.Children.Add(Sized(large, 21));
             }
             var button = Button(whole);
-            button.Background = button.BorderBrush = Blue;
+            if (lit) button.Background = button.BorderBrush = Blue;
+            else foreach (var art in Arts(whole)) art.Stroke = Brushes.White;
             AutomationProperties.SetName(button, several ? $"The settings button of overlay {number}" : "The settings button of the overlay");
             return button;
         }
+
+        /// <summary>The wrench drawings in a picture of the button.</summary>
+        private static System.Collections.Generic.IEnumerable<System.Windows.Shapes.Path> Arts(DependencyObject part) =>
+            part is System.Windows.Shapes.Path art ? new[] { art } : System.Linq.Enumerable.SelectMany(System.Linq.Enumerable.OfType<DependencyObject>(LogicalTreeHelper.GetChildren(part)), Arts);
 
         private static System.Windows.Shapes.Path Art(Geometry art, double thickness) =>
             new() { Data = art, Stroke = Brushes.White, StrokeThickness = thickness, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };

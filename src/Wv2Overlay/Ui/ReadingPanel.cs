@@ -176,7 +176,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The heading over the alarm, which says whose it is; null for a reading that has none.</summary>
         public TextBlock? AlarmHeading { get; private set; }
 
-        public TextBlock ThroughTitle { get; } = Section("See-through");
+        public TextBlock ThroughTitle { get; } = Section("Opacity");
 
         private readonly System.Collections.Generic.List<FrameworkElement> _headings = new();
 

@@ -78,7 +78,7 @@
                     <Path Data="M0,0 L0,17 L4.5,13 L7.5,19 L10.5,17.5 L7.5,12 L13,12 Z" Fill="White" Stroke="Black" StrokeThickness="1"/>
                 </Canvas>
             </Canvas>
-            <TextBlock x:Name="First" Text="1. Rest the pointer on it." FontSize="13" FontWeight="SemiBold" Foreground="White"/>
+            <TextBlock x:Name="First" Text="1. Rest the cursor on it." FontSize="13" FontWeight="SemiBold" Foreground="White"/>
             <TextBlock x:Name="Second" Text="2. A bar appears." FontSize="13" FontWeight="SemiBold" Foreground="White"/>
             <TextBlock x:Name="Third" Text="3. Drag the bar. Its settings button edits it." FontSize="13" FontWeight="SemiBold" Foreground="White"/>
         </StackPanel>

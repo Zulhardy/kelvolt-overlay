@@ -26,9 +26,9 @@ The pictures show example readings.
 
 ### The title bar
 
-The title bar stands beside the overlay and stays the same size, however small the overlay is. It fades away by itself and does not catch clicks in a game. Rest the pointer on the overlay
+The title bar stands beside the overlay and stays the same size, however small the overlay is. It fades away by itself and does not catch clicks in a game. Rest the cursor on the overlay
 for half a second, without moving it or pressing a button, to bring it back. To keep it in sight, switch off
-**Hide it until I point at the overlay** in the **Controls** menu in Settings. This is one setting for every overlay.
+**Hide it until I mouse over the overlay** in the **Controls** menu in Settings. This is one setting for every overlay.
 
 Drag **Move** at its left end to move the overlay. It is there whenever the overlay is unlocked or its menu is open.
 
@@ -79,7 +79,7 @@ Right-click the overlay and choose **Settings**, or click the gear. The **Overla
 - **+ Create**, under the list, asks for a name and starts an empty layout.
 - Below it is the **board**: four squares, one for each overlay the layout can have, each with a small picture of it. Click a square to open its menu beside the board. A **+** starts another overlay.
 - While the layout has no readings, **Start from a ready-made one** offers **Pins only**, **Gamer Top Bar**, **Gamer Left Grid**, **Gamer Right Grid** and **Gamer 3 Overlays**.
-- **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, and a small moving picture shows how to move it: rest the pointer on it while two sparks close in, a bar appears, drag the bar. **Reset** beside it empties the board, after asking; **Undo** brings it back.
+- **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, and a small moving picture shows how to move it: rest the cursor on it while two sparks close in, a bar appears, drag the bar. **Reset** beside it empties the board, after asking; **Undo** brings it back.
 
 ![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](../images/overlay-custom.png)
 
@@ -119,7 +119,7 @@ To take a reading off a layout with the keyboard, click the overlay's settings b
 
 ## Choosing readings
 
-Point at the overlay, click the overlay's settings button and then **Readings**. Or right-click the overlay or the tray icon and choose
+Mouse over the overlay, click the overlay's settings button and then **Readings**. Or right-click the overlay or the tray icon and choose
 **Readings…**, which opens the same menu with the list already open.
 
 ![The menu beside the overlay with Readings open: the readings that are on at the top, the others in categories below](../images/readings-menu.png)
@@ -140,7 +140,7 @@ Click a reading while the menu of its overlay is open, right-click it at any tim
 
 - **Look:** size, design, sides and colour.
 - **Alarm:** the [alarm](#alarm) switch, and the Warning and Critical limits. **All alarm settings** beside it opens the **Alerts** menu in Settings.
-- **See-through:** the opacity of the tile. **Use for all** gives it to every tile in the same overlay. That of the overlay is in the menu of the overlay.
+- **Opacity:** how solid the tile is. **Use for all** gives it to every tile in the same overlay. That of the overlay is in the menu of the overlay.
 
 The six pins count as one tile. **Swap sides**, under **Look**, puts the picture on the other side of the words; it is grey while they are not beside each other. To remove a tile, click **Remove** in its menu or switch it off under **Readings**.
 
@@ -309,7 +309,7 @@ Alert mode keeps the overlay hidden until a watched reading reaches its Warning 
 - **Keep showing for** (1 to 60 seconds, 5 at the start) is how long the alert stays once the reading is back to normal.
 
 **To peek while it waits,** click the small bell in the corner of the screen. The overlay shows for 5 seconds, counted down in the bell; **Hide again after**, under **Timing**, changes that.
-It does not count while your mouse is on the overlay, and starts 3 seconds after the mouse has left. The show/hide hotkey keeps the overlay up.
+It does not count while your cursor is on the overlay, and starts 3 seconds after the cursor has left. The show/hide hotkey keeps the overlay up.
 
 ### Alarm sound
 

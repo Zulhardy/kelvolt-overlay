@@ -1,5 +1,9 @@
 # Bug fixes
 
+## 2026-12-28 — Sound picture in Help: heading cut in half
+
+- Seen in hand testing of the new pictures, never released. Zoomed in on **Volume**, the "Alarms and alerts" heading was half out of the picture. It is now left out of the close-up.
+
 ## 2026-12-28 — Crash when the card of the lessons opened
 
 - KelVolt closed as soon as the card opened (found in hand testing, never released). The new glide started from the place of a window not yet shown, which is no number. The hidden test desktop has animations off, so the tests passed; one now turns them on.

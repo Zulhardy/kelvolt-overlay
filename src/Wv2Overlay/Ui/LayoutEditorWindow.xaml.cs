@@ -513,7 +513,7 @@ namespace Wv2Overlay.Ui
         private void SyncHelpTimes()
         {
             var alerts = _overlay?.Alerts ?? new Settings.AlertSettings();
-            PageHelp.SetTimes(new HelpTimes(_options?.CloseWaitSeconds ?? Settings.OverlaySettings.DefaultCloseWait, alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds));
+            PageHelp.SetTimes(new HelpTimes(_options?.CloseWaitSeconds ?? Settings.OverlaySettings.DefaultCloseWait, alerts.DelaySeconds, alerts.StaySeconds, alerts.PeekSeconds, alerts.SharedAlarm.Wait));
         }
 
         private void OnAlertMode(object sender, RoutedEventArgs e) => _overlay!.Alerts = _overlay.Alerts with { On = AlertBox.IsChecked == true };
@@ -841,8 +841,8 @@ namespace Wv2Overlay.Ui
             else box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         }
 
-        /// <summary>The ready-made layouts as small screens: what is drawn is where their overlays go.</summary>
-        private void AddStartButtons()
+        /// <summary>A ready-made layout as a small screen, with its name: what is drawn is where its overlays go.</summary>
+        internal static StackPanel StartPicture(int i)
         {
             var parts = new (double X, double Y, int Across, int Down, double W, double H)[][]
             {
@@ -853,22 +853,30 @@ namespace Wv2Overlay.Ui
                 new[] { (19.0, 1.0, 3, 1, 10.0, 6.0), (1.0, 11.0, 1, 3, 10.0, 6.0), (59.0, 11.0, 1, 3, 10.0, 6.0) },
             };
             string[] colours = { "#0FA0D8", "#7E4AC8", "#26A69A", "#EF6C00", "#2ECC71", "#5C9DED" };
+            var start = StartLayout.All[i];
+            var screen = new Canvas { Width = 70, Height = 42 };
+            int colour = 0;
+            foreach (var (x, y, across, down, w, h) in parts[i])
+                for (int row = 0; row < down; row++)
+                    for (int column = 0; column < across; column++)
+                    {
+                        var tile = new System.Windows.Shapes.Rectangle { Width = w, Height = h, RadiusX = 1, RadiusY = 1, Fill = FaultViewModel.Frozen(colours[colour++ % colours.Length]) };
+                        Canvas.SetLeft(tile, x + column * (w + 1.5)); Canvas.SetTop(tile, y + row * (h + 1.5));
+                        screen.Children.Add(tile);
+                    }
+            var picture = new StackPanel();
+            picture.Children.Add(new Border { Width = 74, Height = 46, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent, Background = FaultViewModel.Frozen("#0B131B"), Child = screen });      // a sample of the overlay, dark as it is
+            picture.Children.Add(new TextBlock { Text = start.Name, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
+return picture;
+        }
+
+        /// <summary>The ready-made layouts as small screens: what is drawn is where their overlays go.</summary>
+        private void AddStartButtons()
+        {
             for (int i = 0; i < StartLayout.All.Count; i++)
             {
                 var start = StartLayout.All[i];
-                var screen = new Canvas { Width = 70, Height = 42 };
-                int colour = 0;
-                foreach (var (x, y, across, down, w, h) in parts[i])
-                    for (int row = 0; row < down; row++)
-                        for (int column = 0; column < across; column++)
-                        {
-                            var tile = new System.Windows.Shapes.Rectangle { Width = w, Height = h, RadiusX = 1, RadiusY = 1, Fill = FaultViewModel.Frozen(colours[colour++ % colours.Length]) };
-                            Canvas.SetLeft(tile, x + column * (w + 1.5)); Canvas.SetTop(tile, y + row * (h + 1.5));
-                            screen.Children.Add(tile);
-                        }
-                var picture = new StackPanel();
-                picture.Children.Add(new Border { Width = 74, Height = 46, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent, Background = FaultViewModel.Frozen("#0B131B"), Child = screen });      // a sample of the overlay, dark as it is
-                picture.Children.Add(new TextBlock { Text = start.Name, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
+                var picture = StartPicture(i);
                 var button = new Button { Content = picture, Style = (Style)FindResource("Picture"), Padding = new Thickness(2, 7, 2, 7), Margin = new Thickness(3, 0, 3, 0) };
                 System.Windows.Automation.AutomationProperties.SetName(button, start.Name);
                 button.Click += (_, __) =>
