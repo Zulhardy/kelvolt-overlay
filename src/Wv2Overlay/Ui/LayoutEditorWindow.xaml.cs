@@ -707,6 +707,7 @@ namespace Wv2Overlay.Ui
         {
             _syncing = true;
             SyncList();
+            GameChoice.Show(_vm);
             bool preset = _vm.Preset != null;
             RenameButton.IsEnabled = !preset;
             RenameButton.ToolTip = preset ? "Presets keep their names. Duplicate this one to name your own." : null;

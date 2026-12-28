@@ -140,6 +140,7 @@
                             </Grid>
                         </Grid>
                     </Border>
+                    <ui:GameChoiceView x:Name="GameChoice" x:FieldModifier="public" Visibility="Collapsed" Margin="0,4,0,0"/>
                     <Button x:Name="CreateButton" x:FieldModifier="public" Content="+ Create" HorizontalAlignment="Left" Margin="0,8,0,4" Click="OnCreate"/>
                     <ui:BoardView x:Name="Board" x:FieldModifier="public">
                         <Border x:Name="ReadyCard" Style="{StaticResource CardBox}">
