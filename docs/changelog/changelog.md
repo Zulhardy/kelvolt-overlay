@@ -4,6 +4,7 @@
 
 ### Changed
 - The moving pictures under **How to** show the app's own title bar, settings button and menus, in place of drawn look-alikes.
+- The user guide, the alerts and reading settings (tips and screen reader names) and one caption say "Warning value" and "Mouse over", as Help does.
 - "Rest the pointer" is now "Rest the cursor" in Help, the title bar setting and the Move tutorial, and the countdown setting and user guide say "cursor" too.
 - Help uses one name for each thing: "Warning value", "the KelVolt icon in the system tray", "Alarms and alerts" on its button, and matching captions and titles ("FPS shows no number", "Hear a sound when alarms go off").
 - The "See-through" heading in Appearance and in the menu of a reading is now "Opacity".

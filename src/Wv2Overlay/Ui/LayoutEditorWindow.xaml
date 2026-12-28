@@ -511,7 +511,7 @@
                                     <DockPanel>
                                         <TextBlock DockPanel.Dock="Right" Style="{StaticResource SliderValue}" Width="78" Text="{Binding Value, ElementName=DelaySlider, Converter={StaticResource Seconds}}"/>
                                         <Slider x:Name="DelaySlider" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource ThinSlider}" Minimum="0" Maximum="60" Value="0"
-                                                TickFrequency="1" SmallChange="1" LargeChange="5" IsSnapToTickEnabled="True" ValueChanged="OnAlertDelay" ToolTip="How long a reading must stay past its Warning number before the alert appears. 0 shows it right away."/>
+                                                TickFrequency="1" SmallChange="1" LargeChange="5" IsSnapToTickEnabled="True" ValueChanged="OnAlertDelay" ToolTip="How long a reading must stay past its Warning value before the alert appears. 0 shows it right away."/>
                                         <StackPanel VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="Wait before showing"/>

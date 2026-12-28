@@ -344,7 +344,7 @@ namespace Wv2Overlay.Ui
                 Zoom(menu, () => Below<TextBox>(options) ?? (FrameworkElement)options, 1.3, 0.5);
             }
             Then();
-            return frame == 1 ? "New colour" : "Yellow from this number";
+            return frame == 1 ? "New colour" : "Yellow from this value";
         }
 
         private string Bar(int frame)
