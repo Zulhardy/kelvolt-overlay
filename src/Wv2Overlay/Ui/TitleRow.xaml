@@ -171,8 +171,8 @@
                         <Setter Property="ToolTip" Value="Hide the overlay (it becomes a small eye at the top-left of the screen)"/>
                     </Style>
                 </Border.Style>
-                <TextBlock Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=17}"/>
+                <TextBlock Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Foreground="#FFFFFF" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=20}"/>
             </ui:IconButton>
             <ui:IconButton x:Name="LockIcon" AutomationProperties.Name="Lock or unlock the overlay" VerticalAlignment="Center" Cursor="Hand"
                     Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
@@ -189,8 +189,8 @@
                     </Style>
                 </Border.Style>
                 <Grid>
-                    <TextBlock Text="&#xE785;" FontFamily="Segoe MDL2 Assets" Foreground="#4AA3FF" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=16}">
+                    <TextBlock Text="&#xE785;" FontFamily="Segoe MDL2 Assets" Foreground="#4CC2FF" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=19}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Style.Triggers>

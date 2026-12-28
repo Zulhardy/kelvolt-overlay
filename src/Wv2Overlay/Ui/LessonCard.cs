@@ -53,10 +53,10 @@ namespace Wv2Overlay.Ui
 
         public void ShowOffer(IReadOnlyCollection<Lesson> learnt)
         {
-            bool all = learnt.Count == Enum.GetValues<Lesson>().Length;
+            bool all = Lessons.Starter.All(learnt.Contains);
             if (!Begin("offer " + string.Join(",", learnt.OrderBy(l => l)))) return;
             Head(all ? "That is all. Enjoy!" : "Three things worth knowing");
-            foreach (var lesson in Enum.GetValues<Lesson>())
+            foreach (var lesson in Lessons.Starter)
             {
                 var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
                 if (!learnt.Contains(lesson))
@@ -72,7 +72,7 @@ namespace Wv2Overlay.Ui
             }
             var foot = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
             foot.Children.Add(Add(all ? "Close" : "Not now", null, () => Dismissed?.Invoke()));
-            if (learnt.Count > 0)
+            if (Lessons.Starter.Any(learnt.Contains))
             {
                 var reset = Add("Reset lessons", null, () => ResetWanted?.Invoke());
                 reset.Margin = new Thickness(8, 0, 0, 0);

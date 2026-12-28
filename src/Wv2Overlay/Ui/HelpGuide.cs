@@ -94,7 +94,7 @@ namespace Wv2Overlay.Ui
                     "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
                     "Under the reading's alarm, such as **GPU Core Temp Alarm**, switch on the **Alarm** switch. Past its Warning number the tile, or the number on a bar or in text, pulses in yellow, and past Critical in red and twice as fast.",
                     "Click **Timing** to change how long it waits, pulses and rests. The round arrow {i:reset} beside it uses the global setting again.",
-                }, "The **Alarms and alerts** menu has the times for every reading, and **All on** and **All off**. The pins have their alarm on from the start. While it rests, it keeps its colour until the reading is back to normal. With **On-screen alerts** on, the readings it watches pulse instead.", SettingsPage.Alerts, Words: "alarm warning blink flash hot yellow red"),
+                }, "The **Alarms and alerts** menu has the times for every reading, and **All on** and **All off**. The pins have their alarm on from the start. While it rests, it keeps its colour until the reading is back to normal. With **On-screen alerts** on, the readings it watches pulse instead.", SettingsPage.Alerts, Words: "alarm warning blink flash hot yellow red", Lesson: Lesson.SetAlarm),
                 new HelpTopic("Hear a sound when something is too high", new[]
                 {
                     "Open the **Alarms and alerts** menu.",

@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Wv2Overlay.Display;
 
 namespace Wv2Overlay.Ui
 {
@@ -78,6 +79,7 @@ namespace Wv2Overlay.Ui
         private void StopLesson()
         {
             if (_locked) SetLocked(false);      // not left locked halfway through
+            if (_lesson?.TriedAlerts == true && _vm.Alerts.On) ToggleAlerts();      // nor with alerts it only tried
             if (_fromHelp) { EndLessons(); return; }
             (_lesson, _marked) = (null, Mark.None);
             LessonTick();
@@ -137,6 +139,7 @@ namespace Wv2Overlay.Ui
                 card.ShowOffer(_learnt);
             }
             _window.Pieces.Held = _lesson != null ? Anchor : null;
+            if (mark == Mark.AlertsOff && _lessonHolds) { _lessonHolds = false; LetGo(); }      // nothing holds it up while the alerts are tried
             PlaceCard(card);
             if (mark != _marked) Reveal(mark);
             _marked = mark;
@@ -163,12 +166,19 @@ namespace Wv2Overlay.Ui
 
         private LessonScene Scene(Lesson lesson) => new LessonScene(_locked, _window.Pieces.TitleShown, ReadingLine?.Text, _menus.Reading?.AlarmHeading?.Text,
             _menus.Reading != null, _menus.Overlay != null, _menus.Overlay?.ShowsReadings == true, _menus.Overlay?.List.OpenGroup != null,
-            _vm.Custom.AllTiles().Select(t => t.Id).ToList());
+            _vm.Custom.AllTiles().Select(t => t.Id).ToList())
+        {
+            AlarmOn = _menus.Reading?.Options?.AlarmTick.IsChecked == true,
+            Limit = _menus.Reading is { } open && _vm.HasLimit(open.Id),
+            Alerts = _vm.Alerts.On,
+        };
 
         /// <summary>A step starts: what it marks is scrolled into sight.</summary>
         private void Reveal(Mark mark)
         {
             if (mark == Mark.GroupArrows) _menus.Overlay?.List.Arrows.LastOrDefault()?.BringIntoView();
+            if (mark == Mark.AlarmSwitch) _menus.Reading?.Options?.AlarmTick.BringIntoView();
+            if (mark == Mark.AlarmLimits) _menus.Reading?.Options?.LimitBox(BoxLevel.Critical).BringIntoView();
         }
 
         private IEnumerable<Rect> Targets(Mark mark)
@@ -182,6 +192,11 @@ namespace Wv2Overlay.Ui
                 Mark.Reading => new[] { FirstReading() },
                 Mark.ReadingLine => new[] { ReadingLine is { } line ? ScreenRect(line) : null },
                 Mark.ReadingMenu when reading != null => reading.Headings.Select(h => Seen(h, reading)).Append(ScreenRect(reading.DoneButton)),
+                Mark.AlarmSwitch when reading?.Options is { } options => new[] { Seen(options.AlarmTick, reading) },
+                Mark.AlarmLimits when reading?.Options is { } options => new[] { BoxLevel.Warning, BoxLevel.Critical }
+                    .Select(level => Seen((FrameworkElement)options.LimitBox(level).Parent, reading)).Append(ScreenRect(reading.DoneButton)),
+                Mark.Bell => new[] { TitleBell() },
+                Mark.AlertsOff => new[] { TitleBell() ?? (_alertMark.IsVisible ? PlaceOf(_alertMark) : (Rect?)null) },
                 Mark.SettingsButton => new[] { _window.Pieces.TabOf(Anchor) is { } tab ? ScreenRect(tab.Wrench) : null },
                 Mark.ReadingsButton when overlay != null => new[] { Seen(overlay.ReadingsButton, overlay) },
                 Mark.GroupArrows when overlay != null => overlay.List.Arrows.Select(a => Seen(a, overlay)),
@@ -199,10 +214,14 @@ namespace Wv2Overlay.Ui
             return rect.IsEmpty || rect.Height < 8 ? null : rect;
         }
 
+        private Rect? TitleBell() => _window.Pieces.TitleShown ? ScreenRect(_window.Pieces.Title!.Row.AlertIcon) : null;
+
         private Rect? FirstReading()
         {
             var on = Anchor;
-            foreach (var tile in _vm.Custom.AllTiles())
+            // the alarm lesson points at one that has something to go off at
+            var tiles = _vm.Custom.AllTiles().OrderByDescending(t => _lesson?.Lesson == Lesson.SetAlarm && _vm.HasLimit(t.Id));
+            foreach (var tile in tiles)
                 if (on.AreaOf(tile.Id) is { } area) { area.Offset(on.Left, on.Top); return area; }
             return null;
         }
