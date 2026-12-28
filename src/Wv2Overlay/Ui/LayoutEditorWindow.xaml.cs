@@ -744,27 +744,23 @@ namespace Wv2Overlay.Ui
                 LayoutList.Items.Clear();
                 foreach (var name in _listed)
                 {
-                    var row = new ListBoxItem { Content = new Grid { Children = { new DockPanel { Children = { new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) } } } } } };
-                    System.Windows.Automation.AutomationProperties.SetName(row, name);
-                    LayoutList.Items.Add(row);
+                    LayoutList.Items.Add(GameRow(name));
                 }
             }
             else
                 for (int i = 0; i < names.Count; i++)      // renamed: the row stays, so a click already on its way to it still lands
                 {
                     if (_listed[i] == names[i]) continue;
-                    var row = (ListBoxItem)LayoutList.Items[i];
-                    ((DockPanel)((Grid)row.Content).Children[0]).Children.OfType<TextBlock>().Single().Text = _listed[i] = names[i];
-                    System.Windows.Automation.AutomationProperties.SetName(row, names[i]);
+                    NameOf((ListBoxItem)LayoutList.Items[i]).Text = _listed[i] = names[i];
                 }
+            SyncGames();
             LayoutList.SelectedIndex = _vm.ActiveIndex;
             var loaded = (Grid)((ListBoxItem)LayoutList.Items[_vm.ActiveIndex]).Content;
             if (LayoutActions.Parent == loaded.Children[0]) return;
             EndRename(keep: false);
             TakeRowParts();
             _line = (DockPanel)loaded.Children[0];
-            DockPanel.SetDock(LayoutActions, Dock.Right);
-            _line.Children.Insert(0, LayoutActions);
+            _line.Children.Add(LayoutActions);      // last, so it has what the words leave, and wraps there
             loaded.Children.Add(RenameLine);
             if (hadFocus) Dispatcher.BeginInvoke(new Action(() => focused!.Focus()), System.Windows.Threading.DispatcherPriority.Input);
         }

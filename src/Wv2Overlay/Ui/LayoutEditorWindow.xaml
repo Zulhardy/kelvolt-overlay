@@ -122,12 +122,15 @@
                             </ListBox>
                             <!-- held here until they are moved into the row of the loaded layout -->
                             <Grid x:Name="RowParts" Visibility="Collapsed">
-                                <StackPanel x:Name="LayoutActions" Orientation="Horizontal" VerticalAlignment="Center" KeyDown="OnRowKey">
-                                    <Button x:Name="RenameButton" Content="Rename" Click="OnRename" ToolTipService.ShowOnDisabled="True"/>
-                                    <Button x:Name="DuplicateButton" Content="Duplicate" Click="OnDuplicate" Margin="6,0,0,0"/>
-                                    <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="6,0,0,0"/>
-                                    <ui:ResetButton x:Name="RestoreButton" Words="Restore preset" Click="OnRestore" Margin="6,0,0,0" ToolTip="Put this preset back as it came with the app"/>
-                                </StackPanel>
+                                <WrapPanel x:Name="LayoutActions" HorizontalAlignment="Right" VerticalAlignment="Center" KeyDown="OnRowKey">
+                                    <Button x:Name="GameButton" x:FieldModifier="public" Content="Game &#x25BE;" Margin="0,2" Click="OnGame" ToolTip="Give this overlay a game of its own"/>
+                                    <Button x:Name="EverydayButton" x:FieldModifier="public" Content="Make everyday" Click="OnEveryday" Margin="6,2,0,2" Visibility="Collapsed"
+                                            ToolTip="Make this the overlay you see when no game is on"/>
+                                    <Button x:Name="RenameButton" Margin="6,2,0,2" Content="Rename" Click="OnRename" ToolTipService.ShowOnDisabled="True"/>
+                                    <Button x:Name="DuplicateButton" Content="Duplicate" Click="OnDuplicate" Margin="6,2,0,2"/>
+                                    <Button x:Name="DeleteButton" Content="Delete" Click="OnDelete" Margin="6,2,0,2"/>
+                                    <ui:ResetButton x:Name="RestoreButton" Words="Restore preset" Click="OnRestore" Margin="6,2,0,2" ToolTip="Put this preset back as it came with the app"/>
+                                </WrapPanel>
                                 <DockPanel x:Name="RenameLine" Visibility="Collapsed" KeyDown="OnRowKey">
                                     <Button x:Name="RenameOk" DockPanel.Dock="Right" Content="OK" Click="OnNameCommit" Margin="8,0,0,0"/>
                                     <TextBox x:Name="NameBox" DockPanel.Dock="Right" Width="230" MaxLength="24" LostFocus="OnNameCommit" KeyDown="OnNameKey"

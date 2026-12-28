@@ -593,6 +593,7 @@ namespace Wv2Overlay.Ui
             editor.RemoveOverlay = RemoveOverlay;
             editor.Startup = Startup;
             editor.SetUpFps = SetUpFps;
+            editor.RunningGames = () => _programs?.WithWindows() ?? Array.Empty<Settings.GameTie>();
             editor.MiddleSpot = size => Middle(PlaceOfEditor(editor), size);
             bool deploy = false;
             editor.DeployWanted += () => deploy = true;
