@@ -17,6 +17,8 @@
                 <TextBlock x:Name="SearchHint" Text="Search, for example: lock, FPS, colour" Foreground="{DynamicResource Secondary}" Margin="12,0,0,0"
                            VerticalAlignment="Center" IsHitTestVisible="False"/>
             </Grid>
+            <Button x:Name="StarterButton" x:FieldModifier="public" Content="Show the starter lesson" HorizontalAlignment="Left" Margin="0,6,0,2" Padding="14,5"
+                    ToolTip="Closes this window and brings back the card with the three things worth knowing" Click="OnStarter"/>
             <StackPanel x:Name="Host"/>
             <TextBlock x:Name="NothingText" x:FieldModifier="public" Text="Nothing found for that." Foreground="{DynamicResource Secondary}" Margin="2,12,0,12" Visibility="Collapsed"/>
         </StackPanel>

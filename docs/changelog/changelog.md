@@ -8,6 +8,7 @@
 - A lesson rings what its words name, with a ring that zooms in again and again, names the line to choose, keeps the title bar in sight and has **Back to lesson** (only **Close** when started from Help). The card glides aside for a right-click menu.
 - Help draws the buttons it speaks of.
 - **Reset lessons** on the card of the lessons.
+- **Show the starter lesson** in Help brings the card back.
 - The card stands by the first overlay; another overlay in its place makes way and goes back afterwards.
 
 ### Changed

@@ -593,6 +593,7 @@ namespace Wv2Overlay.Ui
             };
             editor.ReadingsWanted += OpenReadings;
             editor.LessonWanted += lesson => editor.Dispatcher.BeginInvoke(() => StartLesson(lesson, fromHelp: true));      // once the click is over
+            editor.StarterWanted += () => editor.Dispatcher.BeginInvoke(ShowStarter);
             editor.Sources.ChooseHotSpot = SetHotSpot;
             editor.Sources.UndoFpsSetup = UndoFpsSetup;
             PlaceEditor();

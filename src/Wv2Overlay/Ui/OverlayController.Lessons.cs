@@ -40,11 +40,8 @@ namespace Wv2Overlay.Ui
         {
             if (fromHelp)
             {
-                _editor?.Close();
-                if (_editor != null) return;      // it asked about unsaved changes and was kept open
+                if (!LeaveHelp()) return;
                 _fromHelp = true;
-                _menus.Close();
-                if (!_window.IsVisible || _vm.Alerts.On) { KeepShown(); _lessonHolds = true; }
             }
             _offerWaits = false;
             if (lesson != Lesson.Lock && _locked) SetLocked(false);      // a locked overlay takes no click
@@ -52,6 +49,29 @@ namespace Wv2Overlay.Ui
             WatchLessons();
             LessonTick();
         }
+
+        /// <summary>Asked for in Help: the card of the three comes back, none of them ticked.</summary>
+        internal void ShowStarter()
+        {
+            if (!LeaveHelp()) return;
+            EndRun();
+            if (_locked) SetLocked(false);      // the card is put away while the game is on
+            OfferLessons();
+            LessonTick();
+        }
+
+        /// <summary>Closes the window and has the overlay on the screen; false when the window stayed open.</summary>
+        private bool LeaveHelp()
+        {
+            _editor?.Close();
+            if (_editor != null) return false;      // it asked about unsaved changes and was kept open
+            _menus.Close();
+            if (!_window.IsVisible || _vm.Alerts.On) { KeepShown(); _lessonHolds = true; }
+            return true;
+        }
+
+        /// <summary>No lesson is under way any more.</summary>
+        private void EndRun() => (_lesson, _marked) = (null, Mark.None);
 
         /// <summary>Back to the card of the three; a lesson asked for in Help is just closed.</summary>
         private void StopLesson()

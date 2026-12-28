@@ -45,6 +45,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Show me was clicked on a topic that has a lesson.</summary>
         public event Action<Lesson>? LessonWanted;
 
+        /// <summary>The card of the three starter lessons was asked for again.</summary>
+        public event Action? StarterWanted;
+
         /// <summary>The topics to pick from now, as buttons whose Tag is the topic.</summary>
         public IReadOnlyList<ButtonBase> Shown => _shown;
 
@@ -209,6 +212,8 @@ namespace Wv2Overlay.Ui
             if (Playing) Advance();      // something happens at once
             SetTimer();
         }
+
+        private void OnStarter(object sender, RoutedEventArgs e) => StarterWanted?.Invoke();
 
         private void OnShowMe(object sender, RoutedEventArgs e)
         {
