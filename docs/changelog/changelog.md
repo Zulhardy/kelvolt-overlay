@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28 — Clearer reading names
+
+### Changed
+- New names: **12VHPWR Pins**, **Pin Imbalance**, **Max Pin Current**, **GPU Memory Clock**, **GPU Memory Temp**, **GPU Hotspot Temp**, **GPU Memory Used**, **GPU Fan Speed**, **RAM Usage**, **RAM Clock**, **1% Low FPS** and **0.1% Low FPS**. Names you gave yourself stay.
+- A new order of the readings in the lists under **Readings**. Your overlays stay as they are.
+- A tile too small for a full name shows the short one, such as **Hot Spot** or **RAM**; on **Max Pin Current** it still says which pin.
+
 ## 2026-12-28 — An overlay for each game
 
 ### Added

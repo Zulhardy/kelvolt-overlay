@@ -69,7 +69,7 @@ For the version you can download now:
 For the next version:
 
 - [User guide](docs/guide/user-guide.md): layouts, separate overlays, designs, alerts and hotkeys
-- [Readings and supported cards](docs/guide/readings-and-cards.md): what works with your hardware, and how to get Hot Spot Temp
+- [Readings and supported cards](docs/guide/readings-and-cards.md): what works with your hardware, and how to get GPU Hotspot Temp
 - [Technical notes](docs/guide/technical-notes.md): how to build it, how it reads the device, known limits
 - [Changelog](docs/changelog/changelog.md): every change, old and new
 

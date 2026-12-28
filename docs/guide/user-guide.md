@@ -274,10 +274,10 @@ That is 19. The twentieth depends on the reading:
 | Reading | Design | What it shows |
 |---|---|---|
 | Temperatures | Thermometer | A tube with a bulb |
-| GPU Load, CPU Load, GPU RAM Used, System RAM Used | Blocks | A wall of blocks that fills up |
+| GPU Load, CPU Load, GPU Memory Used, RAM Usage | Blocks | A wall of blocks that fills up |
 | Average Voltage | 12 V gauge | How far the voltage is from 12 V |
 | Total Current, Highest Pin, Total Power, GPU Power | Cable | A cable with the current running through it |
-| GPU Clock, GPU RAM Clock, CPU Clock | Square wave | A clock signal with its waves closer together as the clock rises |
+| GPU Clock, GPU Memory Clock, CPU Clock | Square wave | A clock signal with its waves closer together as the clock rises |
 | FPS, 1% low, 0.1% low | FPS bars | FPS now, 1% low and 0.1% low side by side |
 | Frame Time | Frame bars | The same three, in milliseconds |
 
@@ -289,13 +289,13 @@ The cable and the square wave move while **Flowing graphs** is on.
 
 ![Medium tiles: a ring, a graph, a thermometer, blocks, a needle, lowest and highest, the six pins as rings, and a graph behind the FPS](../images/overlay-designs.png)
 
-![Large tiles: the six pins, a temperature graph, a power graph, the scales of Imbalance and the three fans of a card](../images/overlay-graphs.png)
+![Large tiles: the six pins, a temperature graph, a power graph, the scales of Pin Imbalance and the three fans of a card](../images/overlay-graphs.png)
 
 Three readings have designs of their own, which come first:
 
 - **Pins:** **Six tiles** is a tile for each pin that fills with its current. The other designs show all six pins too, except History strip and the graphs. In the graphs the highest pin has the number and the other five are faint lines (Wakes up shows only the highest pin). A very small Freeform tile shows only the highest pin.
-- **Imbalance** has none of the last five in the table above. It has six of its own. **Balance** is a pair of scales with the highest and the lowest pin, **Spread** puts the six pins on a line, and **Ribbon** shows the highest and the lowest over the last minute with the gap filled in. **Six bars** is a bar for each pin with the highest and the lowest lit, **Two pins** is those two side by side with the gap between them, and **Connector** is the plug seen face-on, each pin coloured by its current.
-- **GPU Fan:** **Spinning fans** shows every fan of your card, each with its own speed. Small tiles show the fastest. They turn faster as the real fans do, but slower than in real life. If one fan stands still while others turn, the tile says so in place of its name.
+- **Pin Imbalance** has none of the last five in the table above. It has six of its own. **Balance** is a pair of scales with the highest and the lowest pin, **Spread** puts the six pins on a line, and **Ribbon** shows the highest and the lowest over the last minute with the gap filled in. **Six bars** is a bar for each pin with the highest and the lowest lit, **Two pins** is those two side by side with the gap between them, and **Connector** is the plug seen face-on, each pin coloured by its current.
+- **GPU Fan Speed:** **Spinning fans** shows every fan of your card, each with its own speed. Small tiles show the fastest. They turn faster as the real fans do, but slower than in real life. If one fan stands still while others turn, the tile says so in place of its name.
 
 The menu of a tile shows the name of its design, such as "Ring · 8 of 20".
 

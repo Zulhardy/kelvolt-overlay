@@ -43,7 +43,7 @@ namespace Wv2Overlay.Ui
             _overlay = overlay;
             _layout = overlay.Custom;
             _open = open;
-            foreach (var info in ComponentCatalog.Groups().SelectMany(g => g.Items)) _rows[info.Id] = new ReadingRow(overlay, info, openReading, Turn);
+            foreach (var info in ComponentCatalog.All) _rows[info.Id] = new ReadingRow(overlay, info, openReading, Turn);
 
             FpsCard.Margin = new Thickness(0, 4, 0, 6);
             FpsCard.SetUpClicked += () => setUpFps?.Invoke();
@@ -60,7 +60,7 @@ namespace Wv2Overlay.Ui
             _nothingOn.Margin = _nothingLeft.Margin = new Thickness(0, 9, 0, 9);
             Children.Add(Inner(new StackPanel { Children = { _nothingOn, _here } }));
 
-            foreach (var group in ComponentCatalog.Groups().SelectMany(g => g.Items).GroupBy(ComponentCatalog.CardOf))
+            foreach (var group in ComponentCatalog.All.GroupBy(ComponentCatalog.CardOf))
             {
                 var rows = new StackPanel();
                 var inside = new StackPanel { Margin = new Thickness(OpenMark.Room, 0, 0, 6), Children = { rows } };
@@ -240,7 +240,7 @@ namespace Wv2Overlay.Ui
             foreach (var (id, row) in _rows) row.Refresh(piece, last: (here.Count == 1 && here[0] == id) || (only && _layout.IsEnabled(id)));
             Fill(_here, here);
             bool left = false;
-            var notHere = ComponentCatalog.Groups().SelectMany(g => g.Items).Where(i => _layout.PieceOf(i.Id) != piece).ToLookup(_overlay.CardOf, i => i.Id);
+            var notHere = ComponentCatalog.All.Where(i => _layout.PieceOf(i.Id) != piece).ToLookup(_overlay.CardOf, i => i.Id);
             foreach (var (group, (card, button, title, more, rows)) in _categories)
             {
                 var off = notHere[group].ToList();

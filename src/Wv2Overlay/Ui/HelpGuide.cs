@@ -207,7 +207,7 @@ namespace Wv2Overlay.Ui
                     "Sign out of Windows and back in once.",
                     "Start a game. FPS only shows while something is drawing on screen.",
                 }, "No yellow card? Check that **FPS** is under **On this overlay** in the same menu. To take the permission back, click **Undo FPS setup** in the **Controls** menu in Settings.", Readings: true),
-                new HelpTopic("Hot Spot Temp shows no number", new[]
+                new HelpTopic("GPU Hotspot Temp shows no number", new[]
                 {
                     "On an AMD card it comes from the driver and needs nothing else.",
                     "On other cards it comes from another program. Start **GPU-Z**, **HWiNFO64** or **AIDA64** and leave it running.",
