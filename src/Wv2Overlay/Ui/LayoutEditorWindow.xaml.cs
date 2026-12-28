@@ -792,6 +792,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Asks something for the overlay, which waits for the answer like a question of Settings itself.</summary>
         public bool AskAbout(QuestionWindow question) => Answer(() => Ask(question)) == true;
 
+        /// <summary>A Windows box for a file, waited for like a question; null when it was cancelled.</summary>
+        public string? PickFile(Microsoft.Win32.FileDialog dialog) => Answer(() => dialog.ShowDialog(this) == true ? dialog.FileName : null);
+
         private bool? Ask(QuestionWindow question)
         {
             question.Owner = this;

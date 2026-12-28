@@ -41,6 +41,9 @@ namespace Wv2Overlay.Ui
         public event Action? LoadWanted;
         public event Action? Skipped;
 
+        /// <summary>Settings from another PC, in place of the welcome.</summary>
+        public event Action? ImportWanted;
+
         /// <summary>Back on a name screen that came by itself.</summary>
         public event Action? Cancelled;
 
@@ -59,6 +62,7 @@ namespace Wv2Overlay.Ui
 
         private void OnCreate(object sender, RoutedEventArgs e) => Go(FirstRunStep.Welcome);
         private void OnLoad(object sender, RoutedEventArgs e) => LoadWanted?.Invoke();
+        private void OnImport(object sender, RoutedEventArgs e) => ImportWanted?.Invoke();
         private void OnSkip(object sender, RoutedEventArgs e) => Skipped?.Invoke();
         private void OnWelcomeNext(object sender, RoutedEventArgs e) => Go(FirstRunStep.Name);
 

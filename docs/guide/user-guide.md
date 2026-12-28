@@ -60,7 +60,7 @@ already uses the keys, the page says so and keeps your old ones.
 A layout is a set of readings with their order, sizes and names. Three come with the app.
 
 The first time KelVolt starts, it opens its window and offers **Create overlay** or **Load overlay**. **Create overlay** asks for a name
-and opens an empty board; **Load overlay** opens the board with the three layouts in the list. Nothing is on the screen until you click
+and opens an empty board; **Import settings from a file** brings over your settings from another PC ([Updates and settings file](#updates-and-settings-file)). **Load overlay** opens the board with the three layouts in the list. Nothing is on the screen until you click
 **Save and deploy**. If you close the window after adding readings, it asks whether to save them. **Skip**, or closing an empty one, shows **WireView Pro 2** if a WireView is found within a few seconds, otherwise **Gaming**.
 
 - **Gaming:** FPS with 1% low and a frame-time graph, graphics card load, temperature and power, processor load, and memory, on one line.
@@ -324,5 +324,6 @@ Pick **Glass chime**, **Wooden tap** or **Soft pulse** beside **Alarm sound** in
 ## Updates and settings file
 
 - **Updates:** a few seconds after it starts, the app asks GitHub once whether there is a newer version. If there is, it shows **Download update?** at the bottom right of the screen, and **Yes** opens the download page. Turn this off with **Don't tell me again**, or with **Tell me about updates when the app starts** on the **About** page. *Check for updates* there also shows what is new.
+- **Export and import:** **Export…** under **Your settings** on the **About** page saves all overlays and settings to one file. **Import…** replaces yours with those in such a file: it asks first, keeps a copy of your settings next to the settings file (`settings.before-import-….json`), and restarts KelVolt. A damaged file, or one from a newer version, changes nothing.
 - **Settings file:** everything is saved in `%APPDATA%\wv2-overlay\settings.json`. Delete that file to reset everything.
 - **Coming from an older version?** A single Custom layout becomes "Custom 1". Basic, Power or All becomes a layout of your own with that name, if you were using it.

@@ -16,6 +16,7 @@ namespace Wv2Overlay
         private FpsMonitor? _fps;
         private System.Windows.Threading.DispatcherTimer? _fpsTimer;
         private OverlayController? _controller;
+        private OverlaySettings? _imported;      // replaces the settings once nothing can save over them
 
         /// <summary>
         /// Draws every window on the processor. On the graphics card a see-through overlay with moving graphs cost about a tenth of the GPU
@@ -62,6 +63,7 @@ namespace Wv2Overlay
             window.Show();
             window.EnforceOnScreen();
             _controller = new OverlayController(window, vm, store, settings, _fps, new WindowsColours());
+            _controller.ImportChosen += imported => _imported = imported;
             if (settings.FirstRunPending) _controller.BeginFirstRun();      // before anything of the overlay is drawn
 
             _controller.WatchForUpdate(TimeSpan.FromSeconds(5), Updates.UpdateChecker.CheckAsync, AboutView.Open);
@@ -95,8 +97,29 @@ namespace Wv2Overlay
             _fps?.Dispose();
             _transport?.Dispose();
             _controller?.Dispose();
-            _instanceLock?.Dispose();
+            bool restart = _imported != null && Import(_imported);
+            _instanceLock?.Dispose();      // before the new one looks for it
+            if (restart) StartAgain();
             base.OnExit(e);
+        }
+
+        private static void StartAgain()
+        {
+            if (Environment.ProcessPath is not { } app) return;
+            var start = new System.Diagnostics.ProcessStartInfo(app);
+            if (System.IO.Path.GetFileNameWithoutExtension(app).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+                start.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);      // from the source: dotnet needs to be told what to run
+            System.Diagnostics.Process.Start(start);
+        }
+
+        private static bool Import(OverlaySettings imported)
+        {
+            try { SettingsTransfer.Apply(imported, SettingsStore.DefaultPath); }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show("The settings could not be imported: " + ex.Message, "KelVolt");
+            }
+            return true;      // with the old ones, if that failed
         }
     }
 }

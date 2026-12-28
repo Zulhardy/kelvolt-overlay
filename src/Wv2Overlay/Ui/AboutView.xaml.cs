@@ -100,6 +100,27 @@ namespace Wv2Overlay.Ui
             return row;
         }
 
+        public event Action? ExportWanted;
+        public event Action? ImportWanted;
+
+        /// <summary>The buttons come with something to answer them.</summary>
+        public void ShowTransfer()
+        {
+            TransferCard.Visibility = Visibility.Visible;
+            TransferNote.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>How the last export went.</summary>
+        public void ShowExported(string? problem)
+        {
+            TransferNote.Text = problem == null ? "\u2713 Saved" : "Couldn't save: " + problem;
+            TransferNote.Ink(problem == null ? "Good" : "Danger");
+            TransferNote.Visibility = Visibility.Visible;
+        }
+
+        private void OnExportClick(object sender, RoutedEventArgs e) => ExportWanted?.Invoke();
+        private void OnImportClick(object sender, RoutedEventArgs e) => ImportWanted?.Invoke();
+
         private async void OnCheckClick(object sender, RoutedEventArgs e) => await RunCheckAsync();
         private void OnRepoClick(object sender, RoutedEventArgs e) => Open("https://github.com/Zulhardy/kelvolt-overlay");
         private void OnIssuesClick(object sender, RoutedEventArgs e) => Open(AboutInfo.IssuesPage);

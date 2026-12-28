@@ -74,6 +74,21 @@
                 </ui:SettingLine>
             </StackPanel>
         </Border>
+        <Border x:Name="TransferCard" x:FieldModifier="public" Style="{StaticResource CardBox}" Visibility="Collapsed">
+            <StackPanel>
+                <ui:SettingLine Icon="{x:Static ui:IconArt.Size}">
+                    <DockPanel>
+                        <Button x:Name="ImportButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Import&#x2026;" VerticalAlignment="Center" Click="OnImportClick" AutomationProperties.Name="Import settings"/>
+                        <Button x:Name="ExportButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Export&#x2026;" VerticalAlignment="Center" Margin="0,0,6,0" Click="OnExportClick" AutomationProperties.Name="Export settings"/>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="Your settings"/>
+                            <TextBlock Text="Move them to another PC or keep a copy" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Secondary}"/>
+                            <TextBlock x:Name="TransferNote" x:FieldModifier="public" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                    </DockPanel>
+                </ui:SettingLine>
+            </StackPanel>
+        </Border>
         <Expander x:Name="Attributions" x:FieldModifier="public">
             <Expander.Header>
                 <DockPanel Background="Transparent">
