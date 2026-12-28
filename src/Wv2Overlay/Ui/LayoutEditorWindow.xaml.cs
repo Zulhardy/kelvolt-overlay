@@ -46,6 +46,7 @@ namespace Wv2Overlay.Ui
             };
             InitializeComponent();
             MenuTheme.AttachWindow(this);
+            Activated += (_, __) => { if (Page == SettingsPage.Controls) SyncStartup(); };      // back from Task Manager, say
             AddStartButtons();
             AttachBoard();
             Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
@@ -192,6 +193,7 @@ namespace Wv2Overlay.Ui
                 Page = page;
                 if (IsLoaded && page != before) Motion.RiseIn(body);
             }
+            if (Page == SettingsPage.Controls) SyncStartup();
             PageScroll.ScrollToTop();
             SyncSpot();
             if (!OnlyRead(Page)) WantOverlay();
@@ -399,6 +401,34 @@ namespace Wv2Overlay.Ui
         {
             _options!.GraphMotion = (Settings.GraphMotion)int.Parse((string)((Button)sender).Tag);
             SyncOptions();
+        }
+
+        private Settings.WindowsStartup? _startup;
+
+        /// <summary>Windows' own list of what starts at sign-in; without it (in a test) there is no switch.</summary>
+        public Settings.WindowsStartup? Startup
+        {
+            get => _startup;
+            set { _startup = value; SyncStartup(); }
+        }
+
+        /// <summary>Read each time the page is shown: it can be turned off in Task Manager.</summary>
+        private void SyncStartup()
+        {
+            StartupCard.Visibility = _startup == null ? Visibility.Collapsed : Visibility.Visible;
+            if (_startup == null) return;
+            var state = _startup.State;
+            StartupBox.IsChecked = state == Settings.StartupState.On;
+            StartupText.Text = state == Settings.StartupState.Blocked
+                ? "Turned off in Windows. Turn it on here to allow it again."
+                : "Your overlay appears when you sign in. This window stays closed.";
+        }
+
+        private void OnStartWithWindows(object sender, RoutedEventArgs e)
+        {
+            bool done = _startup!.Set(StartupBox.IsChecked == true);
+            SyncStartup();      // shows what Windows has now, whatever was clicked
+            if (!done) StartupText.Text = "Windows did not allow this change.";
         }
 
         private void OnHideHeader(object sender, RoutedEventArgs e)

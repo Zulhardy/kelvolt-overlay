@@ -55,6 +55,14 @@ They work anywhere in Windows, also inside a game. To change one, open the **Con
 the new ones together, with Ctrl, Alt or Win. **✕** turns one off, and **Reset to default** puts both back. If another program
 already uses the keys, the page says so and keeps your old ones.
 
+## Start with Windows
+
+Open the **Controls** menu in Settings and switch on **Start with Windows**. When you sign in, your overlay appears, with the
+KelVolt icon in the system tray and no window. It is off until you switch it on, and Task Manager lists it under its startup
+apps. If you turn it off there, the switch says so, and switching it on allows it again. If you move `KelVolt.exe`, open it once
+from its new place. After downloading a newer version, delete the old file first, or switch this off and on in the new
+one: an old copy that is still there keeps starting. Before you delete KelVolt, switch this off.
+
 ## Layouts
 
 A layout is a set of readings with their order, sizes and names. Three come with the app.
