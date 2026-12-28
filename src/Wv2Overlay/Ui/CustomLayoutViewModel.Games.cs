@@ -1,0 +1,73 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Wv2Overlay.Settings;
+
+namespace Wv2Overlay.Ui
+{
+    /// <summary>Which game each saved layout belongs to, which one is the everyday one, and what a game does.</summary>
+    public sealed partial class CustomLayoutViewModel
+    {
+        private GameMode _withGames, _baselineWithGames;
+        private string? _lastPlain;      // the last layout left that belongs to no game
+
+        /// <summary>The saved layouts as they are now, the loaded one folded in.</summary>
+        public IReadOnlyList<NamedCustomLayout> Library { get { Commit(); return _saved.ToArray(); } }
+
+        public bool AnyGame => _saved.Any(l => l.Game != null);
+
+        /// <summary>-1 while nothing is tied.</summary>
+        public int EverydayIndex => _saved.FindIndex(l => l.Everyday);
+
+        public GameMode WithGames
+        {
+            get => _withGames;
+            set
+            {
+                if (_withGames == value) return;
+                _withGames = value;
+                Raise(nameof(WithGames));
+                Touched();
+            }
+        }
+
+        public GameMode SavedWithGames => HasUnsavedChanges ? _baselineWithGames : _withGames;
+
+        /// <summary>Gives the loaded layout this game, taking it from any other; null unties.</summary>
+        public void Tie(GameTie? game)
+        {
+            game = ComponentCatalog.CleanGame(game);
+            bool first = !AnyGame;
+            if (game != null)
+                for (int i = 0; i < _saved.Count; i++)
+                    if (i != _active && string.Equals(_saved[i].Game?.Exe, game.Exe, StringComparison.OrdinalIgnoreCase)) _saved[i] = _saved[i] with { Game = null };
+            _saved[_active] = _saved[_active] with { Game = game };
+            if (!AnyGame) Mark(-1);
+            else if (first)
+            {
+                int before = _saved.FindIndex(l => l.Name == _lastPlain && l.Game == null);
+                Mark(before >= 0 ? before : _active);
+            }
+            LibraryTouched();
+        }
+
+        public void MakeEveryday()
+        {
+            if (!AnyGame || _saved[_active].Everyday) return;
+            Mark(_active);
+            LibraryTouched();
+        }
+
+        private void Mark(int index)
+        {
+            for (int i = 0; i < _saved.Count; i++)
+                if (_saved[i].Everyday != (i == index)) _saved[i] = _saved[i] with { Everyday = i == index };
+        }
+
+        /// <summary>The loaded layout is about to make way for another.</summary>
+        private void Leaving()
+        {
+            if (_saved[_active].Game == null) _lastPlain = _saved[_active].Name;
+        }
+    }
+}

@@ -153,7 +153,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The active layout as the app makes it, with this layout's names; null when it is not a preset.</summary>
         private NamedCustomLayout? Original => Presets.Find(Preset) is { } p
-            ? p with { Layout = ComponentCatalog.Sanitize(p.Layout) with { External1Name = _name1, External2Name = _name2, Names = _names } } : null;
+            ? p with { Layout = ComponentCatalog.Sanitize(p.Layout) with { External1Name = _name1, External2Name = _name2, Names = _names }, Game = _saved[_active].Game, Everyday = _saved[_active].Everyday } : null;
 
         public bool PresetChanged => Original is { } original && !Same(new[] { _saved[_active] with { Layout = ToSettings() } }, new[] { original });
 
@@ -186,7 +186,7 @@ namespace Wv2Overlay.Ui
             {
                 if (_baseline == null) return false;
                 Commit();
-                return !Same(_saved, _baseline);
+                return !Same(_saved, _baseline) || _withGames != _baselineWithGames;
             }
         }
 
@@ -226,6 +226,7 @@ namespace Wv2Overlay.Ui
             _saved.Clear();
             _saved.AddRange(_baseline);
             _active = _baselineActive;
+            _withGames = _baselineWithGames;
             PlacedByStart = false;
             Load(_saved[_active].Layout);
             LibraryTouched();
@@ -246,6 +247,7 @@ namespace Wv2Overlay.Ui
             Commit();
             _baseline = _saved.ToArray();
             _baselineActive = _active;
+            _baselineWithGames = _withGames;
             _homeBefore = null;
         }
 
@@ -254,6 +256,7 @@ namespace Wv2Overlay.Ui
             if (index < 0 || index >= _saved.Count || index == _active) return;
             bool clean = _baseline != null && !HasUnsavedChanges;
             Commit();
+            Leaving();
             _active = index;
             PlacedByStart = false;
             (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
@@ -268,6 +271,7 @@ namespace Wv2Overlay.Ui
         public void New(string? wanted = null)
         {
             Commit();
+            Leaving();
             PlacedByStart = false;
             string name = ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(wanted, "Custom " + (_saved.Count - PresetCount + 1)), _saved.Select(l => l.Name));
             _saved.Add(new NamedCustomLayout(name, ComponentCatalog.Blank));
@@ -285,13 +289,15 @@ namespace Wv2Overlay.Ui
             var home = OverlayHome?.Invoke();
             Commit();
             bool fill = Preset == null && AllTiles().Count == 0 && !IsFreshStart;      // an emptied layout is filled where it stands
+            var kept = fill || IsFreshStart ? _saved[_active] : null;      // its game and mark stay with what takes its place
+            if (kept == null) Leaving();
             if (IsFreshStart)
             {
                 _saved.RemoveAt(_active);
                 if (_active == _saved.Count) _active--;
             }
             var others = _saved.Where((_, i) => !fill || i != _active).Select(l => l.Name);
-            var made = new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(name, start.Name), others), ComponentCatalog.Sanitize(start.Layout));
+            var made = new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(name, start.Name), others), ComponentCatalog.Sanitize(start.Layout), null, kept?.Game, kept?.Everyday ?? false);
             if (fill) _saved[_active] = made;
             else { _saved.Add(made); _active = _saved.Count - 1; }
             (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
@@ -325,6 +331,7 @@ namespace Wv2Overlay.Ui
         public void Duplicate()
         {
             Commit();
+            Leaving();
             string name = ComponentCatalog.UniqueLayoutName(ActiveName + " copy", _saved.Select(l => l.Name));
             var copy = new NamedCustomLayout(name, _saved[_active].Layout);
             PlacedByStart = false;
@@ -348,8 +355,11 @@ namespace Wv2Overlay.Ui
         public bool DeleteActive()
         {
             if (_saved.Count <= 1 || Preset != null) return false;
+            bool everyday = _saved[_active].Everyday;
             _saved.RemoveAt(_active);
             _active = Math.Min(_active, _saved.Count - 1);
+            if (!AnyGame) Mark(-1);
+            else if (everyday) Mark(_active);
             Load(_saved[_active].Layout);
             if (_baseline != null) Rebase();      // deleting is confirmed by the user and takes effect at once
             LibraryTouched();
