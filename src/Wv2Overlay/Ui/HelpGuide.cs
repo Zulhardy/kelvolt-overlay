@@ -55,10 +55,10 @@ namespace Wv2Overlay.Ui
                     "Click it again to unlock.",
                 }, "The buttons in the title bar work even while the overlay is locked. To choose whether **Done** asks to lock it, use **When I click Done** in the **Controls** menu.",
                     SettingsPage.Controls, HelpScene.Lock, Words: "unlock click-through mouse", Lesson: Lesson.Lock),
-                new HelpTopic("Alerts only", new[]
+                new HelpTopic("On-screen alerts only", new[]
                 {
-                    "Open the **Alerts** menu and switch on **Alert mode**.",
-                    "Check the warning numbers under **Watch these readings** and click **Done**. The overlay hides, and a small bell {i:bell} waits in the corner.",
+                    "Open the **Alarms and alerts** menu and switch on **On-screen alerts**.",
+                    "Check the warning numbers under **Readings in on-screen alerts** and click **Done**. The overlay hides, and a small bell {i:bell} waits in the corner.",
                     "An alert appears {delay}, and stays for {stay} after the reading is back to normal.",
                     "Click the bell {i:bell} to see the whole overlay for {peek}, or press {show} to keep it up.",
                 }, "**Add a reading** watches another one. **As in layout** beside a reading changes how its alert looks, and **Timing** changes the seconds. The overlay also stays while your mouse is on it.",
@@ -74,7 +74,7 @@ namespace Wv2Overlay.Ui
                 {
                     "Click the overlay's settings button {i:settings}, then **Readings**, and click the reading's own settings button {i:wrench} beside one that is on, or its name.",
                     "Pick its colour.",
-                    "Under **Alarm**, for **Warning** and **Critical**, type the number where each starts.",
+                    "Under the reading's alarm, such as **GPU Core Temp Alarm**, for **Warning** and **Critical**, type the number where each starts.",
                 }, "Saved straight away. Limits are global, the same in every layout; tiles, the bar and the text line each have their own colours. **Reset to default** puts back the usual ones, and the alarm.",
                     Scene: HelpScene.Colours, Words: "color red yellow", Readings: true),
                 new HelpTopic("Arrange the bar", new[]
@@ -92,15 +92,15 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Make a reading pulse when it is too high", new[]
                 {
                     "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
-                    "Under **Alarm**, switch on the **Alarm** switch. Past its Warning number the tile, or the number on a bar or in text, pulses in yellow, and past Critical in red and twice as fast.",
+                    "Under the reading's alarm, such as **GPU Core Temp Alarm**, switch on the **Alarm** switch. Past its Warning number the tile, or the number on a bar or in text, pulses in yellow, and past Critical in red and twice as fast.",
                     "Click **Timing** to change how long it waits, pulses and rests. The round arrow {i:reset} beside it uses the global setting again.",
-                }, "The **Alerts** menu has the times for every reading, and **All on** and **All off**. The pins have their alarm on from the start. While it rests, it keeps its colour until the reading is back to normal. With **Alert mode** on, the readings it watches pulse instead.", SettingsPage.Alerts, Words: "alarm warning blink flash hot yellow red"),
+                }, "The **Alarms and alerts** menu has the times for every reading, and **All on** and **All off**. The pins have their alarm on from the start. While it rests, it keeps its colour until the reading is back to normal. With **On-screen alerts** on, the readings it watches pulse instead.", SettingsPage.Alerts, Words: "alarm warning blink flash hot yellow red"),
                 new HelpTopic("Hear a sound when something is too high", new[]
                 {
-                    "Open the **Alerts** menu.",
+                    "Open the **Alarms and alerts** menu.",
                     "Beside **Alarm sound**, pick **Glass chime**, **Wooden tap** or **Soft pulse**. You hear the Warning sound and then the Critical one.",
                     "Drag **Volume** until it is right for your speakers or headphones, best with a game running.",
-                }, "The reading that sets it off pulses, and the top of the **Alerts** menu names it under **Going off now**. It repeats until the reading is back to normal, with one sound for Warning and another for Critical. Click **Repeat** below **Volume** to set how often each repeats; let go of a slider to hear it. It goes with the alarms, or with **Alert mode** when that is on. A hidden overlay is silent. **Off** switches it off.", SettingsPage.Alerts, Words: "sound alarm volume loud quiet mute beep chime noise audio"),
+                }, "The reading that sets it off pulses, and the top of the **Alarms and alerts** menu names it under **Going off now**. It repeats until the reading is back to normal, with one sound for Warning and another for Critical. Click **Repeat** below **Volume** to set how often each repeats; let go of a slider to hear it. It goes with the alarms, or with **On-screen alerts** when those are on. A hidden overlay is silent. **Off** switches it off.", SettingsPage.Alerts, Words: "sound alarm volume loud quiet mute beep chime noise audio"),
                 new HelpTopic("Start from a ready-made layout", new[]
                 {
                     "Open the **Overlays** menu.",
@@ -128,7 +128,7 @@ namespace Wv2Overlay.Ui
                     "Right-click the overlay and choose **Hide overlay 2**, or whichever number it has. It goes away and keeps its place.",
                     "To bring it back, right-click another overlay, or the icon {i:app} near the clock, and choose **Show overlay 2**.",
                     "To take it out of the layout, right-click it and choose **Remove overlay 2**. Its readings go with it, so KelVolt asks first.",
-                }, "**Undo** in the box that follows puts a removed overlay back. Tick **Do not ask again** to skip that question; **Tips and questions** in the **Controls** menu brings it back. **Hide** and **Remove** are also at the top of the menu of an overlay. A hidden overlay shows faintly while its own settings are open. The last one on screen stays on; **Hide all overlays** hides that one too. With **Alert mode** on, the readings of a hidden overlay can still set off an alert.", Words: "delete dismiss close show again bring back missing gone"),
+                }, "**Undo** in the box that follows puts a removed overlay back. Tick **Do not ask again** to skip that question; **Tips and questions** in the **Controls** menu brings it back. **Hide** and **Remove** are also at the top of the menu of an overlay. A hidden overlay shows faintly while its own settings are open. The last one on screen stays on; **Hide all overlays** hides that one too. With **On-screen alerts** on, the readings of a hidden overlay can still set off an alert.", Words: "delete dismiss close show again bring back missing gone"),
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
                     "At the first start, click **Create overlay**, name it and switch on the readings you want. **Load overlay** has ready ones.",
@@ -138,14 +138,14 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("What the buttons in the title bar do", new[]
                 {
                     "**X** {i:x} closes the app. The first click turns it red, and a second click within {close} closes it.",
-                    "**Bell** {i:bell} turns alert mode on or off. It is yellow when on.",
+                    "**Bell** {i:bell} turns on-screen alerts on or off. It is yellow when on.",
                     "**Eye** {i:eye} hides the overlay. Click the small eye {i:eye} in the corner of the screen to bring it back.",
                     "**Padlock** {i:padlock} locks or unlocks the overlay. It is solid red {i:locked} when locked.",
                 }, "No title bar? Rest the pointer on the overlay. To change the time for the second click, use **Second click on X within** in the **Controls** menu.", Scene: HelpScene.Buttons, Words: "icons close quit exit hide"),
                 new HelpTopic("Change how a reading looks", new[]
                 {
                     "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
-                    "**Look** has its name, size, design and colour, **See-through** how much you see through it, and **Alarm** its **Alarm** switch and its **Warning** and **Critical** numbers.",
+                    "**Look** has its name, size, design and colour, **See-through** how much you see through it, and its alarm, such as **GPU Core Temp Alarm**, the **Alarm** switch and its **Warning** and **Critical** numbers.",
                     "Click **Done** to close the menu, or **Undo** to put back what you changed since it opened.",
                 }, "With several overlays, the numbers beside **Overlay** move the reading to another one. While the settings of an overlay are open, you can also just click a reading in it. Names belong to the layout, and the bar shows only new names of the probes.", Words: "rename", Lesson: Lesson.ChangeReading),
                 new HelpTopic("Use the keyboard", new[]
@@ -180,7 +180,7 @@ namespace Wv2Overlay.Ui
                     "Press {show}, or click the app's icon in the apps tray {i:app} near the Windows clock.",
                     "Only missing in a game? Set the game to **Borderless** or **Windowed fullscreen**.",
                     "Still missing? Right-click the icon {i:app} near the clock and choose **Reset position and size**.",
-                }, "If alert mode is on, the overlay stays hidden until a watched reading needs attention. Click the bell {i:bell} in the corner of the screen to see it."),
+                }, "If on-screen alerts are on, the overlay stays hidden until a watched reading needs attention. Click the bell {i:bell} in the corner of the screen to see it."),
                 new HelpTopic("I can't click or move the overlay", new[]
                 {
                     "A solid red padlock {i:locked} means it is locked: clicks pass through it to your game.",

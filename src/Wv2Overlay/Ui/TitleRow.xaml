@@ -94,19 +94,19 @@
                 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="#CFD8E3" HorizontalAlignment="Center" VerticalAlignment="Center"
                            FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=17}"/>
             </ui:IconButton>
-            <ui:IconButton x:Name="AlertIcon" AutomationProperties.Name="Alert mode" VerticalAlignment="Center" Cursor="Hand"
+            <ui:IconButton x:Name="AlertIcon" AutomationProperties.Name="On-screen alerts" VerticalAlignment="Center" Cursor="Hand"
                     Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
                     Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"
                     MouseLeftButtonDown="OnAlertIconDown">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource BarButton}">
-                        <Setter Property="ToolTip" Value="Alert mode is off. Click to hide the overlay until something needs attention."/>
+                        <Setter Property="ToolTip" Value="On-screen alerts are off. Click to hide the overlay until something needs attention."/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding AlertsOn}" Value="True">
-                                <Setter Property="ToolTip" Value="Alert mode is on. Click to turn it off."/>
+                                <Setter Property="ToolTip" Value="On-screen alerts are on. Click to turn it off."/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding HidingSoon}" Value="True">
-                                <Setter Property="ToolTip" Value="The overlay hides when this reaches zero. Click to turn alert mode off and keep it up."/>
+                                <Setter Property="ToolTip" Value="The overlay hides when this reaches zero. Click to turn on-screen alerts off and keep it up."/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>

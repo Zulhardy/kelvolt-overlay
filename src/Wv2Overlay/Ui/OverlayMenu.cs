@@ -137,7 +137,7 @@ namespace Wv2Overlay.Ui
             });
             Menu.Items.Add(showHide);
             Menu.Items.Add(locked);
-            var alerts = Command("alerts", "Alert mode", _actions.ToggleAlerts);
+            var alerts = Command("alerts", "On-screen alerts", _actions.ToggleAlerts);
             _updates.Add(s => alerts.IsChecked = s.AlertMode);
             Menu.Items.Add(alerts);
             Menu.Items.Add(Line());

@@ -22,7 +22,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>Says on the bell how long a click shows the overlay.</summary>
-        public void SetPeek(int seconds) => Bubble.ToolTip = $"Alert mode is on. Click to show the overlay for {seconds} seconds.";
+        public void SetPeek(int seconds) => Bubble.ToolTip = $"On-screen alerts are on. Click to show the overlay for {seconds} seconds.";
 
         public event Action? Clicked;
 

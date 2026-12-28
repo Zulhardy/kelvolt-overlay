@@ -330,7 +330,7 @@ namespace Wv2Overlay.Ui
                 return;
             }
             bool show = AlertVisibility.Wanted(_choice, _vm.AlertActive, _vm.AlertShowing, _vm.IsEditing || _vm.KeepShown);
-            _tray.Text = _vm.AlertActive ? "KelVolt Overlay \u2013 alert mode" : "KelVolt Overlay";
+            _tray.Text = _vm.AlertActive ? "KelVolt Overlay \u2013 on-screen alerts" : "KelVolt Overlay";
             if (show && _choice == VisibleChoice.Auto && _vm.AlertBoxesOnly)   // the alert's boxes at their own place, without the overlay
             {
                 _eye.Hide();
@@ -360,7 +360,7 @@ namespace Wv2Overlay.Ui
                 if (_announceWaiting)
                 {
                     _announceWaiting = false;
-                    _tray.ShowBalloonTip(5000, "KelVolt Overlay", "Alert mode: the overlay is hidden until a watched reading needs attention."
+                    _tray.ShowBalloonTip(5000, "KelVolt Overlay", "On-screen alerts: the overlay is hidden until a watched reading needs attention."
                         + $" The bell in the corner shows it for {_vm.Alerts.PeekSeconds} seconds"
                         + (string.IsNullOrEmpty(_visibleHotkey) ? "." : $"; {_visibleHotkey} keeps it up."), ToolTipIcon.None);
                 }
@@ -460,7 +460,7 @@ namespace Wv2Overlay.Ui
             // the wrench comes with the title bar, and waits a moment for a pointer on its way there
             bool titled = _window.IsVisible && (!HidesHeader || _reveal.Shown);
             if (pointerShowing && _window.Pieces.IsUnder(pt)) _lastUnder = now;
-            _window.Pieces.PointedAt = titled && (_lesson != null || _lastUnder is { } last && now >= last && now - last < TabLinger);
+            _window.Pieces.PointedAt = titled && _lastUnder is { } last && now >= last && now - last < TabLinger;
         }
 
         private static readonly TimeSpan TabLinger = TimeSpan.FromMilliseconds(700);
@@ -480,7 +480,7 @@ namespace Wv2Overlay.Ui
             {
                 _reveal.Wake = TimeSpan.FromSeconds(_wakeSeconds);
                 bool held = _vm.IsEditing || _window.Pieces.IsDragging || _menu.IsOpen;
-                bool keep = held || _countdown.Active || KeepsTitle(now) || _lesson != null;   // the countdown is in the top row, and a lesson may be slow
+                bool keep = held || _countdown.Active || KeepsTitle(now);   // the countdown is in the top row
                 bool was = _reveal.Shown;
                 bool resting = _window.Pieces.IsUnder(pt);
                 if (!was && !keep)

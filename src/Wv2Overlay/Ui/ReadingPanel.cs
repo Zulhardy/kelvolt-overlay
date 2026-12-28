@@ -80,7 +80,8 @@ namespace Wv2Overlay.Ui
                 var all = new TextBlock(AlarmsLink) { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
                 DockPanel.SetDock(all, Dock.Right);
                 head.Children.Add(all);
-                var alarm = Section("Alarm");
+                var alarm = AlarmHeading = Section($"{_layout.TitleOf(id)} Alarm");
+                alarm.TextTrimming = TextTrimming.CharacterEllipsis;
                 _headings.Add(alarm);
                 head.Children.Add(alarm);
                 _all.Children.Add(head);
@@ -172,6 +173,9 @@ namespace Wv2Overlay.Ui
         public SettingNote FadeNote => _fadeNote;
 
         /// <summary>Above how see-through it is, which only a tile has.</summary>
+        /// <summary>The heading over the alarm, which says whose it is; null for a reading that has none.</summary>
+        public TextBlock? AlarmHeading { get; private set; }
+
         public TextBlock ThroughTitle { get; } = Section("See-through");
 
         private readonly System.Collections.Generic.List<FrameworkElement> _headings = new();
@@ -183,7 +187,7 @@ namespace Wv2Overlay.Ui
         public ReadingOptions? Options { get; }
 
         /// <summary>Goes straight to the Alerts page, instead of through Back and Settings.</summary>
-        public Hyperlink AlarmsLink { get; } = new Hyperlink(new Run("All alarm settings")) { ToolTip = "Opens the Alerts menu in Settings: sound, timing and alert mode" };
+        public Hyperlink AlarmsLink { get; } = new Hyperlink(new Run("All alarm settings")) { ToolTip = "Opens the Alarms and alerts menu in Settings: sound, timing and on-screen alerts" };
         public IReadOnlyList<Button> SizeButtons => _sizes;
         public TextBlock DesignText { get; } = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = DesignWidth };
 
@@ -221,6 +225,7 @@ namespace Wv2Overlay.Ui
             var tile = _layout.Tiles.FirstOrDefault(t => t.Id == Id);
             bool tiles = tile != null && _layout.FormatOf(Id).ShowAs == ShowAs.Tiles;
             Heading = $"{_layout.TitleOf(Id)} {(tiles ? "Tile" : "Reading")}";
+            if (AlarmHeading != null) AlarmHeading.Text = $"{_layout.TitleOf(Id)} Alarm";
             _sizeLine.Visibility = TileLine.Visibility = _fadeLine.Visibility = ThroughTitle.Visibility = Seen(tiles);
             ShowOverlays();
             UseForAllButton.IsEnabled = _layout.CanShareOpacity(Id);

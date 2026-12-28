@@ -161,7 +161,7 @@ namespace Wv2Overlay.Ui
 
         private MenuLine? ReadingLine => _menu.IsOpen ? _menu.Menu.Items.OfType<MenuLine>().FirstOrDefault(m => m.Key == "reading" && m.IsVisible) : null;
 
-        private LessonScene Scene(Lesson lesson) => new LessonScene(_locked, ReadingLine?.Text,
+        private LessonScene Scene(Lesson lesson) => new LessonScene(_locked, _window.Pieces.TitleShown, ReadingLine?.Text, _menus.Reading?.AlarmHeading?.Text,
             _menus.Reading != null, _menus.Overlay != null, _menus.Overlay?.ShowsReadings == true, _menus.Overlay?.List.OpenGroup != null,
             _vm.Custom.AllTiles().Select(t => t.Id).ToList());
 
@@ -178,6 +178,7 @@ namespace Wv2Overlay.Ui
             IEnumerable<Rect?> found = mark switch
             {
                 Mark.Padlock => new[] { _window.Pieces.TitleShown ? ScreenRect(_window.Pieces.Title!.Row.LockIcon) : null },
+                Mark.Overlay => new Rect?[] { Anchor.ShownBounds },
                 Mark.Reading => new[] { FirstReading() },
                 Mark.ReadingLine => new[] { ReadingLine is { } line ? ScreenRect(line) : null },
                 Mark.ReadingMenu when reading != null => reading.Headings.Select(h => Seen(h, reading)).Append(ScreenRect(reading.DoneButton)),

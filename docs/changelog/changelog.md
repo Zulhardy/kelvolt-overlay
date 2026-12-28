@@ -5,14 +5,16 @@
 ### Added
 - After the first **Save and deploy** of a first start, a small card offers three short lessons: **Lock it for your game**, **Change a reading** and **Add a reading**. You do each step on your own overlay; a blue and pink ring marks what to click. It is offered once.
 - **Show me** on the Help topics **Lock it for your game**, **Choose readings** and **Change how a reading looks** starts the same lessons at any time.
-- A lesson rings what its words name, with a ring that zooms in again and again, names the line to choose, keeps the title bar in sight and has **Back to lesson** (only **Close** when started from Help). The card glides aside for a right-click menu.
+- A lesson rings what its words name, with a ring that zooms in again and again, names the line to choose, has **Back to lesson** (only **Close** when started from Help). The card glides aside for a right-click menu.
 - Help draws the buttons it speaks of.
 - **Reset lessons** on the card of the lessons.
 - **Show the starter lesson** in Help brings the card back.
-- The card stands by the overlay you moved first (else the first overlay), and a lesson keeps the title bar there; another overlay in the card's place makes way and goes back afterwards.
+- The card stands by the overlay you moved first (else the first overlay), and the title bar shows there; another overlay in the card's place makes way and goes back afterwards.
 
 ### Changed
 - The Help topic **Change one reading** is now **Change how a reading looks**, as its lesson.
+- New names: **Alert mode** is **On-screen alerts**, the **Alerts** page is **Alarms and alerts**, **Watch in alert mode** is **Include in on-screen alerts**, **Watch these readings** is **Readings in on-screen alerts**, and the alarm in a reading's menu carries its name (**FPS Alarm**). Nothing else changes and saved settings stay.
+- A lesson asks to point at the overlay when the title bar is away, instead of keeping it up.
 - A new overlay on the board shows the readings with every group closed.
 - The list of readings has no **More readings** heading.
 

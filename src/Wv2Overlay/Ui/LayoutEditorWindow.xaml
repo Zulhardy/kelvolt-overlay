@@ -43,7 +43,7 @@
                     <RadioButton x:Name="NavAppearance" x:FieldModifier="public" Style="{StaticResource NavItem}" GroupName="Pages" Visibility="Collapsed"
                                  Content="Appearance" Tag="{x:Static ui:IconArt.Palette}" Checked="OnNav"/>
                     <RadioButton x:Name="NavAlerts" x:FieldModifier="public" Style="{StaticResource NavItem}" GroupName="Pages" Visibility="Collapsed"
-                                 Content="Alerts" Tag="{x:Static ui:IconArt.Bell}" Checked="OnNav"/>
+                                 Content="Alarms and alerts" Tag="{x:Static ui:IconArt.Bell}" Checked="OnNav"/>
                     <RadioButton x:Name="NavControls" x:FieldModifier="public" Style="{StaticResource NavItem}" GroupName="Pages" Visibility="Collapsed"
                                  Content="Controls" Tag="{x:Static ui:IconArt.Lock}" Checked="OnNav"/>
                 </StackPanel>
@@ -319,7 +319,7 @@
                 </StackPanel>
 
                 <StackPanel x:Name="PageAlerts" x:FieldModifier="public" Visibility="Collapsed">
-                    <TextBlock Text="Alerts" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="Alarms and alerts" Style="{StaticResource PageTitle}"/>
                     <TextBlock Text="Get told when a reading passes its limits." Style="{StaticResource PageNote}"/>
                     <ui:SettingLine x:Name="GoingOffLine" x:FieldModifier="public" Icon="{x:Static ui:IconArt.Bell}" IconBrush="{DynamicResource Warning}" Visibility="Collapsed">
                         <StackPanel VerticalAlignment="Center">
@@ -330,9 +330,9 @@
                     <Border Style="{StaticResource CardBox}">
                         <StackPanel>
                             <ui:SettingLine Icon="{x:Static ui:IconArt.Bell}">
-                                <ui:SwitchBox x:Name="AlertBox" x:FieldModifier="public" AutomationProperties.Name="Alert mode" Style="{StaticResource Switch}" Click="OnAlertMode">
+                                <ui:SwitchBox x:Name="AlertBox" x:FieldModifier="public" AutomationProperties.Name="On-screen alerts" Style="{StaticResource Switch}" Click="OnAlertMode">
                                     <StackPanel>
-                                        <TextBlock Text="Alert mode"/>
+                                        <TextBlock Text="On-screen alerts"/>
                                         <TextBlock Text="Hides the overlay until something needs attention. A small bell waits in the corner. Click it to see the overlay." TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                                     </StackPanel>
                                 </ui:SwitchBox>
@@ -439,7 +439,7 @@
                             <TextBlock Text="Shown at their real size. Click a reading to change its look, or drag its corner to resize it." FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="2,-3,0,7"/>
                             <ui:AlertPreview x:Name="AlertPicture" x:FieldModifier="public"/>
                         </StackPanel>
-                        <TextBlock Text="Watch these readings" Style="{StaticResource CardTitle}"/>
+                        <TextBlock Text="Readings in on-screen alerts" Style="{StaticResource CardTitle}"/>
                         <Border Style="{StaticResource CardBox}">
                             <ui:AlertWatchList x:Name="WatchList" x:FieldModifier="public"/>
                         </Border>

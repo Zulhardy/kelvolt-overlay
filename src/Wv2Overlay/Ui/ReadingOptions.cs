@@ -37,7 +37,7 @@ namespace Wv2Overlay.Ui
             colours.Children.Add(Colour);
             AddLine(Text("Colour"), colours, IconArt.Palette);
             OrderNote = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) }.Ink("Warning");
-            AlertTick = new SwitchBox { ToolTip = "Used by alert mode, where the overlay stays hidden until a watched reading needs attention" };
+            AlertTick = new SwitchBox { ToolTip = "Used by on-screen alerts, where the overlay stays hidden until a watched reading needs attention" };
             AlarmTick = new SwitchBox();
             AlarmTiming = new AlarmTiming(id);
             _into = this;
@@ -58,8 +58,8 @@ namespace Wv2Overlay.Ui
             void AddWatch()
             {
                 AlertTick.SetResourceReference(StyleProperty, "Switch");
-                AlertTick.Content = InfoTip.Beside(Text("Watch in alert mode"), AlertTick);
-                AutomationProperties.SetName(AlertTick, "Watch in alert mode");
+                AlertTick.Content = InfoTip.Beside(Text("Include in on-screen alerts"), AlertTick);
+                AutomationProperties.SetName(AlertTick, "Include in on-screen alerts");
                 AlertTick.Click += (_, __) => _overlay.SetWatched(id, AlertTick.IsChecked == true);
                 AddLine(AlertTick);
             }
@@ -193,7 +193,7 @@ namespace Wv2Overlay.Ui
 
         private void SumUpMore(bool watched)
         {
-            MoreSummary.Text = (watched ? "Watched in alert mode" : "Alert mode") + ", colour sets" + (_editor.IsTemperature ? ", copy limits" : "");
+            MoreSummary.Text = (watched ? "In on-screen alerts" : "On-screen alerts") + ", colour sets" + (_editor.IsTemperature ? ", copy limits" : "");
             AutomationProperties.SetName(MoreButton, "More: " + MoreSummary.Text);
         }
 
@@ -285,7 +285,7 @@ namespace Wv2Overlay.Ui
             var alerts = _overlay.Alerts;
             bool on = alerts.AlarmOn(_editor.Id), limit = _overlay.HasLimit(_editor.Id);
             AlarmTick.IsChecked = on;
-            AlarmNote.Text = alerts.On ? "Not used while alert mode is on" : on && !limit ? "Switch on Warning or Critical to use it" : "Pulses while it is past its limits";
+            AlarmNote.Text = alerts.On ? "Not used while on-screen alerts are on" : on && !limit ? "Switch on Warning or Critical to use it" : "Pulses while it is past its limits";
             AlarmNote.Ink(!alerts.On && on && !limit ? "Warning" : "Secondary");
             AlarmTiming.Visibility = on && limit && !alerts.On ? Visibility.Visible : Visibility.Collapsed;
             AlarmTiming.Refresh();
