@@ -188,7 +188,7 @@ namespace Wv2Overlay.Ui
             IEnumerable<Rect?> found = mark switch
             {
                 Mark.Padlock => new[] { _window.Pieces.TitleShown ? ScreenRect(_window.Pieces.Title!.Row.LockIcon) : null },
-                Mark.Overlay => new Rect?[] { Anchor.ShownBounds },
+                Mark.Overlay => new[] { ScreenRect(Anchor.Panel) },      // what is seen, not the room kept for the title bar
                 Mark.Reading => new[] { FirstReading() },
                 Mark.ReadingLine => new[] { ReadingLine is { } line ? ScreenRect(line) : null },
                 Mark.ReadingMenu when reading != null => reading.Headings.Select(h => Seen(h, reading)).Append(ScreenRect(reading.DoneButton)),
