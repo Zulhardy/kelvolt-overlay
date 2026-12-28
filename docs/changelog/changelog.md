@@ -14,7 +14,8 @@
 ### Changed
 - The Help topic **Change one reading** is now **Change how a reading looks**, as its lesson.
 - New names: **Alert mode** is **On-screen alerts**, the **Alerts** page is **Alarms and alerts**, **Watch in alert mode** is **Include in on-screen alerts**, **Watch these readings** is **Readings in on-screen alerts**, and the alarm in a reading's menu carries its name (**FPS Alarm**). Nothing else changes and saved settings stay.
-- A lesson asks to point at the overlay when the title bar is away, instead of keeping it up.
+- A lesson asks to mouse over the overlay when the title bar is away, instead of keeping it up.
+- A locked overlay is described as **locked in place**, in the lesson and in Help.
 - A new overlay on the board shows the readings with every group closed.
 - The list of readings has no **More readings** heading.
 

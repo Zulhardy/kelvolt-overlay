@@ -47,13 +47,14 @@ namespace Wv2Overlay.Ui
                     else if (_seen) Done = true;
                     if (Done) break;
                     if (!now.BarShown) return (point, Mark.Overlay);
-                    return now.Locked ? ("It is locked: your clicks go to the game. Click the **padlock** {i:locked} again to unlock.", Mark.Padlock)
+                    return now.Locked ? ("Overlay is locked in place. Click the **padlock** {i:locked} again to unlock.", Mark.Padlock)
                         : ("Click the **padlock** {i:padlock} in the title bar.", Mark.Padlock);
                 case Lesson.ChangeReading:
                     if (now.ReadingMenu) _seen = true;
                     else if (_seen) Done = true;
                     if (Done) break;
                     if (now.ReadingMenu) return ((now.Alarm is { } alarm ? $"Its **Look**, **{alarm}** and **See-through** settings are here." : "Its **Look** and **See-through** settings are here.") + " Click **Done**.", Mark.ReadingMenu);
+                    if (now.Line == null && !now.BarShown) return (point, Mark.Overlay);
                     return now.Line is { } line ? ($"Choose **{line}** at the top of the menu.", Mark.ReadingLine) : ("**Right-click** a reading on your overlay.", Mark.Reading);
                 default:
                     if (_on != null && now.On.Any(id => !_on.Contains(id))) Done = true;

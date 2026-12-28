@@ -51,7 +51,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Lock it for your game", new[]
                 {
                     "Click the padlock {i:padlock} in the title bar, or press {lock}.",
-                    "It turns solid red {i:locked}. Your clicks now go to the game.",
+                    "It turns solid red {i:locked}. The overlay is locked in place.",
                     "Click it again to unlock.",
                 }, "The buttons in the title bar work even while the overlay is locked. To choose whether **Done** asks to lock it, use **When I click Done** in the **Controls** menu.",
                     SettingsPage.Controls, HelpScene.Lock, Words: "unlock click-through mouse", Lesson: Lesson.Lock),
