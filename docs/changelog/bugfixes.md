@@ -1,5 +1,9 @@
 # Bug fixes
 
+## 2026-12-28 — Crash when the card of the lessons opened
+
+- KelVolt closed as soon as the card opened (found in hand testing, never released). The new glide started from the place of a window not yet shown, which is no number. The hidden test desktop has animations off, so the tests passed; one now turns them on.
+
 ## 2026-12-28 — Lessons, after the first hand test
 
 - The card of the lessons could open far from the overlay: the place Windows gave the new window was taken for one already chosen. It is now placed beside the overlay, and stays only while it still stands beside something.

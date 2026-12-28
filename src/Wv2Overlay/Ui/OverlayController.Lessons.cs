@@ -195,7 +195,7 @@ namespace Wv2Overlay.Ui
         private void PlaceCard(LessonCard card)
         {
             var lead = _window.Pieces.Lead.ShownBounds;
-            if (!card.IsVisible) card.MoveTo(new Point(card.Left, card.Top));      // to be measured
+            if (!card.IsVisible) card.Show();      // to be measured; it has no place until then
             card.UpdateLayout();
             var size = new Size(card.ActualWidth, card.ActualHeight);
             var area = ScreenNear(lead);
