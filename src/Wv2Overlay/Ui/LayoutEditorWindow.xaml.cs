@@ -288,8 +288,8 @@ namespace Wv2Overlay.Ui
             FrameworkElement[] found = option switch
             {
                 "Your overlays" => new FrameworkElement[] { LayoutList },
-                "Game" => new FrameworkElement[] { GameButton, LayoutList },
-                "With your games" => new FrameworkElement[] { GameChoice, GameButton, LayoutList },
+                "Game" => new FrameworkElement[] { AddGamesButton, LayoutList },
+                "With your games" => new FrameworkElement[] { GameChoice, AddGamesButton, LayoutList },
                 "Show the name screen for a new overlay" => new FrameworkElement[] { TipName },
                 "Tips and questions" => new[] { (FrameworkElement)TipMove.Parent },
                 "Which cards work?" or "GPU tool" or "Undo FPS setup" => new FrameworkElement[] { Sources },

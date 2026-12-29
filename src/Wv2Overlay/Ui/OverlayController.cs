@@ -632,6 +632,7 @@ namespace Wv2Overlay.Ui
             editor.Startup = Startup;
             editor.SetUpFps = SetUpFps;
             editor.RunningGames = () => _programs?.WithWindows() ?? Array.Empty<Settings.GameTie>();
+            editor.InstalledGames = () => System.Threading.Tasks.Task.Run(() => Installed?.Invoke() ?? Array.Empty<Games.InstalledGame>());
             editor.MiddleSpot = size => Middle(PlaceOfEditor(editor), size);
             string games = GameChoices();
             bool deploy = false;

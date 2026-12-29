@@ -114,9 +114,17 @@ namespace Wv2Overlay.Ui
             }
             if (frame == 1)
             {
-                var running = Line("World of Warcraft");
-                Zoom(RightClick(running, Line("Browse for the game\u2026"), Line("No game")), running, 1.4, 0.6);
-                return "Start the game, then choose it";
+                static CheckBox Pick(string words, bool on)
+                {
+                    var box = new CheckBox { Content = words, IsChecked = on };
+                    box.SetResourceReference(StyleProperty, "Tick");
+                    return box;
+                }
+                var ticked = Pick("World of Warcraft", true);
+                var go = Press("Continue (1)");
+                go.SetResourceReference(StyleProperty, "PrimaryButton");
+                Zoom(Sheet(Title("Add games", "CardTitle"), ticked, Pick("Cyberpunk 2077", false), go), ticked, 1.4, 0.5);
+                return "Tick your games, then 'Continue'";
             }
             if (frame == 2)
             {

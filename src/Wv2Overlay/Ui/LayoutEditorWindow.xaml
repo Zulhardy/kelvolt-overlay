@@ -83,7 +83,8 @@
                     <TextBlock x:Name="HintText" x:FieldModifier="public" Style="{StaticResource PageNote}"/>
                     <TextBlock Text="Your overlays" Style="{StaticResource CardTitle}"/>
                     <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="5">
-                        <StackPanel>
+                        <Grid>
+                        <StackPanel x:Name="ListCard">
                             <!-- one row of buttons for whichever overlay is loaded -->
                             <Grid Margin="4,4,4,0" MinHeight="40">
                                 <WrapPanel x:Name="ListBar" x:FieldModifier="public">
@@ -102,7 +103,7 @@
                                         </Button.Template>
                                     </Button>
                                     <WrapPanel x:Name="LayoutActions" x:FieldModifier="public" VerticalAlignment="Center">
-                                        <Button x:Name="GameButton" x:FieldModifier="public" Content="Game &#x25BE;" Margin="0,2" Click="OnGame" ToolTip="Give this overlay a game of its own"/>
+                                        <Button x:Name="AddGamesButton" x:FieldModifier="public" Content="+ Add games" Margin="0,2" Click="OnAddGames" ToolTip="Tick the games that use this overlay"/>
                                         <Button x:Name="EverydayButton" x:FieldModifier="public" Click="OnEveryday" Margin="6,2,0,2" Padding="8,4" Visibility="Collapsed"
                                                 AutomationProperties.Name="Make everyday" ToolTipService.ShowOnDisabled="True" ToolTip="Make everyday: the overlay you see when no game is on"/>
                                         <Button x:Name="StartsButton" x:FieldModifier="public" Click="OnUseInGame" Margin="6,2,0,2" Padding="8,4" Visibility="Collapsed"
@@ -172,6 +173,22 @@
                                 </Canvas>
                             </Grid>
                         </StackPanel>
+                        <!-- takes the tiles' place while it is open -->
+                        <StackPanel x:Name="GamePicker" Visibility="Collapsed" Focusable="True" FocusVisualStyle="{x:Null}" Margin="12,10,12,12" KeyDown="OnGamePickerKey" KeyboardNavigation.TabNavigation="Cycle">
+                            <TextBlock x:Name="GamePickTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="Tick the games that use this overlay." FontSize="12" Foreground="{DynamicResource Secondary}" Margin="0,2,0,8"/>
+                            <TextBlock x:Name="GameSearchNote" FontSize="12" Foreground="{DynamicResource Secondary}" Margin="0,0,0,6" Visibility="Collapsed"/>
+                            <ScrollViewer MaxHeight="270" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                <StackPanel x:Name="GamePickList"/>
+                            </ScrollViewer>
+                            <Button x:Name="GameUndo" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnGameUndo" Visibility="Collapsed"/>
+                            <DockPanel Margin="0,10,0,0" LastChildFill="False">
+                                <Button x:Name="GameBrowse" DockPanel.Dock="Left" Content="Browse&#x2026;" Click="OnGameBrowse"/>
+                                <Button x:Name="GameContinue" DockPanel.Dock="Right" Content="Continue" Style="{DynamicResource PrimaryButton}" Margin="8,0,0,0" Click="OnGameContinue"/>
+                                <Button x:Name="GameCancel" DockPanel.Dock="Right" Content="Cancel" Click="OnGameCancel"/>
+                            </DockPanel>
+                        </StackPanel>
+                        </Grid>
                     </Border>
                     <ui:GameChoiceView x:Name="GameChoice" x:FieldModifier="public" Visibility="Collapsed" Margin="0,4,0,0"/>
                     <TextBlock x:Name="BoardTitle" x:FieldModifier="public" Style="{StaticResource CardTitle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
