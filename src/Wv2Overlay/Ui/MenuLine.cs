@@ -16,6 +16,13 @@ namespace Wv2Overlay.Ui
 
         public static readonly DependencyProperty DotProperty = DependencyProperty.Register(nameof(Dot), typeof(bool?), typeof(MenuLine), new PropertyMetadata(null));
 
+        public static readonly DependencyProperty RemovableProperty = DependencyProperty.Register(nameof(Removable), typeof(bool), typeof(MenuLine), new PropertyMetadata(false));
+
+        /// <summary>It has a small \u2715 before its name, which takes it out of the list; so does the Delete key.</summary>
+        public bool Removable { get => (bool)GetValue(RemovableProperty); set => SetValue(RemovableProperty, value); }
+
+        public event System.Action? Removed;
+
         public MenuLine(string key, string text = "")
         {
             (Key, Text) = (key, text);
@@ -46,6 +53,11 @@ namespace Wv2Overlay.Ui
         public override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
+            if (GetTemplateChild("PART_Remove") is Button cross)
+            {
+                AutomationProperties.SetName(cross, "Remove " + Text);
+                cross.Click += (_, e) => { e.Handled = true; Removed?.Invoke(); };      // the line itself is not chosen
+            }
             if (GetTemplateChild("PART_Popup") is Popup list) list.Opened += (_, __) => { if (list.Child is FrameworkElement lines) Motion.SlideOpen(lines); };
         }
 
@@ -61,6 +73,7 @@ namespace Wv2Overlay.Ui
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
+            if (e.Key == System.Windows.Input.Key.Delete && Removable) { e.Handled = true; Removed?.Invoke(); return; }
             if (e.Key != EnterKey || !IsForItself(e)) { base.OnKeyDown(e); return; }
             e.Handled = true;
             Press();

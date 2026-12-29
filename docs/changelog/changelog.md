@@ -1,11 +1,125 @@
 # Changelog
 
-## 2026-12-25
+## 2026-12-29
 
-Version 1.11.1. Settings and layouts from older versions still load.
+Version 2.0.0. Settings from older versions still load; a copy of the old settings file is kept before saved designs or presets are changed.
 
 ### Added
 
+- Click a design's name in a tile's menu to see every design as a picture with your reading.
+- Right-click a tile: **Move to its own overlay**. In a Grid, drag a tile's corner or right side to make it Small, Medium or Large.
+- **+ Create overlay** in the right-click menu, and double-click on the tray icon to open Settings.
+- **Compact tiles** (or **Compact lines**) for one overlay, in its menu. The switch on the **Overlays** page stays the global setting.
+- **At a side of the screen** (Ask, Column, Stay) on the **Controls** page.
+- **Good to know** under each Help topic: questions that open on a click, with **Show me** links to the option. An **X** in the Help search box clears it.
+- A game chosen before stays in the **Game** list. A ✕ takes a program out of it, with **Undo**.
+
+### Changed
+
+- The overlay menu is short: **Readings** first, then **Show as**, **Arrange** and **Background opacity**; the rest is under **More**. **Readings** opens as its own page.
+- One **Alarm** switch per reading. With on-screen alerts on, the readings with their alarm on pop up; older choices are carried over. GPU Hot Spot and GPU memory temperature have it on from the start.
+- One word everywhere: "overlay", no longer "layout". **Save and deploy** is now **Save and show**, and questions have buttons that say what they do.
+- The title bar is always solid. A closed **Tiles** overlay has a narrower dark border.
+- While a menu is open, Grid, Bar and Text line overlays get a gap around their tiles.
+- Opening Settings leaves an open overlay menu where it is.
+- The eye, the hide shortcut, the tray icon and the on-screen alerts bell say what to close first instead of seeming to do nothing.
+- New names: **Current game or desktop**, **The shortcut cycles through**, **Sound and other alarm settings**, and **Alarms and alerts** in the right-click menu.
+
+### Removed
+
+- The separate **Include in on-screen alerts** switch.
+- The red "No pin source" words when no reading on the overlay needs pin sensors.
+
+## 2026-12-28
+
+### Added
+
+- A first start with **Create overlay** or **Load overlay**, short guided lessons, and **Show me** on the Help topics they belong to.
+- An overlay for each game: give a saved overlay a game, choose what shows the rest of the time, and step through overlays with **Next overlay** (**Ctrl+Alt+N**).
+- **Start with Windows**, off until you switch it on.
+- **Export…** and **Import…** of all overlays and settings on the **About** page, and import on the first-start screen.
+- A **Connector** drop-down above the list of readings, and download links for GPU-Z, HWiNFO64 and AIDA64.
+- **Do not ask again** on the questions before removing, resetting, combining and switching to Column.
+- Help topics for games and for several overlays, and moving pictures for more topics.
+- A blue and pink spark shows where to rest the cursor to move an overlay.
+
+### Changed
+
+- **Your overlays** shows each overlay as a tile you can drag to sort. **+ Create overlay** offers **Empty**, **12VHPWR Pins**, **Left screen border**, **Right screen border** and **Top, Left and Right**.
+- Clearer reading names, such as **12VHPWR Pins**, **GPU Memory Temp** and **1% Low FPS**. Names you gave yourself stay.
+- **Alert mode** is now **On-screen alerts**, and the **Alerts** page is **Alarms and alerts**. Help says **pulsate**.
+- The Help start page shows six categories.
+- Menus and Settings stay open together. In the list of readings one category is open at a time.
+- With no pin source, the list of readings says which readings need one.
+- A single overlay has its title bar beside it, and can no longer be dragged so small that its readings disappear.
+
+### Removed
+
+- The presets **Gaming**, **WireView Pro 2** and **Temperatures**, **Restore preset**, and the ready-made **Gamer Top Bar**. A preset you changed or use stays as your own overlay.
+
+## 2026-12-27
+
+### Added
+
+- The **Overlays** page is a board with a square for each overlay.
+- Grids of any size, remembered when you switch format, with **Switch to Column?** at a side of the screen.
+- Up to 20 designs for each reading that changes, among them **Peak**, **Against average**, **History strip**, **Blocks**, **12 V gauge** and **FPS bars**.
+- Drag the corner of a reading in the alert preview, or use **Size**, to resize its alert.
+- **Going off now** names every reading past a limit.
+- Light menus: **Menu colours** (Dark, Light or Same as Windows) and a sun and moon button.
+- **Freeform** for all overlays at once, **All tiles opacity**, and a bin beside an overlay to remove it.
+- The right-click menu has pages of **Settings** and formats under **Tiles** that slide out.
+
+### Changed
+
+- Settings is a normal window called **KelVolt** that can be minimized, maximized and resized. The **Layout** page is **Overlays**.
+- The menus look like those of Windows 11, with icons, and move as they do. The menu of a tile is one page.
+- The title bar has one size, that of a Windows title bar, with the **X** at the far right.
+- While an overlay's menu is open, tiles can be dragged between all overlays.
+- GPU RAM Clock on NVIDIA cards warns from 2100 MHz, not 1440.
+- Each reading offers only designs that have something to show for it.
+
+### Removed
+
+- **Thermometer** on readings that are not temperatures.
+- **Show as**, **Arrange** and **New** on the **Overlays** page for every overlay at once; each overlay has them in its menu.
+
+## 2026-12-26
+
+### Added
+
+- **Alarm sound**: **Glass chime**, **Wooden tap** or **Soft pulse**, with volume and repeat times. Off until you pick one.
+- Alarms on bars and text lines, not only tiles.
+- **New overlay** in the overlay menu, the right-click menu and the tray menu.
+- **Swap sides** and the design's name in the menu of a tile.
+- **Groups on the bar** in the menu of a bar overlay.
+- Three designs for Imbalance, and every fan of the card on **GPU Fan**.
+
+### Changed
+
+- One menu per overlay, opened by its wrench: readings, format, arrangement and each tile.
+- Designs arrange themselves for any tile size, and nothing in a tile is smaller than 10.5. Medium and large tiles have larger numbers.
+- A Grid tile goes where you drop it; in Freeform the other tiles make way.
+- Larger title bar, wrench and slider handles. Every side and corner of a Freeform tile sizes it.
+- The README is a short start page; the details are in `docs/guide/`.
+
+### Removed
+
+- The small buttons on tiles (click the tile instead), the separate **Readings** menu and page, **Line up along a screen edge** and **Snap to grid**.
+
+## 2026-12-25
+
+Versions 2.0.0 and 1.11.1. Settings and layouts from older versions still load.
+
+### Added
+
+- Up to four separate overlays, each with its own format, size and place; drag a tile away to make one.
+- A menu for each overlay and for each reading, opened by the wrench beside it.
+- A new **Help** page with search and moving pictures.
+- Alarms that pulsate a tile past its limits, with their own timing.
+- Pins of ASUS ROG and Cooler Master cards with pin sensors, known from [RTXLens](https://github.com/Codeh4ck/RTXLens) by **Codeh4ck**, and WireView II variants. Not yet tried on real hardware.
+- **GPU Fan**, a new reading.
+- Every reading can be renamed, and a tile can have its own opacity.
 - **Why is this required?** in the FPS setup explains in a few lines what the Windows permission is for.
 - When the Windows question is declined or the change fails, the setup and the undo say so and offer **Try again**.
 - After **Undo FPS setup**, a line says that FPS stops working once you sign out of Windows.

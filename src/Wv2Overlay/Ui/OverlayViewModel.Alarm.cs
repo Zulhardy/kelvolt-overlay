@@ -47,7 +47,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The readings of the layout whose alarm is on and that have a limit to be past.</summary>
         private IEnumerable<(string Id, int At, TileViewModel Tile, string Key, double Limit)> AlarmTiles()
         {
-            foreach (var id in Custom.Tiles.Select(t => t.Id).Where(_alerts.AlarmOn).Where(HasPlace))
+            foreach (var id in Custom.Tiles.Select(t => t.Id).Where(id => AlertSettings.CanAlarm(id) && _alerts.AlarmOn(id)).Where(HasPlace))
             {
                 if (FirstLimit(id) is not { } limit) continue;
                 var tiles = TilesOf(id);

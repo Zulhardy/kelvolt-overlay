@@ -50,6 +50,7 @@ namespace Wv2Overlay.Ui
             bool grid = ShowsGrid(piece);
             if (HasPlace(piece)) _spots[piece] = spot; else _spots.Add(spot);
             if (grid && !ShowsGrid(piece)) KeepGrid(piece);
+            if (count == 1 && Home != null) Home = place;
             Place();      // a Grid that comes back is part of the move
             if (clean) Rebase();      // moving the overlay is not an edit
             Touched();
@@ -60,7 +61,7 @@ namespace Wv2Overlay.Ui
 
         public void SetHome(LayoutPiece place)
         {
-            if (ShowsPieces || Home == place) return;
+            if (PieceCount > 1 || Home == place) return;
             bool clean = _baseline != null && !HasUnsavedChanges;
             Home = place;
             if (clean) Rebase();      // as for a piece

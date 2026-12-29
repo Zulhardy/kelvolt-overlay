@@ -45,7 +45,22 @@ namespace Wv2Overlay.Settings
     }
 
     /// <summary>One saved layout: a display name plus its arrangement, and for a preset which one it is (see <see cref="Presets"/>).</summary>
-    public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null);
+    public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null,
+        GameTie? Game = null,      // the game this overlay belongs to
+        bool Everyday = false,    // the overlay that is there while no tied game is; only while some overlay is tied
+        bool Starts = false);     // of the overlays of one game, the one the game opens
+
+    /// <summary>A game an overlay belongs to: the file name of its program, without ".exe", and the name shown.</summary>
+    public sealed record GameTie(string Exe, string Title, string? Folder = null)
+    {
+        /// <summary>One file name in two folders is two games. Where either folder is not known, the name has to do.</summary>
+        public bool SameGame(GameTie other) => string.Equals(Exe, other.Exe, StringComparison.OrdinalIgnoreCase)
+            && (Folder == null || other.Folder == null || string.Equals(Folder, other.Folder, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>What the game goes by while it is watched.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string Key => Folder == null ? Exe : Exe + "|" + Folder;
+    }
 
     /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Hot Spot shares the GPU's card, and the checks are on the card of the board temps.</summary>
     public enum ComponentGroup { WvpPower, WvpTemps, Gpu, GpuZReadings, Cpu, Performance }
@@ -63,34 +78,34 @@ namespace Wv2Overlay.Settings
 
         public static IReadOnlyList<ComponentInfo> All { get; } = new[]
         {
-            new ComponentInfo("pins", "Pins", "Pins", ComponentGroup.WvpPower, Small, "The current through each of the six pins"),
+            new ComponentInfo("pins", "12VHPWR Pins", "Pins", ComponentGroup.WvpPower, Small, "The current through each of the six pins"),
+            new ComponentInfo("pinImbalance", "Pin Imbalance", "Gap", ComponentGroup.WvpPower, Small, "The highest pin minus the lowest"),
+            new ComponentInfo("pinMax", "Max Pin Current", "Pin Max", ComponentGroup.WvpPower, Small, "The highest pin"),
             new ComponentInfo("totalCurrent", "Total Current", "Current", ComponentGroup.WvpPower, Small),
             new ComponentInfo("totalPower", "Total Power", "Power", ComponentGroup.WvpPower, Small),
             new ComponentInfo("avgVoltage", "Average Voltage", "Voltage", ComponentGroup.WvpPower, Small, "Average voltage of the pins"),
-            new ComponentInfo("pinMax", "Pin Max", "Pin Max", ComponentGroup.WvpPower, Small, "The highest pin"),
-            new ComponentInfo("pinImbalance", "Imbalance", "Gap", ComponentGroup.WvpPower, Small, "The highest pin minus the lowest"),
-            new ComponentInfo("checks", "WireView checks", "Checks", ComponentGroup.WvpPower, Small, "The WireView's own five checks: sensor temperature, current, wire current, power and imbalance"),
-            new ComponentInfo("onboardIn", "Onboard In Temp", "In Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, input side"),
-            new ComponentInfo("onboardOut", "Onboard Out Temp", "Out Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, output side"),
             new ComponentInfo("external1", DefaultExternal1, "Probe 1", ComponentGroup.WvpTemps, Small),
             new ComponentInfo("external2", DefaultExternal2, "Probe 2", ComponentGroup.WvpTemps, Small),
-            new ComponentInfo("gpuCore", "GPU Core Temp", "GPU", ComponentGroup.Gpu, Small, "GPU core temperature"),
-            new ComponentInfo("gpuMemory", "GPU RAM Temp", "VRAM Temp", ComponentGroup.Gpu, Small, "GPU memory temperature"),
+            new ComponentInfo("onboardIn", "Onboard In Temp", "In Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, input side"),
+            new ComponentInfo("onboardOut", "Onboard Out Temp", "Out Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, output side"),
+            new ComponentInfo("checks", "WireView checks", "Checks", ComponentGroup.WvpPower, Small, "The WireView's own five checks: sensor temperature, current, wire current, power and imbalance"),
             new ComponentInfo("gpuCoreClock", "GPU Clock", "GPU Clock", ComponentGroup.Gpu, Small, "GPU core clock speed"),
-            new ComponentInfo("gpuMemoryClock", "GPU RAM Clock", "VRAM Clock", ComponentGroup.Gpu, Small, "GPU memory clock speed"),
-            new ComponentInfo("gpuHotSpot", "Hot Spot Temp", "Hot Spot", ComponentGroup.GpuZReadings, Small, "The hottest point of the GPU"),
+            new ComponentInfo("gpuMemoryClock", "GPU Memory Clock", "VRAM Clock", ComponentGroup.Gpu, Small, "GPU memory clock speed"),
+            new ComponentInfo("gpuCore", "GPU Core Temp", "GPU", ComponentGroup.Gpu, Small, "GPU core temperature"),
+            new ComponentInfo("gpuMemory", "GPU Memory Temp", "VRAM Temp", ComponentGroup.Gpu, Small, "GPU memory temperature"),
+            new ComponentInfo("gpuHotSpot", "GPU Hotspot Temp", "Hot Spot", ComponentGroup.GpuZReadings, Small, "The hottest point of the GPU"),
             new ComponentInfo("gpuLoad", "GPU Load", "GPU Load", ComponentGroup.Gpu, Small),
-            new ComponentInfo("vramUsed", "GPU RAM Used", "VRAM", ComponentGroup.Gpu, Small),
+            new ComponentInfo("vramUsed", "GPU Memory Used", "VRAM", ComponentGroup.Gpu, Small),
             new ComponentInfo("gpuPower", "GPU Power", "GPU Power", ComponentGroup.Gpu, Small, "The whole graphics card's power"),
-            new ComponentInfo("gpuFan", "GPU Fan", "Fan", ComponentGroup.Gpu, Small, "The fastest fan on the graphics card"),
-            new ComponentInfo("cpuLoad", "CPU Load", "CPU Load", ComponentGroup.Cpu, Small),
+            new ComponentInfo("gpuFan", "GPU Fan Speed", "Fan", ComponentGroup.Gpu, Small, "The fastest fan on the graphics card"),
             new ComponentInfo("cpuClock", "CPU Clock", "CPU Clock", ComponentGroup.Cpu, Small),
-            new ComponentInfo("ramUsed", "System RAM", "Sys RAM", ComponentGroup.Cpu, Small, "Memory in use on this PC"),
-            new ComponentInfo("ramClock", "System RAM Clock", "RAM Clock", ComponentGroup.Cpu, Small, "The speed your memory is set to. It stays the same until you change it in the BIOS."),
+            new ComponentInfo("cpuLoad", "CPU Load", "CPU Load", ComponentGroup.Cpu, Small),
+            new ComponentInfo("ramUsed", "RAM Usage", "RAM", ComponentGroup.Cpu, Small, "Memory in use on this PC"),
+            new ComponentInfo("ramClock", "RAM Clock", "RAM Clock", ComponentGroup.Cpu, Small, "The speed your memory is set to. It stays the same until you change it in the BIOS."),
             new ComponentInfo("fps", "FPS", "FPS", ComponentGroup.Performance, Small),
             new ComponentInfo("frameTime", "Frame Time", "Frame", ComponentGroup.Performance, Small),
-            new ComponentInfo("fpsLow1", "1% Low", "1% Low", ComponentGroup.Performance, Small),
-            new ComponentInfo("fpsLow01", "0.1% Low", "0.1% Low", ComponentGroup.Performance, Small),
+            new ComponentInfo("fpsLow1", "1% Low FPS", "1% Low", ComponentGroup.Performance, Small),
+            new ComponentInfo("fpsLow01", "0.1% Low FPS", "0.1% Low", ComponentGroup.Performance, Small),
         };
 
         /// <summary>The catalogue grouped for the editor, in group order.</summary>
@@ -153,14 +168,15 @@ namespace Wv2Overlay.Settings
             };
             var items = CleanItems(s.Items);
             bool bar = s.Bar && shape != LayoutShape.Free;
-            var shown = items.Select(i => BarOrder.GroupOf(i.Id)).ToHashSet();
-            var off = CleanItems(s.BarOff ?? Array.Empty<LayoutItem>()).Where(i => !shown.Contains(BarOrder.GroupOf(i.Id))).ToArray();
+            var shown = items.Select(i => (BarOrder.GroupOf(i.Id), i.Piece)).ToHashSet();      // each overlay switches its own groups
+            var ids = items.Select(i => i.Id).ToHashSet();
+            var off = CleanItems(s.BarOff ?? Array.Empty<LayoutItem>()).Where(i => !ids.Contains(i.Id) && !shown.Contains((BarOrder.GroupOf(i.Id), i.Piece))).ToArray();
             var (numbered, numberedOff, pieces) = LayoutPieces.Repair(items, off, s.Pieces, s.Format);
             return new CustomLayoutSettings(numbered, CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), bar,
                 s.BarOrder == null ? null : BarOrder.ToSave(BarOrder.Clean(s.BarOrder), bar, items), numberedOff!.Length > 0 ? numberedOff : null, CleanNames(s.Names),
                 pieces ?? (shape == LayoutShape.Free && s.Pieces is { Length: > 0 } ? new[] { new LayoutPiece(0, 0) } : null),
                 s.FreeTiles && shape == LayoutShape.Grid && (bar || s.TextLine),
-                pieces == null && shape != LayoutShape.Free && s.Place != null ? LayoutPieces.Clean(s.Place) with { Format = null } : null);
+                pieces == null && s.Place != null ? LayoutPieces.Clean(s.Place) with { Format = null } : null);
         }
 
         /// <summary>The usual text of a reading's name box: for the pins the word before their number, for any other reading its name.</summary>
@@ -240,19 +256,69 @@ namespace Wv2Overlay.Settings
         {
             if (layouts == null) return (null, 0);
             var result = new List<NamedCustomLayout>();
+            var tied = new List<GameTie>();      // each game as it was first written
+            bool marked = false;
             foreach (var l in layouts)
             {
                 if (l == null) continue;
+                var game = CleanGame(l.Game);
+                if (game != null)
+                {
+                    if (tied.FirstOrDefault(game.SameGame) is { } known) game = known;      // overlays of one game say it alike
+                    else tied.Add(game);
+                }
+                bool everyday = l.Everyday && !marked;
+                marked |= everyday;
                 if (Presets.Find(l.Preset) is { } preset && result.All(r => r.Preset != preset.Preset))
                 {
-                    result.Add(preset with { Layout = Sanitize(l.Layout ?? preset.Layout) });
+                    result.Add(preset with { Layout = Sanitize(l.Layout ?? preset.Layout), Game = game, Everyday = everyday, Starts = l.Starts });
                     continue;
                 }
                 var own = result.Where(r => r.Preset == null).Select(r => r.Name).ToList();
-                result.Add(new NamedCustomLayout(UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (own.Count + 1)), own), Sanitize(l.Layout)));
+                result.Add(new NamedCustomLayout(UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (own.Count + 1)), own), Sanitize(l.Layout), null, game, everyday, l.Starts));
             }
             if (result.Count == 0) return (null, 0);
+            if (tied.Count == 0) result = result.Select(r => r with { Everyday = false }).ToList();
+            MarkStarters(result);
             return (result.ToArray(), Math.Min(result.Count - 1, Math.Max(0, active)));
+        }
+
+        /// <summary>Every game in use opens exactly one of its overlays: the marked one, or else the first.</summary>
+        public static void MarkStarters(IList<NamedCustomLayout> layouts)
+        {
+            var starter = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < layouts.Count; i++)
+                if (layouts[i].Game is { } game && (!starter.TryGetValue(game.Key, out int first) || layouts[i].Starts && !layouts[first].Starts))
+                    starter[game.Key] = i;
+            for (int i = 0; i < layouts.Count; i++)
+            {
+                bool starts = layouts[i].Game is { } game && starter[game.Key] == i;
+                if (layouts[i].Starts != starts) layouts[i] = layouts[i] with { Starts = starts };
+            }
+        }
+
+        public const int MaxGameTitleLength = 40, MaxKnownGames = 20, MaxRemovedGames = 200;
+
+        /// <summary>Each game once, in the order given.</summary>
+        public static GameTie[] RememberGames(IEnumerable<GameTie?> games, int most = MaxKnownGames)
+        {
+            var kept = new List<GameTie>();
+            foreach (var found in games)
+                if (CleanGame(found) is { } game && !kept.Any(game.SameGame)) kept.Add(game);
+            return kept.Take(most).ToArray();
+        }
+
+        /// <summary>The tie as it can be used; null when it names no program.</summary>
+        public static GameTie? CleanGame(GameTie? game)
+        {
+            string exe = (game?.Exe ?? "").Trim();
+            if (exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) exe = exe[..^4];
+            if (exe.Length == 0) return null;
+            string title = (game!.Title ?? "").Trim();
+            if (title.Length > MaxGameTitleLength) title = title[..MaxGameTitleLength].TrimEnd();
+            string folder = (game.Folder ?? "").Trim().TrimEnd('\\', '/');
+            bool store = folder.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase);      // renamed by every update
+            return new GameTie(exe, title.Length == 0 ? exe : title, folder.Length == 0 || store ? null : folder);
         }
 
         /// <summary>A trimmed name of a sensible length. "External 1" and "External 2" are the names older layouts saved for probes nobody renamed.</summary>

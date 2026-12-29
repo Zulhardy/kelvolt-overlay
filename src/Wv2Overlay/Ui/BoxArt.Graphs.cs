@@ -98,8 +98,8 @@ namespace Wv2Overlay.Ui
             Graph(design, g, faint, new Rect(edge, line + 2, w - edge * 2, h - line - 4));      // clear of the tail of a p
         }
 
-        /// <summary>What <see cref="NamesOf"/> puts before the pin of Pin Max.</summary>
-        private const string PinMaxAt = "Pin Max \u00B7 ";
+        /// <summary>What <see cref="NamesOf"/> puts before the pin of Max Pin Current.</summary>
+        private const string PinMaxAt = "Max Pin Current \u00B7 ";
 
         /// <summary>
         /// Where the words and the graph go, and whether the words are the head of the graph: beside its top number. Null when the graph has no

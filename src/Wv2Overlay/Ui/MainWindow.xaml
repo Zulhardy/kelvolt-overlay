@@ -106,6 +106,12 @@
                             <Grid x:Name="EditLayer" IsHitTestVisible="True" Background="#01000000"
                                   Visibility="{Binding TakesTiles, ElementName=Root, Converter={StaticResource BoolToVis}}">
                                 <Rectangle Stroke="#AA17A9E1" StrokeDashArray="3 2" StrokeThickness="1.5" RadiusX="8" RadiusY="8" IsHitTestVisible="False" Margin="2"/>
+                                <!-- Grid: drag the corner or the right side to step through Small, Medium and Large -->
+                                <Rectangle x:Name="SideGrip" Visibility="Collapsed" Tag="BoxSize" Width="10" HorizontalAlignment="Right" Fill="#01000000" Cursor="SizeWE"/>
+                                <Grid x:Name="SizeGrip" Visibility="Collapsed" Width="21" Height="21" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                    <Rectangle Tag="BoxSize" Fill="#01000000" Cursor="SizeNWSE"/>
+                                    <Path Data="M10,0 L10,10 L0,10 Z" Fill="#17A9E1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="1" IsHitTestVisible="False"/>
+                                </Grid>
                                 <!-- Free layout: drag a side or a corner to resize the box. Reaching just past the box, so they are easy to get hold of; in a small box they are smaller, so it can still be dragged -->
                                 <Grid x:Name="Grips" Visibility="Collapsed" Margin="-5">
                                     <Grid.ColumnDefinitions><ColumnDefinition MaxWidth="21"/><ColumnDefinition Width="2*"/><ColumnDefinition MaxWidth="21"/></Grid.ColumnDefinitions>
@@ -135,6 +141,10 @@
                             </Trigger>
                             <DataTrigger Binding="{Binding IsFree, ElementName=Root}" Value="True">
                                 <Setter TargetName="Grips" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsGrid, ElementName=Root}" Value="True">
+                                <Setter TargetName="SizeGrip" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="SideGrip" Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>

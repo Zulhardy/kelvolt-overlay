@@ -1,6 +1,148 @@
 # Bug fixes
 
+## 2026-12-29
+
+Fixed in version 2.0.0.
+
+### The eye and the bell seemed to do nothing while Settings was open
+
+- Settings keeps the overlay on screen, so hiding it, or on-screen alerts, had no visible effect. A line by the title bar now says what to close first.
+
+## 2026-12-27
+
+### The title bar still grew inside a single overlay
+
+- Problem: in a large overlay, such as a bar at three times its size, the title bar was three times the usual size.
+- Root cause: the earlier fix covered only the title bar beside an overlay. A single overlay has its title row inside its window, and that row scaled with the overlay.
+- Fix: the row stops growing at its usual size (`ShapeLayout.RowSaves`, `WholeHeight`, `ScaleForHeight`). Smaller overlays are as before. Overlays saved by 1.11 and older keep their tiles in place.
+- Tests (local only): `TitleBarSizeTests.Inside_the_overlay_it_stops_growing`.
+- Regression risk: medium. A large overlay with its title bar showing is lower than before by the height the row no longer takes.
+
+### A tile with almost no height or width stopped the app
+
+- Problem: `ArgumentException` inside `BoxArt.OnRender` while an overlay was dragged by its corner, switched its layout or was exchanged for another. Found by the random click robot.
+- Root cause: two separate mistakes. **Lowest, now, highest**, and the round pictures (Ring, Lights, Needle, Spinning fan), take the space at the edges, never less than 4, from the height without a limit; under 3.2 high that gave a `Rect` of negative height. In **Marker**, `MarkedScale` used `Math.Clamp` between the two ends of the scale; on a scale just as wide as its dot, rounding could put the ends the wrong way round (6 and 5.999999999999999), which `Clamp` refuses. That one also happened in a narrow, high tile, such as 12 by 62.
+- Fix: one guard for all designs, in `BoxArt.PaintDesign`: a tile lower than `TileLayout.LeastHeight` (8, too low for any digit) shows only its background. `MarkedScale` uses `Math.Max` and `Math.Min`, which give the same place and never throw.
+- Tests (local only): `TinyTileTests.Every_design_can_be_drawn_at_any_size`: every design of every reading, from 0.5 to 640 wide and high, with and without readings and during an alarm. 11,508 pictures from before and after are the same, except those that crashed before.
+- Regression risk: low. The lowest tile the app makes is 15.5 high.
+
+### Enter after a Help search closed Settings
+
+- Problem: typing in **Search the help** and pressing Enter closed Settings.
+- Root cause: **Done** was the window's default button, so any Enter that nothing else took pressed it (search box, lists, sliders).
+- Fix: **Done** is no longer a default button; Enter presses it only when it has the keyboard.
+
+### A switched-off Warning still alerted
+
+- On-screen alerts used the Warning value of a watched reading even when its Warning was switched off. They now follow the switch.
+
+## 2026-12-26
+
+### The blue line stood beside the tiles of a column
+
+- Problem: dragging a tile in a column showed the blue line at the side of a tile, and its left or right half decided whether the tile went before or after it.
+- Root cause: `DropPosition` only knew rows that are read from left to right.
+- Fix: `InsertIndex` and `IndicatorRect` take `column`, given by `CustomLayoutViewModel.IsColumn`: a Column, a Grid that stands at the side of the screen, or a Grid with only Large tiles.
+- Tests (local only): `DropPositionTests.In_a_column_the_line_lies_above_or_below_a_tile`, `PieceWindowTests.In_a_column_the_line_lies_flat_and_the_tile_lands_there`.
+- Regression risk: low. Rows work as before; grids are in the entry above.
+
+### The corner of a Freeform tile was hard to take hold of
+
+- Problem: dragging the corner of a tile often sized the whole overlay instead, and the design buttons were in the way.
+- Root cause: the panel is only 6 units wider than the tiles, and the handles of the overlay filled all of that, right up to the tile. The tile had one corner to size it by, a triangle of 9 pixels below the buttons and beside the ▶ button. At its other three corners a drag sized the overlay or moved the tile.
+- Fix: while the tiles of a Freeform overlay can be changed, its window is 12 pixels larger on every side (`MainWindow.GiveRoom`). The layout keeps the place without that room, so nothing moves and nothing else is saved. The handles of the overlay leave the part along the tiles free. All four corners and sides of a tile size it: a left or top side is worked out as its mirror image (`FreeLayout.Mirrored`). A corner takes hold over 21 pixels, 5 of them outside the tile, and less in a very small one. The buttons on the tiles are gone; they are in its menu. Where two tiles meet, the one being pointed at wins.
+- Tests: `EditRoomTests` (local only): opening and closing the menu at the middle and the edges of the screen, what is under the pointer around every corner, every side and corner dragged while the one across stays, moving and undoing with the menu open, and changing to a Grid and back.
+- Regression risk: medium. The place of a Freeform overlay on the screen and in the layout now differ while its menu is open. At the edge of the screen the extra room is past the edge.
+
+### A small bar at the bottom reached below the screen
+
+- Problem: an overlay that is lower than 60 pixels with its title bar, such as a small bar, was up to 8 pixels or so below the screen at the bottom edge while the title bar showed. A very narrow one could reach past the right edge in the same way. Seen after combining two overlays on a second monitor. Found by the random-click test.
+- Root cause: Windows shows the overlay at least `MinWidth` by `MinHeight` large. `PlacementMath.Clamp` was given those but did not use them, so it worked out the place from the smaller size that was asked for.
+- Fix: `Clamp` uses the least size for the place, and leaves the size alone. `MainWindow.HeaderHidden` does the same when it checks whether the overlay is on the bottom edge, so it goes back down to the edge when the title bar hides.
+- Tests: `SmallOverlayTests` (local only): combined low at the bottom of a second monitor, and the title bar hidden and shown five times there. Both failed before the fix.
+- Regression risk: low. An overlay larger than the least size is placed as before.
+
 ## 2026-12-25
+
+### Windows took overlays off a monitor that had just come on
+
+- Problem: with KelVolt started while the TV was off, switching the TV on put its overlays there, and about 80 ms later they were on the main screen again. A restart put them right. Seen on a real TV (100% scaling, left of a main screen at 150%), in a recording of the window places.
+- Root cause: Windows arranges the windows again shortly after a monitor comes or goes. `MainWindow.WatchScreens` took that move for the overlay's new place.
+- Fix: for five seconds after the monitors changed, a move that neither KelVolt nor the user made is undone (`HoldPlace`), at most ten times. A press on the overlay ends that at once.
+- Tests: `MonitorTests` (local only) moves the window from outside after a pretended monitor came on. Repeated on the real TV: the overlays stay.
+- Regression risk: low. Outside those five seconds nothing changes. Another program that moves the overlay in that time is overruled.
+
+### A dragged menu was pulled back when it was let go
+
+- Problem: the menu of a reading seemed to snap to random places on a TV at 300% scaling.
+- Root cause: `SideMenu` let Windows drag it anywhere and pulled it onto the screen only after the button was let go. At 300% the screen has so little room that this happened nearly every time.
+- Fix: it answers Windows' question where it may go while it is dragged (`WM_MOVING`), so it stops at the edge.
+- Tests: `MonitorTests.A_menu_stops_at_the_edge_while_it_is_dragged` (local only).
+- Regression risk: low. Only the drag of these two menus is touched.
+
+### Overlays forgot a monitor that was off
+
+- Problem: when KelVolt was started while a second monitor was off, the overlays on it opened on the screen that was left and stayed there after the monitor came on. Changing the layout while the monitor was off, or quitting with only one overlay, lost the place for good. A single overlay that gained a reading meanwhile came back at its old height, with smaller text. Found while checking the code for a test with a real second monitor.
+- Root cause: `MainWindow` only kept a place from before the monitors changed while it ran, so not at a start. `PieceSet.KeepPlaces` wrote the stand-in place over the one in the layout, `SavedBounds` saved it, `SettingsStore.Load` replaced a place outside the screens by the starting place, and the old window size was put back whatever the layout needed.
+- Fix: a place that no monitor shows is kept until one does (`WaitsForMonitor`), in the layout and in the saved settings, unless the user moves the overlay. Going back uses the size the layout has now.
+- Tests: `MonitorTests` (local only): started with monitors off, saved while off, one overlay, one the user moved, and a reading added meanwhile. Also checked by hand on a real TV.
+- Regression risk: low to medium. It touches where every overlay opens, but only differs when the middle of the saved place is on no monitor. A single overlay whose monitor is gone for good now opens at the nearest edge of the screen that is left, as several overlays already did, not at the starting place.
+
+### The title bar pushed an overlay past the edge of the screen
+
+- Problem: when the title bar came back in an overlay that was already as tall as the screen, or a very small one just above the bottom, up to 40 pixels of it were off the screen until it was moved. Found by the random-click test.
+- Root cause: `MainWindow.HeaderHidden` switches the check that keeps the window on the screen off while it sets height and place, and never ran it afterwards.
+- Fix: `EnforceOnScreen` runs once both are set.
+- Tests: `TallLayoutTests` (local only).
+- Regression risk: low. An overlay with room for its title bar is not touched.
+
+### Overlays did not go back to their monitor
+
+- Problem: when a monitor was switched off, unplugged or changed to a lower resolution, an overlay on it moved to a screen that was left (or shrank) and stayed there after the monitor came back. With several overlays they could all end up on one screen. Found while checking the code for several monitors.
+- Root cause: `EnforceOnScreen` only pulled the window onto a screen that was there, and nothing kept the place from before.
+- Fix: `MainWindow.WatchScreens` keeps the last place and size from before the screens changed and puts the window back once a screen covers that place again, unless the user moved it meanwhile.
+- Tests: `MonitorTests` (local only), with three pretended monitors, one with places below zero. Not tested on real second monitors.
+- Regression risk: low. Nothing changes while the screens stay the same.
+
+### The page jumped after a reset
+
+- Problem: clicking the round arrow beside **Colour** scrolled the **Readings** page to the end of the card. Other resets could do the same.
+- Root cause: a reset is switched off once there is nothing left to put back. WPF then gives the keyboard focus to the nearest parent that can take it, the whole card, and scrolls that into view.
+- Fix: `ResetButton` hands the focus to the control beside it when its click switches it off.
+- Tests: `ResetFocusTests` (local only) clicks the resets on the Readings, Alerts, Layout and Controls pages and in a tile's own window, each at three heights of the page.
+- Regression risk: low. Only where the keyboard focus goes after a reset has changed.
+
+### Tiles flickered between see-through and solid
+
+- Problem: with see-through tiles, the FPS tile kept turning solid and back while a game ran at about 60 FPS, with alert mode off and its opacity on Auto.
+- Root cause: a tile past its Warning number is drawn solid, and `FadeTiles` decided that from each single reading. FPS warns below 60, so every small dip switched it. Any reading that hovers around its limit did the same: load above 90 %, power around 500 W.
+- Fix: `OverlayViewModel` uses an `AlertMonitor` of its own for this, so a tile stays solid until its reading has been inside the limit by the usual margin for five seconds. Readings in FPS, ms and % turn solid only for an alert the user asked for. The change is eased over 0.4 seconds by `StepFade`.
+- Tests: `SolidOverLimitTests` (local only), for every reading.
+- Regression risk: low. Power, current, temperatures, pins, voltage, memory and the WireView checks still turn solid at once when they pass a limit, only five seconds slower back.
+
+### WireView checks were read from the wrong place
+
+- Problem: **WireView checks** could show a fault that was not there when the power supply offers less than 600 W (for example "Fault" on a 450 W cable), and a real fault showed only as "Logged". Found while comparing the data layout with two other open-source programs.
+- Root cause: `SensorParser` read the two fault words at bytes 94 and 96. Byte 94 is the wattage the power supply offers (0 for 600 W); the fault words are at 96 and 98. The recorded test data has zeros in all of them, so the tests could not tell.
+- Fix: the words are read at 96 and 98.
+- Tests: `The_wattage_the_power_supply_offers_is_not_a_fault` and `Reads_active_and_logged_faults` (local only).
+- Regression risk: low. The new places agree with LibreHardwareMonitor and wireview-linux and fill the 100 bytes exactly. Which bit stands for which check has still not been seen with a real fault.
+
+### FPS stayed blank after its Windows trace was ended
+
+- Problem: FPS showed "—" until KelVolt was restarted. Seen when the automatic tests ran beside a running overlay.
+- Root cause: Windows allows one trace of a name, and starting one ends the one before. Four tests of `EtwPresentListener` used the app's own name, `WV2Overlay-FPS`. The app did not notice that its trace had ended, and never opened it again.
+- Fix: the listener tells when its trace ended (`HasEnded`), and `FpsMonitor` starts it again after two seconds. If it keeps being ended the wait doubles, up to a minute. A trace that could not start is tried again in the same way; without the Windows permission it is not, because that takes a new sign-in. The listener takes a trace name, and the tests and the click robot have their own.
+- Tests: `FpsMonitorTests` and `EtwPresentListenerTests` (local only). One of them ends a real trace from outside and waits until it is back.
+- Regression risk: two programs that both want `WV2Overlay-FPS`, such as KelVolt and the old WV2 Overlay, can take it from each other, up to once a minute.
+
+### Some readings did not come back after their source was lost
+
+- Problem: CPU Clock went blank for good after one failed read. The clocks, load, RAM used and power of NVIDIA cards could stay blank after a driver restart. GPU load and RAM used of AMD and Intel cards could stay blank if Windows' counters were not ready at the start. Found while checking every source after the FPS fault above.
+- Root cause: `CpuSensorSource` switched its clock off on any error. The three `Nvml…` sources each opened nvml.dll again after a failure without closing it; the library counts its openings and keeps the old connection until it is closed as often. `GpuCounters` added its counters only once.
+- Fix: `NvmlSession` is one shared connection, closed and opened again after five failed answers in a row; if that fails it tries every ten seconds. `Retry` asks a failed clock or counter again every tenth poll: always if it has worked before, six times if it never has. A driver of AMD, Intel or NVIDIA temperatures that breaks after it has worked is asked again too. A missing driver file is still not asked again.
+- Tests: `SourceRecoveryTests` (local only), with stand-ins, and on a PC with an NVIDIA card by closing the real library in the test program. A real driver restart was not tried, nor any AMD or Intel card.
+- Regression risk: low; while everything answers, the same calls are made as before.
 
 ### Undo FPS setup was missing although FPS worked
 

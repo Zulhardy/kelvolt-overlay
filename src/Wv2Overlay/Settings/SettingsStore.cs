@@ -126,6 +126,7 @@ namespace Wv2Overlay.Settings
                 TileOpacity = Math.Min(1.0, Math.Max(OverlaySettings.MinBoxOpacity, Finite(s.TileOpacity, 1.0))),
                 VisibleHotkey = CleanHotkey(s.VisibleHotkey),
                 LockHotkey = CleanHotkey(s.LockHotkey),
+                NextHotkey = CleanHotkey(s.NextHotkey),
                 CustomLayouts = library,
                 ActiveCustom = active,
                 Left = left,
@@ -148,6 +149,9 @@ namespace Wv2Overlay.Settings
                 AtSide = Enum.IsDefined(typeof(SideColumn), s.AtSide) ? s.AtSide : SideColumn.Ask,
                 GraphMotion = Enum.IsDefined(typeof(GraphMotion), s.GraphMotion) ? s.GraphMotion : GraphMotion.Balanced,
                 MenuColours = Enum.IsDefined(typeof(MenuColours), s.MenuColours) ? s.MenuColours : MenuColours.SameAsWindows,
+                WithGames = Enum.IsDefined(typeof(GameMode), s.WithGames) ? s.WithGames : GameMode.Change,
+                KnownGames = s.KnownGames == null ? null : ComponentCatalog.RememberGames(s.KnownGames),
+                HiddenGames = s.HiddenGames == null ? null : ComponentCatalog.RememberGames(s.HiddenGames, ComponentCatalog.MaxRemovedGames),
                 Look = Enum.IsDefined(typeof(BoxLook), s.Look) ? s.Look : BoxLook.Flat,
                 WakeDelay = OverlaySettings.ClampWake(s.WakeDelay),
             };

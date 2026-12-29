@@ -19,6 +19,9 @@ namespace Wv2Overlay.Ui
     {
         private static readonly (string Name, string Letter, int Span)[] Sizes = { ("Small", "S", ComponentCatalog.Small), ("Medium", "M", 6), ("Large", "L", ComponentCatalog.Columns) };
 
+        /// <summary>The size closest to a width in columns; <paramref name="now"/> stays while it is as close as any.</summary>
+        internal static int SpanNearest(double columns, int now) => Sizes.Select(s => s.Span).OrderBy(s => Math.Abs(s - columns)).ThenBy(s => s != now).First();
+
         private readonly OverlayViewModel _overlay;
         private readonly CustomLayoutViewModel _layout;
         private readonly IOverlayOptions? _options;
@@ -60,8 +63,13 @@ namespace Wv2Overlay.Ui
             }
             PreviousDesign = Step("\u25C0", "Previous design", -1);
             NextDesign = Step("\u25B6", "Next design", 1);
-            var designs = new StackPanel { Orientation = Orientation.Horizontal, Children = { PreviousDesign, DesignText, NextDesign } };
+            DesignButton = new Button { Content = DesignText, Padding = new Thickness(2, 3, 2, 3), Margin = new Thickness(4, 0, 4, 0), ToolTip = "See all designs" };
+            DesignButton.Click += (_, __) => { _pictures.Visibility = Seen(_pictures.Visibility != Visibility.Visible); Refresh(); };
+            var designs = new StackPanel { Orientation = Orientation.Horizontal, Children = { PreviousDesign, DesignButton, NextDesign } };
             _all.Children.Add(_designLine = Line("Design", designs, icon: IconArt.Bars));
+            var row = _designLine.Child;
+            _designLine.Child = null;
+            _designLine.Child = new StackPanel { Children = { row, _pictures } };
 
             SwapButton = new Button { Content = "\u21C4  Swap sides", ToolTip = "Puts the picture on the other side of the words. Grey while they are not beside each other" };
             ToolTipService.SetShowOnDisabled(SwapButton, true);
@@ -112,7 +120,7 @@ namespace Wv2Overlay.Ui
 
             _all.Resources["Line"] = FindResource("ShortLine");      // so all of it is in sight on a laptop
 
-            RemoveButton = new Button { Content = "Remove", ToolTip = "Take it off this layout (Del)" }.Ink("Danger");
+            RemoveButton = new Button { Content = "Remove", ToolTip = "Take it off this overlay (Del)" }.Ink("Danger");
             RemoveButton.Click += (_, __) => { if (remove != null) remove(id); else _layout.SetEnabled(id, false); };      // which closes this
             PreviewKeyDown += (_, e) =>
             {
@@ -187,7 +195,7 @@ namespace Wv2Overlay.Ui
         public ReadingOptions? Options { get; }
 
         /// <summary>Goes straight to the Alerts page, instead of through Back and Settings.</summary>
-        public Hyperlink AlarmsLink { get; } = new Hyperlink(new Run("All alarm settings")) { ToolTip = "Opens the Alarms and alerts menu in Settings: sound, timing and on-screen alerts" };
+        public Hyperlink AlarmsLink { get; } = new Hyperlink(new Run("Sound and other alarm settings")) { ToolTip = "Opens the Alarms and alerts menu in Settings: sound, timing and on-screen alerts" };
         public IReadOnlyList<Button> SizeButtons => _sizes;
         public TextBlock DesignText { get; } = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = DesignWidth };
 
@@ -195,6 +203,9 @@ namespace Wv2Overlay.Ui
         internal const double DesignWidth = 196;
         public Button PreviousDesign { get; }
         public Button NextDesign { get; }
+
+        /// <summary>The name of the design; it folds out a picture of each.</summary>
+        public Button DesignButton { get; private set; } = null!;
         public Button SwapButton { get; }
         public Button RemoveButton { get; }
 
@@ -242,6 +253,51 @@ namespace Wv2Overlay.Ui
             int count = BoxDesigns.Count(Id);
             string name = BoxDesigns.Name(BoxDesigns.At(BoxDesigns.For(Id, tile.Variant), tile.Shown));      // in a small tile the name of its sign
             DesignText.Text = $"{name} \u00B7 {Math.Min(tile.Variant, count - 1) + 1} of {count}";
+            AutomationProperties.SetName(DesignButton, $"{DesignText.Text}, see all designs");
+            ShowPictures(tile);
+        }
+
+        private readonly WrapPanel _pictures = new WrapPanel { Margin = new Thickness(0, 9, 0, 0), Visibility = Visibility.Collapsed };
+        private string _drawn = "";
+
+        /// <summary>A picture for each design, while they are folded out; none before that.</summary>
+        public IReadOnlyList<Button> Pictures => _pictures.Children.OfType<Button>().ToList();
+
+        private void ShowPictures(CustomItemViewModel tile)
+        {
+            if (_pictures.Visibility != Visibility.Visible) return;
+            var designs = BoxDesigns.Options(Id);
+            var shape = tile.SizeText == "S" ? Settings.AlertShape.Small : tile.SizeText == "M" ? Settings.AlertShape.Medium : Settings.AlertShape.Large;
+            string key = $"{shape} {AlertSample.Key(_overlay, Id)}";
+            if (key != _drawn)
+            {
+                _drawn = key;
+                _pictures.Children.Clear();
+                var sample = AlertSample.Of(_overlay, Id, calm: true);
+                double width = shape switch { Settings.AlertShape.Small => 72, Settings.AlertShape.Medium => 116, _ => 176 };
+                for (int i = 0; i < designs.Length; i++)
+                {
+                    int to = i;
+                    var look = new Settings.AlertLook(shape, designs[i].ToString());
+                    string name = BoxDesigns.Name(BoxDesigns.At(designs[i], tile.Shown));
+                    var words = new TextBlock { Text = name, FontSize = 11, Width = width, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
+                    var art = new Viewbox { Width = width, Child = AlertSample.Draw(_overlay.AlertBox(Id, look, sample), sample) };
+                    var picture = new Button { Content = new StackPanel { Children = { art, words } }, ToolTip = name, Padding = new Thickness(3), Margin = new Thickness(0, 0, 5, 5) };
+                    AutomationProperties.SetName(picture, $"{name}, design {i + 1} of {designs.Length}");
+                    picture.Click += (_, __) =>
+                    {
+                        if (_layout.Tiles.FirstOrDefault(t => t.Id == Id) is { } now) _layout.ToggleStyle(Id, to - Math.Min(now.Variant, designs.Length - 1));
+                    };
+                    _pictures.Children.Add(picture);
+                }
+            }
+            int chosen = Math.Min(tile.Variant, designs.Length - 1);
+            for (int i = 0; i < _pictures.Children.Count; i++)
+            {
+                var picture = (Button)_pictures.Children[i];
+                picture.SetResourceReference(StyleProperty, i == chosen ? "PictureOn" : "Picture");
+                AutomationProperties.SetItemStatus(picture, i == chosen ? "Chosen" : "");
+            }
         }
 
         protected override void Undone() => Refresh();

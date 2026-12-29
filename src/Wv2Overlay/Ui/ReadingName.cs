@@ -18,7 +18,7 @@ namespace Wv2Overlay.Ui
             _layout = layout;
             _id = id;
             LastChildFill = false;
-            Box = new TextBox { Width = 206, MaxLength = ComponentCatalog.MaxNameLength, ToolTip = "In this layout. Leave it empty for the usual name.", VerticalAlignment = VerticalAlignment.Center };
+            Box = new TextBox { Width = 206, MaxLength = ComponentCatalog.MaxNameLength, ToolTip = "In this overlay. Leave it empty for the usual name.", VerticalAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(Box, "Name");
             Box.LostFocus += (_, __) => Commit();
             Box.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };

@@ -5,7 +5,7 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>The menu of a tile or an overlay, beside the overlay, one at a time. It is about one overlay or reading; Settings is about all of them, and the two are never open together.</summary>
+    /// <summary>The menu of a tile or an overlay, beside the overlay, one at a time. It is about one overlay or reading; Settings is about all of them, and both can be open.</summary>
     public sealed class SideMenus
     {
         private readonly OverlayViewModel _overlay;
@@ -48,6 +48,12 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Keeps in mind where the only overlay is; see <see cref="UndoPoint"/>.</summary>
         public Func<(Func<bool> Moved, Action Back)?>? KeepPlace { get; set; }
+
+        /// <summary>Where Settings is, which a menu does not cover where there is room.</summary>
+        internal Func<Rect?>? KeepOff { get; set; }
+
+        /// <summary>Moves Settings out of a menu's way.</summary>
+        internal Action<Point>? MoveKeptOff { get; set; }
 
         /// <summary>Another one opened, or the last one closed.</summary>
         public event Action? Changed;
@@ -179,6 +185,8 @@ namespace Wv2Overlay.Ui
                 Ended?.Invoke();
             };
             menu.Moved += () => _chosen = new Point(menu.Left, menu.Top);
+            menu.KeepOff = KeepOff;
+            menu.MoveKeptOff = MoveKeptOff;
             menu.Open(overlay, _part, at ?? _chosen);
             menu.Arrive(!another ? 0 : menu is ReadingPanel ? 1 : -1);
             Changed?.Invoke();
@@ -191,6 +199,9 @@ namespace Wv2Overlay.Ui
         }
 
         public void Close() => Current?.Close();
+
+        /// <summary>Undo in the menu starts over from how things are now.</summary>
+        public void Rebase() => Current?.UseUndo(new UndoPoint(_overlay, _options, KeepPlace?.Invoke()));
 
         private static Rect PlaceOf(Window w) => new Rect(w.Left, w.Top, w.ActualWidth, w.ActualHeight);
     }

@@ -6,22 +6,22 @@ What KelVolt can show, where each reading comes from, and which devices work.
 - [Which WireViews and cards work](#which-wireviews-and-cards-work)
 - [Without a WireView](#without-a-wireview)
 - [Graphics card readings](#graphics-card-readings)
-- [Hot Spot Temp](#hot-spot-temp)
+- [GPU Hotspot Temp](#gpu-hotspot-temp)
 
 ## All readings
 
 | Category | Readings | Comes from |
 |---|---|---|
-| Connector readings | Pins, Total Current, Total Power, Average Voltage, Pin Max, Imbalance | a WireView, or a graphics card with pin sensors |
+| Connector readings | 12VHPWR Pins, Pin Imbalance, Max Pin Current, Total Current, Total Power, Average Voltage | a WireView, or a graphics card with pin sensors |
 | WireView readings | WireView checks (its five fault checks in one), Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp | only a WireView |
-| GPU | GPU Core Temp, GPU RAM Temp, GPU Clock, GPU RAM Clock, GPU Load, GPU RAM Used, GPU Power, GPU Fan, Hot Spot Temp | the card's driver or Windows; [Hot Spot Temp](#hot-spot-temp) may need another tool |
-| CPU and RAM | CPU Load, CPU Clock, System RAM (in use), System RAM Clock | Windows |
-| Game performance | FPS, Frame Time, 1% Low, 0.1% Low | Windows, after a one-time permission |
+| GPU | GPU Clock, GPU Memory Clock, GPU Core Temp, GPU Memory Temp, GPU Hotspot Temp, GPU Load, GPU Memory Used, GPU Power, GPU Fan Speed | the card's driver or Windows; [GPU Hotspot Temp](#gpu-hotspot-temp) may need another tool |
+| CPU and RAM | CPU Clock, CPU Load, RAM Usage, RAM Clock | Windows |
+| Game performance | FPS, Frame Time, 1% Low FPS, 0.1% Low FPS | Windows, after a one-time permission |
 
 With a WireView in use, the list of readings has all of the first two rows together as **WireView readings**. With the card as the source, the first row is listed under the card's name. The **Connector** drop-down at the top of that list picks between them when you have both.
 
 - **Pin colours:** blue normally, yellow above 9.5 A, red above 10 A.
-- **System RAM Clock** is the speed the memory is set to, in MT/s as in Task Manager. It does not change while the PC runs.
+- **RAM Clock** is the speed the memory is set to, in MT/s as in Task Manager. It does not change while the PC runs.
 - **FPS:** until it has its permission the overlay says **Set up FPS**. Click it to start.
 
 A reading that is not available shows "—".
@@ -59,8 +59,8 @@ KelVolt never tries the pin sensor of a card that is not on the list, and it onl
 
 With no WireView and no card with pin sensors, the status says **No pin source**. The same happens when a WireView is unplugged, unsupported or has its USB lock blocked. The list of readings then says what is needed: Total Power, Total Current and Average Voltage need GPU-Z, HWiNFO64 or AIDA64 running; Pins, Pin Max and Imbalance need a WireView or a card with pin sensors. The **Controls** menu in Settings has a download link for each program.
 
-- **Total Power**, **Total Current** and **Average Voltage** then come from the graphics card's 16-pin readings, through GPU-Z, HWiNFO64 or AIDA64. Each says so, for example **via GPU-Z**. [Pick the tool](#hot-spot-temp) as for Hot Spot Temp.
-- Pins, Pin Max, Imbalance and the WireView's temperatures show "—".
+- **Total Power**, **Total Current** and **Average Voltage** then come from the graphics card's 16-pin readings, through GPU-Z, HWiNFO64 or AIDA64. Each says so, for example **via GPU-Z**. [Pick the tool](#gpu-hotspot-temp) as for GPU Hotspot Temp.
+- 12VHPWR Pins, Max Pin Current, Pin Imbalance and the WireView's temperatures show "—".
 - Everything else works as usual. It switches back by itself when a WireView is found.
 
 These figures are the card's own and can differ from a WireView's (57.9 W against 66.3 W at idle in one reading), so a limit you
@@ -69,25 +69,25 @@ with no 16-pin connector shows "—".
 
 ## Graphics card readings
 
-The overlay finds the graphics card by itself. There is nothing extra to install, except for Hot Spot Temp on cards that are not AMD.
+The overlay finds the graphics card by itself. There is nothing extra to install, except for GPU Hotspot Temp on cards that are not AMD.
 
 | Reading | NVIDIA | AMD | Intel Arc |
 |---|---|---|---|
 | GPU Core Temp | NVIDIA driver | AMD driver or Windows | Intel driver or Windows |
-| GPU RAM Temp | NVIDIA driver | AMD driver | Intel driver |
+| GPU Memory Temp | NVIDIA driver | AMD driver | Intel driver |
 | GPU Power (the whole card) | NVIDIA driver | AMD driver | Intel driver |
-| GPU Clock, GPU RAM Clock | NVIDIA driver | Windows | Windows |
-| GPU Load, GPU RAM Used | NVIDIA driver | Windows | Windows |
-| GPU Fan | NVIDIA driver | AMD driver | Intel driver |
-| Hot Spot Temp | the tool you pick | AMD driver, or the tool you pick | the tool you pick |
+| GPU Clock, GPU Memory Clock | NVIDIA driver | Windows | Windows |
+| GPU Load, GPU Memory Used | NVIDIA driver | Windows | Windows |
+| GPU Fan Speed | NVIDIA driver | AMD driver | Intel driver |
+| GPU Hotspot Temp | the tool you pick | AMD driver, or the tool you pick | the tool you pick |
 
 - **Several graphics chips:** the overlay shows the card with the most memory. Graphics built into a processor are used when there is no card; they give load and memory, and rarely a temperature or power.
-- **GPU Fan** shows the fastest fan in RPM, with its percentage under the name. If one fan stands still while the others turn, the tile says so, for example "Fan 2 stopped". 0 RPM is normal on a cool card. Its limits start switched off. NVIDIA drivers from before late 2024 give only the percentage. The AMD and Intel fan readings have not been tried on a real card yet.
+- **GPU Fan Speed** shows the fastest fan in RPM, with its percentage under the name. If one fan stands still while the others turn, the tile says so, for example "Fan 2 stopped". 0 RPM is normal on a cool card. Its limits start switched off. NVIDIA drivers from before late 2024 give only the percentage. The AMD and Intel fan readings have not been tried on a real card yet.
 - **Clocks:** the meter ranges and their yellow and red parts are for looks, not safety limits, unless you set a Warning or Critical limit.
-- **GPU RAM Clock** matches GPU-Z on GDDR6X and GDDR7 cards. On plain GDDR6 cards it reads half of GPU-Z's figure. On AMD and Intel cards it is shown as Windows gives it.
+- **GPU Memory Clock** matches GPU-Z on GDDR6X and GDDR7 cards. On plain GDDR6 cards it reads half of GPU-Z's figure. On AMD and Intel cards it is shown as Windows gives it.
 - **If the app closes** while it first calls an AMD or Intel driver, it leaves that driver alone from then on and reads the card through Windows, until the driver or KelVolt is updated.
 
-## Hot Spot Temp
+## GPU Hotspot Temp
 
 NVIDIA does not share the hot spot temperature of RTX 50 cards through its public driver interface, so the overlay reads it from another monitoring
 tool. Pick one beside **GPU tool**, in the **Controls** menu in Settings under **Where readings come from**:

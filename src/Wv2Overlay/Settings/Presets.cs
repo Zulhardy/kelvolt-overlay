@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using Wv2Overlay.Ui;
 
 namespace Wv2Overlay.Settings
 {
-    /// <summary>The ready-made layouts. They are ordinary saved layouts with a mark, so they can be changed; the mark, not the name, says which one it is.</summary>
+    /// <summary>
+    /// The presets of earlier versions, kept to know which saved ones were never touched. Only the Temperatures mark stays on a kept one, unseen: its
+    /// WireView tiles are left out while there is no WireView.
+    /// </summary>
     public static class Presets
     {
         public const string Gaming = "gaming", WireView = "wireview", Temperatures = "temperatures";
@@ -33,17 +37,37 @@ namespace Wv2Overlay.Settings
         public static NamedCustomLayout? Find(string? mark) => All.FirstOrDefault(p => p.Preset == mark);
 
         /// <summary>
-        /// The saved layouts with every preset there, first and in order. One that is missing is added as the app makes it, with these probe names; one the
-        /// user changed stays as it is. <paramref name="active"/> moves along with the layout it points at, and is Gaming when nothing was saved.
+        /// The library without the presets. One the user changed, one with a game or the Everyday mark, and the one that is showing stay, as their own;
+        /// the others go. <paramref name="active"/> moves along with the layout it points at.
         /// </summary>
-        public static (NamedCustomLayout[] Layouts, int Active) Complete(IReadOnlyList<NamedCustomLayout>? saved, int active, string probe1, string probe2)
+        public static (NamedCustomLayout[] Layouts, int Active) Retire(IReadOnlyList<NamedCustomLayout> saved, int active)
         {
-            saved ??= Array.Empty<NamedCustomLayout>();
-            var result = All.Select(p => saved.FirstOrDefault(l => l.Preset == p.Preset)
-                ?? p with { Layout = p.Layout with { External1Name = probe1, External2Name = probe2 } }).ToList();
-            result.AddRange(saved.Where(l => l.Preset == null));
-            int at = active >= 0 && active < saved.Count ? result.FindIndex(l => ReferenceEquals(l, saved[active])) : 0;
-            return (result.ToArray(), Math.Max(0, at));
+            var result = new List<NamedCustomLayout>();
+            int at = 0;
+            for (int i = 0; i < saved.Count; i++)
+            {
+                var l = saved[i];
+                if (Find(l.Preset) is { } preset && i != active && l.Game == null && !l.Everyday && Untouched(l, preset)) continue;
+                if (i == active) at = result.Count;
+                if (l.Preset != null)
+                {
+                    var others = saved.Where(o => o.Preset == null).Concat(result).Select(o => o.Name);
+                    l = l with { Name = ComponentCatalog.UniqueLayoutName(l.Name, others), Preset = l.Preset == Temperatures ? Temperatures : null };
+                }
+                result.Add(l);
+            }
+            return (result.ToArray(), at);
+        }
+
+        /// <summary>The same readings in the same way. Where it stood on the screen and what the probes are called do not count.</summary>
+        private static bool Untouched(NamedCustomLayout saved, NamedCustomLayout preset)
+        {
+            static string Look(CustomLayoutSettings s) => JsonSerializer.Serialize(ComponentCatalog.Sanitize(s) with
+            {
+                External1Name = "", External2Name = "", Pieces = null, Place = null, FreeWidth = 0, FreeHeight = 0,
+                Items = ComponentCatalog.Sanitize(s).Items.Select(i => i with { Box = null }).ToArray(),
+            });
+            return saved.Layout.Names is not { Count: > 0 } && Look(saved.Layout) == Look(preset.Layout);
         }
     }
 }

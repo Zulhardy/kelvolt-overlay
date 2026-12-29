@@ -64,35 +64,35 @@ namespace Wv2Overlay.Ui
             GpuTemps = new[]
             {
                 new TileViewModel("GPU Core Temp", FaultViewModel.Frozen("#26A69A")),
-                new TileViewModel("Hot Spot Temp", FaultViewModel.Frozen("#EF6C00")) { SubText = "via GPU-Z" },
-                new TileViewModel("GPU RAM Temp", FaultViewModel.Frozen("#AB47BC")),
+                new TileViewModel("GPU Hotspot Temp", FaultViewModel.Frozen("#EF6C00")) { SubText = "via GPU-Z" },
+                new TileViewModel("GPU Memory Temp", FaultViewModel.Frozen("#AB47BC")),
             };
             var (memoryTop, _, memoryRed) = BoxStyles.MemoryClockRange(GpuCards.Current?.Brand ?? GpuBrand.Nvidia);
             Clocks = new[]
             {
                 new ClockTileViewModel("GPU Clock", FaultViewModel.Frozen("#26A69A"), 3500, 3100),
-                new ClockTileViewModel("GPU RAM Clock", FaultViewModel.Frozen("#AB47BC"), memoryTop, memoryRed),
+                new ClockTileViewModel("GPU Memory Clock", FaultViewModel.Frozen("#AB47BC"), memoryTop, memoryRed),
             };
             Performance = new[]
             {
                 new TileViewModel("GPU Load", FaultViewModel.Frozen("#29B6F6")),
-                new TileViewModel("GPU RAM Used", FaultViewModel.Frozen("#4FC3F7")),
+                new TileViewModel("GPU Memory Used", FaultViewModel.Frozen("#4FC3F7")),
                 new TileViewModel("CPU Load", FaultViewModel.Frozen("#66BB6A")),
             };
             GpuPower = new TileViewModel("GPU Power", FaultViewModel.Frozen("#FF8A65"));
-            GpuFan = new TileViewModel("GPU Fan", FaultViewModel.Frozen("#4DD0E1"));
+            GpuFan = new TileViewModel("GPU Fan Speed", FaultViewModel.Frozen("#4DD0E1"));
             CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
-            RamUsed = new TileViewModel("System RAM", FaultViewModel.Frozen("#5C9DED"));
-            RamClock = new ClockTileViewModel("System RAM Clock", FaultViewModel.Frozen("#5C9DED"), 10000, 9000) { Unit = "MT/s" };
+            RamUsed = new TileViewModel("RAM Usage", FaultViewModel.Frozen("#5C9DED"));
+            RamClock = new ClockTileViewModel("RAM Clock", FaultViewModel.Frozen("#5C9DED"), 10000, 9000) { Unit = "MT/s" };
             Fps = new[]
             {
                 new TileViewModel("FPS", FaultViewModel.Frozen("#2ECC71")),
                 new TileViewModel("Frame Time", FaultViewModel.Frozen("#FFA000")),
-                new TileViewModel("1% Low", FaultViewModel.Frozen("#2ECC71")),
-                new TileViewModel("0.1% Low", FaultViewModel.Frozen("#2ECC71")),
+                new TileViewModel("1% Low FPS", FaultViewModel.Frozen("#2ECC71")),
+                new TileViewModel("0.1% Low FPS", FaultViewModel.Frozen("#2ECC71")),
             };
-            PinMax = new TileViewModel("Pin Max", FaultViewModel.Frozen("#FFA726"));
-            PinImbalance = new TileViewModel("Imbalance", FaultViewModel.Frozen("#EC407A"));
+            PinMax = new TileViewModel("Max Pin Current", FaultViewModel.Frozen("#FFA726"));
+            PinImbalance = new TileViewModel("Pin Imbalance", FaultViewModel.Frozen("#EC407A"));
             Trend(Performance[0], "%", 0, 100, "#5BC8FA");
             Trend(Performance[1], "GB", 0, 16, "#7FD4FB");
             Trend(Performance[2], "%", 0, 100, "#8BD48F");
@@ -153,6 +153,8 @@ namespace Wv2Overlay.Ui
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
             Custom.Changed += UpdateAlerts;
+            Custom.Changed += UpdateStatusShown;
+            Custom.Tiles.CollectionChanged += (_, _) => UpdateStatusShown();
             Custom.Tiles.CollectionChanged += (_, _) => UpdateAlerts();
             Render();
             Restyle();
@@ -221,13 +223,11 @@ namespace Wv2Overlay.Ui
         /// <summary>Alert mode or what it shows changed.</summary>
         public event Action? AlertStateChanged;
 
-        public bool IsWatched(string id) => (_alerts.Watched ?? (System.Collections.Generic.IEnumerable<string>)AlertSettings.DefaultWatched).Contains(id);
+        public bool IsWatched(string id) => _alerts.AlarmOn(id);
 
         public void SetWatched(string id, bool on)
         {
-            var list = (_alerts.Watched ?? (System.Collections.Generic.IEnumerable<string>)AlertSettings.DefaultWatched).Where(i => i != id).ToList();
-            if (on) list.Add(id);
-            Alerts = _alerts with { Watched = list.ToArray() };
+            Alerts = _alerts.WithAlarm(id, _alerts.AlarmOf(id) with { On = on });
             var style = StyleOf(id);
             if (on && id != "checks" && !style.Warning.On && !style.Critical.On) SetStyle(id, style with { Warning = style.Warning with { On = true } });      // asked for just now
         }
@@ -915,7 +915,7 @@ namespace Wv2Overlay.Ui
             set
             {
                 var name = OverlaySettings.CleanOverlayName(value);
-                if (name == _pcName || name == FollowedName) name = null;
+                if (name == FollowedName) name = null;
                 if (Set(ref _overlayName, name)) { Raise(nameof(HeaderName)); Raise(nameof(PcHeaderVisible)); }
             }
         }
@@ -929,8 +929,8 @@ namespace Wv2Overlay.Ui
 
         public string? HeaderName => _overlayName ?? FollowedName;
 
-        /// <summary>What the title bar shows without a name of one's own: a layout the user made has its name there, a preset the PC's.</summary>
-        private string? FollowedName => Custom.Preset == null ? Custom.ActiveName : _pcName;
+        /// <summary>What the title bar shows without a name of one's own.</summary>
+        private string? FollowedName => Custom.ActiveName;
 
         public bool PcHeaderVisible => _showPcName && !string.IsNullOrWhiteSpace(HeaderName);
 
@@ -943,6 +943,14 @@ namespace Wv2Overlay.Ui
         }
         public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
         public bool StatusOk { get => _statusOk; private set => Set(ref _statusOk, value); }
+
+        /// <summary>Whether the pin status is worth showing: a PC without pin sensors gets no red warning unless an overlay has a reading only they can feed.</summary>
+        public bool StatusShown { get => _statusShown; private set => Set(ref _statusShown, value); }
+        private bool _statusShown;
+
+        private static readonly string[] PinOnly = { "pins", "pinImbalance", "pinMax", "checks", "external1", "external2", "onboardIn", "onboardOut" };
+
+        private void UpdateStatusShown() => StatusShown = StatusOk || StatusText != NoSource || PinOnly.Any(Custom.IsEnabled);
 
         public int Decimals
         {
@@ -1311,6 +1319,7 @@ namespace Wv2Overlay.Ui
                 PinsFrom.WireView => (WireViewModel ?? "WireView") + " connected",
                 _ => _state is LinkState.Unsupported or LinkState.LockDenied ? WireViewProblem : NoSource,
             };
+            UpdateStatusShown();
             if (PinFrame is { } frame)
             {
                 for (int i = 0; i < Tiles.Count; i++)

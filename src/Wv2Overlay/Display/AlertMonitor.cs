@@ -104,15 +104,16 @@ namespace Wv2Overlay.Display
 
     public static class AlertVisibility
     {
-        public static bool Wanted(VisibleChoice choice, bool alertMode, bool tripped, bool editing) =>
-            editing || choice == VisibleChoice.Shown || (choice == VisibleChoice.Auto && (!alertMode || tripped));
+        /// <param name="gameHidden">A game choice keeps the overlay off the screen; an alert still comes.</param>
+        public static bool Wanted(VisibleChoice choice, bool alertMode, bool tripped, bool editing, bool gameHidden = false) =>
+            editing || choice == VisibleChoice.Shown || (choice == VisibleChoice.Auto && (gameHidden ? alertMode && tripped : !alertMode || tripped));
 
         /// <summary>Closing Settings in alert mode goes back to waiting, even if the overlay had been shown or hidden by hand. With a reading to watch, a countdown comes first.</summary>
         public static VisibleChoice AfterEditor(VisibleChoice choice, bool alertMode) => alertMode ? VisibleChoice.Auto : choice;
 
         /// <summary>An overlay the user hid leaves the eye; one that alert mode is holding back leaves the ! mark.</summary>
-        public static CornerMark Mark(bool overlayVisible, VisibleChoice choice, bool alertMode) =>
-            overlayVisible ? CornerMark.None : choice == VisibleChoice.Hidden ? CornerMark.Eye : alertMode ? CornerMark.Alert : CornerMark.None;
+        public static CornerMark Mark(bool overlayVisible, VisibleChoice choice, bool alertMode, bool gameHidden = false) =>
+            overlayVisible || (gameHidden && choice == VisibleChoice.Auto) ? CornerMark.None : choice == VisibleChoice.Hidden ? CornerMark.Eye : alertMode ? CornerMark.Alert : CornerMark.None;
 
         /// <summary>The show/hide key: showing keeps it up; hiding goes back to waiting, or, with an alert on screen or alert mode off, keeps it away.</summary>
         public static VisibleChoice Toggle(bool visibleNow, bool alertMode, bool tripped) =>

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
@@ -49,7 +50,7 @@ namespace Wv2Overlay.Ui
                 Zoom(Reading(options), options.AlarmTiming, 1.3, 0.5);
             }
             Then();
-            return frame == 1 ? (Wait == 0 ? "Switch Alarm on: it pulses as soon as your Warning value is reached" : $"Switch Alarm on: it pulses {Seconds.Text(Wait)} after passing the Warning value") : "Timing sets how long it should pulse for";
+            return frame == 1 ? (Wait == 0 ? "Switch Alarm on: it pulsates as soon as your Warning value is reached" : $"Switch Alarm on: it pulsates {Seconds.Text(Wait)} after passing the Warning value") : "Timing sets how long it should pulsate for";
         }
 
         private string Sound(int frame)
@@ -70,29 +71,157 @@ namespace Wv2Overlay.Ui
             Zoom(card, volume, 1.2, 0.75);
             Heat(82, "#F2C200", 600);
             Then();
-            return "It chimes while the reading pulses";
+            return "It chimes while the reading pulsates";
         }
 
         private string Preset(int frame)
         {
             if (frame == 0)
             {
-                var create = new Button { Content = "+ Create", HorizontalAlignment = HorizontalAlignment.Left };
-                Zoom(Sheet(Title("Overlays"), create), create, 1.5);
-                return "Click on '+ Create'";
+                var create = new Button { Content = "+ Create overlay", HorizontalAlignment = HorizontalAlignment.Left };      // on the page, above the tiles
+                Zoom(Sheet(Title("Overlays"), Title("Your overlays", "CardTitle"), create), create, 1.5);
+                return "Click on '+ Create overlay'";
             }
             if (frame == 1)
             {
                 var (card, first) = Starts();
                 Zoom(card, first, 1.1, 0.5);
-                return "Click a picture";
+                return "Choose an overlay, or 'Empty'";
             }
-            var save = new Button { Content = "Save and deploy", HorizontalAlignment = HorizontalAlignment.Left };
+            if (frame == 2)
+            {
+                var box = new TextBox { Text = "Racing", Width = 230, HorizontalAlignment = HorizontalAlignment.Left };
+                Zoom(Sheet(Title("Your overlays", "CardTitle"), box, new TextBlock { Text = "Press Enter to create it, Esc to cancel.", FontSize = 12 }.Ink("Secondary")), box, 1.4, 0.5);
+                return "For an empty one, type a name";
+            }
+            var save = new Button { Content = "Save and show", HorizontalAlignment = HorizontalAlignment.Left };
             save.SetResourceReference(StyleProperty, "PrimaryButton");
             Zoom(Sheet(Title("Overlays"), save), save, 1.5);
             Move(_panel, Beside, Top);
             Then();
             return "On your screen";
+        }
+
+        private string Games(int frame)
+        {
+            static Button Press(string words) => new Button { Content = words, HorizontalAlignment = HorizontalAlignment.Left };
+            if (frame == 0)
+            {
+                var mine = Tile("My game");
+                var page = Sheet(Title("Overlays"), Title("Your overlays", "CardTitle"), Tiles(3, mine, Tile("Raid"), Tile("Streaming")));
+                Zoom(page, mine, 1.2);
+                return "Open 'Overlays'";
+            }
+            if (frame == 1)
+            {
+                var running = Line("World of Warcraft");
+                Zoom(RightClick(running, Line("Browse for the game\u2026"), Line("No game")), running, 1.4, 0.6);
+                return "Start the game, then choose it";
+            }
+            if (frame == 2)
+            {
+                var drop = Press("Change overlay with the game  \u25BE");
+                Zoom(Sheet(Title("With your games", "CardTitle"), drop), drop, 1.2);
+                return "Pick what happens";
+            }
+            if (frame == 3)
+            {
+                var everyday = ListButton(IconArt.Home);
+                Zoom(YourOverlays(3, new[] { everyday }, Tile("Everyday stuff", chosen: true), Tile("Raid")), everyday, 1.4, 0.5);
+                return "The house: for when no game is on";
+            }
+            var save = Press("Save and show");
+            save.SetResourceReference(StyleProperty, "PrimaryButton");
+            Zoom(Sheet(Title("Overlays"), save), save, 1.5);
+            Move(_panel, Beside, Top);
+            Then();
+            return "Ready for your game";
+        }
+
+        /// <summary>Several overlays of one game: the labels, the button that moves the mark, and the menu while playing.</summary>
+        private string Share(int frame)
+        {
+            const string game = "World of Warcraft (Wow.exe)";
+            if (frame == 0)
+            {
+                var choose = new Button { Content = "Game \u25BE" };
+                Zoom(YourOverlays(2, new[] { choose }, Tile("Raid", chosen: true), Tile("Healing")), choose, 1.4, 0.5);
+                return "Choose its game";
+            }
+            if (frame == 1)
+            {
+                var second = Tile("Healing", game, grey: true, chosen: true);
+                Zoom(YourOverlays(2, Array.Empty<Button>(), Tile("Raid", "\u25B6 " + game), second), second, 1.2, 0.5);
+                return "The same game for another one";
+            }
+            if (frame == 2)
+            {
+                var use = ListButton(IconArt.Play);
+                Zoom(YourOverlays(2, new[] { use }, Tile("Raid", "\u25B6 " + game), Tile("Healing", game, grey: true, chosen: true)), use, 1.3, 0.5);
+                return "'Use in game' activates that overlay for that game";
+            }
+            _note.Opacity = 1;
+            _mouse.Opacity = 0;
+            _ring.BeginAnimation(OpacityProperty, null);
+            _ring.Opacity = 0;
+            return "The hotkey cycles to the next one";
+        }
+
+        /// <summary>The list of overlays: a tile moved, and the buttons for the one in use.</summary>
+        private string Order(int frame)
+        {
+            if (frame < 2)
+            {
+                var moved = Tile("Racing", chosen: frame == 1);
+                var tiles = new[] { Tile("Raid"), moved, Tile("Streaming") };
+                if (frame == 1) (tiles[0], tiles[1]) = (moved, tiles[0]);
+                Zoom(YourOverlays(3, Array.Empty<Button>(), tiles), moved, 1.15, 0.5);
+                return frame == 0 ? "Drag a tile" : "The list is sorted";
+            }
+            var pencil = ListButton(IconArt.Pencil);
+            var buttons = new[] { pencil, ListButton(IconArt.Copy), ListButton(IconArt.Bin) };
+            Zoom(YourOverlays(3, buttons, Tile("Racing", chosen: true), Tile("Raid"), Tile("Streaming")), pencil, 1.4, 0.5);
+            return "Rename, duplicate or delete";
+        }
+
+        private static Button ListButton(Geometry icon) => new Button { Content = IconArt.Icon(icon, 14), Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(6, 0, 0, 0) };
+
+        /// <summary>The list as the Overlays page has it: one row of buttons for the overlay in use, and the tiles under it.</summary>
+        private StackPanel YourOverlays(int across, Button[] actions, params Border[] tiles)
+        {
+            var bar = new StackPanel { Orientation = Orientation.Horizontal, MinHeight = 32, Margin = new Thickness(0, 0, 0, 6) };
+            bar.Children.Add(new TextBlock { Text = "+ Create overlay", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0) }.Ink("Accent"));
+            foreach (var button in actions) bar.Children.Add(button);
+            return Sheet(Title("Your overlays", "CardTitle"), bar, Tiles(across, tiles));
+        }
+
+        private static UniformGrid Tiles(int across, params Border[] tiles)
+        {
+            var grid = new UniformGrid { Columns = across, Width = 390, HorizontalAlignment = HorizontalAlignment.Left };
+            foreach (var tile in tiles) grid.Children.Add(tile);
+            return grid;
+        }
+
+        /// <summary>A tile of that list, with the same label as there.</summary>
+        private static Border Tile(string name, string? game = null, bool grey = false, bool chosen = false)
+        {
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = name } } };
+            if (game != null)
+            {
+                var chip = LayoutEditorWindow.Chip("WarningBack", "Warning");
+                ((TextBlock)chip.Child).Text = game;
+                LayoutEditorWindow.Paint(chip, !grey);
+                (chip.HorizontalAlignment, chip.Margin, chip.Visibility) = (HorizontalAlignment.Left, new Thickness(0, 2, 0, 0), Visibility.Visible);
+                words.Children.Add(chip);
+            }
+            var tile = new Border { Child = words, MinHeight = 42, Padding = new Thickness(8, 3, 8, 3), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Margin = new Thickness(2) };
+            tile.SetResourceReference(Border.BorderBrushProperty, "Edge");
+            if (chosen)
+            {
+                tile.SetResourceReference(Border.BorderBrushProperty, "Accent");
+                tile.SetResourceReference(Border.BackgroundProperty, "Hover");
+            }
+            return tile;
         }
 
         private const double OtherX = 354, OtherY = 20, FirstX = 44;
@@ -196,10 +325,14 @@ namespace Wv2Overlay.Ui
             var card = new HotkeysCard();
             card.ShowKeys.Content = OverlaySettings.DefaultVisibleHotkey;
             card.LockKeys.Content = OverlaySettings.DefaultLockHotkey;
+            card.NextKeys.Content = OverlaySettings.DefaultNextHotkey;
+            card.NextThrough.SelectedIndex = 0;
+            card.ThroughNote.Visibility = Visibility.Collapsed;      // the card has no settings here to write it from
             var menu = Sheet(Title("Controls"), card);
             menu.Width = 460;
             if (frame == 0) { Zoom(menu, card.ShowKeys, 1.15, 0.5); Fade(_panel, 0); Then(); return "This key shows or hides it"; }
             if (frame == 1) { Zoom(menu, card.LockKeys, 1.15, 0.5); PaintLocked(); Then(); return "This one locks it"; }
+            if (frame == 2) { Zoom(menu, card.NextKeys, 1.15, 0.5); Then(); return "This one goes to the next overlay"; }
             Zoom(menu, card.ShowKeys, 1.15, 0.5);
             return "Click one and press new keys";
         }
@@ -308,10 +441,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Shows a menu near enough to read, with <paramref name="target"/> in view and the pointer on it, <paramref name="along"/> of its width.</summary>
         private void Zoom(StackPanel menu, FrameworkElement target, double zoom, double along = 0.9) => Zoom(menu, () => target, zoom, along);
 
-        /// <param name="find">Looks for the part to point at once the menu is laid out. The small picture on a card stays with the overlay: a menu there is too small to read.</param>
+        /// <param name="find">Looks for the part to point at once the menu is laid out.</param>
         private void Zoom(StackPanel menu, Func<FrameworkElement> find, double zoom, double along = 0.9)
         {
-            if (_small) { Fade(_mouse, 0); return; }
             var host = new Border { Child = menu, Padding = new Thickness(10, 10, 10, 40) };      // room under the last line for the words of the picture
             TextElement(host);
             _closeStage.Children.Clear();
@@ -404,6 +536,7 @@ namespace Wv2Overlay.Ui
                 _closeStage.Children.Clear();
             }
             _panel.Height = PanelHeight;
+            _note.Opacity = 0;
             _panel.Background = FaultViewModel.Frozen("#D0000000");
             _other.Background = FaultViewModel.Frozen("#D0000000");
             if (_glow != null) { _glow.BeginAnimation(OpacityProperty, null); _glow.Opacity = 0; }

@@ -24,7 +24,6 @@ namespace Wv2Overlay.Ui
         private readonly Border _nothingLeftCard;
         private readonly Dictionary<string, Action> _folds = new();      // shows each category open or closed, as _open says
         private (string Id, SpotLight? Light)? _lit;
-        private string? _openedFor;      // the category that opened by itself for the reading switched off last
         private int _piece;
         private bool _keepsStill;
 
@@ -43,7 +42,7 @@ namespace Wv2Overlay.Ui
             _overlay = overlay;
             _layout = overlay.Custom;
             _open = open;
-            foreach (var info in ComponentCatalog.Groups().SelectMany(g => g.Items)) _rows[info.Id] = new ReadingRow(overlay, info, openReading, Turn);
+            foreach (var info in ComponentCatalog.All) _rows[info.Id] = new ReadingRow(overlay, info, openReading, Turn);
 
             FpsCard.Margin = new Thickness(0, 4, 0, 6);
             FpsCard.SetUpClicked += () => setUpFps?.Invoke();
@@ -60,7 +59,7 @@ namespace Wv2Overlay.Ui
             _nothingOn.Margin = _nothingLeft.Margin = new Thickness(0, 9, 0, 9);
             Children.Add(Inner(new StackPanel { Children = { _nothingOn, _here } }));
 
-            foreach (var group in ComponentCatalog.Groups().SelectMany(g => g.Items).GroupBy(ComponentCatalog.CardOf))
+            foreach (var group in ComponentCatalog.All.GroupBy(ComponentCatalog.CardOf))
             {
                 var rows = new StackPanel();
                 var inside = new StackPanel { Margin = new Thickness(OpenMark.Room, 0, 0, 6), Children = { rows } };
@@ -160,6 +159,12 @@ namespace Wv2Overlay.Ui
         public Button Category(ComponentGroup category) => _categories[category].Button;
         public string CountText(ComponentGroup category) => _categories[category].More.Text;
 
+        /// <summary>Whether the mouse pointer is on a category line; tests put their own in.</summary>
+        public Func<Button, bool> Pointed { get; set; } = line => line.IsMouseOver;
+
+        /// <summary>Moves the mouse pointer down by so many pixels of the screen, up when negative; tests put their own in.</summary>
+        public Action<double> NudgePointer { get; set; } = MainWindow.NudgePointer;
+
         /// <summary>The top of the list in sight, with the FPS card when there is one.</summary>
         public void ShowTop()
         {
@@ -175,14 +180,7 @@ namespace Wv2Overlay.Ui
             if (!on)
             {
                 string category = _overlay.CardOf(ComponentCatalog.Find(id)!).ToString();
-                if (_openedFor is { } before && before != category)      // so the list does not get long
-                {
-                    _open.Remove(before);
-                    _folds[before]();
-                    _openedFor = null;
-                }
-                if (_open.Add(category)) _openedFor = category;
-                _folds[category]();
+                OpenOnly(category);
                 _layout.SetEnabled(id, false);
                 if (_layout.PieceOf(id) == _piece) return;
                 _lit?.Light?.Remove();
@@ -221,10 +219,34 @@ namespace Wv2Overlay.Ui
                 Motion.Fold(inside, mark.IsOpen);
                 AutomationProperties.SetName(button, title.Text + (mark.IsOpen ? ", open" : ", closed"));
             }
-            button.Click += (_, __) => { if (_openedFor == key) _openedFor = null; if (!_open.Remove(key)) _open.Add(key); Show(); };
+            button.Click += (_, __) =>
+            {
+                // the categories above may close: the list scrolls so the clicked line stays put, and where it cannot, the pointer goes along
+                double Y() => button.TranslatePoint(new Point(), Scroll).Y;
+                double OnScreen() => button.PointToScreen(new Point()).Y;
+                double? before = Scroll != null && button.IsVisible ? Y() : null;
+                double? screen = button.IsVisible && Pointed(button) ? OnScreen() : null;
+                if (_open.Remove(key)) Show(); else OpenOnly(key);
+                if (before is { } was)
+                {
+                    Scroll!.UpdateLayout();
+                    Scroll.ScrollToVerticalOffset(Scroll.VerticalOffset + Y() - was);
+                }
+                if (screen is not { } from) return;
+                UpdateLayout();
+                Scroll?.UpdateLayout();
+                if (Math.Abs(OnScreen() - from) >= 1) NudgePointer(OnScreen() - from);
+            };
             Show();
             _folds[key] = Show;
             return (button, Inner(new StackPanel { Children = { button, inside } }));
+        }
+
+        /// <summary>One category is open at a time, so the list does not get long.</summary>
+        private void OpenOnly(string category)
+        {
+            foreach (var (key, show) in _folds)
+                if (key == category ? _open.Add(key) : _open.Remove(key)) show();
         }
 
         private static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
@@ -240,7 +262,7 @@ namespace Wv2Overlay.Ui
             foreach (var (id, row) in _rows) row.Refresh(piece, last: (here.Count == 1 && here[0] == id) || (only && _layout.IsEnabled(id)));
             Fill(_here, here);
             bool left = false;
-            var notHere = ComponentCatalog.Groups().SelectMany(g => g.Items).Where(i => _layout.PieceOf(i.Id) != piece).ToLookup(_overlay.CardOf, i => i.Id);
+            var notHere = ComponentCatalog.All.Where(i => _layout.PieceOf(i.Id) != piece).ToLookup(_overlay.CardOf, i => i.Id);
             foreach (var (group, (card, button, title, more, rows)) in _categories)
             {
                 var off = notHere[group].ToList();

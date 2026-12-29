@@ -12,21 +12,20 @@ namespace Wv2Overlay.Ui
     public sealed record NewOverlay(int Like, LayoutPiece Place, Rect Box);
 
     /// <summary>
-    /// The menu of one overlay: how see-through it is, what it is shown as, how it is arranged, its place and size, and which readings are in it. While it is
+    /// The menu of one overlay: how see-through it is, what it is shown as, how it is arranged, its place and size (some under More), and which readings are in it. While it is
     /// open the tiles of that overlay can be dragged and changed on the screen, or its bar and text arranged. Settings has what goes for all overlays.
     /// </summary>
     public sealed class OverlayPanel : SideMenu
     {
         private readonly CustomLayoutViewModel _layout;
         private readonly IOverlayOptions? _options;
-        private readonly List<Button> _showAs = new(), _arrange = new(), _atSide = new();
-        private readonly Border _atSideLine;
-        private static readonly (SideColumn What, string Name)[] AtSides = { (SideColumn.Ask, "Ask"), (SideColumn.Column, "Column"), (SideColumn.Stay, "Stay") };
+        private readonly List<Button> _showAs = new(), _arrange = new();
         private readonly Border _arrangeLine, _byHandLine, _groupsCard, _looksCard, _number;
         private readonly TextBlock _arrangeNote = Small();
         private readonly TextBlock _numberText = new TextBlock { FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }.Ink("OnAccent");
         private readonly TextBlock _readingsNote = Small();
         private readonly OpenMark _readingsMark = new OpenMark();
+        private readonly TextBlock _readingsName = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         private readonly ISet<string> _open;
         private readonly OverlayViewModel _overlay;
         private IReadOnlyList<string> _held;      // its readings, to know it again when the numbers change
@@ -73,6 +72,17 @@ namespace Wv2Overlay.Ui
             }, () => overlay.OpenSetting(GlobalSetting.TileOpacity), warning: "Also changes tiles set individually");
 
             var looks = Choice(Looks.Select(l => (l.Name, (Action)(() => _layout.SetShowAs(Piece, l.What)))), _showAs);
+            CompactBox = new SwitchBox { VerticalAlignment = VerticalAlignment.Center };
+            CompactBox.SetResourceReference(FrameworkElement.StyleProperty, "Switch");
+            CompactBox.Click += (_, __) => _layout.SetRoomy(Piece, CompactBox.IsChecked != true);
+            CompactReset = new ResetButton("Reset Compact tiles", OpacityLine.Again) { Margin = new Thickness(0, 0, 10, 0) };
+            CompactReset.Click += (_, __) => _layout.SetRoomy(Piece, null);
+            CompactNote = new SettingNote(() => overlay.OpenSetting(GlobalSetting.Compact), "Overlays menu");
+            var compactTools = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { CompactReset, CompactBox } };
+            var compactWords = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _compactName, CompactNote } };
+            DockPanel.SetDock(compactTools, Dock.Right);
+            _compactLine = new SettingLine { Icon = IconArt.Size, Child = new DockPanel { Children = { compactTools, compactWords } } };
+
             var shapes = Choice(Shapes.Select(s => (s.Name, (Action)(() =>
             {
                 if (IsByHand) _layout.ResetArrangement(Piece);
@@ -84,16 +94,19 @@ namespace Wv2Overlay.Ui
             ResetButton = new ResetButton { Words = "Reset", ToolTip = "Put it back at its starting place and size" };
             ResetButton.Click += (_, __) => { reset?.Invoke(Piece); SyncUndo(); };
 
+            // what is changed most days is in sight; the rest is under More
             var lines = new StackPanel();
-            if (_options != null) { lines.Children.Add(BackgroundLine); lines.Children.Add(TileLine); }
             lines.Children.Add(Line("Show as", looks, icon: IconArt.Bars));
             lines.Children.Add(_arrangeLine = Line("Arrange", shapes, _arrangeNote, IconArt.Layout));
-            var sides = Choice(AtSides.Select(a => (a.Name, (Action)(() => { _layout.AtSide = a.What; MarkAtSide(); }))), _atSide);
-            lines.Children.Add(_atSideLine = Line("At a side of the screen", sides, Small("For every overlay: whether the tiles become a column there"), IconArt.Layout));
-            lines.Children.Add(_byHandLine = Line("Arranged by you", ArrangementReset, Small("It keeps this shape wherever you put it"), IconArt.Layout));
-            if (reset != null) lines.Children.Add(Line("Position and size", ResetButton, icon: IconArt.Size));
+            if (_options != null) lines.Children.Add(BackgroundLine);
+            var more = new StackPanel();
+            if (_options != null) more.Children.Add(TileLine);
+            more.Children.Add(_compactLine);
+            more.Children.Add(_byHandLine = Line("Arranged by you", ArrangementReset, Small("It keeps this shape wherever you put it"), IconArt.Layout));
+            if (reset != null) more.Children.Add(Line("Position and size", ResetButton, icon: IconArt.Size));
+            lines.Children.Add(MakeMore(more));
 
-            RemoveButton = new Button { Content = "Remove", ToolTip = "Take it out of the layout, with its readings" }.Ink("Danger");
+            RemoveButton = new Button { Content = "Remove", ToolTip = "Removes it, with its readings" }.Ink("Danger");
             RemoveButton.Click += (_, __) => remove?.Invoke(Piece);
             NewButton = new Button { Content = "New overlay" };
             ToolTipService.SetShowOnDisabled(NewButton, true);
@@ -111,7 +124,7 @@ namespace Wv2Overlay.Ui
             all.Children.Add(_groupsCard = Card(new SettingLine { Icon = IconArt.List, Child = new StackPanel { Children = { new TextBlock { Text = "Groups on the bar" }, Small("Drag one here, or on the bar by its name"), Groups } } }));
             List = new ReadingsList(overlay, _open, id => openReading?.Invoke(id), setUpFps);
             var readings = Card(new SettingLine { Child = MakeReadings() });
-            if (made == null) all.Children.Add(readings); else all.Children.Insert(0, readings);      // what else there is comes below, so the switch just clicked stays under the pointer
+            all.Children.Insert(0, readings);      // what the menu is opened for most comes first
             SettingsButton = new Button { Content = "\u2699  Settings", ToolTip = "Opens Settings, which is for all overlays", Visibility = openSettings == null ? Visibility.Collapsed : Visibility.Visible };
             AutomationProperties.SetName(SettingsButton, "Settings");
             SettingsButton.Click += (_, __) => openSettings?.Invoke();
@@ -138,17 +151,37 @@ namespace Wv2Overlay.Ui
             Refresh();
         }
 
-        /// <summary>The line that folds open to every reading there is.</summary>
+        /// <summary>The line that opens every reading there is, on a page of its own with the way back on top.</summary>
         private StackPanel MakeReadings()
         {
             DockPanel.SetDock(_readingsNote, Dock.Right);
             _readingsNote.VerticalAlignment = VerticalAlignment.Center;
-            var line = new DockPanel { Children = { _readingsMark, _readingsNote, new TextBlock { Text = "Readings", VerticalAlignment = VerticalAlignment.Center } } };
+            var line = new DockPanel { Children = { _readingsMark, _readingsNote, _readingsName } };
             ReadingsButton = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             ReadingsButton.SetResourceReference(StyleProperty, "OpenLine");
             ReadingsButton.Click += (_, __) => { if (!_open.Remove(ReadingsKey)) _open.Add(ReadingsKey); Refresh(); };
             return new StackPanel { Children = { ReadingsButton, List } };
         }
+
+        /// <summary>The line that folds out what is changed seldom.</summary>
+        private SettingLine MakeMore(StackPanel more)
+        {
+            _moreName.Text = "More";
+            var words = new StackPanel { Children = { _moreName, _moreNote } };
+            MoreButton = new Button { Content = new DockPanel { Children = { _moreMark, words } }, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            MoreButton.SetResourceReference(StyleProperty, "OpenLine");
+            MoreButton.Click += (_, __) => { if (!_open.Remove(MoreKey)) _open.Add(MoreKey); Refresh(); };
+            _more = more;
+            return new SettingLine { Child = new StackPanel { Children = { MoreButton, more } } };
+        }
+
+        /// <summary>Stands for More among what is folded open.</summary>
+        public const string MoreKey = "more";
+
+        private readonly OpenMark _moreMark = new OpenMark();
+        private readonly TextBlock _moreName = new TextBlock(), _moreNote = Small();
+        private StackPanel _more = null!;
+        public Button MoreButton { get; private set; } = null!;
 
         /// <summary>Stands for the list of readings among what is folded open.</summary>
         public const string ReadingsKey = "readings";
@@ -164,6 +197,11 @@ namespace Wv2Overlay.Ui
         public int Piece { get; private set; }
         public OpacityLine BackgroundLine { get; }
         public OpacityLine TileLine { get; }
+        public SwitchBox CompactBox { get; }
+        public Button CompactReset { get; }
+        public SettingNote CompactNote { get; }
+        private readonly SettingLine _compactLine;
+        private readonly TextBlock _compactName = new TextBlock { TextWrapping = TextWrapping.Wrap };
         public IReadOnlyList<Button> ShowAsButtons => _showAs;
         public IReadOnlyList<Button> ArrangeButtons => _arrange;
         public string ArrangeNote => _lesson.Visibility == Visibility.Visible ? _lessonText.Text : _arrangeNote.Text;
@@ -178,17 +216,23 @@ namespace Wv2Overlay.Ui
         public BarGroupList Groups { get; } = new BarGroupList();
         public bool ShowsGroups => _groupsCard.Visibility == Visibility.Visible;
 
-        public override void Commit() => Groups.Commit();
-
-        public Button AtSideButton(SideColumn what) => _atSide[(int)what];
-
-        private void MarkAtSide()
+        protected override Point Spot(Rect overlay, Rect part)
         {
-            for (int i = 0; i < AtSides.Length; i++) Mark(_atSide[i], _layout.AtSide == AtSides[i].What);
+            var areas = MainWindow.WorkAreasDip();
+            if (areas.Count == 0) return base.Spot(overlay, part);
+            var area = PlacementMath.PickArea(overlay, areas);
+            UpdateLayout();      // as high as it now is
+            var (menu, low, settings) = PlacementMath.MenuSpot(overlay, new Size(ActualWidth, ActualHeight), area, KeepOff?.Invoke());
+            MaxHeight = low ? menu.Bottom - area.Top : area.Bottom - menu.Top;      // unfolding scrolls, rather than cover the overlay
+            Foot = low ? menu.Bottom : null;
+            if (settings is { } aside) MoveKeptOff?.Invoke(aside);
+            return menu.TopLeft;
         }
 
+        public override void Commit() => Groups.Commit();
+
         /// <summary>The picture on the board cannot be dragged: said in the KelVolt window, with the reason.</summary>
-        private const string MoveOnTheOverlay = "To move tiles, click Save and deploy, then open the overlay's settings. This stops accidental moves while you play.";
+        private const string MoveOnTheOverlay = "To move tiles, click Save and show, then open the overlay's settings. This stops accidental moves while you play.";
 
         protected override void OnEmbedded() => ShowLesson();
 
@@ -299,7 +343,8 @@ namespace Wv2Overlay.Ui
             Heading = IsNew ? "New overlay" : several ? $"Overlay {Piece + 1}" : "Overlay";
             _numberText.Text = (Piece + 1).ToString();
             _number.Visibility = When(several && !IsNew);
-            _looksCard.Visibility = When(!IsNew);      // it looks like the one it was asked for at
+            bool page = !IsNew && _open.Contains(ReadingsKey);      // the list has the menu to itself
+            _looksCard.Visibility = When(!IsNew && !page);      // a new one looks like the one it was asked for at
             NewButton.IsEnabled = _layout.CanAddPiece;
             NewButton.ToolTip = _layout.CanSplit ? "Make another overlay and choose its readings" : "Up to four overlays";
             if (IsNew) NewButton.Visibility = Visibility.Collapsed; else if (_new != null && _addOverlay != null) NewButton.Visibility = Visibility.Visible;
@@ -322,17 +367,31 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < Shapes.Length; i++) Mark(_arrange[i], format.Shape == Shapes[i].Shape && !IsByHand);
             _arrange[^1].Visibility = When(format.ShowAs == ShowAs.Tiles);      // a bar and text cannot be placed freely
             _arrangeLine.Visibility = When(format.ShowAs != ShowAs.Bar);
+            _compactName.Text = format.ShowAs == ShowAs.Text ? "Compact lines" : "Compact tiles";
+            AutomationProperties.SetName(CompactBox, _compactName.Text);
+            CompactBox.IsChecked = !format.Roomy;
+            bool ownRoomy = _layout.OwnRoomyOf(Piece) != null;
+            CompactNote.Show(ownRoomy);
+            CompactReset.IsEnabled = ownRoomy;
+            CompactReset.Visibility = CompactNote.Visibility = When(several);
+            _compactLine.Visibility = When(format.ShowAs != ShowAs.Bar && !format.IsFree);      // neither has a height to choose
             _byHandLine.Visibility = When(format.ShowAs != ShowAs.Tiles && _layout.IsArranged(Piece));
-            _atSideLine.Visibility = When(format.ShowAs == ShowAs.Tiles && !IsNew);
-            MarkAtSide();
+            var folded = new[] { format.ShowAs == ShowAs.Tiles ? "Tile opacity" : null, _compactLine.Visibility == Visibility.Visible ? _compactName.Text : null, "position" }.Where(t => t != null);
+            string note = string.Join(", ", folded).ToLowerInvariant();
+            _moreNote.Text = char.ToUpperInvariant(note[0]) + note[1..];
+            _moreMark.IsOpen = _open.Contains(MoreKey);
+            AutomationProperties.SetName(MoreButton, _moreMark.IsOpen ? "More, open" : "More, closed");
+            Motion.Fold(_more, _moreMark.IsOpen);
             if (IsEmbedded) ShowLesson();
             _arrangeNote.Text = format.ShowAs == ShowAs.Text ? "Drag a group or reading to move it" : format.IsFree ? "Drag a tile, or its side or corner" : "Drag its tiles to move them";
-            _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar && !IsNew);
+            _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar && !IsNew && !page);
             if (ShowsGroups) Groups.Refresh();
 
             _readingsNote.Text = IsNew ? "Switch on what you want in it" : $"{_held.Count} in this overlay";
             _readingsMark.IsOpen = _open.Contains(ReadingsKey);
-            AutomationProperties.SetName(ReadingsButton, ShowsReadings ? "Readings, open" : "Readings, closed");
+            _readingsMark.Visibility = When(!page);
+            _readingsName.Text = page ? "\u2039  Back" : "Readings";
+            AutomationProperties.SetName(ReadingsButton, page ? "Back from Readings" : ShowsReadings ? "Readings, open" : "Readings, closed");
             Motion.Fold(List, ShowsReadings);
             if (ShowsReadings) List.Refresh(Piece);
             SyncUndo();

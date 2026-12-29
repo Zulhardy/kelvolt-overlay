@@ -89,7 +89,11 @@ namespace Wv2Overlay.Ui
             var names = new List<string> { t.PinLabel };
             int pin = id == "pinMax" ? PinStats.Of(Overlay!.Tiles.Select(p => p.Value).ToList()).MaxIndex : -1;
             if (pin >= 0) names.Insert(0, $"{t.PinLabel} \u00B7 P{pin + 1}");
-            if (ComponentCatalog.Find(id) is { } info && t.PinLabel == info.Title && info.Short != info.Title) names.Add(info.Short);
+            if (ComponentCatalog.Find(id) is { } info && t.PinLabel == info.Title && info.Short != info.Title)
+            {
+                if (pin >= 0) names.Add($"{info.Short} \u00B7 P{pin + 1}");      // the short name keeps the pin too
+                names.Add(info.Short);
+            }
             return names;
         }
 
@@ -100,7 +104,8 @@ namespace Wv2Overlay.Ui
             var pins = PinGauges();
             int highest = PinStats.Of(pins.Select(p => p.Value).ToList()).MaxIndex;
             if (highest >= 0) return pins[highest];
-            pins[0].Names = new[] { ComponentCatalog.Find("pins")!.Title };
+            var all = ComponentCatalog.Find("pins")!;
+            pins[0].Names = new[] { all.Title, all.Short };
             return pins[0];
         }
 

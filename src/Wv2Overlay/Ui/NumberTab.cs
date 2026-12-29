@@ -171,7 +171,9 @@ namespace Wv2Overlay.Ui
         public static Point Spot(Rect left, Rect right, Rect area, Func<Rect, bool> taken, Size size, Rect title, Rect? all = null)
         {
             bool Free(Point at, out Rect spot) => area.Contains(spot = new Rect(at, size)) && !taken(spot);
-            var places = new System.Collections.Generic.List<Point> { new(left.X - size.Width - 3, left.Y), new(right.Right + 3, right.Y) };
+            // at the bottom of the screen it is taller than a short overlay: lifted, it stays at the side
+            double Lifted(double y) => Math.Max(area.Top, Math.Min(y, area.Bottom - size.Height));      // the menu's gap can reach above the screen
+            var places = new System.Collections.Generic.List<Point> { new(left.X - size.Width - 3, Lifted(left.Y)), new(right.Right + 3, Lifted(right.Y)) };
             foreach (var at in places) if (Free(at, out _)) return at;
             double x = Math.Clamp(left.X, area.Left, Math.Max(area.Left, area.Right - size.Width));
             var whole = all ?? Rect.Union(left, right);      // below or above goes past all of it

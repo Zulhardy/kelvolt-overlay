@@ -34,12 +34,21 @@ namespace Wv2Overlay.Ui
         /// <summary>Ask before an overlay is removed, and before the board is reset.</summary>
         bool AskRemove { get; set; }
         bool AskReset { get; set; }
+        /// <summary>Unsaved changes are asked about when another overlay comes in; off, they are saved.</summary>
+        bool AskToSave { get; set; }
         bool AskCombine { get; set; }
+        /// <summary>A new overlay is named on a screen of its own, not in the list.</summary>
+        bool NameScreen { get; set; }
         /// <summary>Look for a newer version once after each start, and say so when there is one.</summary>
         bool TellAboutUpdates { get; set; }
         /// <summary>Empty means the hotkey is switched off.</summary>
         string VisibleHotkey { get; }
         string LockHotkey { get; }
+        string NextHotkey { get; }
+        /// <summary>The next-overlay key goes through every overlay, not only those that fit what is being done.</summary>
+        bool NextCyclesAll { get; set; }
+        /// <summary>The hotkey for the next overlay: false, and the old one stays, when another program already uses it.</summary>
+        bool SetNextHotkey(string next);
         /// <summary>Puts both hotkeys in force, or neither: false for one that another program already uses, or that is the same as the other.</summary>
         (bool VisibleOk, bool LockOk) SetHotkeys(string visible, string lockKey);
         /// <summary>While new keys are being pressed the hotkeys do nothing.</summary>

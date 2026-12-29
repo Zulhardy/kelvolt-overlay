@@ -28,11 +28,35 @@
                     </StackPanel>
                 </DockPanel>
             </ui:SettingLine>
+            <ui:SettingLine Icon="{x:Static ui:IconArt.Swap}">
+                <DockPanel>
+                    <Button x:Name="NextOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Turn this hotkey off"
+                            AutomationProperties.Name="Turn off Next overlay"/>
+                    <Button x:Name="NextKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
+                            PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Next overlay"/>
+                    </StackPanel>
+                </DockPanel>
+            </ui:SettingLine>
+            <ui:SettingLine Icon="{x:Static ui:IconArt.List}">
+                <StackPanel>
+                    <DockPanel>
+                        <ComboBox x:Name="NextThrough" x:FieldModifier="public" DockPanel.Dock="Right" Width="230" VerticalAlignment="Center" SelectionChanged="OnThrough"
+                                  AutomationProperties.Name="The shortcut cycles through">
+                            <ComboBoxItem Content="Current game or desktop"/>
+                            <ComboBoxItem Content="All my overlays"/>
+                        </ComboBox>
+                        <TextBlock Text="The shortcut cycles through" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                    </DockPanel>
+                    <TextBlock x:Name="ThroughNote" x:FieldModifier="public" FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+            </ui:SettingLine>
             <ui:SettingLine Icon="{x:Static ui:IconArt.Reset}">
                 <DockPanel>
-                    <ui:ResetButton x:Name="DefaultsButton" x:FieldModifier="public" DockPanel.Dock="Right" Words="Reset to default" Click="OnDefaults" ToolTip="Puts both hotkeys back as they came with the app"/>
+                    <ui:ResetButton x:Name="DefaultsButton" x:FieldModifier="public" DockPanel.Dock="Right" Words="Reset to default" Click="OnDefaults" ToolTip="Puts the hotkeys back as they came with the app"/>
                     <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                    <TextBlock Text="Both hotkeys"/>
+                    <TextBlock Text="All hotkeys"/>
                     <TextBlock x:Name="Message" x:FieldModifier="public" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite"/>
                     </StackPanel>

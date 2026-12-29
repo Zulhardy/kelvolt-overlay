@@ -17,7 +17,8 @@ namespace Wv2Overlay.Ui
         public static string Key(OverlayViewModel overlay, string id) => string.Join("|", id, overlay.StyleOf(id), overlay.Custom.NameOf(id), overlay.Decimals, overlay.Look,
             overlay.GraphGrid, overlay.FlowingGraphs, overlay.GpuRamGB, overlay.GpuName, overlay.CpuName, overlay.RamKind, overlay.HotSpotProvider);
 
-        public static OverlayViewModel Of(OverlayViewModel overlay, string id)
+        /// <param name="calm">Stops short of the warning number, to show a design as it looks most of the time.</param>
+        public static OverlayViewModel Of(OverlayViewModel overlay, string id, bool calm = false)
         {
             var layout = ComponentCatalog.Blank with { External1Name = overlay.Custom.External1Name, External2Name = overlay.Custom.External2Name, Names = overlay.Custom.Names };
             var vm = new OverlayViewModel(new[] { new NamedCustomLayout("Sample", layout) }, 0, overlay.StyleOverrides, overlay.GpuRamGB)
@@ -33,8 +34,8 @@ namespace Wv2Overlay.Ui
             for (int i = 1; i <= Steps; i++)
             {
                 at = i * 5;
-                double value = from + (end - from) * i / Steps;
-                Show(vm, id, fans, i < Steps ? value : end + (style.HigherIsWorse ? 1 : -1) * 1e-6);      // a level starts just past its number
+                double value = from + (end - from) * i / Steps * (calm ? 0.7 : 1);
+                Show(vm, id, fans, i < Steps || calm ? value : end + (style.HigherIsWorse ? 1 : -1) * 1e-6);      // a level starts just past its number
             }
             return vm;
         }

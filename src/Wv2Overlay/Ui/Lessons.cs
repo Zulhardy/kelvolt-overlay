@@ -85,7 +85,7 @@ namespace Wv2Overlay.Ui
                             _seen = now.Alarm != null && now.AlarmOn && now.Limit;
                             if (now.Alarm is not { } name) return ("This reading has no alarm. Click **Done** and right-click another.", Mark.ReadingMenu);
                             if (!now.AlarmOn) return ($"Under **{name}**, switch on **Alarm**.", Mark.AlarmSwitch);
-                            return (now.Limit ? "It pulses when it passes **Warning** or **Critical**. Change the values if you like, then click **Done**."
+                            return (now.Limit ? "It pulsates when it passes **Warning** or **Critical**. Change the values if you like, then click **Done**."
                                 : "Switch on **Warning** or **Critical** and type where it starts.", Mark.AlarmLimits);
                         }
                         if (!_seen) return Choose(now);

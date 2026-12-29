@@ -128,7 +128,7 @@ namespace Wv2Overlay.Ui
                     Title.SetBinding(UIElement.OpacityProperty, new Binding(nameof(Window.Opacity)) { Source = _first });
                     Title.SourceInitialized += (_, __) => ClickThrough.Set(Title, _clickThrough);
                 }
-                Title.StandBeside(Pointed, Pointed.PanelBrush.Opacity);
+                Title.StandBeside(Pointed);
                 if (!was) { Title.Show(); Title.FadeIn(TimeSpan.FromMilliseconds(150)); }
             }
             else if (was) Title!.Hide();
@@ -190,6 +190,7 @@ namespace Wv2Overlay.Ui
                 // the panel of Free has gaps: beside the first and the last tile of its top
                 var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => Rect.Inflate(w.ToScreen(t.Box), w.PanelPad, w.PanelPad)).ToList() : new List<Rect>();
                 if (boxes.Count == 0) boxes.Add(w.Bounds);      // also while a layout is being opened, and its windows are still those of the last one
+                boxes = boxes.Select(w.Painted).ToList();      // the tab stands level with what is seen
                 // outside the whole overlay, level with the tile that reaches furthest to that side
                 var whole = boxes.Aggregate(Rect.Union);
                 var (first, last) = (boxes.OrderBy(b => b.X).ThenBy(b => b.Y).First(), boxes.OrderByDescending(b => b.Right).ThenBy(b => b.Y).First());
@@ -276,7 +277,7 @@ namespace Wv2Overlay.Ui
         internal void AskToCombine(MainWindow moved, MainWindow onto, Point pointer)
         {
             var before = moved.BeforeDrag ?? _custom.ToSettings();      // undone, the moved one is not left on the other
-            string order = OrderShows(onto) ? $"Yes puts the tiles you dropped {(GoesFirst(moved, onto) ? "before" : "after")} the others. " : "";
+            string order = OrderShows(onto) ? $"The tiles you dropped go {(GoesFirst(moved, onto) ? "before" : "after")} the others. " : "";
             string format = moved.Format == onto.Format ? "" : "They take the format of the overlay you dropped them on. ";
             void Join()
             {
@@ -286,7 +287,7 @@ namespace Wv2Overlay.Ui
                 OfferUndo(before, pointer);
             }
             if (!_custom.AskCombine) { Join(); return; }      // the box with Undo that follows is the way back
-            var question = new OverlayQuestionWindow("Combine overlays", "Do you want to combine both overlays?", order + format + "No leaves them separate.", Join);
+            var question = new OverlayQuestionWindow("Combine overlays", "Do you want to combine both overlays?", (order + format).TrimEnd(), Join, "Combine", "Keep separate");
             question.OfferToRemember(yes => { if (yes) _custom.AskCombine = false; });
             Ask(question, new[] { onto.Bounds, moved.Bounds }, pointer);
         }
@@ -295,7 +296,7 @@ namespace Wv2Overlay.Ui
         internal void AskForColumn(MainWindow moved, Point pointer)
         {
             var question = new OverlayQuestionWindow("Switch to Column", "Switch to Column?",
-                "Yes puts the tiles below each other. Move the overlay away from the side and they are as before. No leaves them.", () => MakeColumn(moved));
+                "The tiles go below each other. Move the overlay away from the side and they are as before.", () => MakeColumn(moved), "Switch", "Don\u2019t switch");
             question.OfferToRemember(yes => _custom.AtSide = yes ? SideColumn.Column : SideColumn.Stay);
             Ask(question, new[] { moved.Bounds }, pointer);
         }
@@ -304,7 +305,7 @@ namespace Wv2Overlay.Ui
         internal void MakeColumn(MainWindow moved)
         {
             int piece = moved.Piece;
-            var area = PlacementMath.PickArea(moved.Bounds, MainWindow.WorkAreasDip());
+            var area = PlacementMath.PickArea(moved.Bounds, moved.ScreenAreas());
             bool left = moved.ShownBounds.Left - area.Left < area.Right - moved.ShownBounds.Right;
             _custom.SwitchToColumn(piece);
             var now = _custom.ShowsPieces ? Windows.FirstOrDefault(w => w.Piece == piece) : _first;      // the last one of Freeform gives way to the first window
@@ -520,7 +521,7 @@ namespace Wv2Overlay.Ui
         /// <summary>How many times larger it can get on its screen. Less than one for a piece that is too full for the screen and was squeezed onto it.</summary>
         private double MostTimes(MainWindow dragged)
         {
-            var (area, full) = (PlacementMath.PickArea(_start, MainWindow.WorkAreasDip()), dragged.SizeAt(_startScale));
+            var (area, full) = (PlacementMath.PickArea(_start, dragged.ScreenAreas()), dragged.SizeAt(_startScale));
             return Math.Min(area.Width / Math.Max(full.Width, _start.Width), area.Height / Math.Max(full.Height, _start.Height));
         }
 

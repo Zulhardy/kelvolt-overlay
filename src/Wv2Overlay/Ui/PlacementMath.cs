@@ -105,7 +105,8 @@ namespace Wv2Overlay.Ui
         /// Where the options of a clicked reading open: beside the overlay, level with the reading (right, left, below, above); else beside the
         /// reading itself. Always on the reading's own screen.
         /// </summary>
-        public static Point PanelSpot(Rect overlay, Rect reading, Size panel, IReadOnlyList<Rect> workAreas)
+        /// <param name="keepOff">A window that stays as it is, such as Settings. The options stand at its side where there is room for that, and else cover neither it nor the overlay where they can.</param>
+        public static Point PanelSpot(Rect overlay, Rect reading, Size panel, IReadOnlyList<Rect> workAreas, Rect? keepOff = null)
         {
             const double gap = 8;
             if (workAreas.Count == 0) return new Point(overlay.Right + gap, reading.Top);
@@ -117,9 +118,87 @@ namespace Wv2Overlay.Ui
                 new Rect(new Point(what.Right + gap, y), size), new Rect(new Point(what.Left - gap - size.Width, y), size),
                 new Rect(new Point(x, what.Bottom + gap), size), new Rect(new Point(x, what.Top - gap - size.Height), size),
             };
-            foreach (var spot in Beside(overlay).Concat(Beside(reading))) if (area.Contains(spot)) return spot.TopLeft;
+            var spots = Beside(overlay).Concat(Beside(reading)).ToList();
+            if (keepOff is { } window)
+            {
+                double Near(Rect s) => Math.Abs(s.Left + s.Width / 2 - (reading.Left + reading.Width / 2));
+                bool Free(Rect s) => area.Contains(s) && !s.IntersectsWith(window) && !s.IntersectsWith(overlay);
+                // side by side with it, level with its top, or below the overlay where that is in the way
+                var sides = new[] { window.Right + gap, window.Left - gap - size.Width }
+                    .SelectMany(left => new[] { window.Top, overlay.Bottom + gap }
+                        .Select(top => new Rect(new Point(left, Math.Max(area.Top, Math.Min(top, area.Bottom - size.Height))), size))
+                        .Where(Free).Take(1));
+                if (sides.OrderBy(Near).FirstOrDefault() is { Width: > 0 } side) return side.TopLeft;
+                if (spots.Concat(Beside(window)).Where(Free).OrderBy(Near).FirstOrDefault() is { Width: > 0 } clear) return clear.TopLeft;
+            }
+            foreach (var spot in spots) if (area.Contains(spot)) return spot.TopLeft;
             return new Point(area.Right - size.Width, y);
         }
+
+        /// <summary>
+        /// Where an overlay's menu opens, and where Settings goes if it is in the way. The menu stands at its overlay: below it, above it at the bottom of the
+        /// screen, beside a tall column. Settings that is close moves side by side with the menu, on the side it was nearer, lined up along the same edge.
+        /// </summary>
+        /// <param name="settings">The Settings window, or null when there is none to mind.</param>
+        /// <returns>The menu's place, its height the most it can have there; whether it stands on its lower edge; and where Settings moves to, null to stay.</returns>
+        public static (Rect Menu, bool Low, Point? Settings) MenuSpot(Rect overlay, Size menu, Rect area, Rect? settings)
+        {
+            const double gap = 8, close = 40, trim = 100;
+            double w = Math.Min(menu.Width, area.Width), full = Math.Min(menu.Height, area.Height);
+            var spots = new List<(Rect Menu, bool Low)>();
+            void Add(double x, double y, double h, bool low)
+            {
+                var spot = new Rect(x, y, w, h);
+                if (area.Contains(spot)) spots.Add((spot, low));
+            }
+            double aligned = Math.Max(area.Left, Math.Min(overlay.Left, area.Right - w));
+            var along = new List<double> { aligned };      // under or over the overlay it may slide, while still touching it, to leave room for Settings
+            if (settings is { } s0)
+                along.AddRange(new[] { area.Right - s0.Width - gap - w, area.Left + s0.Width + gap }
+                    .Select(x => Math.Max(area.Left, Math.Min(x, area.Right - w))).Where(x => x < overlay.Right && x + w > overlay.Left));
+            void Under()
+            {
+                double y = Math.Max(area.Top, overlay.Bottom + gap), h = Math.Min(full, area.Bottom - y);
+                if (h >= full - trim) foreach (var x in along) Add(x, y, h, false);
+            }
+            void Over()
+            {
+                double foot = Math.Min(overlay.Top - gap, area.Bottom);
+                foreach (var x in along) Add(x, foot - full, full, true);
+            }
+            void Side()
+            {
+                bool low = overlay.Top + full > area.Bottom;
+                double y = Math.Max(area.Top, low ? Math.Min(overlay.Bottom, area.Bottom) - full : overlay.Top);
+                double right = overlay.Right + gap, left = overlay.Left - gap - w;
+                bool onLeft = overlay.Left + overlay.Width / 2 < area.Left + area.Width / 2;
+                Add(onLeft ? right : left, y, full, low);
+                Add(onLeft ? left : right, y, full, low);
+            }
+            if (overlay.Height > overlay.Width) { Side(); Under(); Over(); }
+            else { Under(); Over(); Side(); }
+            if (spots.Count == 0) spots.Add((new Rect(area.Right - w, area.Top, w, full), false));
+            if (settings is not { } window) return (spots[0].Menu, spots[0].Low, null);
+
+            foreach (var (spot, low) in spots)
+            {
+                double apartX = Math.Max(0, Math.Max(spot.Left - window.Right, window.Left - spot.Right));
+                double apartY = Math.Max(0, Math.Max(spot.Top - window.Bottom, window.Top - spot.Bottom));
+                if (!Overlaps(spot, window) && Math.Sqrt(apartX * apartX + apartY * apartY) > close)
+                {
+                    if (spot != spots[0].Menu && Overlaps(spots[0].Menu, window)) continue;      // better to bring Settings to the first place
+                    return (spot, low, null);
+                }
+                double top = Math.Max(area.Top, Math.Min(low ? spot.Bottom - window.Height : spot.Top, area.Bottom - window.Height));
+                var sides = new[] { spot.Right + gap, spot.Left - gap - window.Width };
+                if (window.Left + window.Width / 2 < spot.Left + spot.Width / 2) Array.Reverse(sides);
+                foreach (var x in sides)
+                    if (x >= area.Left && x + window.Width <= area.Right) return (spot, low, new Point(x, top));
+            }
+            return (spots[0].Menu, spots[0].Low, null);
+        }
+
+        private static bool Overlaps(Rect a, Rect b) => a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom;      // touching is not
 
         /// <summary>Where another overlay starts: beside the one it was asked for at (right, left, below, above), or else beside any other, where it covers none. With no room at all it goes in the middle.</summary>
         public static Point NewSpot(Rect from, Size size, IReadOnlyList<Rect> all, IReadOnlyList<Rect> workAreas)

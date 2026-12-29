@@ -67,6 +67,7 @@ namespace Wv2Overlay
             window.EnforceOnScreen();
             _controller = new OverlayController(window, vm, store, settings, _fps, new WindowsColours());
             _controller.Startup = startup;      // before a first run opens the window
+            _controller.Programs = new Games.WindowsPrograms();      // before the overlay is first shown, so a game already running counts
             _controller.ImportChosen += imported => _imported = imported;
             if (settings.FirstRunPending) _controller.BeginFirstRun();      // before anything of the overlay is drawn
 
