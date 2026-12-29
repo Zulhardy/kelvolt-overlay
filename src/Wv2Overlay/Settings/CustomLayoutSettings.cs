@@ -63,13 +63,37 @@ namespace Wv2Overlay.Settings
         bool Opens = false,      // of the overlays of this game, this is the one it opens
         string? Store = null, string? StoreId = null)      // a game found in a store's records
     {
-        /// <summary>One file name in two folders is two games. Where either folder is not known, the name has to do.</summary>
-        public bool SameGame(GameTie other) => string.Equals(Exe, other.Exe, StringComparison.OrdinalIgnoreCase)
-            && (Folder == null || other.Folder == null || string.Equals(Folder, other.Folder, StringComparison.OrdinalIgnoreCase));
+        /// <summary>
+        /// Two store games are one by the store's own name for them. A store game and a program are one when the program is in its folder.
+        /// Otherwise one file name in two folders is two games, and where either folder is not known, the name has to do.
+        /// </summary>
+        public bool SameGame(GameTie other)
+        {
+            if (Store != null && other.Store != null) return Same(Store, other.Store) && Same(StoreId, other.StoreId);
+            if ((Store != null || other.Store != null) && Folder != null && other.Folder != null)
+                return Store != null ? Inside(other.Folder, Folder) : Inside(Folder, other.Folder);
+            return Exe.Length > 0 && Same(Exe, other.Exe) && (Folder == null || other.Folder == null || Same(Folder, other.Folder));
+        }
+
+        /// <summary>Is this program the game: a store's by the folder it runs from, any other by its name and, where both are known, its folder.</summary>
+        public bool Runs(string exe, string? folder)
+        {
+            if (Store != null && folder != null && Folder != null) return Inside(folder, Folder) && !IsHelper(exe) && !IsExtra(folder);
+            return Exe.Length > 0 && Same(Exe, exe) && (folder == null || Folder == null || Same(folder, Folder));
+        }
+
+        /// <summary>Programs that come with games and are not the game.</summary>
+        public static bool IsHelper(string exe) => exe.StartsWith("unins", StringComparison.OrdinalIgnoreCase) || Same(exe, "BEService")
+            || Helpers.Any(h => exe.Contains(h, StringComparison.OrdinalIgnoreCase));
+        private static readonly string[] Helpers = { "crashreport", "crashhandler", "crashpad", "anticheat", "redist", "dxsetup", "launcher" };
+
+        private static bool IsExtra(string folder) => (folder + "\\").Contains(@"\__Installer\", StringComparison.OrdinalIgnoreCase) || (folder + "\\").Contains(@"\_CommonRedist\", StringComparison.OrdinalIgnoreCase);
+        private static bool Inside(string folder, string root) => (folder.TrimEnd('\\') + "\\").StartsWith(root.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+        private static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>What the game goes by while it is watched.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
-        public string Key => Folder == null ? Exe : Exe + "|" + Folder;
+        public string Key => Store != null ? $"store:{Store}:{StoreId}" : Folder == null ? Exe : Exe + "|" + Folder;
     }
 
     /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Hot Spot shares the GPU's card, and the checks are on the card of the board temps.</summary>
@@ -326,8 +350,8 @@ namespace Wv2Overlay.Settings
         {
             string exe = (game?.Exe ?? "").Trim();
             if (exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) exe = exe[..^4];
-            if (exe.Length == 0) return null;
-            string title = (game!.Title ?? "").Trim();
+            if (game == null || exe.Length == 0 && (string.IsNullOrEmpty(game.Store) || string.IsNullOrEmpty(game.StoreId))) return null;
+            string title = (game.Title ?? "").Trim();
             if (title.Length > MaxGameTitleLength) title = title[..MaxGameTitleLength].TrimEnd();
             string folder = (game.Folder ?? "").Trim().TrimEnd('\\', '/');
             bool store = folder.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase);      // renamed by every update

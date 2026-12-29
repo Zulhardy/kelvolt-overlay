@@ -17,6 +17,8 @@ namespace Wv2Overlay.Games
         bool IsRunning(string exe);
         /// <summary>The same, run from this folder. A program whose folder cannot be read counts by its name.</summary>
         bool IsRunning(string exe, string? folder) => IsRunning(exe);
+        /// <summary>A store's game is known by the folder, whatever its program is called.</summary>
+        bool IsRunning(GameTie game) => IsRunning(game.Exe, game.Folder);
         /// <summary>The folder of the program in front; null where that cannot be told.</summary>
         string? FrontFolder() => null;
         /// <summary>A game's saved folder is no longer on this PC.</summary>
@@ -59,6 +61,26 @@ namespace Wv2Overlay.Games
                 using (p)
                     running = running || folder == null || (FolderOf(p.Id) is not { } from || from.Equals(folder, StringComparison.OrdinalIgnoreCase));
             return running;
+        }
+
+        public bool IsRunning(GameTie game) => game.Store == null || game.Folder == null ? IsRunning(game.Exe, game.Folder) : All().Any(p => game.Runs(p.Exe, p.Folder));
+
+        private (string Exe, string? Folder)[] _all = Array.Empty<(string, string?)>();
+        private long _looked = -1;
+
+        /// <summary>Every program and where it runs from; one look serves every store game of one step.</summary>
+        private (string Exe, string? Folder)[] All()
+        {
+            if (_looked >= 0 && Environment.TickCount64 - _looked < 500) return _all;
+            var found = new List<(string, string?)>();
+            foreach (var p in Process.GetProcesses())
+                using (p)
+                {
+                    try { found.Add((p.ProcessName, FolderOf(p.Id))); }
+                    catch (Exception ex) when (ex is InvalidOperationException || ex is Win32Exception) { }      // it ended meanwhile
+                }
+            _looked = Environment.TickCount64;
+            return _all = found.ToArray();
         }
 
         public string? FrontFolder() => _frontFolder;

@@ -30,6 +30,11 @@ namespace Wv2Overlay.Ui
             }
         }
 
+        /// <summary>The games the stores have a record of; asked only when a store game's folder is not where it was. Null finds none.</summary>
+        public Func<IReadOnlyList<InstalledGame>>? Installed { get; set; }
+        private volatile IReadOnlyList<InstalledGame>? _installed;
+        private bool _searching;
+
         /// <summary>The note by the clock last shown about the overlay waiting for a game.</summary>
         internal string? GameNotice { get; set; }
 
@@ -55,7 +60,7 @@ namespace Wv2Overlay.Ui
             var open = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var layout in layouts)
                 foreach (var game in layout.Tied)
-                    if (_programs.IsRunning(game.Exe, game.Folder)) open.Add(game.Key);
+                    if (_programs.IsRunning(game)) open.Add(game.Key);
             var step = _session.Step(layouts, _vm.Custom.WithGames, open, _vm.Custom.AnyGame ? InFront(layouts) : null);
             if (step == null) return;
 
@@ -82,16 +87,31 @@ namespace Wv2Overlay.Ui
             var layouts = _vm.Custom.Library;
             var several = layouts.SelectMany(l => l.Tied).Where(g => g.Folder != null).GroupBy(g => g.Exe, StringComparer.OrdinalIgnoreCase)
                 .Where(g => g.Select(t => t.Folder!).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            GameTie Found(GameTie game) => game.Folder is { } folder && !several.Contains(game.Exe) && _programs?.FolderGone(folder) == true ? game with { Folder = null } : game;
+            GameTie Found(GameTie game)
+            {
+                if (game.Store != null) return game.Folder is { } at && _programs?.FolderGone(at) != true ? game : game with { Folder = Sought(game)?.Folder };
+                return game.Folder is { } folder && !several.Contains(game.Exe) && _programs?.FolderGone(folder) == true ? game with { Folder = null } : game;
+            }
             return layouts.Select(l => l.Games == null ? l : l with { Games = l.Games.Select(Found).ToArray() }).ToArray();
+        }
+
+        /// <summary>Where the stores say the game is now; null until they have been asked, which happens once and off the window's thread.</summary>
+        private InstalledGame? Sought(GameTie game)
+        {
+            if (_installed == null && !_searching && Installed is { } find)
+            {
+                _searching = true;
+                System.Threading.Tasks.Task.Run(() => _installed = find());
+            }
+            return _installed?.FirstOrDefault(g => string.Equals(g.Store, game.Store, StringComparison.OrdinalIgnoreCase) && string.Equals(g.StoreId, game.StoreId, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>The key of the tied game whose program is in front.</summary>
         private string? InFront(IReadOnlyList<NamedCustomLayout> layouts)
         {
             if (_programs!.Front() is not { } exe) return null;
-            var front = new GameTie(exe, exe, _programs.FrontFolder());
-            return layouts.SelectMany(l => l.Tied).FirstOrDefault(g => g.SameGame(front))?.Key;
+            var folder = _programs.FrontFolder();
+            return layouts.SelectMany(l => l.Tied).FirstOrDefault(g => g.Runs(exe, folder))?.Key;
         }
 
         /// <summary>What the rules are made of; it is compared to tell whether the window changed any of it.</summary>
@@ -132,7 +152,7 @@ namespace Wv2Overlay.Ui
                 var games = new List<int>();
                 if (_programs != null && _vm.Custom.AnyGame)
                 {
-                    bool Runs(GameTie g) => _programs.IsRunning(g.Exe, g.Folder);
+                    bool Runs(GameTie g) => _programs.IsRunning(g);
                     var key = InFront(layouts) ?? layouts.SelectMany(l => l.Tied).FirstOrDefault(Runs)?.Key;
                     games = pool.Where(i => layouts[i].Tied.Any(g => g.Key == key)).ToList();
                 }
