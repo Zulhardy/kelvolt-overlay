@@ -17,7 +17,7 @@ Version 2.0.0. Settings from older versions still load; a copy of the old settin
 
 ### Changed
 
-- The overlay menu is short: **Readings** first, then **Show as**, **Arrange** and **Background opacity**; the rest is under **More**. **Readings** opens as its own page.
+- The overlay menu is short: **Readings** first, then **Show as**, **Arrangement** and **Background opacity**; the rest is under **More**. **Readings** opens as its own page.
 - One **Alarm** switch per reading. With on-screen alerts on, the readings with their alarm on pop up; older choices are carried over. GPU Hot Spot and GPU memory temperature have it on from the start.
 - One word everywhere: "overlay", no longer "layout". **Save and deploy** is now **Save and show**, and questions have buttons that say what they do.
 - The title bar is always solid. A closed **Tiles** overlay has a narrower dark border.
@@ -83,7 +83,7 @@ Version 2.0.0. Settings from older versions still load; a copy of the old settin
 ### Removed
 
 - **Thermometer** on readings that are not temperatures.
-- **Show as**, **Arrange** and **New** on the **Overlays** page for every overlay at once; each overlay has them in its menu.
+- **Show as**, **Arrangement** and **New** on the **Overlays** page for every overlay at once; each overlay has them in its menu.
 
 ## 2026-12-26
 

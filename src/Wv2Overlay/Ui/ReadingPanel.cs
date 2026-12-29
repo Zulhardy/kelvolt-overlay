@@ -77,7 +77,7 @@ namespace Wv2Overlay.Ui
             _all.Children.Add(_swapLine = Line("Words and picture", SwapButton, icon: IconArt.Swap));
 
             OverlayTrack.SetResourceReference(StyleProperty, "Segments");
-            _all.Children.Add(OverlayLine = Line("Overlay", OverlayTrack, Small("Moves the reading to another overlay"), IconArt.Layout));
+            _all.Children.Add(OverlayLine = Line("Overlay", OverlayTrack, icon: IconArt.Layout));
 
             if (id != "checks")      // words in fixed colours, and no limits
             {

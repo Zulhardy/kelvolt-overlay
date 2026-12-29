@@ -97,7 +97,7 @@ namespace Wv2Overlay.Ui
             // what is changed most days is in sight; the rest is under More
             var lines = new StackPanel();
             lines.Children.Add(Line("Show as", looks, icon: IconArt.Bars));
-            lines.Children.Add(_arrangeLine = Line("Arrange", shapes, _arrangeNote, IconArt.Layout));
+            lines.Children.Add(_arrangeLine = Line("Arrangement", shapes, _arrangeNote, IconArt.Layout));
             if (_options != null) lines.Children.Add(BackgroundLine);
             var more = new StackPanel();
             if (_options != null) more.Children.Add(TileLine);
@@ -383,7 +383,9 @@ namespace Wv2Overlay.Ui
             AutomationProperties.SetName(MoreButton, _moreMark.IsOpen ? "More, open" : "More, closed");
             Motion.Fold(_more, _moreMark.IsOpen);
             if (IsEmbedded) ShowLesson();
-            _arrangeNote.Text = format.ShowAs == ShowAs.Text ? "Drag a group or reading to move it" : format.IsFree ? "Drag a tile, or its side or corner" : "Drag its tiles to move them";
+            // only Freeform says more than the choice does: its tiles can also be resized
+            _arrangeNote.Text = format.ShowAs != ShowAs.Text && format.IsFree ? "Drag a tile, or its side or corner" : "";
+            _arrangeNote.Visibility = When(_arrangeNote.Text.Length > 0 && _lesson.Visibility != Visibility.Visible);
             _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar && !IsNew && !page);
             if (ShowsGroups) Groups.Refresh();
 

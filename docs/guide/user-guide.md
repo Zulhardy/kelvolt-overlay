@@ -94,13 +94,13 @@ Mouse over an overlay and click the overlay's settings button beside it, or righ
 the overlay's number: click the number. The **bin** 🗑️ below removes that overlay, after asking. While that menu is open, the tiles of
 every overlay have an outline and can be moved on the screen, also when the overlay is locked. The blue frame shows which overlay the menu is about.
 
-![The menu of an overlay beside it: every tile has an outline, and the menu has Show as, Arrange and Readings](../images/layout-editor.png)
+![The menu of an overlay beside it: every tile has an outline, and the menu has Show as, Arrangement and Readings](../images/layout-editor.png)
 
 - Drag a tile to move it, or onto another overlay to move it there. In a column a blue line shows where it goes.
 - Drag a tile from another overlay into this one to bring it here. Click a tile in another overlay and the menu goes there.
 - In a grid, drag the corner of a tile to make it **Small**, **Medium** or **Large**.
 - Drag a tile past the side of a grid and the grid grows. Further away it becomes its own overlay.
-- **Show as** and **Arrange** in the menu are for this overlay only. **Freeform** lets you place its tiles anywhere and drag any side or corner of a tile for any size. Drag a tile between or over others and they make way for it; move on and they go back. In a **Grid** a tile stays where you let it go, also below another or with a gap beside it; let go on another tile, the two change places. A grid is remembered while the overlay is something else, and comes back when you choose **Grid** again. While the menu is open there is extra room around the tiles, so a tile is easy to take hold of; drag the corner of the overlay itself, further out, to size all of it.
+- **Show as** and **Arrangement** in the menu are for this overlay only. **Freeform** lets you place its tiles anywhere and drag any side or corner of a tile for any size. Drag a tile between or over others and they make way for it; move on and they go back. In a **Grid** a tile stays where you let it go, also below another or with a gap beside it; let go on another tile, the two change places. A grid is remembered while the overlay is something else, and comes back when you choose **Grid** again. While the menu is open there is extra room around the tiles, so a tile is easy to take hold of; drag the corner of the overlay itself, further out, to size all of it.
 - Move tiles that are beside each other, in a **Grid**, **Row** or **Freeform**, to the left or right side of the screen and KelVolt asks **Switch to Column?** Move them away and they are as before. Tick **Do not ask again** to keep your answer; **At a side of the screen** in the menu of an overlay (**Ask**, **Column** or **Stay**, for every overlay) changes it.
 - Click a tile for its own menu. **‹ Back** returns.
 - **Settings**, at the bottom of the menu, opens the settings for all overlays, as the gear in the title bar does.
@@ -216,7 +216,7 @@ An overlay can be split into up to four, each in its own place and size, on any 
 - **Monitors:** when a monitor is switched off, its overlays come to one that is left, and go back when it returns.
 
 **Its own look:** click an overlay's settings button, or right-click it and choose **Overlay 2 settings**. There you change its
-background opacity, **Show as**, **Arrange** and **Compact tiles**, so one can be a bar, another text and another tiles.
+background opacity, **Show as**, **Arrangement** and **Compact tiles**, so one can be a bar, another text and another tiles.
 **Compact tiles** on the **Overlays** page of Settings is for all of them; one with its own keeps it, and the round arrow goes back.
 
 ## Appearance

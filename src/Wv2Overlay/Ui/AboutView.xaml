@@ -67,7 +67,6 @@
                     <ui:SwitchBox x:Name="TellBox" x:FieldModifier="public" AutomationProperties.Name="Tell me about updates when the app starts" Style="{StaticResource Switch}" Click="OnTell">
                         <StackPanel>
                             <TextBlock Text="Tell me about updates when the app starts"/>
-                            <TextBlock Text="Only asks GitHub which version is newest" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                         </StackPanel>
                     </ui:SwitchBox>
                 </ui:SettingLine>
@@ -81,7 +80,6 @@
                         <Button x:Name="ExportButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Export&#x2026;" VerticalAlignment="Center" Margin="0,0,6,0" Click="OnExportClick" AutomationProperties.Name="Export settings"/>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                             <TextBlock Text="Your settings"/>
-                            <TextBlock Text="Move them to another PC or keep a copy" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                             <TextBlock x:Name="TransferNote" x:FieldModifier="public" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
                         </StackPanel>
                     </DockPanel>
