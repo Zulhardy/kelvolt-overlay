@@ -36,13 +36,18 @@ namespace Wv2Overlay.Ui
 
         public bool IsRemoved(GameTie game) => _removed.Any(game.SameGame);
 
-        /// <summary>Takes a program out of the Game list. An overlay that has it keeps it. Returns what puts it back.</summary>
-        public Action ForgetGame(GameTie game)
+        /// <summary>Takes a program out of the Game list. An overlay that has it keeps it.</summary>
+        public void ForgetGame(GameTie game)
         {
-            var (known, removed) = (_known, _removed);
             _known = _known.Where(k => !k.SameGame(game)).ToArray();
             _removed = ComponentCatalog.RememberGames(new[] { game }.Concat(_removed), ComponentCatalog.MaxRemovedGames);
-            return () => (_known, _removed) = (known, removed);
+        }
+
+        /// <summary>Puts a program that was taken out back in the list.</summary>
+        public void RestoreGame(GameTie game)
+        {
+            _removed = _removed.Where(r => !r.SameGame(game)).ToArray();
+            _known = ComponentCatalog.RememberGames(new[] { game }.Concat(_known));
         }
 
         /// <summary>-1 while nothing is tied.</summary>
@@ -90,8 +95,12 @@ namespace Wv2Overlay.Ui
                 int before = _saved.FindIndex(l => l.Name == _lastPlain && l.Tied.Count == 0);
                 Mark(before >= 0 ? before : _active);
             }
+            // an overlay nobody has named yet is called after its first game
+            if (mine.Tied.Count == 0 && list.Count > 0 && IsUnnamed(mine.Name)) Rename(list[0].Title);
             LibraryTouched();
         }
+
+        private static bool IsUnnamed(string name) => System.Text.RegularExpressions.Regex.IsMatch(name, @"^My overlay #\d+$");
 
         /// <summary>The loaded overlay has a game that another overlay opens with.</summary>
         public bool CanUseInGame => _saved[_active].Tied.Any(g => !g.Opens);

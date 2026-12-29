@@ -15,6 +15,7 @@ namespace Wv2Overlay.Ui
         private readonly DispatcherTimer _gameTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private IRunningPrograms? _programs;
         private bool _gameHidden, _toldGameWait;
+        private readonly DispatcherTimer _noteTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
 
         /// <summary>Set by the app; null watches nothing.</summary>
         public IRunningPrograms? Programs
@@ -25,6 +26,9 @@ namespace Wv2Overlay.Ui
                 _programs = value;
                 _gameTimer.Tick -= OnGameTick;
                 _gameTimer.Tick += OnGameTick;
+                _noteTimer.Tick -= OnNoteTick;
+                _noteTimer.Tick += OnNoteTick;
+                _noteTimer.IsEnabled = value != null;
                 WatchGames();
                 StepGames();
             }
@@ -42,6 +46,17 @@ namespace Wv2Overlay.Ui
         internal string? GameNotice { get; set; }
 
         private void OnGameTick(object? sender, EventArgs e) => StepGames();
+
+        private void OnNoteTick(object? sender, EventArgs e) => NoteProgram();
+
+        /// <summary>A game seen on screen stays in the Add games list after it quits, so one no store knows can still be ticked.</summary>
+        internal void NoteProgram()
+        {
+            if (_programs == null || _ended || _programs.FullScreen() is not { } game || _vm.Custom.IsRemoved(game)) return;
+            if (_vm.Custom.KnownGames.FirstOrDefault() is { } last && last.SameGame(game) && last.Title == game.Title) return;
+            _vm.Custom.KnownGames = new[] { game };
+            SaveNow();
+        }
 
         /// <summary>The clock runs only while there is something to watch for.</summary>
         private void WatchGames()

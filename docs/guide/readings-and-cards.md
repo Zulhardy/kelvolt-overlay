@@ -81,7 +81,7 @@ The overlay finds the graphics card by itself. There is nothing extra to install
 | GPU Fan Speed | NVIDIA driver | AMD driver | Intel driver |
 | GPU Hotspot Temp | the tool you pick | AMD driver, or the tool you pick | the tool you pick |
 
-- **Several graphics chips:** the overlay shows the card with the most memory. Graphics built into a processor are used when there is no card; they give load and memory, and rarely a temperature or power.
+- **Several graphics chips:** the overlay shows the card with the most memory. Graphics built into a CPU are used when there is no card; they give load and memory, and rarely a temperature or power.
 - **GPU Fan Speed** shows the fastest fan in RPM, with its percentage under the name. If one fan stands still while the others turn, the tile says so, for example "Fan 2 stopped". 0 RPM is normal on a cool card. Its limits start switched off. NVIDIA drivers from before late 2024 give only the percentage. The AMD and Intel fan readings have not been tried on a real card yet.
 - **Clocks:** the meter ranges and their yellow and red parts are for looks, not safety limits, unless you set a Warning or Critical limit.
 - **GPU Memory Clock** matches GPU-Z on GDDR6X and GDDR7 cards. On plain GDDR6 cards it reads half of GPU-Z's figure. On AMD and Intel cards it is shown as Windows gives it.

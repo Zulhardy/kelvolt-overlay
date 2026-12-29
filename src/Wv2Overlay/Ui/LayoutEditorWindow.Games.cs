@@ -76,6 +76,8 @@ namespace Wv2Overlay.Ui
                 var label = (Border)WordsOf(row).Children[1];
                 var (words, opens, starred) = GameLabel(library[i], library);
                 Show(label, words);
+                // the tile names one game; pointing at it names them all
+                row.ToolTip = library[i].Tied.Count == 0 ? TileHint : "Games on this overlay:\n" + string.Join("\n", library[i].Tied.Select(Named)) + "\n\n" + TileHint;
                 Paint(label, opens);
                 ((DockPanel)WordsOf(row).Children[0]).Children[0].Visibility = everyday ? Visibility.Visible : Visibility.Collapsed;
                 AutomationProperties.SetName(row, library[i].Name + string.Concat(library[i].Tied.Select(g => ", " + Named(g))) + (starred ? ", starts with the game" : "") + (everyday ? ", Everyday" : ""));
@@ -120,9 +122,10 @@ namespace Wv2Overlay.Ui
         internal Func<Task<IReadOnlyList<InstalledGame>>> InstalledGames { get; set; } = () => Task.FromResult<IReadOnlyList<InstalledGame>>(Array.Empty<InstalledGame>());
 
         private readonly List<GameTie> _ticked = new(), _browsed = new();
-        private readonly Stack<(GameTie Game, bool Ticked, bool Browsed, Action Back)> _hidden = new();
+        private bool _removedOpen;
         private IReadOnlyList<InstalledGame> _found = Array.Empty<InstalledGame>();
         private bool _seeking;
+        private string? _listedFor;      // whose list was open last
         private int _search;      // a list closed or opened again is not filled by the search of the one before
 
         private void OnAddGames(object sender, RoutedEventArgs e)
@@ -134,7 +137,7 @@ namespace Wv2Overlay.Ui
             _ticked.Clear();
             _ticked.AddRange(_vm.Library[_vm.ActiveIndex].Tied);
             _browsed.Clear();
-            _hidden.Clear();
+            _removedOpen = false;
             _found = Array.Empty<InstalledGame>();
             _seeking = true;
             int search = ++_search;
@@ -155,6 +158,8 @@ namespace Wv2Overlay.Ui
                 FillGames();
                 seek.ContinueWith(_ => Dispatcher.BeginInvoke(Take), TaskScheduler.Default);
             }
+            if (_listedFor != _vm.ActiveName) GameScroll.ScrollToTop();      // another overlay's games are at the top
+            _listedFor = _vm.ActiveName;
             UpdateLayout();
             GamePicker.Focus();      // Esc works at once and Tab goes to the first game; no line looks chosen
         }
@@ -172,8 +177,7 @@ namespace Wv2Overlay.Ui
             foreach (var row in rows) GamePickList.Children.Add(PickLine(row));
             GameSearchNote.Text = _seeking ? "Looking for your games\u2026" : "No games found. Use Browse\u2026";
             GameSearchNote.Visibility = _seeking || rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            GameUndo.Content = _hidden.Count > 0 ? "Undo: bring back " + _hidden.Peek().Game.Title : null;
-            GameUndo.Visibility = _hidden.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            FillRemoved();
             CountTicked();
             if (at < 0) return;
             UpdateLayout();
@@ -184,13 +188,7 @@ namespace Wv2Overlay.Ui
         private DockPanel PickLine(AddGameRow row)
         {
             var game = row.Game;
-            var letter = new TextBlock { Text = System.Globalization.StringInfo.GetNextTextElement(game.Title), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var square = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 8, 0), Child = letter };
-            square.SetResourceReference(Border.BackgroundProperty, "Hover");
-            var detail = new TextBlock { Text = row.Detail, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
-            detail.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
-            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = game.Title, TextTrimming = TextTrimming.CharacterEllipsis }, detail } };
-            var tick = new CheckBox { IsChecked = _ticked.Any(game.SameGame), Content = new DockPanel { Children = { square, words } } };
+            var tick = new CheckBox { IsChecked = _ticked.Any(game.SameGame), Content = Face(game.Title, row.Detail) };
             tick.SetResourceReference(StyleProperty, "Tick");
             AutomationProperties.SetName(tick, game.Title + ", " + row.Detail.Replace(" \u00B7 ", ", "));
             tick.Checked += (_, __) => { if (!_ticked.Any(game.SameGame)) _ticked.Add(game); CountTicked(); };
@@ -204,9 +202,9 @@ namespace Wv2Overlay.Ui
                 AutomationProperties.SetName(cross, $"Remove {game.Title} from this list");
                 void Hide()
                 {
-                    bool ticked = _ticked.RemoveAll(game.SameGame) > 0;
-                    bool browsed = _browsed.RemoveAll(game.SameGame) > 0;
-                    _hidden.Push((game, ticked, browsed, _vm.ForgetGame(game)));
+                    _ticked.RemoveAll(game.SameGame);
+                    _browsed.RemoveAll(game.SameGame);
+                    _vm.ForgetGame(game);
                     FillGames();
                 }
                 cross.Click += (_, __) => Hide();
@@ -220,13 +218,49 @@ namespace Wv2Overlay.Ui
 
         private void CountTicked() => GameContinue.Content = _ticked.Count == 0 ? "Continue" : $"Continue ({_ticked.Count})";
 
-        private void OnGameUndo(object sender, RoutedEventArgs e)
+        /// <summary>A program's letter, name and file, as a line of either list shows it.</summary>
+        private static DockPanel Face(string title, string under)
         {
-            if (!_hidden.TryPop(out var last)) return;
-            last.Back();
-            if (last.Ticked) _ticked.Add(last.Game);
-            if (last.Browsed) _browsed.Add(last.Game);
-            FillGames();
+            var letter = new TextBlock { Text = System.Globalization.StringInfo.GetNextTextElement(title), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var square = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 8, 0), Child = letter };
+            square.SetResourceReference(Border.BackgroundProperty, "Hover");
+            var detail = new TextBlock { Text = under, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+            detail.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis }, detail } };
+            return new DockPanel { Children = { square, words } };
+        }
+
+        /// <summary>The programs taken out of the list, under a line that opens them; no line while there are none.</summary>
+        private void FillRemoved()
+        {
+            var removed = _vm.RemovedGames;
+            GameRemovedLine.Content = $"{(_removedOpen ? "\u25BE" : "\u25B8")} Removed ({removed.Count})";
+            AutomationProperties.SetName(GameRemovedLine, $"Removed programs, {removed.Count}, {(_removedOpen ? "shown" : "hidden")}");
+            GameRemovedLine.Visibility = removed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            GameRemovedScroll.Visibility = _removedOpen && removed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            GameRemovedList.Children.Clear();
+            foreach (var game in removed)
+            {
+                var back = new Button { Content = "Restore", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 4, 0) };
+                AutomationProperties.SetName(back, "Restore " + game.Title);
+                back.Click += (_, __) =>
+                {
+                    _vm.RestoreGame(game);
+                    FillGames();
+                    UpdateLayout();
+                    ((UIElement)(GameRemovedLine.IsVisible ? GameRemovedLine : GamePicker)).Focus();
+                };
+                DockPanel.SetDock(back, Dock.Right);
+                var face = Face(game.Title, game.Exe + ".exe");
+                face.Margin = new Thickness(0, 4, 0, 4);
+                GameRemovedList.Children.Add(new DockPanel { Children = { back, face } });
+            }
+        }
+
+        private void OnRemovedLine(object sender, RoutedEventArgs e)
+        {
+            _removedOpen = !_removedOpen;
+            FillRemoved();
         }
 
         /// <summary>Adds the picked program's file to the list, ticked.</summary>
@@ -236,7 +270,7 @@ namespace Wv2Overlay.Ui
             string exe = Path.GetFileNameWithoutExtension(path);
             if (exe.Equals("KelVolt", StringComparison.OrdinalIgnoreCase)) return;
             string? title = File.Exists(path) ? System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileDescription : null;
-            var game = new GameTie(exe, string.IsNullOrWhiteSpace(title) ? exe : title, Path.GetDirectoryName(path));
+            var game = new GameTie(exe, string.IsNullOrWhiteSpace(title) ? WindowsPrograms.FolderName(Path.GetDirectoryName(path), exe) : title, Path.GetDirectoryName(path));
             _browsed.Add(game);
             if (!_ticked.Any(game.SameGame)) _ticked.Add(game);
             FillGames();
@@ -245,6 +279,7 @@ namespace Wv2Overlay.Ui
         private void OnGameContinue(object sender, RoutedEventArgs e)
         {
             _vm.SetGames(_ticked.Select(g => AddGamesList.Current(g, _found)).ToArray());
+            _listedFor = _vm.ActiveName;      // the games may have given it their name
             CloseGames(focus: true);
         }
 

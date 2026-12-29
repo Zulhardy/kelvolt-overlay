@@ -24,7 +24,7 @@
                             PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Lock or unlock"/>
-                        <TextBlock Text="Locked, clicks go through to your game" FontSize="12" Foreground="{DynamicResource Secondary}"/>
+                        <TextBlock Text="Locked, mouse clicks are ignored" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                     </StackPanel>
                 </DockPanel>
             </ui:SettingLine>

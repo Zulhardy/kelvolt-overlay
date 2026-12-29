@@ -1602,6 +1602,7 @@ namespace Wv2Overlay.Ui
             _menus.Close();
             _hintTimer?.Stop();
             _gameTimer.Stop();
+            _noteTimer.Stop();
             _hint?.Close();
             _heldTimer?.Stop();
             _heldHint?.Close();
