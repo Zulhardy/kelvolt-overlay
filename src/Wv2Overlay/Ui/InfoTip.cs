@@ -49,20 +49,6 @@ namespace Wv2Overlay.Ui
             _ => "",
         };
 
-        /// <summary>An element with an "i" after it that shows its hover tip; the element alone when it has none.</summary>
-        public static FrameworkElement Beside(FrameworkElement element, FrameworkElement? of = null)
-        {
-            of ??= element;
-            if (of.ToolTip is not string) return element;
-            var info = new InfoTip { Of = of };
-            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, Margin = element.Margin };
-            element.Margin = new Thickness(0);   // the row has it now, so the "i" sits at the element's own top
-            row.SetBinding(VisibilityProperty, new Binding(nameof(Visibility)) { Source = element });
-            row.Children.Add(element);
-            row.Children.Add(info);
-            return row;
-        }
-
         protected override void OnMouseEnter(MouseEventArgs e)
         {
             ToolTip = _popup.IsOpen ? null : Message;   // hovering it works like hovering the setting

@@ -121,12 +121,11 @@ namespace Wv2Overlay.Ui
 
         private static double LimitOf(BoxStyle style, BoxLevel level) => (level == BoxLevel.Critical ? style.Critical : style.Warning).Limit;
 
-        /// <summary>The colours, limits, alarm and watching as they came with the app.</summary>
+        /// <summary>The colours, limits and alarm as they came with the app.</summary>
         public void Reset()
         {
             Change(_ => BoxStyles.In(_overlay.ViewOf(_id), _id, _overlay.DefaultStyle(_id)));
             _overlay.Alerts = _overlay.Alerts.WithAlarm(_id, new TileAlarm());
-            if (_overlay.IsWatched(_id) != AlertSettings.DefaultWatched.Contains(_id)) _overlay.SetWatched(_id, !_overlay.IsWatched(_id));
         }
 
         private void Change(System.Func<BoxStyle, BoxStyle> edit) => Change(_id, edit);

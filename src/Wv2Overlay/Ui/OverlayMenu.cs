@@ -19,7 +19,8 @@ namespace Wv2Overlay.Ui
 
     /// <summary>What the right-click menu does.</summary>
     public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible, Action ToggleLock, Action ToggleAlerts,
-        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null, Action<int>? OverlaySettings = null, Action<ShowAs, int?>? ShowAs = null, Action? Combine = null, Action<int, bool>? HideOverlay = null, Action<int>? RemoveOverlay = null, Action? Readings = null, Action<int?>? NewOverlay = null, Action<SettingsPage>? SettingsPage = null, Action<LayoutShape, int?>? ArrangeTiles = null);
+        Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null, Action<int>? OverlaySettings = null, Action<ShowAs, int?>? ShowAs = null, Action? Combine = null, Action<int, bool>? HideOverlay = null, Action<int>? RemoveOverlay = null, Action? Readings = null, Action<int?>? NewOverlay = null, Action<SettingsPage>? SettingsPage = null, Action<LayoutShape, int?>? ArrangeTiles = null, Action? CreateOverlay = null,
+        Func<string, bool>? CanMoveOut = null, Action<string>? MoveOut = null);
 
     /// <summary>
     /// The tray and overlay right-click menu: what one does while using the overlay. Everything set once is in Settings. It stays open while things are tried;
@@ -59,6 +60,13 @@ namespace Wv2Overlay.Ui
                 Close();
                 if (piece is { } on) _actions.OverlaySettings?.Invoke(on);
             };
+            var moveOut = new MenuLine("moveOut", "Move to its own overlay");
+            moveOut.Click += (_, __) =>
+            {
+                string? id = _reading?.Id;
+                Close();
+                if (id != null) _actions.MoveOut?.Invoke(id);
+            };
             var readingLine = Line();
             _updates.Add(s =>
             {
@@ -66,9 +74,11 @@ namespace Wv2Overlay.Ui
                 own.Available = _overlay != null;
                 reading.Text = _reading is { } on ? $"{on.Name} settings…" : "";
                 reading.Available = _reading != null;
+                moveOut.Available = _reading is { } tile && _actions.CanMoveOut?.Invoke(tile.Id) == true;
                 Show(readingLine, _reading != null || _overlay != null || s.Overlays?.Any(o => o.Hidden) == true);
             });
             Menu.Items.Add(reading);
+            Menu.Items.Add(moveOut);
             Menu.Items.Add(own);
             void ForOverlay(string name, string text, Func<OverlayState, bool> when, Action<int> action)
             {
@@ -100,7 +110,7 @@ namespace Wv2Overlay.Ui
             Menu.Items.Add(status);
             Menu.Items.Add(Line());
 
-            var layouts = new MenuLine("layout", "Layout");
+            var layouts = new MenuLine("layout", "Your overlays");
             _updates.Add(s => UpdateLayouts(layouts, s));
             Menu.Items.Add(layouts);
 
@@ -344,7 +354,8 @@ namespace Wv2Overlay.Ui
         private void UpdateLayouts(MenuLine layouts, MenuState state)
         {
             var items = layouts.Items;
-            if (!items.OfType<MenuLine>().Select(i => i.Text).SequenceEqual(state.CustomNames))
+            var named = items.OfType<MenuLine>().Where(i => i.Key.StartsWith("custom."));
+            if (items.Count == 0 || !named.Select(i => i.Text).SequenceEqual(state.CustomNames))
             {
                 items.Clear();
                 for (int i = 0; i < state.CustomNames.Count; i++)
@@ -352,8 +363,10 @@ namespace Wv2Overlay.Ui
                     int index = i;
                     items.Add(Command("custom." + index, state.CustomNames[index], () => _actions.SetCustom(index)));
                 }
+                items.Add(Line());
+                items.Add(Command("createOverlay", "+ Create overlay", () => _actions.CreateOverlay?.Invoke()));
             }
-            foreach (var (item, i) in items.OfType<MenuLine>().Select((item, i) => (item, i))) item.IsChecked = i == state.ActiveCustom;
+            foreach (var (item, i) in named.ToList().Select((item, i) => (item, i))) item.IsChecked = i == state.ActiveCustom;
             layouts.Value = state.ActiveCustom >= 0 && state.ActiveCustom < state.CustomNames.Count ? state.CustomNames[state.ActiveCustom] : "";
         }
     }

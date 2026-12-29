@@ -114,15 +114,51 @@ namespace Wv2Overlay.Ui
                 if (action != null) line.Click += (_, __) => action();
                 menu.Items.Add(line);
             }
-            void Rule()
+            var removed = new Stack<(MenuLine Line, int At, GameTie Game, Action Back)>();
+            MenuLine? undo = null;
+            Separator? end = null;      // under the programs
+            void OfferUndo()
+            {
+                if (undo != null) menu.Items.Remove(undo);
+                undo = null;
+                if (removed.Count == 0) return;
+                undo = new MenuLine("undo", "Undo: bring back " + removed.Peek().Game.Title);      // the list stays open
+                undo.Click += (_, __) =>
+                {
+                    var (line, at, _, back) = removed.Pop();
+                    back();
+                    menu.Items.Remove(undo);
+                    menu.Items.Insert(at, line);
+                    OfferUndo();
+                };
+                menu.Items.Insert(menu.Items.IndexOf(end), undo);
+            }
+            void AddGame(string key, GameTie game)
+            {
+                var line = new MenuLine(key, Named(game)) { StaysOpenOnClick = false, Removable = true };
+                line.Click += (_, __) => _vm.Tie(game);
+                line.Removed += () =>
+                {
+                    int at = menu.Items.IndexOf(line);
+                    var back = _vm.ForgetGame(game);
+                    menu.Items.Remove(line);
+                    removed.Push((line, at, game, back));
+                    OfferUndo();
+                };
+                menu.Items.Add(line);
+            }
+            Separator Rule()
             {
                 var rule = new Separator();
                 rule.SetResourceReference(StyleProperty, "MenuSeparator");
                 menu.Items.Add(rule);
+                return rule;
             }
             Add("start", "Start your game, then choose it here", null);
-            foreach (var game in RunningGames()) Add("running", Named(game), () => _vm.Tie(game));
-            Rule();
+            var running = RunningGames().Where(g => !_vm.IsRemoved(g)).ToList();
+            foreach (var game in running) AddGame("running", game);
+            foreach (var game in _vm.KnownGames.Where(k => !running.Any(k.SameGame))) AddGame("known", game);
+            end = Rule();
             Add("browse", "Browse for the game\u2026", BrowseForGame);
             Add("none", "No game", () => _vm.Tie(null));
             return menu;

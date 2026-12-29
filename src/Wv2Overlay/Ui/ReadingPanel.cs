@@ -19,6 +19,9 @@ namespace Wv2Overlay.Ui
     {
         private static readonly (string Name, string Letter, int Span)[] Sizes = { ("Small", "S", ComponentCatalog.Small), ("Medium", "M", 6), ("Large", "L", ComponentCatalog.Columns) };
 
+        /// <summary>The size closest to a width in columns; <paramref name="now"/> stays while it is as close as any.</summary>
+        internal static int SpanNearest(double columns, int now) => Sizes.Select(s => s.Span).OrderBy(s => Math.Abs(s - columns)).ThenBy(s => s != now).First();
+
         private readonly OverlayViewModel _overlay;
         private readonly CustomLayoutViewModel _layout;
         private readonly IOverlayOptions? _options;
@@ -187,7 +190,7 @@ namespace Wv2Overlay.Ui
         public ReadingOptions? Options { get; }
 
         /// <summary>Goes straight to the Alerts page, instead of through Back and Settings.</summary>
-        public Hyperlink AlarmsLink { get; } = new Hyperlink(new Run("All alarm settings")) { ToolTip = "Opens the Alarms and alerts menu in Settings: sound, timing and on-screen alerts" };
+        public Hyperlink AlarmsLink { get; } = new Hyperlink(new Run("Sound and other alarm settings")) { ToolTip = "Opens the Alarms and alerts menu in Settings: sound, timing and on-screen alerts" };
         public IReadOnlyList<Button> SizeButtons => _sizes;
         public TextBlock DesignText { get; } = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = DesignWidth };
 

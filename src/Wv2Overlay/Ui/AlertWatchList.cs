@@ -29,7 +29,7 @@ namespace Wv2Overlay.Ui
 
         public AlertWatchList()
         {
-            Note = new TextBlock { Text = "Nothing in this layout is watched, so the overlay stays visible.", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            Note = new TextBlock { Text = "No reading here has its alarm on, so the overlay stays visible.", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             AddButton = new Button { Content = "Add a reading", HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "The other readings in this layout" };
             AddButton.Click += (_, __) => Choices.Visibility = Choices.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
             var last = new StackPanel();
@@ -137,7 +137,7 @@ namespace Wv2Overlay.Ui
                 if (row.On != null) (row.On.IsChecked, row.Note.Text) = (row.Editor.Style.Warning.On, Words(row.Editor));
                 row.Note.Visibility = row.Note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
                 if (row.On != null) AutomationProperties.SetName(row.On, row.Name.Text + " warning");
-                AutomationProperties.SetName(row.Stop, "Stop watching " + row.Name.Text);
+                AutomationProperties.SetName(row.Stop, $"Turn {row.Name.Text} alarm off");
                 if (row.ResetOne != null)
                 {
                     row.ResetOne.IsEnabled = !row.Editor.LimitIsDefault(BoxLevel.Warning);
@@ -201,7 +201,7 @@ namespace Wv2Overlay.Ui
             square.SetResourceReference(Border.BorderBrushProperty, "KnobEdge");
             var name = new TextBlock { ToolTip = ComponentCatalog.Find(id)?.Tip, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             var note = new TextBlock { FontSize = 12, Margin = new Thickness(32, 0, 0, 0), TextWrapping = TextWrapping.Wrap }.Ink("Warning");
-            var stop = new Button { Content = "\u2715", Padding = new Thickness(7, 2, 7, 2), ToolTip = "Stop watching", VerticalAlignment = VerticalAlignment.Center };
+            var stop = new Button { Content = "\u2715", Padding = new Thickness(7, 2, 7, 2), ToolTip = "Turn its alarm off", VerticalAlignment = VerticalAlignment.Center };
             var look = new Button { Width = 98, Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(6, 0, 4, 0), FontSize = 12, ToolTip = "How this reading looks when it alerts", VerticalAlignment = VerticalAlignment.Center };
             look.Click += (_, __) => { Commit(); OpenLooks(id); };
             stop.Click += (_, __) => Watch(id, false, stop);

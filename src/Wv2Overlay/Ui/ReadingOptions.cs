@@ -37,7 +37,6 @@ namespace Wv2Overlay.Ui
             colours.Children.Add(Colour);
             AddLine(Text("Colour"), colours, IconArt.Palette);
             OrderNote = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 7) }.Ink("Warning");
-            AlertTick = new SwitchBox { ToolTip = "Used by on-screen alerts, where the overlay stays hidden until a watched reading needs attention" };
             AlarmTick = new SwitchBox();
             AlarmTiming = new AlarmTiming(id);
             _into = this;
@@ -45,7 +44,6 @@ namespace Wv2Overlay.Ui
             AddLevels();
             Children.Add(new SettingLine { Child = new StackPanel { Children = { (MoreButton = FoldButton()), _more } } });
             _into = _more;
-            AddWatch();
             AddPresets();
 
             void AddLevels()
@@ -53,15 +51,6 @@ namespace Wv2Overlay.Ui
                 AddLevel(BoxLevel.Warning, "Warning");
                 AddLevel(BoxLevel.Critical, "Critical");
                 _into.Children.Add(OrderNote);
-            }
-
-            void AddWatch()
-            {
-                AlertTick.SetResourceReference(StyleProperty, "Switch");
-                AlertTick.Content = InfoTip.Beside(Text("Include in on-screen alerts"), AlertTick);
-                AutomationProperties.SetName(AlertTick, "Include in on-screen alerts");
-                AlertTick.Click += (_, __) => _overlay.SetWatched(id, AlertTick.IsChecked == true);
-                AddLine(AlertTick);
             }
 
             void AddAlarm()
@@ -72,7 +61,7 @@ namespace Wv2Overlay.Ui
                 alarmWords.Children.Add(AlarmNote);
                 AlarmTick.Content = alarmWords;
                 AutomationProperties.SetName(AlarmTick, "Alarm");
-                AlarmTick.Click += (_, __) => _overlay.Alerts = _overlay.Alerts.WithAlarm(id, _overlay.Alerts.AlarmOf(id) with { On = AlarmTick.IsChecked == true });
+                AlarmTick.Click += (_, __) => _overlay.SetWatched(id, AlarmTick.IsChecked == true);
                 AddLine(AlarmTick, icon: IconArt.Bell);
                 AlarmTiming.Attach(overlay);
                 var timing = new SettingLine { Child = AlarmTiming };
@@ -118,7 +107,7 @@ namespace Wv2Overlay.Ui
             _moreArrow.IsOpen = open;
         }
 
-        /// <summary>Colours, limits, alarm and the alert mode choice as they came with the app.</summary>
+        /// <summary>Colours, limits and alarm as they came with the app.</summary>
         public void ResetAll()
         {
             Commit();
@@ -129,7 +118,6 @@ namespace Wv2Overlay.Ui
 
         public ColourChoice Colour { get; }
         public Button ColourReset { get; }
-        public SwitchBox AlertTick { get; }
         public TextBlock OrderNote { get; }
 
         /// <summary>The reading pulses past its limits while alert mode is off.</summary>
@@ -191,9 +179,9 @@ namespace Wv2Overlay.Ui
             return button;
         }
 
-        private void SumUpMore(bool watched)
+        private void SumUpMore()
         {
-            MoreSummary.Text = (watched ? "In on-screen alerts" : "On-screen alerts") + ", colour sets" + (_editor.IsTemperature ? ", copy limits" : "");
+            MoreSummary.Text = "Colour sets" + (_editor.IsTemperature ? ", copy limits" : "");
             AutomationProperties.SetName(MoreButton, "More: " + MoreSummary.Text);
         }
 
@@ -285,8 +273,8 @@ namespace Wv2Overlay.Ui
             var alerts = _overlay.Alerts;
             bool on = alerts.AlarmOn(_editor.Id), limit = _overlay.HasLimit(_editor.Id);
             AlarmTick.IsChecked = on;
-            AlarmNote.Text = alerts.On ? "Not used while on-screen alerts are on" : on && !limit ? "Switch on Warning or Critical to use it" : "Pulsates while it is past its limits";
-            AlarmNote.Ink(!alerts.On && on && !limit ? "Warning" : "Secondary");
+            AlarmNote.Text = on && !limit ? "Switch on Warning or Critical to use it" : "Pulsates, or pops up if alerts are on";
+            AlarmNote.Ink(on && !limit ? "Warning" : "Secondary");
             AlarmTiming.Visibility = on && limit && !alerts.On ? Visibility.Visible : Visibility.Collapsed;
             AlarmTiming.Refresh();
         }
@@ -314,9 +302,8 @@ namespace Wv2Overlay.Ui
                 line.Choice.Refresh();
             }
             Colour.Refresh();
-            AlertTick.IsChecked = watched;
             ShowAlarm();
-            SumUpMore(watched);
+            SumUpMore();
             OrderNote.Text = _editor.OrderNote ?? "";
             OrderNote.Visibility = _editor.OrderNote == null ? Visibility.Collapsed : Visibility.Visible;
         }

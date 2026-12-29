@@ -143,8 +143,8 @@ namespace Wv2Overlay.Ui
                     double most = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / designWidth;
                     if (most < keepScale) { _beforeFit = keepScale; keepScale = _fitted = most; }
                 }
-                Height = HeightAt(keepScale);
-                if (widthChanged) Width = keepScale * _designWidth;
+                Height = HeightAt(keepScale) + 2 * _room;
+                if (widthChanged) Width = keepScale * _designWidth + 2 * _room;
                 Scale = keepScale; // SizeChanged recomputes the same value once the new height is laid out
             }
             else UpdateScale();
@@ -156,14 +156,14 @@ namespace Wv2Overlay.Ui
             StayHere();
             if (_inPieces) return;      // every piece has its own; see PieceSet.Reset
             double scale = Math.Min(1, PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip()).Width / _designWidth);
-            Width = scale * _designWidth;
-            Height = HeightAt(scale);
+            Width = scale * _designWidth + 2 * _room;
+            Height = HeightAt(scale) + 2 * _room;
         }
 
         /// <summary>A ready-made layout goes to its side of the screen the overlay was on, as large as the overlay was if that fits.</summary>
         private void PlaceStart(StartLayout start, LayoutPiece home)
         {
-            var area = PlacementMath.PickArea(new Rect(home.Left, home.Top, 1, 1), WorkAreasDip());
+            var area = PlacementMath.PickArea(new Rect(home.Left + InFromTheEdge, home.Top + InFromTheEdge, 1, 1), ScreenAreas());
             if (!_inPieces)
             {
                 double scale = Math.Min(home.Scale, Math.Min(area.Width / _designWidth, ShapeLayout.ScaleForHeight(area.Height, _designHeight)));
@@ -197,9 +197,9 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>That much more (or less) room; a window on the right or bottom edge of the screen stays on it.</summary>
-        private static Rect WithRoom(Rect window, double width, double height)
+        private Rect WithRoom(Rect window, double width, double height)
         {
-            var area = PlacementMath.PickArea(window, WorkAreasDip());
+            var area = PlacementMath.PickArea(window, ScreenAreas());
             bool onRight = Math.Abs(window.Right - area.Right) < 2, onBottom = Math.Abs(window.Bottom - area.Bottom) < 2;
             return new Rect(window.Left - (onRight ? width : 0), window.Top - (onBottom ? height : 0),
                 Math.Max(1, window.Width + width), Math.Max(1, window.Height + height));
@@ -323,9 +323,10 @@ namespace Wv2Overlay.Ui
             get
             {
                 if (!_headerHidden || _first != null || _inPieces) return WithoutRoom;
-                double height = Height + ShapeLayout.RowSaves(Scale);
-                var area = PlacementMath.PickArea(new Rect(Left, Top, Width, Height), WorkAreasDip());
-                return new Rect(Left, Math.Max(area.Top, Math.Min(Top, area.Bottom - height)), Width, height);
+                var shown = WithoutRoom;
+                double height = shown.Height + ShapeLayout.RowSaves(Scale);
+                var area = PlacementMath.PickArea(shown, ScreenAreas());
+                return new Rect(shown.Left, Math.Max(area.Top, Math.Min(shown.Top, area.Bottom - height)), shown.Width, height);
             }
         }
 
@@ -373,6 +374,7 @@ namespace Wv2Overlay.Ui
             double high = _headerHidden ? room / (_designHeight - ShapeLayout.HiddenHeaderSaves) : ShapeLayout.ScaleForHeight(room, _designHeight);
             Scale = Math.Max(MinScale, Math.Min((ActualWidth - 2 * _room) / _designWidth, high));
             Header.Height = HeaderHeight(Scale);
+            Tighten();
             if (_inPieces && IsFree) DrawHug();
         }
 
@@ -459,7 +461,7 @@ namespace Wv2Overlay.Ui
                         var to = new Rect(home.At.TopLeft, size);
                         if (to != ShownBounds || home.Scale != Scale) PutAt(to, home.Scale);
                     }
-                    _home = now.Any(a => Rect.Inflate(a, 1, 1).Contains(home.At)) ? null : home;      // on a smaller screen it is still not as it was
+                    _home = ScreenAreas().Any(a => Rect.Inflate(a, 1, 1).Contains(home.At)) ? null : home;      // on a smaller screen it is still not as it was
                 }
             }
             else if (HoldPlace()) return;
@@ -482,7 +484,7 @@ namespace Wv2Overlay.Ui
             _enforcing = true;
             try
             {
-                var areas = WorkAreasDip();
+                var areas = ScreenAreas();
                 Apply(WithRoomFor(PlacementMath.Clamp(WithoutRoom, areas, MinWidth, MinHeight)));
             }
             finally { _enforcing = false; }
@@ -626,8 +628,38 @@ namespace Wv2Overlay.Ui
             {
                 string tag when tag.StartsWith("Box") => EdgeOf(tag[3..]), _ => ResizeEdge.None,
             } : ResizeEdge.None;
-            _mayTake = edge == ResizeEdge.None;
-            if (!_mayTake) BeginBoxResize((FrameworkElement)sender, edge, e);
+            bool step = IsGrid && ((OverlayViewModel)DataContext).Edits(Piece) && e.OriginalSource is FrameworkElement { Tag: "BoxSize" };
+            _mayTake = edge == ResizeEdge.None && !step;
+            if (step) BeginStepResize((FrameworkElement)sender, e);
+            else if (!_mayTake) BeginBoxResize((FrameworkElement)sender, edge, e);
+        }
+
+        /// <summary>Grid: the corner of a tile was pressed. Dragging it sideways steps through Small, Medium and Large.</summary>
+        private void BeginStepResize(FrameworkElement source, MouseButtonEventArgs e)
+        {
+            if (source.DataContext is not CustomItemViewModel item) return;
+            var from = PlaceOnScreen(e);
+            int start = item.Shown;
+            double column = (source.PointToScreen(new Point(source.ActualWidth, 0)).X - source.PointToScreen(new Point()).X) / SystemScale() / start;
+            _draggingBox = true;
+
+            void Drag(object s, MouseEventArgs args)
+            {
+                if (column > 0) Custom.SetSpan(item.Id, ReadingPanel.SpanNearest(start + (PlaceOnScreen(args).X - from.X) / column, item.Span));
+            }
+            void Up(object s, MouseButtonEventArgs args) { source.ReleaseMouseCapture(); Done(); }
+            void Lost(object s, MouseEventArgs args) => Done();
+            void Done()
+            {
+                source.MouseMove -= Drag; source.MouseLeftButtonUp -= Up; source.LostMouseCapture -= Lost;
+                _draggingBox = false;
+            }
+
+            source.CaptureMouse();
+            source.MouseMove += Drag;
+            source.MouseLeftButtonUp += Up;
+            source.LostMouseCapture += Lost;
+            e.Handled = true;
         }
 
         /// <summary>Free: a grip on a side or a corner of a tile was pressed.</summary>
@@ -636,7 +668,7 @@ namespace Wv2Overlay.Ui
             if (source.DataContext is not CustomItemViewModel item) return;
             var start = item.Box;
             var from = OnScreen(e);
-            var area = PlacementMath.PickArea(Bounds, WorkAreasDip());
+            var area = PlacementMath.PickArea(Bounds, ScreenAreas());
             var most = new Size((area.Width / Scale - 2 * FreeLayout.Pad) / FreeLayout.DrawnX, area.Height / Scale - 2 * FreeLayout.Pad);
             _draggingBox = true;
 
@@ -809,7 +841,7 @@ namespace Wv2Overlay.Ui
             StayHere();
             BeforeDrag = Custom.ToSettings();
             _dragEdge = edge;
-            if (edge == ResizeEdge.Move) _stood = PlacementMath.IsAtSide(ShownBounds, PlacementMath.PickArea(ShownBounds, WorkAreasDip()));
+            if (edge == ResizeEdge.Move) _stood = PlacementMath.IsAtSide(ShownBounds, PlacementMath.PickArea(ShownBounds, ScreenAreas()));
             _dragStartRect = WithoutRoom;
             _dragStartMouse = Pointer();
             if (_inPieces) Pieces.StartSizing(this, ArmOf(source, edge));
@@ -826,7 +858,7 @@ namespace Wv2Overlay.Ui
             var now = Pointer();
             var delta = new Vector(now.X - _dragStartMouse.X, now.Y - _dragStartMouse.Y);
             if (delta.Length == 0) return;
-            var areas = WorkAreasDip();
+            var areas = ScreenAreas();
             // the only overlay is not dragged below half size, where its tiles stop shrinking and would lose their readings; one that is smaller already can grow
             var least = new Size(MinWidth, MinHeight);
             if (!_inPieces && _dragEdge != ResizeEdge.Move)

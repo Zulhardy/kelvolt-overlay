@@ -22,7 +22,8 @@ The pictures show example readings.
 - **Resize:** drag any edge or corner; text and tiles scale. It stops at half the usual size, so the readings stay visible. The overlay always stays inside the screen.
 - **Lock:** click the padlock, or press **Ctrl+Alt+L**. Clicks then pass through to the game. Unlock it the same way, or from the tray icon.
 - **Hide or show:** left-click the tray icon, or press **Ctrl+Alt+O**.
-- **Menu:** right-click the overlay or the tray icon. It has the connection status, **Layout**, hide/show, **Lock overlay**, **Alert mode**, **Readings…**, **Settings**, **Help**, **Reset position and size** and **Quit**. Mouse over **Settings** and its pages slide out: **Overlays**, **Appearance**, **Alarms and alerts** and **Controls**. Under **Show as**, mouse over **Tiles** to choose **Grid**, **Column**, **Row** or **Freeform**, also when the overlay is a bar or text now. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
+- **Settings:** double-click the tray icon.
+- **Menu:** right-click the overlay or the tray icon. It has the connection status, **Your overlays** (with **+ Create overlay**), hide/show, **Lock overlay**, **On-screen alerts**, **Readings…**, **Settings**, **Help**, **Reset position and size** and **Quit**. Mouse over **Settings** and its pages slide out: **Overlays**, **Appearance**, **Alarms and alerts** and **Controls**. Under **Show as**, mouse over **Tiles** to choose **Grid**, **Column**, **Row** or **Freeform**, also when the overlay is a bar or text now. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
 
 ### The title bar
 
@@ -72,7 +73,7 @@ The first time KelVolt starts, it opens its window and offers **Create overlay**
 and opens an empty board; **Import settings from a file** brings over your settings from another PC ([Updates and settings file](#updates-and-settings-file)). **Load overlay** opens the board with the ready-made layouts showing. Nothing is on the screen until you click
 **Save and deploy**. If you close the window after adding readings, it asks whether to save them. **Skip**, or closing an empty one, shows **12VHPWR Pins** if a WireView is found within a few seconds, otherwise **Left screen border**.
 
-**Switch** by right-clicking the overlay or the tray icon and picking one under **Layout**. The text size stays the same.
+**Switch** by right-clicking the overlay or the tray icon and picking one under **Your overlays**. The text size stays the same.
 
 ### Making your own
 
@@ -83,20 +84,21 @@ Right-click the overlay and choose **Settings**, or click the gear. The **Overla
 - Changing to another layout with unsaved changes asks whether to save them. Tick **Do not ask again** and click **Yes**, and from then on they are saved without asking; **Ask to save before changing overlays**, under **Tips and questions** in the **Controls** menu, brings the question back. Closing Settings always asks.
 - **+ Create overlay**, above the tiles, offers what a new layout starts from: **Empty**, **12VHPWR Pins**, **Left screen border**, **Right screen border** and **Top, Left and Right**. For **Empty**, type a name and press Enter, or Esc to cancel. Left empty, it is called **My overlay #1**, then **#2** and so on. To be asked on a full screen instead, switch on **Show the name screen for a new overlay** under **Tips and questions** in the **Controls** menu.
 - Below it is the **board**: four squares, one for each overlay the layout can have, each with a small picture of it. Click a square to open its menu beside the board. A **+** starts another overlay.
-- **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, and a small moving picture shows how to move it: rest the cursor on it while two sparks close in, a bar appears, drag the bar. **Reset** beside it empties the board, after asking; **Undo** brings it back.
+- **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, and a small moving picture shows how to move it: rest the cursor on it while two sparks close in, a bar appears, drag the bar. **Reset** beside it empties the board, after asking, and offers the ready-made layouts to start again from; **Undo** brings the old one back.
 
 ![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](../images/overlay-custom.png)
 
 ### Arranging the tiles
 
 Mouse over an overlay and click the overlay's settings button beside it, or right-click it and choose its settings. With several overlays the button is on
-the overlay's number: click the number. The **bin** below removes that overlay, after asking. While that menu is open, the tiles of
+the overlay's number: click the number. The **bin** 🗑️ below removes that overlay, after asking. While that menu is open, the tiles of
 every overlay have an outline and can be moved on the screen, also when the overlay is locked. The blue frame shows which overlay the menu is about.
 
 ![The menu of an overlay beside it: every tile has an outline, and the menu has Show as, Arrange and Readings](../images/layout-editor.png)
 
 - Drag a tile to move it, or onto another overlay to move it there. In a column a blue line shows where it goes.
 - Drag a tile from another overlay into this one to bring it here. Click a tile in another overlay and the menu goes there.
+- In a grid, drag the corner of a tile to make it **Small**, **Medium** or **Large**.
 - Drag a tile past the side of a grid and the grid grows. Further away it becomes its own overlay.
 - **Show as** and **Arrange** in the menu are for this overlay only. **Freeform** lets you place its tiles anywhere and drag any side or corner of a tile for any size. Drag a tile between or over others and they make way for it; move on and they go back. In a **Grid** a tile stays where you let it go, also below another or with a gap beside it; let go on another tile, the two change places. A grid is remembered while the overlay is something else, and comes back when you choose **Grid** again. While the menu is open there is extra room around the tiles, so a tile is easy to take hold of; drag the corner of the overlay itself, further out, to size all of it.
 - Move tiles that are beside each other, in a **Grid**, **Row** or **Freeform**, to the left or right side of the screen and KelVolt asks **Switch to Column?** Move them away and they are as before. Tick **Do not ask again** to keep your answer; **At a side of the screen** in the menu of an overlay (**Ask**, **Column** or **Stay**, for every overlay) changes it.
@@ -135,7 +137,7 @@ To take a reading off a layout with the keyboard, click the overlay's settings b
 | **Show only while the game is open** | Nothing | The game's overlay | The game's overlay |
 | **Show only while I am in the game** | Nothing | Nothing | The game's overlay |
 
-Several overlays can have the same game. The one it opens has a yellow label with **▶**, the others a grey one; to change it, click another and then **Use in game**. While you play, right-click the overlay or use the tray icon to switch to one of the others.
+A game you chose before stays in the list, running or not; the **✕** before a name takes it out of the list, and **Undo** right after puts it back. Several overlays can have the same game. The one it opens has a yellow label with **▶**, the others a grey one; to change it, click another and then **Use in game**. While you play, right-click the overlay or use the tray icon to switch to one of the others.
 
 The **everyday** overlay is marked in the list. **Make everyday** is the house button on a row, and **Use in game** the **▶** button. To use another one, click it and then **Make everyday**. The two **Show only** choices have no everyday overlay, so the button is greyed and a line under the choice says why.
 
@@ -148,12 +150,12 @@ The **everyday** overlay is marked in the list. **Make everyday** is the house b
 ## Choosing readings
 
 Mouse over the overlay, click the overlay's settings button and then **Readings**. Or right-click the overlay or the tray icon and choose
-**Readings…**, which opens the same menu with the list already open.
+**Readings…**, which opens the same menu with the list already open. The list has the menu to itself; **‹ Back** returns to the rest.
 
 ![The menu beside the overlay with Readings open: the readings that are on at the top, the others in categories below](../images/readings-menu.png)
 
 - **Connector**, at the very top, says whose connector readings you see: your WireView's or your graphics card's. With both, the WireView is used until you pick the card. The choice is kept.
-- **On this overlay** has the readings it shows. The switch takes one off, the bell watches it in [alert mode](#alert-mode), and the reading's own settings button, or its name, opens its menu. Beside the name is its category: switch it off and that category opens, with the reading lit up in it. The last reading stays.
+- **On this overlay** has the readings it shows. The switch takes one off, the bell is its [alarm](#alarm), and the reading's own settings button, or its name, opens its menu. Beside the name is its category: switch it off and that category opens, with the reading lit up in it. The last reading stays.
 - **More readings** has the rest in five categories. Click one to open it and switch a reading on. With several overlays, a reading that is in another one says so, and switching it on moves it here.
 - **Where readings come from**, at the bottom, is a link to the **Controls** menu in Settings, with the pin source, the GPU tool and **Undo FPS setup**.
 
@@ -167,7 +169,7 @@ What each reading is and where it comes from is in [Readings and supported cards
 Click a reading while the menu of its overlay is open, right-click it at any time, or click its name under **Readings** in the menu of its overlay. Everything is on one page. You type its name at the top. Below that are:
 
 - **Look:** size, design, sides and colour.
-- **Alarm:** the [alarm](#alarm) switch, and the Warning and Critical limits. **All alarm settings** beside it opens the **Alerts** menu in Settings.
+- **Alarm:** the [alarm](#alarm) switch, and the Warning and Critical limits. **Sound and other alarm settings** beside it opens **Alarms and alerts** in Settings.
 - **Opacity:** how solid the tile is. **Use for all** gives it to every tile in the same overlay. That of the overlay is in the menu of the overlay.
 
 The six pins count as one tile. **Swap sides**, under **Look**, puts the picture on the other side of the words; it is grey while they are not beside each other. To remove a tile, click **Remove** in its menu or switch it off under **Readings**.
@@ -205,6 +207,7 @@ A layout can be split into up to four overlays, each in its own place and size, 
 ![A game with three overlays: FPS, 1% low and frame time at the top, graphics card readings at the left and processor readings at the right](../images/overlay-separate.png)
 
 - **New overlay:** click an overlay's settings button and then **New overlay**, or right-click it or the tray icon and choose **New overlay…**. A box shows where it goes. Switch on the readings you want in it; one from another overlay moves over. Without any reading, no overlay is made.
+- **Move a tile out:** right-click it and choose **Move to its own overlay**.
 - **Split by dragging:** open the menu of the overlay with its settings button and drag a tile far away from the others. It becomes an overlay of its own.
 - **Combine:** drop one overlay on another by its **Move** handle and click **Yes**. It takes the look of the one it lands on. Or right-click and choose **Combine into one overlay**.
 - **Move a reading:** open the menu of the overlay you want it in, click **Readings** and switch it on there. Or use the numbers in the menu of the reading.
@@ -213,7 +216,8 @@ A layout can be split into up to four overlays, each in its own place and size, 
 - **Monitors:** when a monitor is switched off, its overlays come to one that is left, and go back when it returns.
 
 **Its own look:** click an overlay's settings button, or right-click it and choose **Overlay 2 settings**. There you change its
-background opacity, **Show as** and **Arrange**, so one can be a bar, another text and another tiles.
+background opacity, **Show as**, **Arrange** and **Compact tiles**, so one can be a bar, another text and another tiles.
+**Compact tiles** on the **Overlays** page of Settings is for all of them; one with its own keeps it, and the round arrow goes back.
 
 ## Appearance
 
@@ -304,30 +308,30 @@ A graph shows the last minute. With Flowing graphs off, it shows the last 5 to 6
 
 Highest and lowest count from when the overlay starts; unlock the overlay and double-click a tile to reset them.
 
-## Alerts
+## Alarms and alerts
 
-What you hear, you also see: a reading that sets off a sound pulsates on the overlay. The top of the **Alerts** menu names it under **Going off now**; click the name to open its menu.
+What you hear, you also see: a reading that sets off a sound pulsates on the overlay. The top of the **Alarms and alerts** menu names it under **Going off now**; click the name to open its menu.
 A **Warning** or **Critical** that is switched off never alerts and makes no sound.
 
-There are two kinds, and only one is in use at a time. Both can have an [alarm sound](#alarm-sound).
+Each reading has one **Alarm** switch. It works in one of two ways, as **On-screen alerts** is off or on. Both can have an [alarm sound](#alarm-sound).
 
 ### Alarm
 
 While the overlay is on screen, a reading past its Warning value pulsates in yellow. Past Critical it pulsates in red, twice as fast.
 With tiles the whole tile pulsates; on a bar or text line, a block of colour behind the number does.
 
-- Switch it on in the menu of a reading, or for all of them in the **Alerts** menu. Only the pins have it on from the start.
+- Switch it on in the menu of a reading, or for all of them in the **Alarms and alerts** menu. The pins, GPU Hot Spot and GPU memory temperature have it on from the start.
 - It waits 3 seconds, pulsates for 5 and rests for 10, until the reading is back to normal. It keeps its colour while it rests. Critical does not rest.
 - **Timing** changes that for every reading, or for one in its own menu.
 - On a bar the pins pulsate together. In text only the pin that is past its limit does.
 
-### Alert mode
+### On-screen alerts
 
-Alert mode keeps the overlay hidden until a watched reading reaches its Warning value, or its Critical one when Warning is off. Switch it on with the bell in the title bar, in the right-click menu or in the **Alerts** menu in Settings.
+On-screen alerts keep the overlay hidden until a reading with its alarm on reaches its Warning value, or its Critical one when Warning is off. Switch it on with the bell in the title bar, in the right-click menu or in the **Alarms and alerts** menu in Settings.
 
-![The Alerts menu in Settings, with the watched readings and what appears](../images/settings-alerts.png)
+![The Alarms and alerts menu in Settings, with the readings that have an alarm and what appears](../images/settings-alerts.png)
 
-- **What to watch:** choose the readings and their numbers in the **Alerts** menu. The bell beside a reading in the menu of its overlay does the same. The round arrow puts back the usual number, and the switch turns its Warning off or on.
+- **What pops up:** the readings with their alarm on. Choose them and their numbers in the **Alarms and alerts** menu. The bell beside a reading in the menu of its overlay does the same. The round arrow puts back the usual number, and the switch turns its Warning off or on.
 - **How it looks:** each reading can alert **As in layout** (the start), as a tile of size **S**, **M** or **L** in any design, as a short **Bar** strip, or as **Text**. **Use for all readings** copies one look and its size to the others, and the preview shows them together. The looks are the same in every layout. With **Show** set to **Everything** they are not used.
 - **Find a reading:** click it in the preview. Its line comes to the top of the list, with its look open.
 - **How large it is:** the preview shows the alerts at their real size. Mouse over a reading in it and drag its corner, or use the **Size** slider under its look. The tiles in your overlays do not change. An alert you never resized is as large as your overlay, and the round arrow beside the slider puts that back. Alerts that do not fit on the screen together shrink until they do.
@@ -341,7 +345,7 @@ It does not count while your cursor is on the overlay, and starts 3 seconds afte
 
 ### Alarm sound
 
-Pick **Glass chime**, **Wooden tap** or **Soft pulse** beside **Alarm sound** in the **Alerts** menu. It is off until you do. The button beside it plays the Warning sound and then the Critical one.
+Pick **Glass chime**, **Wooden tap** or **Soft pulse** beside **Alarm sound** in the **Alarms and alerts** menu. It is off until you do. The button beside it plays the Warning sound and then the Critical one.
 
 - It repeats until the reading is back to normal, with one sound for Warning and another for Critical. With **Timing** set to **Don't repeat**, Warning stops when the pulsating does.
 - It follows the alerts you have: the readings with their alarm on, or in alert mode the ones it watches.

@@ -9,7 +9,7 @@ using Wv2Overlay.Settings;
 namespace Wv2Overlay.Ui
 {
     /// <summary>The settings a menu beside the overlay has a link to, and where they are in Settings.</summary>
-    public enum GlobalSetting { BackgroundOpacity, TileOpacity, FadeTiles, AlarmTiming, Alarms, ReadingSources }
+    public enum GlobalSetting { BackgroundOpacity, TileOpacity, FadeTiles, AlarmTiming, Alarms, ReadingSources, Compact }
 
     /// <summary>
     /// The small line under a setting that says whether the global one is used or one of its own. Short, so the line stays calm: "Global setting" is itself a link to it.

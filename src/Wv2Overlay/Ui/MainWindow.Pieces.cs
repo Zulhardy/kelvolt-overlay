@@ -24,6 +24,7 @@ namespace Wv2Overlay.Ui
         public static readonly DependencyProperty CanvasProperty = DependencyProperty.Register(nameof(Canvas), typeof(Rect), typeof(MainWindow), new PropertyMetadata(new Rect(0, 0, 520, 102)));
 
         public static readonly DependencyProperty IsFreeProperty = DependencyProperty.Register(nameof(IsFree), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+        public static readonly DependencyProperty IsGridProperty = DependencyProperty.Register(nameof(IsGrid), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
         public static readonly DependencyProperty IsEditedProperty = DependencyProperty.Register(nameof(IsEdited), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
 
         public static readonly DependencyProperty TakesTilesProperty = DependencyProperty.Register(nameof(TakesTiles), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
@@ -33,6 +34,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Its tiles are placed freely.</summary>
         public bool IsFree { get => (bool)GetValue(IsFreeProperty); private set => SetValue(IsFreeProperty, value); }
+
+        /// <summary>Its tiles stand in a grid, where a corner steps through their sizes.</summary>
+        public bool IsGrid { get => (bool)GetValue(IsGridProperty); private set => SetValue(IsGridProperty, value); }
 
         /// <summary>Its menu is open; outlined.</summary>
         public bool IsEdited { get => (bool)GetValue(IsEditedProperty); private set => SetValue(IsEditedProperty, value); }
@@ -45,6 +49,7 @@ namespace Wv2Overlay.Ui
         {
             var format = Format;
             IsFree = format.IsFree;
+            IsGrid = !format.IsFree && format.ShowAs == ShowAs.Tiles && Custom.IsGrid(Piece);
             IsEdited = Custom.MarkedPiece == Piece;
             TakesTiles = ((OverlayViewModel)DataContext).Edits(Piece);
             static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
@@ -53,6 +58,48 @@ namespace Wv2Overlay.Ui
             CustomText.Visibility = When(format.ShowAs == ShowAs.Text);
             AddReading.Visibility = When(Custom.Tiles.Count == 0);
             GiveRoom();
+            Tighten();
+        }
+
+        /// <summary>The strip around a closed overlay of tiles that nothing is painted on. It may hang off the screen, so that what is seen sits flush.</summary>
+        private Thickness Unseen
+        {
+            get
+            {
+                if (!ShowsTiles || !_headerHidden && !_inPieces) return default;      // a title bar in the window is painted up to the edge
+                if (IsFree) return _inPieces ? new Thickness(4 * Scale) : default;
+                return new Thickness(5 * Scale, 6 * Scale, 5 * Scale, 0);
+            }
+        }
+
+        /// <summary>A saved corner may be in the unpainted strip, past the screen it belongs to: a screen is told by a point this far in.</summary>
+        private const double InFromTheEdge = 12;
+
+        /// <summary>The screens as this window may stand on them: the unpainted strip may be beyond their edges.</summary>
+        internal IReadOnlyList<Rect> ScreenAreas()
+        {
+            var by = Unseen;
+            return WorkAreasDip().Select(a => new Rect(a.X - by.Left, a.Y - by.Top, a.Width + by.Left + by.Right, a.Height + by.Top + by.Bottom)).ToList();
+        }
+
+        /// <summary>What is painted of a box of this window: all of it while the menu is open.</summary>
+        internal Rect Painted(Rect box) => _room > 0 ? box : WhenClosed(box);
+
+        /// <summary>What is painted of it once the menu is closed.</summary>
+        internal Rect WhenClosed(Rect box)
+        {
+            var by = Unseen;
+            return new Rect(box.X + by.Left, box.Y + by.Top, Math.Max(0, box.Width - by.Left - by.Right), Math.Max(0, box.Height - by.Top - by.Bottom));
+        }
+
+        /// <summary>A closed overlay's dark panel stands as close around the tiles at the sides and on top as it does below them: it is drawn smaller, and nothing in it moves. Freeform does the same in its outline.</summary>
+        private void Tighten()
+        {
+            double by = !TakesTiles && ShowsTiles && !IsFree ? Scale : 0;
+            var margin = new Thickness(5 * by, 6 * by, 5 * by, 0);
+            if (Panel.Margin == margin) return;
+            Panel.Margin = margin;
+            ((FrameworkElement)Panel.Child).Margin = new Thickness(-margin.Left, -margin.Top, -margin.Right, 0);
         }
 
         /// <summary>The user hid this piece and nothing brings it up now. The first window stays there with nothing in it, as the others follow it.</summary>
@@ -150,7 +197,7 @@ namespace Wv2Overlay.Ui
 
             bool moved = _shownPlace is not { } last || (last.Left, last.Top, last.Scale, last.StretchX, last.StretchY) != (place.Left, place.Top, place.Scale, place.StretchX, place.StretchY);      // also when a change of size is undone
             _shownPlace = place;
-            var areas = WorkAreasDip();
+            var areas = ScreenAreas();
             if (moved) WaitFor(new Rect(new Point(place.Left, place.Top), SizeAt(scale)), scale);
             if (!ShowsTiles)      // a bar or text is never cut off: it shrinks to its screen
             {
@@ -180,7 +227,7 @@ namespace Wv2Overlay.Ui
             {
                 StayHere();
                 if (inPieces) Custom.SetPlace(0, place);
-                else if (!_inPieces) { MoveTo(at); EnforceOnScreen(); }      // a monitor may have gone meanwhile
+                else if (!_inPieces) { MoveTo(WithRoomFor(at)); EnforceOnScreen(); }      // a monitor may have gone meanwhile
             });
         }
 
@@ -206,7 +253,7 @@ namespace Wv2Overlay.Ui
             HugHandles.Visibility = Hug.Visibility;
         }
 
-        /// <summary>How much further the panel of Freeform reaches past its tiles while its menu is open, on every side: there it is the panel's to take hold of, and closer by the tile's.</summary>
+        /// <summary>How much further the panel of Freeform, of a Grid, of a bar and of a text line reaches past what it shows while its menu is open, on every side: there it is the panel's to take hold of, and closer by the tile's.</summary>
         internal const double EditRoom = 12;
 
         private double _room;      // of that, what it has now
@@ -218,7 +265,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The window grows or shrinks around the tiles, which stay where they are; at the edge of the screen the room is past it.</summary>
         private void GiveRoom()
         {
-            double wanted = _inPieces && IsFree && TakesTiles ? EditRoom : 0;
+            double wanted = TakesTiles && (!ShowsTiles || IsGrid || _inPieces && IsFree) ? EditRoom : 0;
             if (wanted == _room) return;
             var place = WithoutRoom;
             _room = wanted;
@@ -233,11 +280,11 @@ namespace Wv2Overlay.Ui
         private void DrawHug()
         {
             var boxes = Custom.TilesOf(Piece).Select(BoxOf).DefaultIfEmpty(Canvas).Select(b => Rect.Offset(ToScreen(b), -Left, -Top)).ToList();
-            string now = string.Join(";", boxes.Select(b => $"{b.X:0.#},{b.Y:0.#},{b.Right:0.#},{b.Bottom:0.#}")) + Scale;
+            string now = string.Join(";", boxes.Select(b => $"{b.X:0.#},{b.Y:0.#},{b.Right:0.#},{b.Bottom:0.#}")) + Scale + "," + _room;
             if (now == _hugged) return;
             _hugged = now;
             double pad = PanelPad;
-            Hug.Data = PieceOutline.Build(boxes, pad - 0.5, 10);      // the line runs inside the window
+            Hug.Data = PieceOutline.Build(boxes, pad - 0.5 - (_room > 0 ? 0 : 4 * Scale), 10);      // the line runs inside the window; closed, it stands closer
             PlaceCorners(_room > 0 ? PieceOutline.Corners(boxes, pad, 24, FreeLayout.Pad) : PieceOutline.Corners(boxes, pad, 14));
         }
 
@@ -329,7 +376,7 @@ namespace Wv2Overlay.Ui
             _own.Clear();
             ShowWhole();
             _designWidth = Custom.DesignWidth; _designHeight = Custom.DesignHeight; _fullDesign = Custom.FullDesignSize;
-            var area = PlacementMath.PickArea(new Rect(place.Left, place.Top, 1, 1), WorkAreasDip());
+            var area = PlacementMath.PickArea(new Rect(place.Left + InFromTheEdge, place.Top + InFromTheEdge, 1, 1), ScreenAreas());
             if (Custom.FitsScreen && area.Width / _designWidth < scale) { _beforeFit = scale; scale = _fitted = area.Width / _designWidth; }
             PutAt(new Rect(new Point(place.Left, place.Top), new Size(scale * _designWidth, ShapeLayout.WholeHeight(scale, _designHeight))), scale);
             MinWidth = WholeMinWidth;
@@ -361,7 +408,7 @@ namespace Wv2Overlay.Ui
             if (!_inPieces && _headerHidden)
             {
                 double saves = ShapeLayout.RowSaves(scale);
-                bool onBottom = Math.Abs(shown.Bottom - PlacementMath.PickArea(shown, WorkAreasDip()).Bottom) < 2;
+                bool onBottom = Math.Abs(shown.Bottom - PlacementMath.PickArea(shown, ScreenAreas()).Bottom) < 2;
                 shown = new Rect(shown.Left, shown.Top + (onBottom ? saves : 0), shown.Width, Math.Max(1, shown.Height - saves));
             }
             MoveTo(WithRoomFor(shown));
@@ -385,7 +432,7 @@ namespace Wv2Overlay.Ui
         private bool PutDown()
         {
             var at = ShownBounds;
-            var areas = WorkAreasDip();
+            var areas = ScreenAreas();
             (Rect, bool) SideOf(Rect r) { var area = PlacementMath.PickArea(r, areas); return (area, r.Left - area.Left < area.Right - r.Right); }
             bool stands = PlacementMath.IsAtSide(at, SideOf(at).Item1);
             if (!Custom.ShowsPieces)
@@ -421,15 +468,17 @@ namespace Wv2Overlay.Ui
 
         internal Rect Bounds => new Rect(Left, Top, ActualWidth, ActualHeight);
 
-        /// <summary>What a menu beside this overlay stays clear of: a Grid whose first row is not full yet gets wider with each reading switched on there, and the switch must stay under the pointer.</summary>
-        internal Rect PlaceForMenu
+        /// <summary>What a menu beside this overlay stays clear of: its title bar, and a Grid whose first row is not full yet gets wider with each reading switched on there, and the switch must stay under the pointer.</summary>
+        internal Rect PlaceForMenu => Rect.Union(PlaceWhenFull, HeaderWindow.PlaceFor(this));
+
+        private Rect PlaceWhenFull
         {
             get
             {
                 var tiles = Custom.TilesOf(Piece);
                 int columns = Custom.ColumnsOf(Piece);
                 if (!ShowsTiles || IsFree || !Custom.IsGrid(Piece) || columns >= SpanLayout.Columns || tiles.Any(t => t.Cell != null)) return Bounds;
-                return PlacementMath.Resized(Bounds, new Size(Bounds.Width * SpanLayout.Columns / columns, Bounds.Height), PlacementMath.PickArea(Bounds, WorkAreasDip()));
+                return PlacementMath.Resized(Bounds, new Size(Bounds.Width * SpanLayout.Columns / columns, Bounds.Height), PlacementMath.PickArea(Bounds, ScreenAreas()));
             }
         }
 
@@ -472,7 +521,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Whether the Grid has room on its screen with its tiles at these places. One that is larger than the screen already gets no larger.</summary>
         internal bool HasRoomFor(IReadOnlyList<(int Row, int Column, int Span)> places)
         {
-            Rect now = WithoutRoom, to = PanelOnScreen(places), area = PlacementMath.PickArea(now, WorkAreasDip());
+            Rect now = WithoutRoom, to = PanelOnScreen(places), area = PlacementMath.PickArea(now, ScreenAreas());
             static bool Fits(double from, double until, double least, double most, double now, double wide) => from >= least - 1.5 && until <= most + 1.5 || now > most - least - 1.5 && wide <= now + 1.5;
             return Fits(to.Left, to.Right, area.Left, area.Right, now.Width, to.Width) && Fits(to.Top, to.Bottom, area.Top, area.Bottom, now.Height, to.Height);
         }
@@ -501,7 +550,7 @@ namespace Wv2Overlay.Ui
             static double Size(double shown, double usualThen, double usualNow, double more) => Math.Abs(shown / usualThen - 1) < 0.02 ? usualNow : Math.Max(1, shown + more);
             var size = new Size(Size(was.Shown.Width, was.Usual.Width, usual.Width, (Custom.ColumnsOf(Piece) - was.Columns) * was.Cell.Width),
                 Size(was.Shown.Height, was.Usual.Height, usual.Height, (Custom.RowsOf(Piece) - was.Rows) * was.Cell.Height));
-            var areas = WorkAreasDip();
+            var areas = ScreenAreas();
             var area = PlacementMath.PickArea(was.Shown, areas);
             bool At(double a, double b) => Math.Abs(a - b) < 2;
             var side = PlacementMath.Resized(was.Shown, size, area);

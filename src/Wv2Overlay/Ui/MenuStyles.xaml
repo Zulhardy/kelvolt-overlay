@@ -514,6 +514,21 @@
                                 <Grid DockPanel.Dock="Left" Width="16" Margin="0,0,8,0">
                                     <TextBlock x:Name="Tick" Text="&#x2713;" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Hidden"/>
                                     <Ellipse x:Name="DotMark" Width="8" Height="8" Fill="{DynamicResource Secondary}" Visibility="Hidden"/>
+                                    <Button x:Name="PART_Remove" Width="20" Height="20" Margin="-2,0" Focusable="False" Cursor="Hand" ToolTip="Remove from this list" Visibility="Collapsed">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Back" Background="Transparent" CornerRadius="4">
+                                                    <TextBlock x:Name="Mark" Text="&#x2715;" FontSize="11" Foreground="{DynamicResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource ControlEdge}"/>
+                                                        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource Text}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
                                 </Grid>
                                 <TextBlock x:Name="Arrow" DockPanel.Dock="Right" Text="&#x203A;" FontSize="16" Margin="10,-3,0,0" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Visibility="Collapsed"/>
                                 <TextBlock x:Name="Now" DockPanel.Dock="Right" Text="{TemplateBinding Value}" Margin="24,0,0,0" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"/>
@@ -530,6 +545,7 @@
                         </Popup>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Removable" Value="True"><Setter TargetName="PART_Remove" Property="Visibility" Value="Visible"/></Trigger>
                         <Trigger Property="Value" Value=""><Setter TargetName="Now" Property="Visibility" Value="Collapsed"/></Trigger>
                         <Trigger Property="HasItems" Value="True"><Setter TargetName="Arrow" Property="Visibility" Value="Visible"/></Trigger>
                         <Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger>

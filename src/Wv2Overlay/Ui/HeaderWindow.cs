@@ -42,14 +42,26 @@ namespace Wv2Overlay.Ui
         /// <summary>It is below its piece, not above.</summary>
         public bool IsBelow { get; private set; }
 
-        internal void StandBeside(MainWindow piece, double opacity)
+        /// <summary>Where the bar of a piece stands.</summary>
+        internal static Rect PlaceFor(MainWindow piece)
+        {
+            var (spot, size) = Place(piece, null);
+            return new Rect(spot, size);
+        }
+
+        private static (Point Spot, Size Size) Place(MainWindow piece, bool? held)
+        {
+            var of = piece.Painted(piece.Bounds);
+            var size = new Size(Math.Max(of.Width, LeastWidth), BarHeight);
+            var others = piece.Pieces.Windows.Where(w => w != piece && w.IsShown).Select(w => w.Bounds).ToList();
+            return (PlacementMath.TitleSpot(of, size, PlacementMath.PickArea(of, MainWindow.WorkAreasDip()), others, held), size);
+        }
+
+        internal void StandBeside(MainWindow piece)
         {
             bool? held = piece.IsMovedByTitle ? IsBelow : null;
             _beside = piece;
-            _brush.Opacity = Math.Max(0.05, opacity);      // Windows lets clicks fall through what is not drawn at all
-            var size = new Size(Math.Max(piece.Bounds.Width, LeastWidth), BarHeight);
-            var others = piece.Pieces.Windows.Where(w => w != piece && w.IsShown).Select(w => w.Bounds).ToList();
-            var spot = PlacementMath.TitleSpot(piece.Bounds, size, PlacementMath.PickArea(piece.Bounds, MainWindow.WorkAreasDip()), others, held);
+            var (spot, size) = Place(piece, held);
             if (piece.IsMovedByTitle) spot.X = piece.Bounds.Left + _aside;      // in the hand it goes with the piece, also past the side of the screen
             else _aside = spot.X - piece.Bounds.Left;
             IsBelow = spot.Y > piece.Bounds.Top;

@@ -150,6 +150,8 @@ namespace Wv2Overlay.Settings
                 GraphMotion = Enum.IsDefined(typeof(GraphMotion), s.GraphMotion) ? s.GraphMotion : GraphMotion.Balanced,
                 MenuColours = Enum.IsDefined(typeof(MenuColours), s.MenuColours) ? s.MenuColours : MenuColours.SameAsWindows,
                 WithGames = Enum.IsDefined(typeof(GameMode), s.WithGames) ? s.WithGames : GameMode.Change,
+                KnownGames = s.KnownGames == null ? null : ComponentCatalog.RememberGames(s.KnownGames),
+                HiddenGames = s.HiddenGames == null ? null : ComponentCatalog.RememberGames(s.HiddenGames, ComponentCatalog.MaxRemovedGames),
                 Look = Enum.IsDefined(typeof(BoxLook), s.Look) ? s.Look : BoxLook.Flat,
                 WakeDelay = OverlaySettings.ClampWake(s.WakeDelay),
             };

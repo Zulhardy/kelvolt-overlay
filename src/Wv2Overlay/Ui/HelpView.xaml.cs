@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -33,6 +33,15 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The button of a topic for a page of Settings was clicked.</summary>
         public event Action<SettingsPage>? PageWanted;
+
+        /// <summary>A "Show me" link under an answer: the page it is on, and the option.</summary>
+        public event Action<SettingsPage, string>? OptionWanted;
+
+        /// <summary>The questions under the steps of the topic being read.</summary>
+        internal IReadOnlyList<(string Text, Button Question, FrameworkElement Answer, Hyperlink? Link)> Questions => _questions;
+
+        private readonly List<(string Text, Button Question, FrameworkElement Answer, Hyperlink? Link)> _questions = new();
+        private readonly HashSet<string> _unfolded = new();      // by question, so they stay open when the text is written again
 
         /// <summary>The button of a topic about the readings of an overlay.</summary>
         public event Action? ReadingsWanted;
@@ -88,7 +97,21 @@ namespace Wv2Overlay.Ui
         private void OnSearch(object sender, TextChangedEventArgs e)
         {
             SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            ClearSearch.Visibility = SearchBox.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             List();
+        }
+
+        private void OnClearSearch(object sender, RoutedEventArgs e)
+        {
+            SearchBox.Clear();
+            SearchBox.Focus();      // ready for another word
+        }
+
+        private void OnSearchKey(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key != System.Windows.Input.Key.Escape || SearchBox.Text.Length == 0) return;
+            SearchBox.Clear();
+            e.Handled = true;
         }
 
         /// <summary>The pictures of the categories with the open one's topics below; while searching, every topic found, under its category.</summary>
@@ -176,6 +199,8 @@ namespace Wv2Overlay.Ui
             var scroll = Scroll();
             if (Topic == null) _listAt = scroll?.VerticalOffset ?? 0;
             (Topic, Step) = (topic, 0);
+            _unfolded.Clear();
+            foreach (var point in Found(topic)) _unfolded.Add(point.Question);
             Playing = topic.Scene != HelpScene.None && SystemParameters.ClientAreaAnimation;      // off in Windows: only moves on when asked to
             TopicTitle.Text = topic.Title;
             Picture = topic.Scene == HelpScene.None ? null : new HelpPicture(topic.Scene) { Wait = _times.Wait };
@@ -275,14 +300,68 @@ namespace Wv2Overlay.Ui
                 _steps.Add((row, Picture == null ? null : number));
                 StepHost.Children.Add(new Border { CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 1, 0, 1), Child = row });
             }
-            if (topic.Note.Length > 0)
-            {
-                var note = Rich(topic.Note);
-                note.Ink("Secondary");
-                note.Margin = new Thickness(6, 8, 6, 4);
-                StepHost.Children.Add(note);
-            }
+            WritePoints(topic);
             MarkStep();
+        }
+
+        /// <summary>Found by a search: the questions that have one of its words open by themselves.</summary>
+        private IEnumerable<HelpPoint> Found(HelpTopic topic)
+        {
+            var words = SearchBox.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var inSteps = InlineText.Plain(string.Join(" ", topic.Steps.Append(topic.Title)));
+            var sought = words.Where(w => !inSteps.Contains(w, StringComparison.CurrentCultureIgnoreCase)).ToList();      // what the steps say is in sight already
+            return topic.Points.Where(p => sought.Any(w => InlineText.Plain(p.Question + " " + p.Answer).Contains(w, StringComparison.CurrentCultureIgnoreCase)));
+        }
+
+        /// <summary>Under the steps: what everybody needs to know, then the questions.</summary>
+        private void WritePoints(HelpTopic topic)
+        {
+            _questions.Clear();
+            if (topic.Must.Length > 0)
+            {
+                var must = new Border { Child = Rich(topic.Must), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(6, 10, 6, 2) };
+                must.SetResourceReference(Border.BackgroundProperty, "WarningBack");
+                must.SetResourceReference(Border.BorderBrushProperty, "Warning");
+                StepHost.Children.Add(must);
+            }
+            if (topic.Points.Length == 0) return;
+            StepHost.Children.Add(new TextBlock { Text = "Good to know", FontWeight = FontWeights.SemiBold, Margin = new Thickness(6, 12, 6, 6) }.Ink("Secondary"));
+            var rows = new StackPanel();
+            foreach (var point in topic.Points) rows.Children.Add(new Border { Style = (Style)FindResource("Line"), Child = Question(point) });
+            StepHost.Children.Add(new Border { Style = (Style)FindResource("CardBox"), Child = rows });
+        }
+
+        private FrameworkElement Question(HelpPoint point)
+        {
+            var words = Rich(point.Question);
+            string text = string.Concat(words.Inlines.OfType<Run>().Select(r => r.Text)).Replace("\u2060", "");
+            var answer = new StackPanel { Margin = new Thickness(6, 0, 6, 8) };
+            var body = Rich(point.Answer);
+            body.Ink("Secondary");
+            answer.Children.Add(body);
+            Hyperlink? link = null;
+            if (point.Page is { } page)
+            {
+                link = new Hyperlink(new Run($"Show me: {point.Link} \u2192"));
+                link.SetResourceReference(TextElement.ForegroundProperty, "Accent");
+                link.Click += (_, __) => OptionWanted?.Invoke(page, point.Link);
+                answer.Children.Add(new TextBlock(link) { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
+            }
+            var mark = new TextBlock { Margin = new Thickness(8, 0, 2, 0) }.Ink("Secondary");
+            DockPanel.SetDock(mark, Dock.Right);
+            var question = new Button { Style = (Style)FindResource("OpenLine"), Content = new DockPanel { Children = { mark, words } }, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            AutomationProperties.SetName(question, text);
+            void Set(bool open)
+            {
+                answer.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+                mark.Text = open ? "\u2304" : "\u203A";
+                AutomationProperties.SetHelpText(question, open ? "Open" : "Closed");
+                if (open) _unfolded.Add(point.Question); else _unfolded.Remove(point.Question);
+            }
+            question.Click += (_, __) => Set(answer.Visibility != Visibility.Visible);
+            Set(_unfolded.Contains(point.Question));
+            _questions.Add((text, question, answer, link));
+            return new StackPanel { Children = { question, answer } };
         }
 
         /// <summary>Shows which step the picture is at.</summary>

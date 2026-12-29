@@ -43,11 +43,11 @@
                 <StackPanel>
                     <DockPanel>
                         <ComboBox x:Name="NextThrough" x:FieldModifier="public" DockPanel.Dock="Right" Width="230" VerticalAlignment="Center" SelectionChanged="OnThrough"
-                                  AutomationProperties.Name="The key goes through">
-                            <ComboBoxItem Content="Overlays for what I'm doing"/>
+                                  AutomationProperties.Name="The shortcut cycles through">
+                            <ComboBoxItem Content="Current game or desktop"/>
                             <ComboBoxItem Content="All my overlays"/>
                         </ComboBox>
-                        <TextBlock Text="The key goes through" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                        <TextBlock Text="The shortcut cycles through" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0"/>
                     </DockPanel>
                     <TextBlock x:Name="ThroughNote" x:FieldModifier="public" FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 </StackPanel>

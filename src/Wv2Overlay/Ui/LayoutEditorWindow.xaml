@@ -177,12 +177,16 @@
                     <ui:BoardView x:Name="Board" x:FieldModifier="public">
                         <Border x:Name="CompactLine" x:FieldModifier="public" Style="{StaticResource CardBox}">
                             <ui:SettingLine Icon="{x:Static ui:IconArt.Size}">
+                                <DockPanel>
+                                <ui:ResetButton x:Name="CompactReset" x:FieldModifier="public" DockPanel.Dock="Right" Margin="10,0,0,0" Click="OnCompactReset"
+                                                AutomationProperties.Name="Reset Compact tiles" ToolTip="Use this for every overlay again"/>
                                 <ui:SwitchBox x:Name="CompactBox" Style="{StaticResource Switch}" Click="OnCompact" AutomationProperties.Name="{Binding Text, ElementName=CompactText}">
                                     <StackPanel>
                                         <TextBlock x:Name="CompactText"/>
-                                        <TextBlock Text="Shorter, so more fit on screen" FontSize="12" Foreground="{DynamicResource Secondary}"/>
+                                        <TextBlock x:Name="CompactNote" x:FieldModifier="public" Text="Shorter, so more fit on screen" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                                     </StackPanel>
                                 </ui:SwitchBox>
+                                </DockPanel>
                             </ui:SettingLine>
                         </Border>
                     </ui:BoardView>
@@ -467,7 +471,7 @@
                             <TextBlock Text="Shown at their real size. Click a reading to change its look, or drag its corner to resize it." FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="2,-3,0,7"/>
                             <ui:AlertPreview x:Name="AlertPicture" x:FieldModifier="public"/>
                         </StackPanel>
-                        <TextBlock Text="Readings in on-screen alerts" Style="{StaticResource CardTitle}"/>
+                        <TextBlock Text="Readings with an alarm" Style="{StaticResource CardTitle}"/>
                         <Border Style="{StaticResource CardBox}">
                             <ui:AlertWatchList x:Name="WatchList" x:FieldModifier="public"/>
                         </Border>

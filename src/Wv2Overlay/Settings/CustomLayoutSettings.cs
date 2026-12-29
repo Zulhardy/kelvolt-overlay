@@ -296,7 +296,16 @@ namespace Wv2Overlay.Settings
             }
         }
 
-        public const int MaxGameTitleLength = 40;
+        public const int MaxGameTitleLength = 40, MaxKnownGames = 20, MaxRemovedGames = 200;
+
+        /// <summary>Each game once, in the order given.</summary>
+        public static GameTie[] RememberGames(IEnumerable<GameTie?> games, int most = MaxKnownGames)
+        {
+            var kept = new List<GameTie>();
+            foreach (var found in games)
+                if (CleanGame(found) is { } game && !kept.Any(game.SameGame)) kept.Add(game);
+            return kept.Take(most).ToArray();
+        }
 
         /// <summary>The tie as it can be used; null when it names no program.</summary>
         public static GameTie? CleanGame(GameTie? game)

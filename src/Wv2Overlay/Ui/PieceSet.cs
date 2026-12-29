@@ -128,7 +128,7 @@ namespace Wv2Overlay.Ui
                     Title.SetBinding(UIElement.OpacityProperty, new Binding(nameof(Window.Opacity)) { Source = _first });
                     Title.SourceInitialized += (_, __) => ClickThrough.Set(Title, _clickThrough);
                 }
-                Title.StandBeside(Pointed, Pointed.PanelBrush.Opacity);
+                Title.StandBeside(Pointed);
                 if (!was) { Title.Show(); Title.FadeIn(TimeSpan.FromMilliseconds(150)); }
             }
             else if (was) Title!.Hide();
@@ -190,6 +190,7 @@ namespace Wv2Overlay.Ui
                 // the panel of Free has gaps: beside the first and the last tile of its top
                 var boxes = w.Format.IsFree ? _custom.TilesOf(w.Piece).Select(t => Rect.Inflate(w.ToScreen(t.Box), w.PanelPad, w.PanelPad)).ToList() : new List<Rect>();
                 if (boxes.Count == 0) boxes.Add(w.Bounds);      // also while a layout is being opened, and its windows are still those of the last one
+                boxes = boxes.Select(w.Painted).ToList();      // the tab stands level with what is seen
                 // outside the whole overlay, level with the tile that reaches furthest to that side
                 var whole = boxes.Aggregate(Rect.Union);
                 var (first, last) = (boxes.OrderBy(b => b.X).ThenBy(b => b.Y).First(), boxes.OrderByDescending(b => b.Right).ThenBy(b => b.Y).First());
@@ -304,7 +305,7 @@ namespace Wv2Overlay.Ui
         internal void MakeColumn(MainWindow moved)
         {
             int piece = moved.Piece;
-            var area = PlacementMath.PickArea(moved.Bounds, MainWindow.WorkAreasDip());
+            var area = PlacementMath.PickArea(moved.Bounds, moved.ScreenAreas());
             bool left = moved.ShownBounds.Left - area.Left < area.Right - moved.ShownBounds.Right;
             _custom.SwitchToColumn(piece);
             var now = _custom.ShowsPieces ? Windows.FirstOrDefault(w => w.Piece == piece) : _first;      // the last one of Freeform gives way to the first window
@@ -520,7 +521,7 @@ namespace Wv2Overlay.Ui
         /// <summary>How many times larger it can get on its screen. Less than one for a piece that is too full for the screen and was squeezed onto it.</summary>
         private double MostTimes(MainWindow dragged)
         {
-            var (area, full) = (PlacementMath.PickArea(_start, MainWindow.WorkAreasDip()), dragged.SizeAt(_startScale));
+            var (area, full) = (PlacementMath.PickArea(_start, dragged.ScreenAreas()), dragged.SizeAt(_startScale));
             return Math.Min(area.Width / Math.Max(full.Width, _start.Width), area.Height / Math.Max(full.Height, _start.Height));
         }
 

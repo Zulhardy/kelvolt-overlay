@@ -16,6 +16,35 @@ namespace Wv2Overlay.Ui
 
         public bool AnyGame => _saved.Any(l => l.Game != null);
 
+        private GameTie[] _known = Array.Empty<GameTie>();
+
+        /// <summary>Every game chosen before, newest first. Choosing one is not undone with the other changes.</summary>
+        public IReadOnlyList<GameTie> KnownGames
+        {
+            get => ComponentCatalog.RememberGames(_known.Concat(_saved.Select(l => l.Game))).Where(g => !IsRemoved(g)).ToArray();
+            set => _known = ComponentCatalog.RememberGames(value.Concat(_known));
+        }
+
+        private GameTie[] _removed = Array.Empty<GameTie>();
+
+        /// <summary>Programs taken out of the Game list, newest first. Choosing one by its file brings it back.</summary>
+        public IReadOnlyList<GameTie> RemovedGames
+        {
+            get => _removed;
+            set => _removed = ComponentCatalog.RememberGames(value, ComponentCatalog.MaxRemovedGames);
+        }
+
+        public bool IsRemoved(GameTie game) => _removed.Any(game.SameGame);
+
+        /// <summary>Takes a program out of the Game list. An overlay that has it keeps it. Returns what puts it back.</summary>
+        public Action ForgetGame(GameTie game)
+        {
+            var (known, removed) = (_known, _removed);
+            _known = _known.Where(k => !k.SameGame(game)).ToArray();
+            _removed = ComponentCatalog.RememberGames(new[] { game }.Concat(_removed), ComponentCatalog.MaxRemovedGames);
+            return () => (_known, _removed) = (known, removed);
+        }
+
         /// <summary>-1 while nothing is tied.</summary>
         public int EverydayIndex => _saved.FindIndex(l => l.Everyday);
 
@@ -37,8 +66,10 @@ namespace Wv2Overlay.Ui
         public void Tie(GameTie? game)
         {
             game = ComponentCatalog.CleanGame(game);
+            if (game != null) _removed = _removed.Where(r => !r.SameGame(game)).ToArray();
             bool first = !AnyGame;
             var mine = _saved[_active];
+            _known = ComponentCatalog.RememberGames(new[] { game, mine.Game }.Concat(_known));
             bool same = game != null && mine.Game?.SameGame(game) == true;
             if (game != null)
             {
@@ -47,6 +78,7 @@ namespace Wv2Overlay.Ui
                     if (i != _active && _saved[i].Game?.SameGame(game) == true) _saved[i] = _saved[i] with { Game = game };      // said alike
             }
             _saved[_active] = mine with { Game = game, Starts = same && mine.Starts };
+            if (game != null) _known = ComponentCatalog.RememberGames(new[] { game }.Concat(_known));      // with the folder found above
             ComponentCatalog.MarkStarters(_saved);
             if (!AnyGame) Mark(-1);
             else if (first)

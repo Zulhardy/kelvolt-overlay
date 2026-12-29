@@ -31,7 +31,7 @@ namespace Wv2Overlay.Settings
         }
     }
 
-    /// <summary>What one overlay has for itself; null follows the global setting. Roomy is only in files from before there was one: then every overlay had all of it, and FreeTiles.</summary>
+    /// <summary>What one overlay has for itself; null follows the global setting. A file from before there was one has all of Shape, ShowAs and Roomy for every overlay, and FreeTiles.</summary>
     public sealed record OwnFormat(LayoutShape? Shape = null, ShowAs? ShowAs = null, bool? Roomy = null, bool FreeTiles = false)
     {
         [System.Text.Json.Serialization.JsonIgnore]
@@ -46,8 +46,8 @@ namespace Wv2Overlay.Settings
             {
                 if (shape == (usual.HasFreeTiles ? LayoutShape.Free : usual.Shape)) shape = null;
                 if (shows == usual.ShowAs) shows = null;
+                if (roomy == usual.Roomy) roomy = null;
             }
-            if (roomy == usual.Roomy) roomy = null;
             return new OwnFormat(shape, shows, roomy).OrNull;
         }
     }

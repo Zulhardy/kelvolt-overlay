@@ -65,6 +65,7 @@ namespace Wv2Overlay.Ui
             _beatTimer.Tick += (_, __) => StepBeat();
             Closed += (_, __) => { _letGoTimer.Stop(); StopBeat(); };
             PageHelp.PageWanted += ShowPage;
+            PageHelp.OptionWanted += ShowOption;
             PageHelp.ReadingsWanted += () => ReadingsWanted?.Invoke();
             PageHelp.LessonWanted += lesson => LessonWanted?.Invoke(lesson);
             PageHelp.StarterWanted += () => StarterWanted?.Invoke();
@@ -208,7 +209,6 @@ namespace Wv2Overlay.Ui
             {
                 StartEditing();
                 SyncBoard();
-                OverlaysShown?.Invoke();
                 return;
             }
             LeaveColumn();
@@ -241,6 +241,7 @@ namespace Wv2Overlay.Ui
         {
             GlobalSetting.AlarmTiming or GlobalSetting.Alarms => SettingsPage.Alerts,
             GlobalSetting.ReadingSources => SettingsPage.Controls,
+            GlobalSetting.Compact => SettingsPage.Overlays,
             _ => SettingsPage.Appearance,
         };
 
@@ -252,11 +253,71 @@ namespace Wv2Overlay.Ui
             Activate();
             if (setting == GlobalSetting.Alarms) return;      // all of the page
             UpdateLayout();
-            FrameworkElement line = setting switch { GlobalSetting.BackgroundOpacity => PanelLine, GlobalSetting.TileOpacity => BoxLine, GlobalSetting.FadeTiles => FadeLine, GlobalSetting.ReadingSources => Sources, _ => SharedTiming };
+            FrameworkElement line = setting switch { GlobalSetting.BackgroundOpacity => PanelLine, GlobalSetting.TileOpacity => BoxLine, GlobalSetting.FadeTiles => FadeLine, GlobalSetting.ReadingSources => Sources, GlobalSetting.Compact => CompactLine, _ => SharedTiming };
             line.BringIntoView(new Rect(0, -60, line.ActualWidth, line.ActualHeight + 80));      // with the heading above it
             _light?.Remove();
             _light = SpotLight.On(line);
             Highlighted = line;
+        }
+
+        /// <summary>Goes to an option a "Show me" link of Help names, and lights it up. One that is not on its page just now gives way to what switches it on.</summary>
+        public void ShowOption(SettingsPage page, string option)
+        {
+            ShowPage(page);
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Activate();
+            UpdateLayout();
+            var line = OptionLines(option).FirstOrDefault(l => l.IsVisible && l.ActualHeight > 0);
+            if (line == null) return;
+            line.BringIntoView(new Rect(0, -60, line.ActualWidth, line.ActualHeight + 80));
+            UpdateLayout();
+            _light?.Remove();
+            _light = SpotLight.On(line);
+            Highlighted = line;
+        }
+
+        /// <summary>Where an option is, the closest first; the last is always on its page.</summary>
+        private IEnumerable<FrameworkElement> OptionLines(string option)
+        {
+            static FrameworkElement Line(FrameworkElement control)
+            {
+                for (DependencyObject? at = control; at != null; at = LogicalTreeHelper.GetParent(at))
+                    if (at is SettingLine line) return line;
+                return control;
+            }
+            FrameworkElement[] found = option switch
+            {
+                "Your overlays" => new FrameworkElement[] { LayoutList },
+                "Game" => new FrameworkElement[] { GameButton, LayoutList },
+                "With your games" => new FrameworkElement[] { GameChoice, GameButton, LayoutList },
+                "Show the name screen for a new overlay" => new FrameworkElement[] { TipName },
+                "Tips and questions" => new[] { (FrameworkElement)TipMove.Parent },
+                "Which cards work?" or "GPU tool" or "Undo FPS setup" => new FrameworkElement[] { Sources },
+                "When I click Done" => new[] { Line(DoneAsks) },
+                "Second click on X within" => new[] { Line(CloseWaitSlider) },
+                "Hotkeys" => new FrameworkElement[] { Hotkeys },
+                "The shortcut cycles through" => new FrameworkElement[] { Hotkeys.NextThrough, Hotkeys },
+                "Start with Windows" => new FrameworkElement[] { Line(StartupBox), Hotkeys },
+                "Tell me about updates when the app starts" => new[] { Line(PageAbout.TellBox), Line(PageAbout.CheckButton) },
+                "On-screen alerts" => new[] { Line(AlertBox) },
+                "Readings with an alarm" => new FrameworkElement[] { WatchList, Line(AlertBox) },
+                "Timing" => new FrameworkElement[] { AlertTiming, Line(SharedTiming) },
+                "All on" => new[] { Line(AlarmsOn) },
+                "Going off now" => new FrameworkElement[] { GoingOffLine, Line(AlarmsOn) },
+                "Repeat" => new FrameworkElement[] { RepeatPart, Line(SoundBox) },
+                "Volume" => new FrameworkElement[] { VolumeLine, Line(SoundBox) },
+                "Alarm sound" => new[] { Line(SoundBox) },
+                "Graph motion" => new[] { Line(MotionBalanced) },
+                _ => throw new ArgumentException("no option called " + option),
+            };
+            return found;
+        }
+
+        /// <summary>Puts the light of the last link out.</summary>
+        internal void Forget()
+        {
+            _light?.Remove();
+            (_light, Highlighted) = (null, null);
         }
 
         private SpotLight? _light;
@@ -727,6 +788,10 @@ namespace Wv2Overlay.Ui
             DeleteButton.IsEnabled = _vm.LayoutNames.Count > 1;
             SyncOpacities();
             CompactBox.IsChecked = !_vm.Roomy;
+            var own = Enumerable.Range(0, _vm.PieceCount).Where(p => _vm.OwnRoomyOf(p) != null).Select(p => (p + 1).ToString()).ToList();
+            CompactNote.Text = "Shorter, so more fit on screen" + own.Count switch { 0 => "", 1 => $". Overlay {own[0]} has its own setting", _ => $". Overlays {And(own)} have their own setting" };
+            CompactReset.IsEnabled = own.Count > 0;
+            CompactReset.Visibility = _vm.PieceCount > 1 ? Visibility.Visible : Visibility.Collapsed;
             CompactText.Text = _vm.ShownByAll == ShowAs.Text ? "Compact lines" : "Compact tiles";
             // only what works with the way the overlays are shown
             CompactLine.Visibility = Enumerable.Range(0, _vm.PieceCount).Any(p => _vm.FormatOf(p) is { ShowAs: not ShowAs.Bar, IsFree: false }) ? Visibility.Visible : Visibility.Collapsed;
@@ -966,6 +1031,7 @@ namespace Wv2Overlay.Ui
         }
 
         private void OnCompact(object sender, RoutedEventArgs e) => _vm.Roomy = CompactBox.IsChecked != true;
+        private void OnCompactReset(object sender, RoutedEventArgs e) => _vm.ClearOwnRoomy();
 
         private void OnUndo(object sender, RoutedEventArgs e) => _vm.Reset();
 

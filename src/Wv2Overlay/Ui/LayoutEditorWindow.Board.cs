@@ -26,9 +26,6 @@ namespace Wv2Overlay.Ui
         /// <summary>The page with the column was left while a menu was in it: that menu's overlay, and its reading if it was about one.</summary>
         internal event Action<int, string?>? MenuLeft;
 
-        /// <summary>The page with the column came on screen.</summary>
-        internal event Action? OverlaysShown;
-
         /// <summary>Opens the menu of an overlay in the column; one past the last is a new overlay.</summary>
         internal void ShowMenu(int piece, bool readings)
         {
@@ -265,6 +262,7 @@ namespace Wv2Overlay.Ui
             Column?.Close();
             for (int piece = _vm.PieceCount - 1; piece > 0; piece--) _vm.RemovePiece(piece);
             foreach (var id in _vm.AllTiles().Select(t => t.Id).ToList()) _vm.SetEnabled(id, false);
+            ShowPicker(true);      // the ready-made ones, to start again from; the empty board keeps its name
         }
 
         private void OnDeploy(object sender, RoutedEventArgs e)

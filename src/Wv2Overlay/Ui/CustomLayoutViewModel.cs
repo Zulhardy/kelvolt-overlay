@@ -530,6 +530,21 @@ namespace Wv2Overlay.Ui
             SetOwn(piece, value == LayoutShape.Free && FormatOf(piece).ShowAs != ShowAs.Tiles ? own with { ShowAs = ShowAs.Tiles } : own);
         }
 
+        /// <summary>Whether a piece has its own answer to "Compact tiles"; null while it follows the global setting.</summary>
+        public bool? OwnRoomyOf(int piece) => OwnOf(piece).Roomy;
+
+        /// <summary>Gives a piece tiles of its own height; what the global setting has already, or null, follows that again.</summary>
+        public void SetRoomy(int piece, bool? value)
+        {
+            if (piece < 0 || piece >= PieceCount) return;
+            if (PieceCount == 1) { if (value is { } all) Roomy = all; return; }
+            var own = value == _global.Roomy ? null : value;
+            if (OwnOf(piece).Roomy != own) SetOwn(piece, OwnOf(piece) with { Roomy = own });
+        }
+
+        /// <summary>Every piece follows the global setting again.</summary>
+        public void ClearOwnRoomy() => ChangeAll(_global, o => o with { Roomy = null });
+
         private void SetOwn(int piece, OwnFormat own)
         {
             Change(_global, Enumerable.Range(0, PieceCount).Select(p => p == piece ? own : OwnOf(p)).ToList());
@@ -666,8 +681,8 @@ namespace Wv2Overlay.Ui
             get => _global.Roomy;
             set
             {
-                if (Roomy == value && _own.All(o => o.Roomy == null)) return;
-                Change(_global with { Roomy = value }, _own.Select(o => o with { Roomy = null }).ToList());
+                if (Roomy == value) return;
+                Change(_global with { Roomy = value });      // an overlay with its own keeps it
                 Touched();
             }
         }
@@ -1137,6 +1152,7 @@ namespace Wv2Overlay.Ui
             var item = Tiles.FirstOrDefault(t => t.Id == id);
             if (item == null) return;
             span = Math.Min(ComponentCatalog.Columns, Math.Max(1, span));
+            if (span == item.Span && !FormatOf(item.Piece).IsFree) return;
             var tiles = TilesOf(item.Piece);
             if (ShapeOf(item.Piece, FormatOf(item.Piece).Shape) == LayoutShape.Grid && FormatOf(item.Piece).ShowAs == ShowAs.Tiles && Cells(tiles) != null)
             {

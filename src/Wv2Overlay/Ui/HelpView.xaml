@@ -13,9 +13,11 @@
         <StackPanel x:Name="StartPage">
             <TextBlock Text="Help" Style="{StaticResource PageTitle}"/>
             <Grid Margin="0,4,0,4">
-                <TextBox x:Name="SearchBox" x:FieldModifier="public" Padding="8,6" AutomationProperties.Name="Search the help" TextChanged="OnSearch"/>
+                <TextBox x:Name="SearchBox" x:FieldModifier="public" Padding="8,6,40,6" AutomationProperties.Name="Search the help" TextChanged="OnSearch" PreviewKeyDown="OnSearchKey"/>
                 <TextBlock x:Name="SearchHint" Text="Search, for example: lock, FPS, colour" Foreground="{DynamicResource Secondary}" Margin="12,0,0,0"
                            VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <Button x:Name="ClearSearch" x:FieldModifier="public" Style="{StaticResource RowIcon}" Content="&#x2715;" Width="28" Height="28" Margin="0,0,6,0" HorizontalAlignment="Right"
+                        VerticalAlignment="Center" Visibility="Collapsed" ToolTip="Clear the search" AutomationProperties.Name="Clear the search" Click="OnClearSearch"/>
             </Grid>
             <Button x:Name="StarterButton" x:FieldModifier="public" Content="Show the starter lesson" HorizontalAlignment="Left" Margin="0,6,0,2" Padding="14,5"
                     ToolTip="Puts this window on the taskbar and shows the card with the three things worth knowing" Click="OnStarter"/>

@@ -221,13 +221,11 @@ namespace Wv2Overlay.Ui
         /// <summary>Alert mode or what it shows changed.</summary>
         public event Action? AlertStateChanged;
 
-        public bool IsWatched(string id) => (_alerts.Watched ?? (System.Collections.Generic.IEnumerable<string>)AlertSettings.DefaultWatched).Contains(id);
+        public bool IsWatched(string id) => _alerts.AlarmOn(id);
 
         public void SetWatched(string id, bool on)
         {
-            var list = (_alerts.Watched ?? (System.Collections.Generic.IEnumerable<string>)AlertSettings.DefaultWatched).Where(i => i != id).ToList();
-            if (on) list.Add(id);
-            Alerts = _alerts with { Watched = list.ToArray() };
+            Alerts = _alerts.WithAlarm(id, _alerts.AlarmOf(id) with { On = on });
             var style = StyleOf(id);
             if (on && id != "checks" && !style.Warning.On && !style.Critical.On) SetStyle(id, style with { Warning = style.Warning with { On = true } });      // asked for just now
         }

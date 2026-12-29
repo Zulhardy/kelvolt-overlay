@@ -27,6 +27,7 @@ namespace Wv2Overlay.Ui
         private readonly TextBlock _numberText = new TextBlock { FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }.Ink("OnAccent");
         private readonly TextBlock _readingsNote = Small();
         private readonly OpenMark _readingsMark = new OpenMark();
+        private readonly TextBlock _readingsName = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         private readonly ISet<string> _open;
         private readonly OverlayViewModel _overlay;
         private IReadOnlyList<string> _held;      // its readings, to know it again when the numbers change
@@ -73,6 +74,17 @@ namespace Wv2Overlay.Ui
             }, () => overlay.OpenSetting(GlobalSetting.TileOpacity), warning: "Also changes tiles set individually");
 
             var looks = Choice(Looks.Select(l => (l.Name, (Action)(() => _layout.SetShowAs(Piece, l.What)))), _showAs);
+            CompactBox = new SwitchBox { VerticalAlignment = VerticalAlignment.Center };
+            CompactBox.SetResourceReference(FrameworkElement.StyleProperty, "Switch");
+            CompactBox.Click += (_, __) => _layout.SetRoomy(Piece, CompactBox.IsChecked != true);
+            CompactReset = new ResetButton("Reset Compact tiles", OpacityLine.Again) { Margin = new Thickness(0, 0, 10, 0) };
+            CompactReset.Click += (_, __) => _layout.SetRoomy(Piece, null);
+            CompactNote = new SettingNote(() => overlay.OpenSetting(GlobalSetting.Compact), "Overlays menu");
+            var compactTools = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { CompactReset, CompactBox } };
+            var compactWords = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _compactName, CompactNote } };
+            DockPanel.SetDock(compactTools, Dock.Right);
+            _compactLine = new SettingLine { Icon = IconArt.Size, Child = new DockPanel { Children = { compactTools, compactWords } } };
+
             var shapes = Choice(Shapes.Select(s => (s.Name, (Action)(() =>
             {
                 if (IsByHand) _layout.ResetArrangement(Piece);
@@ -88,6 +100,7 @@ namespace Wv2Overlay.Ui
             if (_options != null) { lines.Children.Add(BackgroundLine); lines.Children.Add(TileLine); }
             lines.Children.Add(Line("Show as", looks, icon: IconArt.Bars));
             lines.Children.Add(_arrangeLine = Line("Arrange", shapes, _arrangeNote, IconArt.Layout));
+            lines.Children.Add(_compactLine);
             var sides = Choice(AtSides.Select(a => (a.Name, (Action)(() => { _layout.AtSide = a.What; MarkAtSide(); }))), _atSide);
             lines.Children.Add(_atSideLine = Line("At a side of the screen", sides, Small("For every overlay: whether the tiles become a column there"), IconArt.Layout));
             lines.Children.Add(_byHandLine = Line("Arranged by you", ArrangementReset, Small("It keeps this shape wherever you put it"), IconArt.Layout));
@@ -138,12 +151,12 @@ namespace Wv2Overlay.Ui
             Refresh();
         }
 
-        /// <summary>The line that folds open to every reading there is.</summary>
+        /// <summary>The line that opens every reading there is, on a page of its own with the way back on top.</summary>
         private StackPanel MakeReadings()
         {
             DockPanel.SetDock(_readingsNote, Dock.Right);
             _readingsNote.VerticalAlignment = VerticalAlignment.Center;
-            var line = new DockPanel { Children = { _readingsMark, _readingsNote, new TextBlock { Text = "Readings", VerticalAlignment = VerticalAlignment.Center } } };
+            var line = new DockPanel { Children = { _readingsMark, _readingsNote, _readingsName } };
             ReadingsButton = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             ReadingsButton.SetResourceReference(StyleProperty, "OpenLine");
             ReadingsButton.Click += (_, __) => { if (!_open.Remove(ReadingsKey)) _open.Add(ReadingsKey); Refresh(); };
@@ -164,6 +177,11 @@ namespace Wv2Overlay.Ui
         public int Piece { get; private set; }
         public OpacityLine BackgroundLine { get; }
         public OpacityLine TileLine { get; }
+        public SwitchBox CompactBox { get; }
+        public Button CompactReset { get; }
+        public SettingNote CompactNote { get; }
+        private readonly SettingLine _compactLine;
+        private readonly TextBlock _compactName = new TextBlock { TextWrapping = TextWrapping.Wrap };
         public IReadOnlyList<Button> ShowAsButtons => _showAs;
         public IReadOnlyList<Button> ArrangeButtons => _arrange;
         public string ArrangeNote => _lesson.Visibility == Visibility.Visible ? _lessonText.Text : _arrangeNote.Text;
@@ -312,7 +330,8 @@ namespace Wv2Overlay.Ui
             Heading = IsNew ? "New overlay" : several ? $"Overlay {Piece + 1}" : "Overlay";
             _numberText.Text = (Piece + 1).ToString();
             _number.Visibility = When(several && !IsNew);
-            _looksCard.Visibility = When(!IsNew);      // it looks like the one it was asked for at
+            bool page = !IsNew && _open.Contains(ReadingsKey);      // the list has the menu to itself
+            _looksCard.Visibility = When(!IsNew && !page);      // a new one looks like the one it was asked for at
             NewButton.IsEnabled = _layout.CanAddPiece;
             NewButton.ToolTip = _layout.CanSplit ? "Make another overlay and choose its readings" : "Up to four overlays";
             if (IsNew) NewButton.Visibility = Visibility.Collapsed; else if (_new != null && _addOverlay != null) NewButton.Visibility = Visibility.Visible;
@@ -335,17 +354,27 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < Shapes.Length; i++) Mark(_arrange[i], format.Shape == Shapes[i].Shape && !IsByHand);
             _arrange[^1].Visibility = When(format.ShowAs == ShowAs.Tiles);      // a bar and text cannot be placed freely
             _arrangeLine.Visibility = When(format.ShowAs != ShowAs.Bar);
+            _compactName.Text = format.ShowAs == ShowAs.Text ? "Compact lines" : "Compact tiles";
+            AutomationProperties.SetName(CompactBox, _compactName.Text);
+            CompactBox.IsChecked = !format.Roomy;
+            bool ownRoomy = _layout.OwnRoomyOf(Piece) != null;
+            CompactNote.Show(ownRoomy);
+            CompactReset.IsEnabled = ownRoomy;
+            CompactReset.Visibility = CompactNote.Visibility = When(several);
+            _compactLine.Visibility = When(format.ShowAs != ShowAs.Bar && !format.IsFree);      // neither has a height to choose
             _byHandLine.Visibility = When(format.ShowAs != ShowAs.Tiles && _layout.IsArranged(Piece));
             _atSideLine.Visibility = When(format.ShowAs == ShowAs.Tiles && !IsNew);
             MarkAtSide();
             if (IsEmbedded) ShowLesson();
             _arrangeNote.Text = format.ShowAs == ShowAs.Text ? "Drag a group or reading to move it" : format.IsFree ? "Drag a tile, or its side or corner" : "Drag its tiles to move them";
-            _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar && !IsNew);
+            _groupsCard.Visibility = When(format.ShowAs == ShowAs.Bar && !IsNew && !page);
             if (ShowsGroups) Groups.Refresh();
 
             _readingsNote.Text = IsNew ? "Switch on what you want in it" : $"{_held.Count} in this overlay";
             _readingsMark.IsOpen = _open.Contains(ReadingsKey);
-            AutomationProperties.SetName(ReadingsButton, ShowsReadings ? "Readings, open" : "Readings, closed");
+            _readingsMark.Visibility = When(!page);
+            _readingsName.Text = page ? "\u2039  Back" : "Readings";
+            AutomationProperties.SetName(ReadingsButton, page ? "Back from Readings" : ShowsReadings ? "Readings, open" : "Readings, closed");
             Motion.Fold(List, ShowsReadings);
             if (ShowsReadings) List.Refresh(Piece);
             SyncUndo();

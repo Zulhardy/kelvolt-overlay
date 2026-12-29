@@ -10,8 +10,8 @@ namespace Wv2Overlay.Settings
     /// <summary>Where the boxes of an alert appear: along the top of the screen, or at a spot the user picked.</summary>
     public enum AlertPlace { TopLeft = 0, TopCenter = 1, TopRight = 2, Own = 3 }
 
-    /// <summary>Alert mode: the overlay stays hidden until a watched box reaches its Warning number. A null <see cref="Watched"/> means the usual dangers.</summary>
-    public sealed record AlertSettings(bool On = false, AlertShow Show = AlertShow.Tripped, string[]? Watched = null, string[]? Extra = null,
+    /// <summary>Alert mode: the overlay stays hidden until a watched box reaches its Warning number. A reading with its alarm on is one alert mode watches.</summary>
+    public sealed record AlertSettings(bool On = false, AlertShow Show = AlertShow.Tripped, string[]? Watched = null, string[]? Extra = null,   // Watched: only in files of 1.11.1 and older; Clean turns it into alarms
         int PeekSeconds = AlertSettings.DefaultPeek, AlertPlace Place = AlertPlace.TopLeft, double? SpotX = null, double? SpotY = null,
         int DelaySeconds = AlertSettings.DefaultDelay, int StaySeconds = AlertSettings.DefaultStay,
         bool? AsText = null,   // only in files of 1.10.1 and older; AlertLookUpgrade turns it into looks
@@ -43,32 +43,42 @@ namespace Wv2Overlay.Settings
         [System.Text.Json.Serialization.JsonIgnore]
         public System.Windows.Point? OwnSpot => SpotX is double x && SpotY is double y ? new System.Windows.Point(x, y) : null;
 
-        public static System.Collections.Generic.IReadOnlyList<string> DefaultWatched { get; } = new[] { "pins", "pinMax", "pinImbalance", "gpuHotSpot", "gpuMemory" };
-
         /// <summary>Drops ids that are not boxes, an unknown choice and a spot that is not a place (which could not be saved again).</summary>
         public AlertSettings Clean()
         {
             bool spot = SpotX is double x && SpotY is double y && double.IsFinite(x) && double.IsFinite(y);
             static string[]? Known(string[]? ids) => ids?.Where(id => id != null && ComponentCatalog.Find(id) != null).Distinct().ToArray();
-            return new AlertSettings(On, Enum.IsDefined(typeof(AlertShow), Show) ? Show : AlertShow.Tripped, Known(Watched), Known(Extra),
+            return new AlertSettings(On, Enum.IsDefined(typeof(AlertShow), Show) ? Show : AlertShow.Tripped, null, Known(Extra),
                 Math.Clamp(PeekSeconds, MinPeek, MaxPeek),
                 Enum.IsDefined(typeof(AlertPlace), Place) ? Place : AlertPlace.TopLeft, spot ? SpotX : null, spot ? SpotY : null,
                 Math.Clamp(DelaySeconds, 0, MaxDelay), Math.Clamp(StaySeconds, MinStay, MaxStay), AsText, CleanLooks(Looks),
-                Alarm?.Clean() is { } times && times != new AlarmTimes() ? times : null, CleanAlarms(TileAlarms),
+                Alarm?.Clean() is { } times && times != new AlarmTimes() ? times : null, CleanAlarms(WatchedAsAlarms()),
                 Enum.IsDefined(typeof(AlarmSound), Sound) ? Sound : AlarmSound.Off, Math.Clamp(SoundVolume, MinVolume, MaxVolume),
                 Math.Clamp(WarningRepeat, MinRepeat, MaxRepeat), Math.Clamp(CriticalRepeat, MinRepeat, MaxRepeat), CleanSizes(Sizes));
         }
 
-        /// <summary>An overloaded pin can damage the connector, so the pins have their alarm on from the start.</summary>
-        private static bool AlarmsAtFirst(string id) => id is "pins" or "pinMax" or "pinImbalance";
+        /// <summary>The usual dangers have their alarm on from the start: an overloaded pin can damage the connector, and a graphics card can overheat.</summary>
+        private static bool AlarmsAtFirst(string id) => id is "pins" or "pinMax" or "pinImbalance" or "gpuHotSpot" or "gpuMemory";
 
-        /// <summary>The checks are words, without a limit to be past.</summary>
+        /// <summary>Older files listed apart what alert mode watched. Each of those gets its alarm, so nothing that was watched is lost;
+        /// the graphics card's two that were taken off that list stay quiet.</summary>
+        private Dictionary<string, TileAlarm>? WatchedAsAlarms()
+        {
+            if (Watched is not { } watched) return TileAlarms;
+            var alarms = new Dictionary<string, TileAlarm>(TileAlarms ?? new Dictionary<string, TileAlarm>());
+            foreach (var id in watched.Where(id => id != null)) alarms[id] = AlarmOf(id) with { On = true };
+            foreach (var id in new[] { "gpuHotSpot", "gpuMemory" })
+                if (!watched.Contains(id) && AlarmOf(id).On == null) alarms[id] = AlarmOf(id) with { On = false };
+            return alarms;
+        }
+
+        /// <summary>Whether the reading's tile can pulse: the checks are words, without a limit to be past.</summary>
         public static bool CanAlarm(string id) => id != "checks" && ComponentCatalog.Find(id) != null;
 
         public TileAlarm AlarmOf(string id) => TileAlarms != null && TileAlarms.TryGetValue(id, out var own) ? own : new TileAlarm();
 
-        /// <summary>True when the reading's tile pulses past its limit, while alert mode is off.</summary>
-        public bool AlarmOn(string id) => CanAlarm(id) && (AlarmOf(id).On ?? AlarmsAtFirst(id));
+        /// <summary>The reading's one switch: its tile pulses past its limit, and with alert mode on it pops up then. The checks only pop up.</summary>
+        public bool AlarmOn(string id) => ComponentCatalog.Find(id) != null && (AlarmOf(id).On ?? AlarmsAtFirst(id));
 
         /// <summary>The times of every reading that has none of its own.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
@@ -97,7 +107,7 @@ namespace Wv2Overlay.Settings
             var kept = new Dictionary<string, TileAlarm>();
             foreach (var (id, own) in alarms)
             {
-                if (own == null || !CanAlarm(id)) continue;
+                if (own == null || ComponentCatalog.Find(id) == null) continue;
                 static int? Within(int? value, int least, int most) => value is int v ? Math.Clamp(v, least, most) : null;
                 var clean = new TileAlarm(own.On == AlarmsAtFirst(id) ? null : own.On,
                     Within(own.Wait, 0, AlarmTimes.Most), Within(own.Pulse, 1, AlarmTimes.Most), Within(own.Rest, 0, AlarmTimes.Once));
