@@ -21,8 +21,7 @@
         <Border Style="{StaticResource Line}" Padding="14,12">
             <StackPanel>
                 <TextBlock Text="KelVolt Overlay" FontSize="16" FontWeight="SemiBold"/>
-                <TextBlock x:Name="VersionText" x:FieldModifier="public" Foreground="{DynamicResource Secondary}" Margin="0,2,0,8" TextWrapping="Wrap"/>
-                <TextBlock Text="{x:Static ui:AboutInfo.About}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="VersionText" x:FieldModifier="public" Foreground="{DynamicResource Secondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
             </StackPanel>
         </Border>
         <UniformGrid Rows="1" Margin="-4,4,-4,8">
