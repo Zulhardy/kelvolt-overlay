@@ -11,7 +11,7 @@
 - **Watches the power cable.** See the current in each of the six wires. The colour turns yellow above 9.5 A and red above 10 A. This needs a Thermal Grizzly WireView Pro II.
 - **Works without a WireView too.** You still get FPS, graphics card, processor and memory readings. It works with NVIDIA, AMD and Intel cards.
 - **Looks the way you want.** Show tiles, a slim bar or plain text, in up to four overlays, on any monitor.
-- **Changes with your game.** Give a game its own overlay.
+- **Changes with your game.** Tick your installed games and give them their own overlay.
 - **Warns you.** A reading can pulsate or sound a chime past its limit, and the overlay can stay hidden until then.
 
 ![Six tiles with the current in each wire, above total power, total current, average voltage and imbalance](docs/images/overlay-wireview.png)

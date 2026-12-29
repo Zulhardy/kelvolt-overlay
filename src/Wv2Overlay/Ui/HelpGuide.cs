@@ -298,7 +298,7 @@ namespace Wv2Overlay.Ui
                 }, Page: SettingsPage.Overlays, Scene: HelpScene.Games, Words: "games per game automatic switch profile hide show only while playing alt tab desktop everyday wow save folder", Must: "Play in **Borderless** or **Windowed fullscreen**. Overlays can't show over exclusive fullscreen.", Points: new HelpPoint[]
                 {
                     new("My game isn't in the list",
-                        "The list has your installed games and the programs now running, so start your game and it appears. If it doesn't, use **Browse…**. The ✕ beside a program takes it out of the list (**Undo** puts it back). Untick a game to take it off the overlay.", "Game", SettingsPage.Overlays),
+                        "The list has your installed games and the programs now running, so start your game and it appears. If it doesn't, or Windows does not let KelVolt see where it runs from, use **Browse…**. The ✕ beside a program takes it out of the list (**Undo** puts it back). Untick a game to take it off the overlay.", "Game", SettingsPage.Overlays),
                     new("I moved or reinstalled a game",
                         "Tick it again. Two games with the same file name are told apart by their folders.", "Game", SettingsPage.Overlays),
                     new("I showed or hid an overlay myself",

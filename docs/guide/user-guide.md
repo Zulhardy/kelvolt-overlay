@@ -128,7 +128,7 @@ To take a reading off an overlay with the keyboard, click the overlay's settings
 ![The Overlays page: two overlays, each marked with its game, and below them the choice "Change overlay with the game" with four small pictures of what you will see](../images/games.png)
 
 1. In Settings, open the **Overlays** page and click the overlay for your game. 
-2. Start the game, then click **Game ▾** and choose it in the list. Each is shown with its file name, such as `(GameClient.exe)`, to tell a game from its launcher. In **Your overlays** the game is written under the overlay's name; an overlay named after its game, even in part (**Cyberpunk** for **Cyberpunk 2077**), shows only the file name there. KelVolt remembers the folder too, so two games with the same file name stay apart; after moving or reinstalling a game, choose it again. Web browsers and game launchers are not listed. **Browse for the game…** picks its `.exe` file instead, and **No game** takes the game away again.
+2. Click **+ Add games**, tick the games that use this overlay and click **Continue**. The list has the games installed from Steam, Epic, GOG, Ubisoft, EA, Battle.net and the Xbox app, and the programs now running, so a game from anywhere else appears once you start it. **Browse…** picks its `.exe` file instead, also when Windows does not let KelVolt see where the game runs from. One overlay can have several games; untick a game to take it off. In **Your overlays** the game is written under the overlay's name, with **+1** and so on for more. KelVolt remembers the folder too, so two games with the same file name stay apart; after moving or reinstalling a game that is not from a store, tick it again. Web browsers and game launchers are not listed as running programs.
 3. Under **With your games**, pick what happens. It is one choice for all your games.
 
 | Choice | No game open | Game open, you are elsewhere | In the game |
@@ -137,7 +137,7 @@ To take a reading off an overlay with the keyboard, click the overlay's settings
 | **Show only while the game is open** | Nothing | The game's overlay | The game's overlay |
 | **Show only while I am in the game** | Nothing | Nothing | The game's overlay |
 
-A game you chose before stays in the list, running or not; the **✕** before a name takes it out of the list, and **Undo** right after puts it back. Several overlays can have the same game. The one it opens has a yellow label with **▶**, the others a grey one; to change it, click another and then **Use in game**. While you play, right-click the overlay or use the tray icon to switch to one of the others.
+A game you chose before stays in the list, running or not; the **✕** beside a program that is from no store takes it out of the list, and **Undo** puts it back. Several overlays can have the same game, and **Duplicate** copies an overlay's games with it. The one it opens has a yellow label with **▶**, the others a grey one; to change it, click another and then **Use in game**. While you play, right-click the overlay or use the tray icon to switch to one of the others.
 
 The **everyday** overlay is marked in the list. **Make everyday** is the house button on a row, and **Use in game** the **▶** button. To use another one, click it and then **Make everyday**. The two **Show only** choices have no everyday overlay, so the button is greyed and a line under the choice says why.
 
