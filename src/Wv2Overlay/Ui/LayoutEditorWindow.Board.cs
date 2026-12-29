@@ -99,6 +99,20 @@ namespace Wv2Overlay.Ui
             };
             Board.Attach(_vm, _overlay);
             Board.Opened += OpenSquare;
+            // the reading's menu in the column is out of its own window, which therefore never hears the key
+            PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Delete || e.OriginalSource is System.Windows.Controls.TextBox || Column is not ReadingPanel reading) return;
+                e.Handled = true;
+                reading.RemoveFromLayout();
+            };
+            // not the preview: a name box and an open list use Esc themselves, and keep it
+            KeyDown += (_, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Escape || Column is not { } menu) return;
+                e.Handled = true;
+                menu.Close();
+            };
             _vm.PropertyChanged += OnLayoutLoaded;
             Closed += (_, __) =>
             {
