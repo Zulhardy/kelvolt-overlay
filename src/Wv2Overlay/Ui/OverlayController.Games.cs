@@ -33,7 +33,10 @@ namespace Wv2Overlay.Ui
         /// <summary>The games the stores have a record of; asked only when a store game's folder is not where it was. Null finds none.</summary>
         public Func<IReadOnlyList<InstalledGame>>? Installed { get; set; }
         private volatile IReadOnlyList<InstalledGame>? _installed;
-        private bool _searching;
+        private volatile bool _searching;
+        private long _soughtAt;
+
+        internal TimeSpan SearchAgain { get; set; } = TimeSpan.FromMinutes(1);
 
         /// <summary>The note by the clock last shown about the overlay waiting for a game.</summary>
         internal string? GameNotice { get; set; }
@@ -95,15 +98,28 @@ namespace Wv2Overlay.Ui
             return layouts.Select(l => l.Games == null ? l : l with { Games = l.Games.Select(Found).ToArray() }).ToArray();
         }
 
-        /// <summary>Where the stores say the game is now; null until they have been asked, which happens once and off the window's thread.</summary>
+        /// <summary>
+        /// Where the stores say the game is now; null until they have been asked, off the window's thread.
+        /// While a game is still missing they are asked again from time to time: it may be on its way to another drive.
+        /// </summary>
         private InstalledGame? Sought(GameTie game)
         {
-            if (_installed == null && !_searching && Installed is { } find)
+            var hit = _installed?.FirstOrDefault(g => string.Equals(g.Store, game.Store, StringComparison.OrdinalIgnoreCase) && string.Equals(g.StoreId, game.StoreId, StringComparison.OrdinalIgnoreCase));
+            if (hit != null && _programs?.FolderGone(hit.Folder) != true) return hit;
+            if (!_searching && Installed is { } find && (_soughtAt == 0 || Environment.TickCount64 - _soughtAt >= SearchAgain.TotalMilliseconds))
             {
                 _searching = true;
-                System.Threading.Tasks.Task.Run(() => _installed = find());
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    try { _installed = find(); }
+                    finally
+                    {
+                        _soughtAt = Environment.TickCount64;
+                        _searching = false;
+                    }
+                });
             }
-            return _installed?.FirstOrDefault(g => string.Equals(g.Store, game.Store, StringComparison.OrdinalIgnoreCase) && string.Equals(g.StoreId, game.StoreId, StringComparison.OrdinalIgnoreCase));
+            return null;
         }
 
         /// <summary>The key of the tied game whose program is in front.</summary>

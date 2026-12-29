@@ -120,7 +120,7 @@ namespace Wv2Overlay.Ui
         internal Func<Task<IReadOnlyList<InstalledGame>>> InstalledGames { get; set; } = () => Task.FromResult<IReadOnlyList<InstalledGame>>(Array.Empty<InstalledGame>());
 
         private readonly List<GameTie> _ticked = new(), _browsed = new();
-        private readonly Stack<(GameTie Game, bool Ticked, Action Back)> _hidden = new();
+        private readonly Stack<(GameTie Game, bool Ticked, bool Browsed, Action Back)> _hidden = new();
         private IReadOnlyList<InstalledGame> _found = Array.Empty<InstalledGame>();
         private bool _seeking;
         private int _search;      // a list closed or opened again is not filled by the search of the one before
@@ -205,8 +205,8 @@ namespace Wv2Overlay.Ui
                 void Hide()
                 {
                     bool ticked = _ticked.RemoveAll(game.SameGame) > 0;
-                    _browsed.RemoveAll(game.SameGame);
-                    _hidden.Push((game, ticked, _vm.ForgetGame(game)));
+                    bool browsed = _browsed.RemoveAll(game.SameGame) > 0;
+                    _hidden.Push((game, ticked, browsed, _vm.ForgetGame(game)));
                     FillGames();
                 }
                 cross.Click += (_, __) => Hide();
@@ -225,6 +225,7 @@ namespace Wv2Overlay.Ui
             if (!_hidden.TryPop(out var last)) return;
             last.Back();
             if (last.Ticked) _ticked.Add(last.Game);
+            if (last.Browsed) _browsed.Add(last.Game);
             FillGames();
         }
 
@@ -243,7 +244,7 @@ namespace Wv2Overlay.Ui
 
         private void OnGameContinue(object sender, RoutedEventArgs e)
         {
-            _vm.SetGames(_ticked.ToArray());
+            _vm.SetGames(_ticked.Select(g => AddGamesList.Current(g, _found)).ToArray());
             CloseGames(focus: true);
         }
 

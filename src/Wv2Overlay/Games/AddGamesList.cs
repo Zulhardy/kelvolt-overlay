@@ -18,7 +18,9 @@ namespace Wv2Overlay.Games
             var games = new List<GameTie>();
             void Add(GameTie? game)
             {
-                if (ComponentCatalog.CleanGame(game) is { } clean && !games.Any(clean.SameGame)) games.Add(clean);      // the first one said is kept
+                if (ComponentCatalog.CleanGame(game) is not { } clean) return;
+                clean = Current(clean, installed);
+                if (!games.Any(clean.SameGame)) games.Add(clean);      // the first one said is kept
             }
             foreach (var game in mine) Add(game);
             foreach (var game in installed) Add(Tie(game));
@@ -26,16 +28,23 @@ namespace Wv2Overlay.Games
 
             return games.Select(game =>
             {
-                bool ticked = mine.Any(game.SameGame), open = running.Any(game.SameGame);
-                var store = game.Store ?? installed.FirstOrDefault(i => game.SameGame(Tie(i)))?.Store;
+                bool ticked = mine.Any(game.SameGame), open = running.Any(r => game.Runs(r.Exe, r.Folder));      // a launcher is not the game
+                var store = game.Store;
                 var others = library.Where((l, i) => i != loaded && l.TieFor(game) != null).Select(l => l.Name).ToList();
                 var detail = new List<string> { store ?? game.Exe + ".exe" };
                 if (open) detail.Add("Open now");
                 if (others.Count > 0) detail.Add("also on " + string.Join(", ", others));
                 return new AddGameRow(game, string.Join(" \u00B7 ", detail), ticked, open, store == null && !ticked);
             })
-            .Where(row => row.Ticked || !hidden(row.Game))
+            .Where(row => row.Ticked || row.Game.Store != null || !hidden(row.Game))      // a store's game is never hidden
             .OrderByDescending(row => row.Ticked).ThenByDescending(row => row.Running).ThenBy(row => row.Game.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+                /// <summary>The tie with what the stores say of that game now: a tie made by file name, or before a move, takes it on.</summary>
+        public static GameTie Current(GameTie game, IReadOnlyList<InstalledGame> installed)
+        {
+            if (installed.FirstOrDefault(i => game.SameGame(Tie(i))) is not { } now) return game;
+            return game with { Exe = game.Exe.Length > 0 && !GameTie.IsHelper(game.Exe) ? game.Exe : Tie(now).Exe, Store = now.Store, StoreId = now.StoreId, Folder = now.Folder };
         }
 
         /// <summary>A store's record as a tie. A launcher's name is not kept: it is not the game.</summary>

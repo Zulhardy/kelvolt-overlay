@@ -70,9 +70,12 @@ namespace Wv2Overlay.Ui
             var list = new List<GameTie>();
             foreach (var chosen in games)
             {
-                if (list.Count == ComponentCatalog.MaxTiedGames || ComponentCatalog.CleanGame(chosen) is not { } game || list.Any(game.SameGame)) continue;
+                if (list.Count == ComponentCatalog.MaxTiedGames || ComponentCatalog.CleanGame(chosen) is not { } game) continue;
                 _removed = _removed.Where(r => !r.SameGame(game)).ToArray();
-                if (game.Folder == null && _saved.SelectMany(l => l.Tied).FirstOrDefault(g => g.Folder != null && g.SameGame(game)) is { } known) game = game with { Folder = known.Folder };
+                // a store's record is not written over by a choice that knows less
+                if (game.Store == null && _saved.SelectMany(l => l.Tied).FirstOrDefault(g => g.Store != null && g.SameGame(game)) is { } stored) game = stored;
+                else if (game.Folder == null && _saved.SelectMany(l => l.Tied).FirstOrDefault(g => g.Folder != null && g.SameGame(game)) is { } known) game = game with { Folder = known.Folder };
+                if (list.Any(game.SameGame)) continue;
                 for (int i = 0; i < _saved.Count; i++)
                     if (i != _active && _saved[i].TieFor(game) != null)      // said alike
                         _saved[i] = _saved[i] with { Games = _saved[i].Tied.Select(g => g.SameGame(game) ? game with { Opens = g.Opens } : g).ToArray() };

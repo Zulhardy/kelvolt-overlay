@@ -56,6 +56,7 @@ namespace Wv2Overlay.Games
 
         public bool IsRunning(string exe, string? folder)
         {
+            if (exe.Length == 0) return false;      // Windows would answer with every program
             bool running = false;
             foreach (var p in Process.GetProcessesByName(exe))
                 using (p)
@@ -63,20 +64,28 @@ namespace Wv2Overlay.Games
             return running;
         }
 
-        public bool IsRunning(GameTie game) => game.Store == null || game.Folder == null ? IsRunning(game.Exe, game.Folder) : All().Any(p => game.Runs(p.Exe, p.Folder));
+        public bool IsRunning(GameTie game)
+        {
+            bool anyName = game.Store != null && game.Folder != null;      // the folder says it, whatever the program is called
+            return All().Any(p => (anyName || string.Equals(p.Exe, game.Exe, StringComparison.OrdinalIgnoreCase)) && game.Runs(p.Exe, p.Folder.Value));
+        }
 
-        private (string Exe, string? Folder)[] _all = Array.Empty<(string, string?)>();
+        private (string Exe, Lazy<string?> Folder)[] _all = Array.Empty<(string, Lazy<string?>)>();
         private long _looked = -1;
 
-        /// <summary>Every program and where it runs from; one look serves every store game of one step.</summary>
-        private (string Exe, string? Folder)[] All()
+        /// <summary>Every program; one look serves every game of one step, and a folder is asked for only where it matters.</summary>
+        private (string Exe, Lazy<string?> Folder)[] All()
         {
             if (_looked >= 0 && Environment.TickCount64 - _looked < 500) return _all;
-            var found = new List<(string, string?)>();
+            var found = new List<(string, Lazy<string?>)>();
             foreach (var p in Process.GetProcesses())
                 using (p)
                 {
-                    try { found.Add((p.ProcessName, FolderOf(p.Id))); }
+                    try
+                    {
+                        int id = p.Id;
+                        found.Add((p.ProcessName, new Lazy<string?>(() => FolderOf(id))));
+                    }
                     catch (Exception ex) when (ex is InvalidOperationException || ex is Win32Exception) { }      // it ended meanwhile
                 }
             _looked = Environment.TickCount64;
