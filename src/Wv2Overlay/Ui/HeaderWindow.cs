@@ -35,6 +35,8 @@ namespace Wv2Overlay.Ui
             };
             _panel.MouseLeftButtonDown += (_, e) => _beside?.BeginMove(_panel, e, this);
             _panel.MouseRightButtonUp += (_, __) => first.OpenMenu();
+            // after a drag by the bar the keyboard is here, not on the overlay
+            PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Delete) first.DeletePressed?.Invoke(); };
         }
 
         public TitleRow Row { get; }

@@ -123,7 +123,8 @@ namespace Wv2Overlay.Ui
             _menus.KeepOff = () => _editor is { IsVisible: true } settings && settings.WindowState != System.Windows.WindowState.Minimized
                 ? settings.WindowState == System.Windows.WindowState.Maximized ? null : PlaceOf(settings) : (System.Windows.Rect?)null;
             _menus.MoveKeptOff = spot => { _editor!.Left = spot.X; _editor.Top = spot.Y; };
-            _window.DeletePressed = () => _menus.Reading?.RemoveFromLayout();      // the tile whose menu is open
+            // the tile whose menu is open, beside the overlay or in Settings
+            _window.DeletePressed = () => (_menus.Reading ?? (MenusInSettings ? _editor!.Column as ReadingPanel : null))?.RemoveFromLayout();
             _menus.Changed += FollowMenu;
             _menus.Ended += () => { if (!SettingsHolds) LetGo(); };
             _window.Pieces.MenuWanted += piece => ShowOverlayMenu(piece, readings: false, atOverlay: true);      // the button on the overlay
@@ -627,6 +628,7 @@ namespace Wv2Overlay.Ui
             editor.Activated += (_, __) => SettingsTaken();
             editor.Deactivated += (_, __) => SettingsLeft();
             editor.RemoveOverlay = RemoveOverlay;
+            editor.RemoveReading = id => _window.Pieces.RemoveReading(id, _window.Pointer());      // not saved here: it waits for Save, as the rest of the layout
             editor.Startup = Startup;
             editor.SetUpFps = SetUpFps;
             editor.RunningGames = () => _programs?.WithWindows() ?? Array.Empty<Settings.GameTie>();

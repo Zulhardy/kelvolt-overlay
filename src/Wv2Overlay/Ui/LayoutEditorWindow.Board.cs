@@ -47,6 +47,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Asks whether to remove one overlay, and does it.</summary>
         public Action<int>? RemoveOverlay { get; set; }
 
+        /// <summary>Takes a reading off, with the same box with Undo as beside the overlay; without it, just takes it off.</summary>
+        public Action<string>? RemoveReading { get; set; }
+
         /// <summary>Where one more overlay of a layout goes, given its size; without it, a step from the one it looks like.</summary>
         public Func<Size, Point>? MiddleSpot { get; set; }
 
@@ -179,7 +182,7 @@ namespace Wv2Overlay.Ui
             {
                 bool last = _vm.ReadingsOf(_vm.PieceOf(gone)).Count < 2;      // its overlay goes too, so there is no menu to go back to
                 if (last) Column?.Close(); else ShowOverlayColumn(_vm.PieceOf(gone), null);
-                _vm.SetEnabled(gone, false);
+                if (RemoveReading != null) RemoveReading(gone); else _vm.SetEnabled(gone, false);
             }, () => ShowOverlayColumn(_vm.PieceOf(id), null));
         });
 

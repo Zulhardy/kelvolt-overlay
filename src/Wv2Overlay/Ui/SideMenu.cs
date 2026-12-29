@@ -81,8 +81,15 @@ namespace Wv2Overlay.Ui
             // not focusable: a focusable one keeps every press for itself, and the window could not be dragged
             all.Children.Add(Scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = settings });
             _inside = all;
-            var edge = new Border { BorderThickness = new Thickness(1), Child = all };
+            var edge = new Border { BorderThickness = new Thickness(1), Child = all, Background = System.Windows.Media.Brushes.Transparent, FocusVisualStyle = null };
             edge.SetResourceReference(Border.BorderBrushProperty, "Edge");
+            // a click on an empty part leaves a box typed in, so that Del takes the tile again; on the contents, which may be in Settings
+            edge.MouseLeftButtonDown += (_, __) =>
+            {
+                if (Keyboard.FocusedElement is not System.Windows.Controls.TextBox) return;
+                edge.Focusable = true;
+                edge.Focus();
+            };
             Content = edge;
         }
 
