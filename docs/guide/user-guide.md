@@ -4,7 +4,7 @@ How to set up and change the overlay. New here? Start with the [README](../../RE
 
 - [Moving, locking and hiding](#moving-locking-and-hiding)
 - [Hotkeys](#hotkeys)
-- [Layouts](#layouts)
+- [Your overlays](#your-overlays)
 - [Choosing readings](#choosing-readings)
 - [Changing a tile](#changing-a-tile)
 - [Bar and text line](#bar-and-text-line)
@@ -23,7 +23,7 @@ The pictures show example readings.
 - **Lock:** click the padlock, or press **Ctrl+Alt+L**. Clicks then pass through to the game. Unlock it the same way, or from the tray icon.
 - **Hide or show:** left-click the tray icon, or press **Ctrl+Alt+O**.
 - **Settings:** double-click the tray icon.
-- **Menu:** right-click the overlay or the tray icon. It has the connection status, **Your overlays** (with **+ Create overlay**), hide/show, **Lock overlay**, **On-screen alerts**, **Readings…**, **Settings**, **Help**, **Reset position and size** and **Quit**. Mouse over **Settings** and its pages slide out: **Overlays**, **Appearance**, **Alarms and alerts** and **Controls**. Under **Show as**, mouse over **Tiles** to choose **Grid**, **Column**, **Row** or **Freeform**, also when the overlay is a bar or text now. It stays open while you try layouts; click elsewhere or press **Esc** to close it.
+- **Menu:** right-click the overlay or the tray icon. It has the connection status, **Your overlays** (with **+ Create overlay**), hide/show, **Lock overlay**, **On-screen alerts**, **Readings…**, **Settings**, **Help**, **Reset position and size** and **Quit**. Mouse over **Settings** and its pages slide out: **Overlays**, **Appearance**, **Alarms and alerts** and **Controls**. Under **Show as**, mouse over **Tiles** to choose **Grid**, **Column**, **Row** or **Freeform**, also when the overlay is a bar or text now. It stays open while you try formats; click elsewhere or press **Esc** to close it.
 
 ### The title bar
 
@@ -38,10 +38,10 @@ At its right end are the buttons, with the **X** at the far right. They work eve
 | Icon | What it does |
 |---|---|
 | **Gear** | Opens the [KelVolt window](#the-kelvolt-window) |
-| **Bell** | Switches [alert mode](#alert-mode) on or off. Filled yellow is on |
+| **Bell** | Switches [on-screen alerts](#on-screen-alerts) on or off. Filled yellow is on |
 | **Eye** | Hides the overlay. A small eye stays at the top left of the screen; click it to bring the overlay back |
 | **Padlock** | Locks or unlocks. Solid red and closed is locked, blue and open is not |
-| **X** | Closes the app in two clicks: the first turns it red, the second closes. It asks first if a layout has unsaved changes |
+| **X** | Closes the app in two clicks: the first turns it red, the second closes. It asks first if an overlay has unsaved changes |
 
 The X stays red for 2 seconds. **Second click on X within**, in the **Controls** menu, changes that to anything from 1 to 10.
 
@@ -51,7 +51,7 @@ The X stays red for 2 seconds. **Second click on X within**, in the **Controls**
 |---|---|
 | **Ctrl+Alt+O** | Show or hide the overlay |
 | **Ctrl+Alt+L** | Lock or unlock it |
-| **Ctrl+Alt+N** | Switch to the next overlay; its name shows beside it for a moment. While a game is open it steps through that game's overlays, otherwise through those with no game. A game with one overlay steps between it and those with no game. To go through every overlay, choose **All my overlays** under **The key goes through** |
+| **Ctrl+Alt+N** | Switch to the next overlay; its name shows beside it for a moment. While a game is open it steps through that game's overlays, otherwise through those with no game. A game with one overlay steps between it and those with no game. To go through every overlay, choose **All my overlays** under **The shortcut cycles through** |
 
 They work anywhere in Windows, also inside a game. To change one, open the **Controls** menu in Settings, click the keys and press
 the new ones together, with Ctrl, Alt or Win. **✕** turns one off, and **Reset to default** puts them all back. If another program
@@ -65,28 +65,28 @@ apps. If you turn it off there, the switch says so, and switching it on allows i
 from its new place. After downloading a newer version, delete the old file first, or switch this off and on in the new
 one: an old copy that is still there keeps starting. Before you delete KelVolt, switch this off.
 
-## Layouts
+## Your overlays
 
-A layout is a set of readings with their order, sizes and names.
+An overlay is a set of readings with their order, sizes and names. You can save as many as you like, and each can be split into up to four on screen.
 
 The first time KelVolt starts, it opens its window and offers **Create overlay** or **Load overlay**. **Create overlay** asks for a name
-and opens an empty board; **Import settings from a file** brings over your settings from another PC ([Updates and settings file](#updates-and-settings-file)). **Load overlay** opens the board with the ready-made layouts showing. Nothing is on the screen until you click
-**Save and deploy**. If you close the window after adding readings, it asks whether to save them. **Skip**, or closing an empty one, shows **12VHPWR Pins** if a WireView is found within a few seconds, otherwise **Left screen border**.
+and opens an empty board; **Import settings from a file** brings over your settings from another PC ([Updates and settings file](#updates-and-settings-file)). **Load overlay** opens the board with the ready-made overlays showing. Nothing is on the screen until you click
+**Save and show**. If you close the window after adding readings, it asks whether to save them. **Skip**, or closing an empty one, shows **12VHPWR Pins** if a WireView is found within a few seconds, otherwise **Left screen border**.
 
 **Switch** by right-clicking the overlay or the tray icon and picking one under **Your overlays**. The text size stays the same.
 
 ### Making your own
 
-Right-click the overlay and choose **Settings**, or click the gear. The **Overlays** page lists your layouts, with a tick by the one in use. Click another to switch to it.
+Right-click the overlay and choose **Settings**, or click the gear. The **Overlays** page lists your overlays, with a tick by the one in use. Click another to switch to it.
 
-- **Your overlays** shows each layout as a tile. The buttons above the tiles are for the one in use: **Rename** (pencil), **Duplicate** (two pages) and **Delete** (bin). Rest the mouse on one to see its name.
-- To sort, drag a tile (a closed hand carries a copy of it, a line shows where it will land, and Esc puts it back), or press **Alt** with an arrow key to move the layout in use. The tray and right-click menus use the same order. New layouts and copies go to the end.
-- Changing to another layout with unsaved changes asks whether to save them. Tick **Do not ask again** and click **Yes**, and from then on they are saved without asking; **Ask to save before changing overlays**, under **Tips and questions** in the **Controls** menu, brings the question back. Closing Settings always asks.
-- **+ Create overlay**, above the tiles, offers what a new layout starts from: **Empty**, **12VHPWR Pins**, **Left screen border**, **Right screen border** and **Top, Left and Right**. For **Empty**, type a name and press Enter, or Esc to cancel. Left empty, it is called **My overlay #1**, then **#2** and so on. To be asked on a full screen instead, switch on **Show the name screen for a new overlay** under **Tips and questions** in the **Controls** menu.
-- Below it is the **board**: four squares, one for each overlay the layout can have, each with a small picture of it. Click a square to open its menu beside the board. A **+** starts another overlay.
-- **Save and deploy**, at the bottom, saves and shows the overlays. A new layout comes to the middle of the screen, and a small moving picture shows how to move it: rest the cursor on it while two sparks close in, a bar appears, drag the bar. **Reset** beside it empties the board, after asking, and offers the ready-made layouts to start again from; **Undo** brings the old one back.
+- **Your overlays** shows each overlay as a tile. The buttons above the tiles are for the one in use: **Rename** (pencil), **Duplicate** (two pages) and **Delete** (bin). Rest the mouse on one to see its name.
+- To sort, drag a tile (a closed hand carries a copy of it, a line shows where it will land, and Esc puts it back), or press **Alt** with an arrow key to move the overlay in use. The tray and right-click menus use the same order. New overlays and copies go to the end.
+- Changing to another overlay with unsaved changes asks whether to save them. Tick **Do not ask again** and click **Save**, and from then on they are saved without asking; **Ask to save before changing overlays**, under **Tips and questions** in the **Controls** menu, brings the question back. Closing Settings always asks.
+- **+ Create overlay**, above the tiles, offers what a new overlay starts from: **Empty**, **12VHPWR Pins**, **Left screen border**, **Right screen border** and **Top, Left and Right**. For **Empty**, type a name and press Enter, or Esc to cancel. Left empty, it is called **My overlay #1**, then **#2** and so on. To be asked on a full screen instead, switch on **Show the name screen for a new overlay** under **Tips and questions** in the **Controls** menu.
+- Below it is the **board**: four squares, one for each part the overlay can have, each with a small picture of it. Click a square to open its menu beside the board. A **+** starts another overlay.
+- **Save and show**, at the bottom, saves and shows the overlays. A new overlay comes to the middle of the screen, and a small moving picture shows how to move it: rest the cursor on it while two sparks close in, a bar appears, drag the bar. **Reset** beside it empties the board, after asking, and offers the ready-made ones to start again from; **Undo** brings the old one back.
 
-![Custom layout: pins, power, temperatures, an FPS graph, the GPU clock and system RAM](../images/overlay-custom.png)
+![An overlay with pins, power, temperatures, an FPS graph, the GPU clock and system RAM](../images/overlay-custom.png)
 
 ### Arranging the tiles
 
@@ -110,14 +110,14 @@ Changes are saved at once. **Undo** puts back everything changed since the menu 
 ### The KelVolt window
 
 Settings opens as a normal window, called **KelVolt**. It is in the taskbar, and you can minimize, maximize and resize it. Its **X** closes only the window; the app stays by the clock.
-While it is minimized it does not hold the overlay on screen, so **Alert mode** can hide the overlay again.
+While it is minimized it does not hold the overlay on screen, so **On-screen alerts** can hide the overlay again.
 
-To take a reading off a layout with the keyboard, click the overlay's settings button, click the tile, and press **Del**. **Undo** puts it back.
+To take a reading off an overlay with the keyboard, click the overlay's settings button, click the tile, and press **Del**. **Undo** puts it back.
 
 ### Saving
 
-- In Settings, changes to a layout are a preview until you press **Save** or **Save and deploy**, at the bottom. **Save** keeps them and leaves you where you are; **Save and deploy**, on the **Overlays** page, also puts the overlay on your screen. **Undo** drops the changes made since you last saved.
-- **Done**, closing the window, switching layouts, **+ Create overlay**, **Duplicate** and quitting the app all ask first if anything is unsaved. **Cancel** goes back.
+- In Settings, changes to an overlay are a preview until you press **Save** or **Save and show**, at the bottom. **Save** keeps them and leaves you where you are; **Save and show**, on the **Overlays** page, also puts the overlay on your screen. **Undo** drops the changes made since you last saved.
+- **Done**, closing the window, switching overlays, **+ Create overlay**, **Duplicate** and quitting the app all ask first if anything is unsaved. **Cancel** goes back.
 - The questions before removing an overlay, resetting the board and combining two overlays have **Do not ask again**. To have them asked again, or to switch the moving picture off, use **Tips and questions** in the **Controls** menu.
 - If the overlay is unlocked, **Done** also asks whether to lock it. Tick **Do not ask again** to keep your answer; **When I click Done** in the **Controls** menu changes it later.
 - **Delete** takes effect at once, after asking.
@@ -141,7 +141,7 @@ A game you chose before stays in the list, running or not; the **✕** before a 
 
 The **everyday** overlay is marked in the list. **Make everyday** is the house button on a row, and **Use in game** the **▶** button. To use another one, click it and then **Make everyday**. The two **Show only** choices have no everyday overlay, so the button is greyed and a line under the choice says why.
 
-- Click **Save and deploy** to keep the changes. Nothing changes on screen while the KelVolt window is open.
+- Click **Save and show** to keep the changes. Nothing changes on screen while the KelVolt window is open.
 - An overlay you show, hide or pick by hand stays that way until a game starts or closes. With the third choice, showing or picking by hand also ends when you switch into or out of the game; an overlay you hide stays hidden.
 - Play in **Borderless** or **Windowed fullscreen**. Nothing can show over a game in exclusive fullscreen.
 - With **On-screen alerts** on, an alert still comes up while the choice keeps the overlay off the screen.
@@ -176,43 +176,43 @@ The six pins count as one tile. **Swap sides**, under **Look**, puts the picture
 
 What counts where:
 
-- **Names** belong to one layout. For the pins it is the word before the number. The bar keeps its short names, except for the two probes.
-- **Limits** are the same in every layout.
+- **Names** belong to one saved overlay. For the pins it is the word before the number. The bar keeps its short names, except for the two probes.
+- **Limits** are the same in every overlay.
 - **Colours** are separate for tiles, the bar and the text line. Picking one changes whichever is showing.
 
 ## Bar and text line
 
 **Bar** puts every reading on one line, grouped under coloured names, much like a handheld's performance bar. **Text line** shows them as plain text.
 
-![A Custom layout shown as text: six readings under the names of their groups](../images/overlay-text.png)
+![An overlay shown as text: six readings under the names of their groups](../images/overlay-text.png)
 
 **Groups on the bar**, in the menu of an overlay that is a bar, lists the groups from left to right:
 
 - Drag a group up or down to move it. You can also drag it on the bar itself.
 - The switch turns the whole group off, and on again with the readings it had.
 - **Change** opens a group, to switch single readings on or off. For another order, click **Set order** and then the readings one after another.
-- The coloured square changes the group's colour, on the bar and in the text line, in every layout.
+- The coloured square changes the group's colour, on the bar and in the text line, in every overlay.
 
-Each layout has its own order, and the tiles keep theirs.
+Each overlay has its own order, and the tiles keep theirs.
 
 To arrange a bar or text by hand, open the menu of its overlay and drag a group by its name beside, above or below another one. A reading moves the same way inside
 its own group. **Reset arrangement** undoes it.
 
-Drag a group away from the overlay to make a new overlay of it, or onto another overlay to add it there. A layout can have up to four.
+Drag a group away from the overlay to make a new overlay of it, or onto another overlay to add it there. An overlay can have up to four.
 
 ## Separate overlays
 
-A layout can be split into up to four overlays, each in its own place and size, on any monitor.
+An overlay can be split into up to four, each in its own place and size, on any monitor.
 
 ![A game with three overlays: FPS, 1% low and frame time at the top, graphics card readings at the left and processor readings at the right](../images/overlay-separate.png)
 
 - **New overlay:** click an overlay's settings button and then **New overlay**, or right-click it or the tray icon and choose **New overlay…**. A box shows where it goes. Switch on the readings you want in it; one from another overlay moves over. Without any reading, no overlay is made.
 - **Move a tile out:** right-click it and choose **Move to its own overlay**.
 - **Split by dragging:** open the menu of the overlay with its settings button and drag a tile far away from the others. It becomes an overlay of its own.
-- **Combine:** drop one overlay on another by its **Move** handle and click **Yes**. It takes the look of the one it lands on. Or right-click and choose **Combine into one overlay**.
+- **Combine:** drop one overlay on another by its **Move** handle and click **Combine**. It takes the look of the one it lands on. Or right-click and choose **Combine into one overlay**.
 - **Move a reading:** open the menu of the overlay you want it in, click **Readings** and switch it on there. Or use the numbers in the menu of the reading.
 - **Hide:** right-click an overlay and choose **Hide overlay 2**. It keeps its place. **Show overlay 2**, in the same menu or that of the tray icon, brings it back.
-- **Remove:** right-click and choose **Remove overlay 2**. Its readings leave the layout with it. **Hide** and **Remove** are also at the top of the menu of an overlay. KelVolt asks first, and **Undo** puts it back.
+- **Remove:** right-click and choose **Remove overlay 2**. Its readings leave with it. **Hide** and **Remove** are also at the top of the menu of an overlay. KelVolt asks first, and **Undo** puts it back.
 - **Monitors:** when a monitor is switched off, its overlays come to one that is left, and go back when it returns.
 
 **Its own look:** click an overlay's settings button, or right-click it and choose **Overlay 2 settings**. There you change its
@@ -236,17 +236,17 @@ All of these are in the **Appearance** menu in Settings.
 Depth, Glow, Smooth and Flowing graphs use somewhat more of your processor. The bottom left of Settings shows what the overlay uses,
 updated every 2 seconds and counted the way Task Manager does.
 
-The same layout over a bright background, at three opacity settings:
+The same overlay over a bright background, at three opacity settings:
 
-![One Custom layout over a bright landscape at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](../images/overlay-opacity.png)
+![One overlay over a bright landscape at three opacity settings: faded panel and tiles, faded text and bars, and a solid temperature row on an almost clear overlay](../images/overlay-opacity.png)
 
-A tile past its Warning or Critical limit keeps its opacity unless its [alarm](#alarm) is on. In alert mode it turns solid until
+A tile past its Warning or Critical limit keeps its opacity unless its [alarm](#alarm) is on. With on-screen alerts on it turns solid until
 the reading has been normal for five seconds.
 
 ## Tile designs
 
 Each reading has 20 designs, and each one fits every size: S, M, L and Freeform. Make a tile larger or smaller and it keeps its design. The words and
-the picture move beside or under each other, and what has no room is left out, so nothing becomes too small to read. Each saved layout remembers your choice.
+the picture move beside or under each other, and what has no room is left out, so nothing becomes too small to read. Each saved overlay remembers your choice.
 Pictures turn yellow and red at the reading's Warning and Critical limits. A reading is offered only the designs that have something of it to show.
 
 | Design | What it shows |
@@ -332,7 +332,7 @@ On-screen alerts keep the overlay hidden until a reading with its alarm on reach
 ![The Alarms and alerts menu in Settings, with the readings that have an alarm and what appears](../images/settings-alerts.png)
 
 - **What pops up:** the readings with their alarm on. Choose them and their numbers in the **Alarms and alerts** menu. The bell beside a reading in the menu of its overlay does the same. The round arrow puts back the usual number, and the switch turns its Warning off or on.
-- **How it looks:** each reading can alert **As in layout** (the start), as a tile of size **S**, **M** or **L** in any design, as a short **Bar** strip, or as **Text**. **Use for all readings** copies one look and its size to the others, and the preview shows them together. The looks are the same in every layout. With **Show** set to **Everything** they are not used.
+- **How it looks:** each reading can alert **As in overlay** (the start), as a tile of size **S**, **M** or **L** in any design, as a short **Bar** strip, or as **Text**. **Use for all readings** copies one look and its size to the others, and the preview shows them together. The looks are the same in every overlay. With **Show** set to **Everything** they are not used.
 - **Find a reading:** click it in the preview. Its line comes to the top of the list, with its look open.
 - **How large it is:** the preview shows the alerts at their real size. Mouse over a reading in it and drag its corner, or use the **Size** slider under its look. The tiles in your overlays do not change. An alert you never resized is as large as your overlay, and the round arrow beside the slider puts that back. Alerts that do not fit on the screen together shrink until they do.
 - **Where:** alerts appear at the top left of the screen, in the order they went off. **Where** moves them to the top center, the top right or a spot of your own.
@@ -348,14 +348,14 @@ It does not count while your cursor is on the overlay, and starts 3 seconds afte
 Pick **Glass chime**, **Wooden tap** or **Soft pulse** beside **Alarm sound** in the **Alarms and alerts** menu. It is off until you do. The button beside it plays the Warning sound and then the Critical one.
 
 - It repeats until the reading is back to normal, with one sound for Warning and another for Critical. With **Timing** set to **Don't repeat**, Warning stops when the pulsating does.
-- It follows the alerts you have: the readings with their alarm on, or in alert mode the ones it watches.
+- It follows the alerts you have: the readings with their alarm on, or with on-screen alerts on, the ones that pop up.
 - While you have hidden the overlay it is silent. With several overlays, a hidden one is.
 - **Repeat** opens two sliders that set how often each of them repeats, from 1 to 10 seconds (2 at the start). Let go of one to hear its sound twice, that far apart; the timeline below shows both. The round arrow puts back the usual times.
 - **Volume** changes only this sound. Try it with a game running.
 
 ## Updates and settings file
 
-- **Updates:** a few seconds after it starts, the app asks GitHub once whether there is a newer version. If there is, it shows **Download update?** at the bottom right of the screen, and **Yes** opens the download page. Turn this off with **Don't tell me again**, or with **Tell me about updates when the app starts** on the **About** page. *Check for updates* there also shows what is new.
+- **Updates:** a few seconds after it starts, the app asks GitHub once whether there is a newer version. If there is, it shows **Download update?** at the bottom right of the screen, and **Download** opens the download page. Turn this off with **Don't tell me again**, or with **Tell me about updates when the app starts** on the **About** page. *Check for updates* there also shows what is new.
 - **Export and import:** **Export…** under **Your settings** on the **About** page saves all overlays and settings to one file. **Import…** replaces yours with those in such a file: it asks first, keeps a copy of your settings next to the settings file (`settings.before-import-….json`), and restarts KelVolt. A damaged file, or one from a newer version, changes nothing.
 - **Settings file:** everything is saved in `%APPDATA%\wv2-overlay\settings.json`. Delete that file to reset everything.
-- **Coming from an older version?** A single Custom layout becomes "Custom 1". Basic, Power or All becomes a layout of your own with that name, if you were using it.
+- **Coming from an older version?** A single Custom layout becomes "Custom 1". Basic, Power or All becomes an overlay of your own with that name, if you were using it.
