@@ -37,56 +37,67 @@
         <!-- never wider than the header: in a narrow layout the buttons shrink rather than fall off the edge -->
         <Viewbox x:Name="HeaderButtons" DockPanel.Dock="Right" StretchDirection="DownOnly" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding Scale, ElementName=Row, Converter={StaticResource Pad}, ConverterParameter='2,0,0,0'}">
-            <!-- where the pins come from: glowing green while something is connected, red with words when not -->
-            <Grid x:Name="Dot" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}"
-                     Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=9}"
-                     Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=9}">
-                <Ellipse x:Name="DotGlow" Margin="-6">
-                    <Ellipse.Fill>
-                        <RadialGradientBrush>
-                            <GradientStop Color="#B02ECC71" Offset="0.3"/>
-                            <GradientStop Color="#002ECC71" Offset="1"/>
-                        </RadialGradientBrush>
-                    </Ellipse.Fill>
+            <StackPanel Orientation="Horizontal">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StatusShown}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <!-- where the pins come from: glowing green while something is connected, red with words when not -->
+                <Grid x:Name="Dot" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}"
+                         Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=9}"
+                         Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=9}">
+                    <Ellipse x:Name="DotGlow" Margin="-6">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#B02ECC71" Offset="0.3"/>
+                                <GradientStop Color="#002ECC71" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding StatusOk}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <Ellipse>
                     <Ellipse.Style>
                         <Style TargetType="Ellipse">
-                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Setter Property="Fill" Value="#E5483B"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding StatusOk}" Value="True">
-                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Setter Property="Fill" Value="#2ECC71"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Ellipse.Style>
-                </Ellipse>
-                <Ellipse>
-                <Ellipse.Style>
-                    <Style TargetType="Ellipse">
-                        <Setter Property="Fill" Value="#E5483B"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding StatusOk}" Value="True">
-                                <Setter Property="Fill" Value="#2ECC71"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Ellipse.Style>
-                </Ellipse>
-            </Grid>
-            <TextBlock x:Name="StatusLabel" Foreground="#9FB0C3" TextWrapping="NoWrap" VerticalAlignment="Center"
-                       FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=12}">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Text" Value="{Binding StatusText}"/>
-                        <Setter Property="Margin" Value="0,0,6,0"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding StatusOk}" Value="True">
-                                <Setter Property="Text" Value=""/>
-                                <Setter Property="Margin" Value="0"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
+                    </Ellipse>
+                </Grid>
+                <TextBlock x:Name="StatusLabel" Foreground="#9FB0C3" TextWrapping="NoWrap" VerticalAlignment="Center"
+                           FontSize="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=12}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding StatusText}"/>
+                            <Setter Property="Margin" Value="0,0,6,0"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding StatusOk}" Value="True">
+                                    <Setter Property="Text" Value=""/>
+                                    <Setter Property="Margin" Value="0"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
             <ui:IconButton x:Name="EditIcon" AutomationProperties.Name="Settings" VerticalAlignment="Center" Cursor="Hand" Style="{StaticResource BarButton}"
                     Width="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=46}"
                     Height="{Binding Scale, ElementName=Row, Converter={StaticResource Px}, ConverterParameter=30}"

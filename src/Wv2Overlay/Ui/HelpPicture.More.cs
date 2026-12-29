@@ -86,7 +86,7 @@ namespace Wv2Overlay.Ui
             {
                 var (card, first) = Starts();
                 Zoom(card, first, 1.1, 0.5);
-                return "Choose a layout, or 'Empty'";
+                return "Choose an overlay, or 'Empty'";
             }
             if (frame == 2)
             {
@@ -94,7 +94,7 @@ namespace Wv2Overlay.Ui
                 Zoom(Sheet(Title("Your overlays", "CardTitle"), box, new TextBlock { Text = "Press Enter to create it, Esc to cancel.", FontSize = 12 }.Ink("Secondary")), box, 1.4, 0.5);
                 return "For an empty one, type a name";
             }
-            var save = new Button { Content = "Save and deploy", HorizontalAlignment = HorizontalAlignment.Left };
+            var save = new Button { Content = "Save and show", HorizontalAlignment = HorizontalAlignment.Left };
             save.SetResourceReference(StyleProperty, "PrimaryButton");
             Zoom(Sheet(Title("Overlays"), save), save, 1.5);
             Move(_panel, Beside, Top);
@@ -130,7 +130,7 @@ namespace Wv2Overlay.Ui
                 Zoom(YourOverlays(3, new[] { everyday }, Tile("Everyday stuff", chosen: true), Tile("Raid")), everyday, 1.4, 0.5);
                 return "The house: for when no game is on";
             }
-            var save = Press("Save and deploy");
+            var save = Press("Save and show");
             save.SetResourceReference(StyleProperty, "PrimaryButton");
             Zoom(Sheet(Title("Overlays"), save), save, 1.5);
             Move(_panel, Beside, Top);

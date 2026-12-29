@@ -1380,7 +1380,7 @@ namespace Wv2Overlay.Ui
         private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShownByAll, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1,
             _vm.Custom.PieceCount < 2 ? null : Enumerable.Range(0, _vm.Custom.PieceCount).Select(p => new OverlayState(_vm.Custom.IsHidden(p), _vm.Custom.CanHide(p), _vm.Custom.FormatOf(p).ShowAs, _vm.Custom.FormatOf(p).Shape)).ToList(),
-            HeldBySettings: _editor != null && _vm.KeepShown, CanAdd: _vm.Custom.CanAddPiece, Shape: _vm.Custom.ShapeOfAll);
+            HeldBySettings: _editor != null && _vm.KeepShown, CanAdd: _vm.Custom.CanAddPiece, Shape: _vm.Custom.ShapeOfAll, StatusShown: _vm.StatusShown);
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
         private bool WaitsForAnswer()
@@ -1532,8 +1532,8 @@ namespace Wv2Overlay.Ui
         private static QuestionWindow RemoveQuestion(int number, IReadOnlyList<string> readings)
         {
             string names = readings.Count < 2 ? string.Concat(readings) : string.Join(", ", readings.Take(readings.Count - 1)) + " and " + readings[^1];
-            string leave = readings.Count == 1 ? $"Its reading leaves this layout: {names}." : $"Its {readings.Count} readings leave this layout: {names}.";
-            return new QuestionWindow("Remove overlay", $"Remove Overlay {number}?", leave + " Your other layouts stay as they are.", "Yes", no: null, danger: true);
+            string leave = readings.Count == 1 ? $"{names} leaves this overlay." : $"{names} leave this overlay.";
+            return new QuestionWindow("Remove overlay", $"Remove Overlay {number}?", leave, "Remove", no: null, danger: true);
         }
 
         private void ChangeLayout(Action change)

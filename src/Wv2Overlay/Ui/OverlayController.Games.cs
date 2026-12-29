@@ -51,7 +51,7 @@ namespace Wv2Overlay.Ui
             if (_window.IsDragging || _window.Pieces.IsDragging || _window.Pieces.Question != null || _window.Pieces.Undo != null || _lesson != null) return;
             if (!_vm.Custom.AnyGame && !_session.Tied) return;
 
-            var layouts = _vm.Custom.Library;
+            var layouts = Watched();
             var open = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var layout in layouts)
                 if (layout.Game is { } game && _programs.IsRunning(game.Exe, game.Folder)) open.Add(game.Key);
@@ -70,6 +70,19 @@ namespace Wv2Overlay.Ui
             }
             if (_gameHidden) { _hintTimer?.Stop(); _hint?.Say(null, default); }
             ApplyVisibility();
+        }
+
+        /// <summary>
+        /// The saved layouts as their games are watched for. A folder that is gone says nothing, so a game that moved, updated into a new folder or came
+        /// from another PC goes by its file name. Not where that name is tied in several folders: those are different games.
+        /// </summary>
+        private IReadOnlyList<NamedCustomLayout> Watched()
+        {
+            var layouts = _vm.Custom.Library;
+            var several = layouts.Where(l => l.Game?.Folder != null).GroupBy(l => l.Game!.Exe, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Select(l => l.Game!.Folder!).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return layouts.Select(l => l.Game is { Folder: { } folder } game && !several.Contains(game.Exe) && _programs?.FolderGone(folder) == true
+                ? l with { Game = game with { Folder = null } } : l).ToArray();
         }
 
         /// <summary>The key of the tied game whose program is in front.</summary>
@@ -111,7 +124,7 @@ namespace Wv2Overlay.Ui
         internal void NextOverlay()
         {
             if (_question != null || Withheld) return;
-            var layouts = _vm.Custom.Library;
+            var layouts = Watched();
             var pool = Enumerable.Range(0, layouts.Count).ToList();
             if (!_nextCyclesAll)
             {

@@ -390,7 +390,7 @@ namespace Wv2Overlay.Ui
                 var (card, first) = Starts();
                 Zoom(card, first, 1.1, 0.5);
                 Then();
-                return "Pick a layout";
+                return "Pick an overlay";
             }
             PaintLocked();
             PointAtIcon(2);

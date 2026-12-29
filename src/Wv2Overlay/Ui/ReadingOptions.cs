@@ -218,7 +218,7 @@ namespace Wv2Overlay.Ui
             AutomationProperties.SetName(on, name);
             on.Click += (_, __) => _editor.SetLevelOn(level, on.IsChecked == true);
 
-            var number = new TextBox { Width = 64, MaxLength = 8, ToolTip = "Type a number. It is the same in every layout", VerticalAlignment = VerticalAlignment.Center };
+            var number = new TextBox { Width = 64, MaxLength = 8, ToolTip = "Type a number. It is the same in every overlay", VerticalAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(number, name + " value");
             number.KeyDown += (_, e) => { if (e.Key == Key.Enter) { CommitLimit(level); e.Handled = true; } };
             number.LostKeyboardFocus += (_, __) => CommitLimit(level);   // also when another window is clicked

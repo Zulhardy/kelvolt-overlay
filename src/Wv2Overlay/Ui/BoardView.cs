@@ -86,7 +86,7 @@ namespace Wv2Overlay.Ui
         {
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
             words.Children.Add(new TextBlock { Text = "+", FontSize = 38, HorizontalAlignment = HorizontalAlignment.Center }.Ink("Accent"));
-            if (first) words.Children.Add(new TextBlock { Text = "Add reading", FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
+            words.Children.Add(new TextBlock { Text = first ? "Add reading" : "Add one more", FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
             return words;
         }
 

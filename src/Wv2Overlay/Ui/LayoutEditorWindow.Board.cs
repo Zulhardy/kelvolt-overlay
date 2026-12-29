@@ -56,7 +56,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Confirms emptying the board; replaceable for tests.</summary>
         public Func<bool> AskReset { get; set; } = null!;
 
-        /// <summary>Save and deploy was pressed; the layout is saved by now.</summary>
+        /// <summary>Save and show was pressed; the layout is saved by now.</summary>
         public event Action? DeployWanted;
 
         /// <summary>+ Create was pressed, and unsaved changes are dealt with. Without a listener a new layout is made straight away.</summary>
@@ -111,6 +111,7 @@ namespace Wv2Overlay.Ui
         private void SyncBoard()
         {
             Board.Sync();
+            BoardTitle.Text = $"On screen in \u201C{_vm.ActiveName}\u201D";
             bool empty = Board.IsEmpty;
             DeployButton.IsEnabled = !empty;
             ResetBoardButton.IsEnabled = !empty;
@@ -194,6 +195,7 @@ namespace Wv2Overlay.Ui
 
         private void OnLayoutLoaded(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(CustomLayoutViewModel.AtSide)) MarkAtSide();      // answered by the question beside an overlay
             if (e.PropertyName == nameof(CustomLayoutViewModel.ActiveIndex) && _vm.ActiveIndex + _vm.ActiveName != _columnLayout) Column?.Close();
         }
 

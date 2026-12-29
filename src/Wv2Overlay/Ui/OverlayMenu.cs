@@ -12,7 +12,7 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
     public sealed record MenuState(bool Visible, bool Locked, IReadOnlyList<string> CustomNames, int ActiveCustom,
-        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs? ShowAs = Settings.ShowAs.Tiles, bool CanCombine = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false, bool CanAdd = true, LayoutShape? Shape = LayoutShape.Grid);
+        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs? ShowAs = Settings.ShowAs.Tiles, bool CanCombine = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false, bool CanAdd = true, LayoutShape? Shape = LayoutShape.Grid, bool StatusShown = true);
 
     /// <summary>One of several overlays in the menu. The last one on the screen can be neither hidden nor removed.</summary>
     public sealed record OverlayState(bool Hidden, bool CanHide, ShowAs ShowAs = ShowAs.Tiles, LayoutShape Shape = LayoutShape.Grid);
@@ -108,7 +108,9 @@ namespace Wv2Overlay.Ui
             var status = new MenuLine("status") { IsHitTestVisible = false, Focusable = false };      // it only tells
             _updates.Add(s => { status.Text = s.StatusText; status.Dot = s.StatusOk; });
             Menu.Items.Add(status);
-            Menu.Items.Add(Line());
+            var statusLine = Line();
+            Menu.Items.Add(statusLine);
+            _updates.Add(s => { Show(statusLine, s.StatusShown); status.Visibility = statusLine.Visibility; });
 
             var layouts = new MenuLine("layout", "Your overlays");
             _updates.Add(s => UpdateLayouts(layouts, s));

@@ -38,11 +38,11 @@ namespace Wv2Overlay.Ui
             _overlay = overlay;
             AskSave = question =>
             {
-                var window = new QuestionWindow("Save layout", question, _saveNote);
+                var window = new QuestionWindow("Save overlay", question, _saveNote, "Save", "Don\u2019t save");
                 if (_mayRemember) window.OfferToRemember(() => { _options!.AskToSave = false; SyncOptions(); });
                 return Ask(window);
             };
-            AskDelete = question => Ask(new QuestionWindow("Delete layout", question, "This can\u2019t be undone.", "Delete", no: null, danger: true)) == true;
+            AskDelete = question => Ask(new QuestionWindow("Delete overlay", question, "This can\u2019t be undone.", "Delete", no: null, danger: true)) == true;
             AskLock = () =>
             {
                 var prompt = new LockPromptWindow { Owner = this };
@@ -294,6 +294,7 @@ namespace Wv2Overlay.Ui
                 "Tips and questions" => new[] { (FrameworkElement)TipMove.Parent },
                 "Which cards work?" or "GPU tool" or "Undo FPS setup" => new FrameworkElement[] { Sources },
                 "When I click Done" => new[] { Line(DoneAsks) },
+                "At a side of the screen" => new[] { Line(AtSideAsk) },
                 "Second click on X within" => new[] { Line(CloseWaitSlider) },
                 "Hotkeys" => new FrameworkElement[] { Hotkeys },
                 "The shortcut cycles through" => new FrameworkElement[] { Hotkeys.NextThrough, Hotkeys },
@@ -365,6 +366,7 @@ namespace Wv2Overlay.Ui
                 Choose(button, int.Parse((string)button.Tag) == (int)o.LockWhenDone);
             (TipMove.IsChecked, TipRemove.IsChecked, TipReset.IsChecked, TipCombine.IsChecked, TipName.IsChecked) = (o.TeachMove, o.AskRemove, o.AskReset, o.AskCombine, o.NameScreen);
             TipSave.IsChecked = o.AskToSave;
+            MarkAtSide();
             SyncOpacities();
             Hotkeys.Sync();
             PageAbout.Sync();
@@ -394,7 +396,7 @@ namespace Wv2Overlay.Ui
             var (words, any) = GlobalNote(p => _vm.OwnOpacityOf(p) != null);
             PanelReset.IsEnabled = any;
             PanelReset.Visibility = _vm.PieceCount > 1 ? Visibility.Visible : Visibility.Collapsed;
-            PanelNote.Text = _vm.PieceCount > 1 ? words : "Global, for every layout";
+            PanelNote.Text = _vm.PieceCount > 1 ? words : "Global, for every overlay";
 
             var tiles = _vm.Tiles.Where(t => t.Opacity != null).ToList();
             BoxReset.IsEnabled = tiles.Count > 0;
@@ -445,6 +447,17 @@ namespace Wv2Overlay.Ui
             _options.OverlayName = OverlayNameBox.Text;
             SyncOptions();
             OverlayNameBox.Text = _options.OverlayName;   // the cleaned name, or the PC name again
+        }
+
+        private void OnAtSide(object sender, RoutedEventArgs e)
+        {
+            _vm.AtSide = Enum.Parse<Settings.SideColumn>((string)((Button)sender).Tag);
+            MarkAtSide();
+        }
+
+        private void MarkAtSide()
+        {
+            foreach (var button in new[] { AtSideAsk, AtSideColumn, AtSideStay }) Choose(button, (string)button.Tag == _vm.AtSide.ToString());
         }
 
         private void OnLockWhenDone(object sender, RoutedEventArgs e)
@@ -902,8 +915,8 @@ namespace Wv2Overlay.Ui
             if (!leaving && _options is { AskToSave: false }) { _vm.Save(); return true; }
             _mayRemember = !leaving && _options != null;
             string name = $"\u201C{_vm.ActiveName}\u201D";
-            string question = leaving ? "Do you want to save your layout?" : $"Save your changes to {name} first?";
-            _saveNote = leaving ? $"{name} has unsaved changes. No throws them away. Cancel goes back, and nothing closes." : "No throws them away. Cancel stays on this layout.";
+            string question = $"Save your changes to {name}?";
+            _saveNote = leaving ? "Don\u2019t save throws them away. Cancel goes back, and nothing closes." : "Don\u2019t save throws them away. Cancel stays on this overlay.";
             bool? save = Answer(() =>
             {
                 var answer = AskSave(question);
@@ -998,7 +1011,7 @@ namespace Wv2Overlay.Ui
 
         private void OnDelete(object sender, RoutedEventArgs e)
         {
-            if (Answer(() => AskDelete($"Delete the layout \u201C{_vm.ActiveName}\u201D?")))
+            if (Answer(() => AskDelete($"Delete the overlay \u201C{_vm.ActiveName}\u201D?")))
                 _vm.DeleteActive();
         }
 

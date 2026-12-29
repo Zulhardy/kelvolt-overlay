@@ -9,12 +9,13 @@ namespace Wv2Overlay.Ui
     {
         private readonly Action _yes;
 
-        public OverlayQuestionWindow(string title, string question, string note, Action yes)
+        public OverlayQuestionWindow(string title, string question, string note, Action yes, string yesText, string noText)
         {
             _yes = yes;
             InitializeComponent();
             MenuTheme.AttachWindow(this);
             (Title, QuestionText.Text, Note.Text) = (title, question, note);
+            (YesButton.Content, NoButton.Content) = (yesText, noText);
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         }
 

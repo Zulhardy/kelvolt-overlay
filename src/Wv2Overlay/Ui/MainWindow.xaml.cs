@@ -67,7 +67,7 @@ namespace Wv2Overlay.Ui
             viewModel.Custom.StartPlaced += PlaceStart;
             viewModel.Custom.StartUndone += home => { if (!_inPieces) PutWhole(new Point(home.Left, home.Top), home.Scale); };
             IsVisibleChanged += (_, __) => viewModel.IsOverlayVisible = IsVisible;
-            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.StatusOk)) foreach (var w in Pieces.Windows) w.ShowLostDot(); };
+            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(OverlayViewModel.StatusOk) or nameof(OverlayViewModel.StatusShown)) foreach (var w in Pieces.Windows) w.ShowLostDot(); };
             UpdateScale();
         }
 
@@ -338,7 +338,7 @@ namespace Wv2Overlay.Ui
         private bool _titleAway;
 
         internal void ShowLostDot() =>
-            LostDot.Visibility = !Pieces.TitleShown && Pieces.Lead == this && !((OverlayViewModel)DataContext).StatusOk ? Visibility.Visible : Visibility.Collapsed;
+            LostDot.Visibility = !Pieces.TitleShown && Pieces.Lead == this && DataContext is OverlayViewModel { StatusOk: false, StatusShown: true } ? Visibility.Visible : Visibility.Collapsed;
 
         /// <summary>Screen rectangles (device pixels, slightly padded) of the header icons; used to make a locked overlay clickable only there.</summary>
         public IReadOnlyList<Rect> HotspotsOnScreen()

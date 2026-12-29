@@ -15,7 +15,7 @@
     <DockPanel x:Name="Body">
         <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Edge}" BorderThickness="0,1,0,0" Padding="18,10">
             <DockPanel LastChildFill="False">
-                <Button x:Name="DeployButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Save and deploy" Padding="22,5"
+                <Button x:Name="DeployButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Save and show" Padding="22,5"
                         Style="{StaticResource PrimaryButton}" Click="OnDeploy" ToolTip="Save, and put it on your screen"/>
                 <ui:ResetButton x:Name="ResetBoardButton" x:FieldModifier="public" Words="Reset" Click="OnResetBoard" Margin="0,0,14,0" ToolTip="Empty all four squares"/>
                 <Button x:Name="DoneButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Done" Padding="22,5"
@@ -24,7 +24,7 @@
                     <TextBlock Text="&#x25CF;" Foreground="{DynamicResource Warning}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"/>
                     <TextBlock x:Name="UnsavedText" x:FieldModifier="public" FontSize="12" VerticalAlignment="Center"/>
                     <Button x:Name="UndoButton" x:FieldModifier="public" Content="Undo" Click="OnUndo" Margin="14,0,6,0" ToolTip="Undo the changes since you last saved"/>
-                    <Button x:Name="SaveButton" x:FieldModifier="public" Content="Save" Click="OnSave" ToolTip="Save this layout and keep editing"/>
+                    <Button x:Name="SaveButton" x:FieldModifier="public" Content="Save" Click="OnSave" ToolTip="Save this overlay and keep editing"/>
                 </StackPanel>
                 <TextBlock x:Name="SavedNote" x:FieldModifier="public" Text="&#x2713; Saved" FontSize="12" Foreground="{DynamicResource Good}" VerticalAlignment="Center" Visibility="Collapsed"
                            AutomationProperties.LiveSetting="Polite"/>
@@ -116,7 +116,7 @@
                                     <Button x:Name="RenameOk" DockPanel.Dock="Right" Content="OK" Click="OnNameCommit" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                     <TextBlock DockPanel.Dock="Left" Text="New name" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     <TextBox x:Name="NameBox" MaxLength="24" LostFocus="OnNameCommit" KeyDown="OnNameKey" VerticalAlignment="Center"
-                                             AutomationProperties.Name="Layout name"/>
+                                             AutomationProperties.Name="Overlay name"/>
                                 </DockPanel>
                             </Grid>
                             <StackPanel x:Name="Picker" x:FieldModifier="public" Margin="9,2,9,6" Visibility="Collapsed">
@@ -174,6 +174,7 @@
                         </StackPanel>
                     </Border>
                     <ui:GameChoiceView x:Name="GameChoice" x:FieldModifier="public" Visibility="Collapsed" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="BoardTitle" x:FieldModifier="public" Style="{StaticResource CardTitle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                     <ui:BoardView x:Name="Board" x:FieldModifier="public">
                         <Border x:Name="CompactLine" x:FieldModifier="public" Style="{StaticResource CardBox}">
                             <ui:SettingLine Icon="{x:Static ui:IconArt.Size}">
@@ -194,7 +195,7 @@
 
                 <StackPanel x:Name="PageAppearance" x:FieldModifier="public" Visibility="Collapsed">
                     <TextBlock Text="Appearance" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="Global settings: for every layout, saved straight away." Style="{StaticResource PageNote}"/>
+                    <TextBlock Text="Global settings: for every overlay, saved straight away." Style="{StaticResource PageNote}"/>
                     <TextBlock Text="Menus" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
                         <ui:SettingLine Icon="{x:Static ui:IconArt.Sun}">
@@ -339,7 +340,7 @@
                                     <ui:SwitchBox x:Name="PcNameBox" x:FieldModifier="public" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="OnPcName" Margin="10,0,0,0"
                                                   VerticalAlignment="Center" ToolTip="Shows the name in the title bar" AutomationProperties.Name="Show overlay name"/>
                                     <TextBox x:Name="OverlayNameBox" x:FieldModifier="public" DockPanel.Dock="Right" Width="200" MaxLength="32" LostFocus="OnOverlayName" KeyDown="OnOverlayNameKey"
-                                             AutomationProperties.Name="Overlay name" ToolTip="Shown in the title bar (Enter to apply). Clear it to use your layout's name, or the PC name for a preset."/>
+                                             AutomationProperties.Name="Overlay name" ToolTip="Shown in the title bar (Enter to apply). Clear it to use your overlay's name, or the PC name for a preset."/>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="Overlay name"/>
                                         <ui:InfoTip Of="{Binding ElementName=OverlayNameBox}"/>
@@ -699,12 +700,29 @@
                     </Border>
                     <TextBlock Text="Position and size" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">
-                        <ui:SettingLine Icon="{x:Static ui:IconArt.Size}">
-                            <DockPanel>
-                                <ui:ResetButton x:Name="ResetPositionButton" x:FieldModifier="public" DockPanel.Dock="Right" Words="Reset position and size" Click="OnResetPosition"/>
-                                <TextBlock Text="Overlay in the wrong place or too big?" VerticalAlignment="Center"/>
-                            </DockPanel>
-                        </ui:SettingLine>
+                        <StackPanel>
+                            <ui:SettingLine Icon="{x:Static ui:IconArt.Size}">
+                                <DockPanel>
+                                    <ui:ResetButton x:Name="ResetPositionButton" x:FieldModifier="public" DockPanel.Dock="Right" Words="Reset position and size" Click="OnResetPosition"/>
+                                    <TextBlock Text="Overlay in the wrong place or too big?" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </ui:SettingLine>
+                            <ui:SettingLine Icon="{x:Static ui:IconArt.Layout}">
+                                <DockPanel>
+                                    <ui:GlidingTrack DockPanel.Dock="Right" Style="{StaticResource Segments}" VerticalAlignment="Center">
+                                        <UniformGrid Columns="3" Width="246">
+                                            <Button x:Name="AtSideAsk" x:FieldModifier="public" Content="Ask" Tag="Ask" Click="OnAtSide"/>
+                                            <Button x:Name="AtSideColumn" x:FieldModifier="public" Content="Column" Tag="Column" Click="OnAtSide"/>
+                                            <Button x:Name="AtSideStay" x:FieldModifier="public" Content="Stay" Tag="Stay" Click="OnAtSide"/>
+                                        </UniformGrid>
+                                    </ui:GlidingTrack>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <TextBlock Text="At a side of the screen" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Whether tiles become a column there" FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </ui:SettingLine>
+                        </StackPanel>
                     </Border>
                     <TextBlock Text="Where readings come from" Style="{StaticResource CardTitle}"/>
                     <Border Style="{StaticResource CardBox}">

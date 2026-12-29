@@ -277,7 +277,7 @@ namespace Wv2Overlay.Ui
         internal void AskToCombine(MainWindow moved, MainWindow onto, Point pointer)
         {
             var before = moved.BeforeDrag ?? _custom.ToSettings();      // undone, the moved one is not left on the other
-            string order = OrderShows(onto) ? $"Yes puts the tiles you dropped {(GoesFirst(moved, onto) ? "before" : "after")} the others. " : "";
+            string order = OrderShows(onto) ? $"The tiles you dropped go {(GoesFirst(moved, onto) ? "before" : "after")} the others. " : "";
             string format = moved.Format == onto.Format ? "" : "They take the format of the overlay you dropped them on. ";
             void Join()
             {
@@ -287,7 +287,7 @@ namespace Wv2Overlay.Ui
                 OfferUndo(before, pointer);
             }
             if (!_custom.AskCombine) { Join(); return; }      // the box with Undo that follows is the way back
-            var question = new OverlayQuestionWindow("Combine overlays", "Do you want to combine both overlays?", order + format + "No leaves them separate.", Join);
+            var question = new OverlayQuestionWindow("Combine overlays", "Do you want to combine both overlays?", (order + format).TrimEnd(), Join, "Combine", "Keep separate");
             question.OfferToRemember(yes => { if (yes) _custom.AskCombine = false; });
             Ask(question, new[] { onto.Bounds, moved.Bounds }, pointer);
         }
@@ -296,7 +296,7 @@ namespace Wv2Overlay.Ui
         internal void AskForColumn(MainWindow moved, Point pointer)
         {
             var question = new OverlayQuestionWindow("Switch to Column", "Switch to Column?",
-                "Yes puts the tiles below each other. Move the overlay away from the side and they are as before. No leaves them.", () => MakeColumn(moved));
+                "The tiles go below each other. Move the overlay away from the side and they are as before.", () => MakeColumn(moved), "Switch", "Don\u2019t switch");
             question.OfferToRemember(yes => _custom.AtSide = yes ? SideColumn.Column : SideColumn.Stay);
             Ask(question, new[] { moved.Bounds }, pointer);
         }

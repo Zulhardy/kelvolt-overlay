@@ -153,6 +153,8 @@ namespace Wv2Overlay.Ui
             Custom.Changed += UpdateWantsFps;
             Custom.Tiles.CollectionChanged += (_, _) => UpdateWantsFps();   // switching to another saved layout reloads the boxes without a Changed
             Custom.Changed += UpdateAlerts;
+            Custom.Changed += UpdateStatusShown;
+            Custom.Tiles.CollectionChanged += (_, _) => UpdateStatusShown();
             Custom.Tiles.CollectionChanged += (_, _) => UpdateAlerts();
             Render();
             Restyle();
@@ -942,6 +944,14 @@ namespace Wv2Overlay.Ui
         public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
         public bool StatusOk { get => _statusOk; private set => Set(ref _statusOk, value); }
 
+        /// <summary>Whether the pin status is worth showing: a PC without pin sensors gets no red warning unless an overlay has a reading only they can feed.</summary>
+        public bool StatusShown { get => _statusShown; private set => Set(ref _statusShown, value); }
+        private bool _statusShown;
+
+        private static readonly string[] PinOnly = { "pins", "pinImbalance", "pinMax", "checks", "external1", "external2", "onboardIn", "onboardOut" };
+
+        private void UpdateStatusShown() => StatusShown = StatusOk || StatusText != NoSource || PinOnly.Any(Custom.IsEnabled);
+
         public int Decimals
         {
             get => _decimals;
@@ -1309,6 +1319,7 @@ namespace Wv2Overlay.Ui
                 PinsFrom.WireView => (WireViewModel ?? "WireView") + " connected",
                 _ => _state is LinkState.Unsupported or LinkState.LockDenied ? WireViewProblem : NoSource,
             };
+            UpdateStatusShown();
             if (PinFrame is { } frame)
             {
                 for (int i = 0; i < Tiles.Count; i++)

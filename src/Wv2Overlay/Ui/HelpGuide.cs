@@ -52,8 +52,8 @@ namespace Wv2Overlay.Ui
             {
                 new HelpTopic("Set up the overlay for the first time", new[]
                 {
-                    "At the first start, click **Create overlay**, name it and switch on the readings you want. **Load overlay** has ready-made layouts.",
-                    "Click **Save and deploy**, then drag the overlay to where you want it. Drag an edge or corner to resize it.",
+                    "At the first start, click **Create overlay**, name it and switch on the readings you want. **Load overlay** has ready-made ones.",
+                    "Click **Save and show**, then drag the overlay to where you want it. Drag an edge or corner to resize it.",
                     "Lock it before you play: click the padlock {i:padlock}, or press {lock}.",
                 }, Scene: HelpScene.Start, Words: "begin preset move startup sign in", Must: "In your game, choose **Borderless** or **Windowed fullscreen**. The overlay can't show over exclusive fullscreen.", Points: new HelpPoint[]
                 {
@@ -63,9 +63,9 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Create a new overlay", new[]
                 {
                     "Open the **Overlays** menu and click **+ Create overlay**.",
-                    "Click a ready-made layout, or **Empty** to choose your own readings.",
+                    "Click a ready-made overlay, or **Empty** to choose your own readings.",
                     "For **Empty**, type a name and press Enter. If left empty, it defaults to “My overlay #1”, then #2 and so on. Pressing Esc cancels.",
-                    "Click **Save and deploy** to deploy the overlay. **Save** keeps it without deploying it, and **Undo** drops your changes.",
+                    "Click **Save and show** to put the overlay on screen. **Save** keeps it without showing it, and **Undo** drops your changes.",
                 }, Page: SettingsPage.Overlays, Scene: HelpScene.Preset, Words: "preset template gamer top left right screen border pins new begin add name save ready-made layout start", Points: new HelpPoint[]
                 {
                     new("Where does my new overlay go?",
@@ -171,7 +171,7 @@ namespace Wv2Overlay.Ui
                     new("Is there a quicker way to its menu?",
                         "While the menu of its overlay is open, just click the reading."),
                     new("Does a new name show everywhere?",
-                        "Names belong to the layout, and the bar shows only new names of the probes."),
+                        "Names belong to the overlay, and the bar shows only new names of the probes."),
                 }),
                 new HelpTopic("Colours and limits", new[]
                 {
@@ -183,15 +183,15 @@ namespace Wv2Overlay.Ui
                 {
                     new("Do I need to save?",
                         "No. Changes save right away."),
-                    new("Do limits apply to all my layouts?",
-                        "Yes, **Warning** and **Critical** values apply to every layout. **Tiles**, **Bar** and **Text line** each keep their own colours."),
+                    new("Do limits apply to all my overlays?",
+                        "Yes, **Warning** and **Critical** values apply to every overlay. **Tiles**, **Bar** and **Text line** each keep their own colours."),
                     new("Can I get the default colours back?",
                         "**Reset to default** brings back the original colours."),
                 }),
                 new HelpTopic("Adjust overlay opacity", new[]
                 {
                     "Open the **Appearance** menu.",
-                    "Drag **Background opacity** for the overlay's background, or **Tile opacity** for the tiles on it. These are global: for every layout, overlay and tile without its own.",
+                    "Drag **Background opacity** for the overlay's background, or **Tile opacity** for the tiles on it. These are global: for every overlay and tile without its own.",
                     "Switch on **Fade all tiles' text and bars** to fade everything.",
                 },
                     SettingsPage.Appearance, HelpScene.SeeThrough, Words: "opacity transparent global individual own", Points: new HelpPoint[]
@@ -235,7 +235,7 @@ namespace Wv2Overlay.Ui
                     new("It asks \"Switch to Column?\"",
                         "That happens when tiles are moved to the left or right edge of the screen. Move them away and they go back. **Do not ask again** keeps your answer."),
                     new("Can I change that answer later?",
-                        "Use **At a side of the screen** in the menu of the overlay."),
+                        "Use **At a side of the screen** under **Controls** in Settings.", "At a side of the screen", SettingsPage.Controls),
                 }),
                 new HelpTopic("Split into several overlays, or combine them", new[]
                 {
@@ -249,15 +249,15 @@ namespace Wv2Overlay.Ui
                     new("Is there a button for a new overlay?",
                         "Click **New overlay** at the top of the menu, or in the right-click menu, and switch on the readings you want."),
                     new("How many can I have?",
-                        "Up to four in one layout."),
+                        "Up to four at a time."),
                     new("How do I combine two?",
-                        "Drop one on the other by its **Move** {i:move} handle and click **Yes**. **Undo** in the box that follows separates them."),
+                        "Drop one on the other by its **Move** {i:move} handle and click **Combine**. **Undo** in the box that follows separates them."),
                 }),
                 new HelpTopic("Hide or remove an overlay", new[]
                 {
                     "Right-click the overlay and choose **Hide overlay 2**, or whichever number it has. It disappears and its position is saved.",
                     "To bring it back, right-click another overlay, or the KelVolt icon {i:app} in the system tray, and choose **Show overlay 2**.",
-                    "To take it out of the layout, right-click it and choose **Remove overlay 2**. Its readings go with it, so KelVolt asks first.",
+                    "To remove it, right-click it and choose **Remove overlay 2**. Its readings go with it, so KelVolt asks first.",
                 }, Scene: HelpScene.Hide, Words: "delete dismiss close show again bring back missing gone", Points: new HelpPoint[]
                 {
                     new("I removed one by mistake",
@@ -281,7 +281,7 @@ namespace Wv2Overlay.Ui
                     new("Will Delete ask me first?",
                         "Yes."),
                     new("Stop asking me to save",
-                        "When asked, tick **Do not ask again** and click **Yes**. **Tips and questions** in **Controls** brings the question back.", "Tips and questions", SettingsPage.Controls),
+                        "When asked, tick **Do not ask again** and click **Save**. **Tips and questions** in **Controls** brings the question back.", "Tips and questions", SettingsPage.Controls),
                     new("Why do some overlays show only a file name underneath?",
                         "That line is the overlay's game. When the overlay is already named after the game, only the file name shows."),
                 }),
@@ -294,7 +294,7 @@ namespace Wv2Overlay.Ui
                     "Click the overlay for your game, then **Game \u25BE**. Start your game first, and choose it in the list.",
                     "Under **With your games**, pick what happens. The small pictures show it.",
                     "To choose the overlay you see when no game is on, pick **Change overlay with the game**, click that overlay, then **Make everyday** (the house {i:house}).",
-                    "Click **Save and deploy**, or **Save** to keep your choice without showing the overlay.",
+                    "Click **Save and show**, or **Save** to keep your choice without showing the overlay.",
                 }, Page: SettingsPage.Overlays, Scene: HelpScene.Games, Words: "games per game automatic switch profile hide show only while playing alt tab desktop everyday wow save folder", Must: "Play in **Borderless** or **Windowed fullscreen**. Overlays can't show over exclusive fullscreen.", Points: new HelpPoint[]
                 {
                     new("My game isn't in the list",
@@ -312,7 +312,7 @@ namespace Wv2Overlay.Ui
                 {
                     "Open the **Overlays** menu, click an overlay and choose its game under **Game \u25BE**.",
                     "Click another overlay and choose the same game. The one the game opens keeps its yellow label with \u25B6; this one gets a grey label.",
-                    "To have the game open this one instead, click **Use in game** (the play button {i:play}). Then click **Save and deploy**.",
+                    "To have the game open this one instead, click **Use in game** (the play button {i:play}). Then click **Save and show**.",
                     "While you play, press {next} to go to the next one, or right-click the overlay and pick under **Your overlays**.",
                 }, Page: SettingsPage.Overlays, Scene: HelpScene.Share, Words: "games same game switch two multiple profile healer raid tray next hotkey shortcut", Points: new HelpPoint[]
                 {
@@ -338,7 +338,7 @@ namespace Wv2Overlay.Ui
                     new("Can I create an alert/alarm for another reading?",
                         "Use **Add a reading**.", "Readings with an alarm", SettingsPage.Alerts),
                     new("Can I change how an alert looks or how long it stays?",
-                        "**As in layout** beside a reading changes the look, and **Timing** changes the times.", "Timing", SettingsPage.Alerts),
+                        "**As in overlay** beside a reading changes the look, and **Timing** changes the times.", "Timing", SettingsPage.Alerts),
                     new("Why is the overlay not hiding?",
                         "It stays on screen while your cursor is on it."),
                 }),

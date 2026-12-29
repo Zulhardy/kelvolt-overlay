@@ -19,6 +19,8 @@ namespace Wv2Overlay.Games
         bool IsRunning(string exe, string? folder) => IsRunning(exe);
         /// <summary>The folder of the program in front; null where that cannot be told.</summary>
         string? FrontFolder() => null;
+        /// <summary>A game's saved folder is no longer on this PC.</summary>
+        bool FolderGone(string folder) => false;
         /// <summary>The program in front; KelVolt itself counts as whatever was there before. Null where that cannot be told.</summary>
         string? Front();
         /// <summary>The programs with a window, to choose a game from: without KelVolt and Windows' own.</summary>
@@ -60,6 +62,9 @@ namespace Wv2Overlay.Games
         }
 
         public string? FrontFolder() => _frontFolder;
+
+        /// <summary>A folder on the network is never looked up: an imported file must not make Windows sign in somewhere.</summary>
+        public bool FolderGone(string folder) => !folder.Replace('/', '\\').StartsWith(@"\\", StringComparison.Ordinal) && !Directory.Exists(folder);
 
         /// <summary>Only Windows is asked, as Task Manager does: the program itself is not opened for reading or writing.</summary>
         private static string? FolderOf(int pid)

@@ -25,14 +25,6 @@
             </TextBlock>
         </StackPanel>
 
-        <StackPanel x:Name="WelcomeStep" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="Let's create your first overlay!" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,28,0,0">
-                <Button x:Name="WelcomeSkip" Content="Skip" MinWidth="110" Padding="0,8" Margin="0,0,12,0" Click="OnSkip"/>
-                <Button x:Name="WelcomeNext" Content="Next" MinWidth="110" Padding="0,8" Style="{StaticResource PrimaryButton}" Click="OnWelcomeNext"/>
-            </StackPanel>
-        </StackPanel>
-
         <StackPanel x:Name="NameStep" VerticalAlignment="Center" HorizontalAlignment="Center" Width="360">
             <TextBlock Text="Name your overlay!" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center"/>
             <TextBox x:Name="Box" MaxLength="24" FontSize="18" Padding="10,8" Margin="0,22,0,0" KeyDown="OnNameKey" AutomationProperties.Name="Overlay name"/>
@@ -43,6 +35,7 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,24,0,0">
                 <Button x:Name="NameBack" Content="Back" MinWidth="110" Padding="0,8" Margin="0,0,12,0" Click="OnBack"/>
+                <Button x:Name="NameSkip" Content="Skip" MinWidth="110" Padding="0,8" Margin="0,0,12,0" Click="OnSkip"/>
                 <Button x:Name="NameNext" Content="Next" MinWidth="110" Padding="0,8" Style="{StaticResource PrimaryButton}" Click="OnNameNext"/>
             </StackPanel>
         </StackPanel>

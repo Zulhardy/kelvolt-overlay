@@ -6,7 +6,7 @@ using System.Windows.Threading;
 
 namespace Wv2Overlay.Ui
 {
-    public enum FirstRunStep { Splash, Home, Welcome, Name }
+    public enum FirstRunStep { Splash, Home, Name }
 
     /// <summary>The screens of a first start, over the whole KelVolt window. The name screen also comes by itself, for + Create.</summary>
     public partial class FirstRunView : UserControl
@@ -15,12 +15,13 @@ namespace Wv2Overlay.Ui
         private readonly DispatcherTimer _splash = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         private readonly bool _nameOnly;
 
-        /// <param name="nameOnly">Only the name screen; Back leaves it instead of going to the welcome.</param>
+        /// <param name="nameOnly">Only the name screen; Back leaves it instead of going home, and there is no Skip.</param>
         public FirstRunView(bool nameOnly = false)
         {
             InitializeComponent();
             _nameOnly = nameOnly;
             NoMoreLine.Visibility = NoMoreBox.Visibility = nameOnly ? Visibility.Visible : Visibility.Collapsed;
+            NameSkip.Visibility = nameOnly ? Visibility.Collapsed : Visibility.Visible;
             _splash.Tick += (_, __) => { if (Step == FirstRunStep.Splash) Go(FirstRunStep.Home); };
             PreviewMouseLeftButtonDown += (_, e) => { if (Step == FirstRunStep.Splash) { e.Handled = true; Go(FirstRunStep.Home); } };
             Unloaded += (_, __) => _splash.Stop();
@@ -42,7 +43,7 @@ namespace Wv2Overlay.Ui
         public event Action? LoadWanted;
         public event Action? Skipped;
 
-        /// <summary>Settings from another PC, in place of the welcome.</summary>
+        /// <summary>Settings from another PC, in place of a first overlay.</summary>
         public event Action? ImportWanted;
 
         /// <summary>Back on a name screen that came by itself.</summary>
@@ -52,7 +53,7 @@ namespace Wv2Overlay.Ui
         {
             Step = step;
             _splash.Stop();
-            foreach (var (of, screen) in new (FirstRunStep, FrameworkElement)[] { (FirstRunStep.Splash, SplashStep), (FirstRunStep.Home, HomeStep), (FirstRunStep.Welcome, WelcomeStep), (FirstRunStep.Name, NameStep) })
+            foreach (var (of, screen) in new (FirstRunStep, FrameworkElement)[] { (FirstRunStep.Splash, SplashStep), (FirstRunStep.Home, HomeStep), (FirstRunStep.Name, NameStep) })
             {
                 screen.Visibility = of == step ? Visibility.Visible : Visibility.Collapsed;
                 if (of == step) Motion.GrowOpen(screen);
@@ -61,16 +62,15 @@ namespace Wv2Overlay.Ui
             if (step == FirstRunStep.Name) Dispatcher.BeginInvoke(new Action(() => Box.Focus()), DispatcherPriority.Input);
         }
 
-        private void OnCreate(object sender, RoutedEventArgs e) => Go(FirstRunStep.Welcome);
+        private void OnCreate(object sender, RoutedEventArgs e) => Go(FirstRunStep.Name);
         private void OnLoad(object sender, RoutedEventArgs e) => LoadWanted?.Invoke();
         private void OnImport(object sender, RoutedEventArgs e) => ImportWanted?.Invoke();
         private void OnSkip(object sender, RoutedEventArgs e) => Skipped?.Invoke();
-        private void OnWelcomeNext(object sender, RoutedEventArgs e) => Go(FirstRunStep.Name);
 
         private void OnBack(object sender, RoutedEventArgs e)
         {
             if (_nameOnly) Cancelled?.Invoke();
-            else Go(FirstRunStep.Welcome);
+            else Go(FirstRunStep.Home);
         }
 
         private void OnNameNext(object sender, RoutedEventArgs e) => Named?.Invoke(Box.Text.Trim().Length == 0 ? Unnamed : Box.Text.Trim());

@@ -30,7 +30,7 @@ namespace Wv2Overlay.Ui
         public AlertWatchList()
         {
             Note = new TextBlock { Text = "No reading here has its alarm on, so the overlay stays visible.", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-            AddButton = new Button { Content = "Add a reading", HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "The other readings in this layout" };
+            AddButton = new Button { Content = "Add a reading", HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "The other readings in this overlay" };
             AddButton.Click += (_, __) => Choices.Visibility = Choices.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
             var last = new StackPanel();
             last.Children.Add(AddButton);

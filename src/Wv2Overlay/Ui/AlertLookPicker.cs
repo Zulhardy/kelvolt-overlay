@@ -14,7 +14,7 @@ namespace Wv2Overlay.Ui
     {
         private static readonly (AlertShape? Shape, string Text, string Tip)[] Shapes =
         {
-            (null, "As in layout", "The size and design it has in your layout"), (AlertShape.Small, "Small", "A small tile"), (AlertShape.Medium, "Medium", "A medium tile"),
+            (null, "As in overlay", "The size and design it has in your overlay"), (AlertShape.Small, "Small", "A small tile"), (AlertShape.Medium, "Medium", "A medium tile"),
             (AlertShape.Large, "Large", "A large tile"), (AlertShape.Bar, "Bar", "One short strip"), (AlertShape.Text, "Text", "A line of text"),
         };
 
@@ -25,7 +25,7 @@ namespace Wv2Overlay.Ui
         private readonly WrapPanel _pictures = new WrapPanel { Margin = new Thickness(0, 9, 0, 0) };
         private readonly TextBlock _unused = new TextBlock
         {
-            Text = "Not used while Show is set to Everything: then your whole layout appears.", FontSize = 12, TextWrapping = TextWrapping.Wrap,
+            Text = "Not used while Show is set to Everything: then your whole overlay appears.", FontSize = 12, TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 7, 0, 0),
         }.Ink("Warning");
         private string _drawn = "";
@@ -105,7 +105,7 @@ namespace Wv2Overlay.Ui
         /// <summary>A look in a few words, for the button on the reading's line.</summary>
         public static string Describe(AlertLook? look) => look?.Shape switch
         {
-            null => "As in layout", AlertShape.Bar => "Bar", AlertShape.Text => "Text", AlertShape.Large => "Large tile", AlertShape.Medium => "Medium tile", _ => "Small tile",
+            null => "As in overlay", AlertShape.Bar => "Bar", AlertShape.Text => "Text", AlertShape.Large => "Large tile", AlertShape.Medium => "Medium tile", _ => "Small tile",
         };
 
         private void Choose(AlertLook? look)
