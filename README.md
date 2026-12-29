@@ -46,7 +46,7 @@ If the overlay is locked, right-click the tray icon instead.
 ## New in 2.0.0
 
 - **Up to four overlays**, each with its own menu. Drag a tile away to make a new one.
-- **An overlay for each game.**
+- **An overlay for each game.** Tick your games in the list of installed ones.
 - **A new KelVolt window**, and menus like those of Windows 11, dark or light.
 - **A first start, guided lessons** and a new Help with moving pictures.
 - **Alarms you can see and hear**, and up to 20 designs per reading.

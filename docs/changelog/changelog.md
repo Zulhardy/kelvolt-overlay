@@ -12,7 +12,8 @@ Version 2.0.0. Settings from older versions still load; a copy of the old settin
 - **Compact tiles** (or **Compact lines**) for one overlay, in its menu. The switch on the **Overlays** page stays the global setting.
 - **At a side of the screen** (Ask, Column, Stay) on the **Controls** page.
 - **Good to know** under each Help topic: questions that open on a click, with **Show me** links to the option. An **X** in the Help search box clears it.
-- A game chosen before stays in the **Game** list. A ✕ takes a program out of it, with **Undo**.
+- **Add games to overlay**: tick games installed from Steam, Epic, GOG, Ubisoft, EA, Battle.net or Xbox, or programs that are running. An overlay can hold several games; pointing at its tile lists them.
+- Programs that have filled the screen while KelVolt ran stay in that list after they close. A ✕ takes a program out, and **Removed** at the bottom puts it back.
 
 ### Changed
 
@@ -35,7 +36,7 @@ Version 2.0.0. Settings from older versions still load; a copy of the old settin
 ### Added
 
 - A first start with **Create overlay** or **Load overlay**, short guided lessons, and **Show me** on the Help topics they belong to.
-- An overlay for each game: give a saved overlay a game, choose what shows the rest of the time, and step through overlays with **Next overlay** (**Ctrl+Alt+N**).
+- An overlay for each game: give a saved overlay its games, choose what shows the rest of the time, and step through overlays with **Next overlay** (**Ctrl+Alt+N**).
 - **Start with Windows**, off until you switch it on.
 - **Export…** and **Import…** of all overlays and settings on the **About** page, and import on the first-start screen.
 - A **Connector** drop-down above the list of readings, and download links for GPU-Z, HWiNFO64 and AIDA64.
