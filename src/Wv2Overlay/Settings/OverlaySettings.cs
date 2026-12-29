@@ -71,7 +71,7 @@ namespace Wv2Overlay.Settings
         bool ToldGameWait = false,   // the clock icon has said once that the overlay comes with the game
         bool PresetsGone = false,
         bool AskToSave = true,      // unsaved changes are asked about when another overlay comes in
-        GameTie[]? KnownGames = null,   // every game chosen before, newest first, so it can be chosen again without running
+        GameTie[]? KnownGames = null,   // games chosen or seen full screen, newest first, so they can be chosen without running
         GameTie[]? HiddenGames = null)   // programs the user took out of the Game list
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);

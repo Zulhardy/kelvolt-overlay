@@ -291,27 +291,27 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Give each game its own overlay", new[]
                 {
                     "Open the **Overlays** menu.",
-                    "Click the overlay for your game, then **Game \u25BE**. Start your game first, and choose it in the list.",
-                    "Under **With your games**, pick what happens. The small pictures show it.",
+                    "Click the overlay for your game, then **Add games to overlay**. Tick your games and click **Continue**. A new overlay takes the game's name, and pointing at its tile lists its games.",
+                    "Under **When you play**, pick what happens. The small pictures show it.",
                     "To choose the overlay you see when no game is on, pick **Change overlay with the game**, click that overlay, then **Make everyday** (the house {i:house}).",
                     "Click **Save and show**, or **Save** to keep your choice without showing the overlay.",
                 }, Page: SettingsPage.Overlays, Scene: HelpScene.Games, Words: "games per game automatic switch profile hide show only while playing alt tab desktop everyday wow save folder", Must: "Play in **Borderless** or **Windowed fullscreen**. Overlays can't show over exclusive fullscreen.", Points: new HelpPoint[]
                 {
                     new("My game isn't in the list",
-                        "Start your game and it appears in the list. If it doesn't, use **Browse for the game…**. The ✕ beside a name takes it out of the list (**Undo** puts it back), and **No game** takes the game off the overlay.", "Game", SettingsPage.Overlays),
+                        "The list has your installed games, the programs now running and those that have filled the screen while KelVolt was running. So play your game once, and it stays in the list after you quit it. If it doesn't, or Windows does not let KelVolt see where it runs from, use **Browse…**. The ✕ beside a program takes it out of the list; **Removed** at the bottom shows those, each with **Restore**. Untick a game to take it off the overlay.", "Game", SettingsPage.Overlays),
                     new("I moved or reinstalled a game",
-                        "Choose it again. Two games with the same file name are told apart by their folders.", "Game", SettingsPage.Overlays),
+                        "Tick it again. Two games with the same file name are told apart by their folders.", "Game", SettingsPage.Overlays),
                     new("I showed or hid an overlay myself",
                         "It stays that way until a game starts or closes. {show} shows or hides, and {next} goes to the next one."),
                     new("What happens when I Alt+Tab?",
-                        "With **Show only while I am in the game**, the overlay goes when you leave and comes back when you return. One you hid stays hidden.", "With your games", SettingsPage.Overlays),
+                        "With **Show only while I am in the game**, the overlay goes when you leave and comes back when you return. One you hid stays hidden.", "When you play", SettingsPage.Overlays),
                     new("Can a hidden overlay still warn me?",
                         "Yes, with **On-screen alerts** on: click the bell {i:bell} in the title bar, or choose it in the right-click menu.", "On-screen alerts", SettingsPage.Alerts),
                 }),
                 new HelpTopic("Use several overlays for one game", new[]
                 {
-                    "Open the **Overlays** menu, click an overlay and choose its game under **Game \u25BE**.",
-                    "Click another overlay and choose the same game. The one the game opens keeps its yellow label with \u25B6; this one gets a grey label.",
+                    "Open the **Overlays** menu, click an overlay, then **Add games to overlay** and tick its game.",
+                    "Click another overlay and tick the same game. The one the game opens keeps its yellow label with \u25B6; this one gets a grey label.",
                     "To have the game open this one instead, click **Use in game** (the play button {i:play}). Then click **Save and show**.",
                     "While you play, press {next} to go to the next one, or right-click the overlay and pick under **Your overlays**.",
                 }, Page: SettingsPage.Overlays, Scene: HelpScene.Share, Words: "games same game switch two multiple profile healer raid tray next hotkey shortcut", Points: new HelpPoint[]
@@ -410,9 +410,9 @@ namespace Wv2Overlay.Ui
                     new("Only one tile moves when I drag",
                         "The menu of the overlay is open. Drag **Move** {i:move} in the title bar to move the whole overlay."),
                 }),
-                new HelpTopic("It uses a lot of my processor", new[]
+                new HelpTopic("It uses a lot of my CPU", new[]
                 {
-                    "Look at the bottom left of this window. It shows how much processor and memory this app uses right now.",
+                    "Look at the bottom left of this window. It shows how much CPU and memory this app uses right now.",
                     "Open the **Appearance** menu and set **Graph motion** to **Balanced** or **Off**. Moving graphs are most of the work.",
                     "Show fewer graphs: click the overlay's settings button {i:settings}, then a tile, and pick a **Design** without one.",
                 }, Page: SettingsPage.Appearance, Words: "CPU slow performance", Points: new HelpPoint[]

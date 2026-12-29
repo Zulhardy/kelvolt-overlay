@@ -47,7 +47,7 @@ namespace Wv2Overlay.Settings
             for (int i = 0; i < saved.Count; i++)
             {
                 var l = saved[i];
-                if (Find(l.Preset) is { } preset && i != active && l.Game == null && !l.Everyday && Untouched(l, preset)) continue;
+                if (Find(l.Preset) is { } preset && i != active && l.Tied.Count == 0 && !l.Everyday && Untouched(l, preset)) continue;
                 if (i == active) at = result.Count;
                 if (l.Preset != null)
                 {

@@ -17,10 +17,12 @@ namespace Wv2Overlay.Ui
         private UniformGrid? _tiles;
 
         /// <summary>A click loads the tile's overlay when the button is let go; moved first, the tile is taken along.</summary>
+        private const string TileHint = "Click to load it. Drag to sort, or press Alt and an arrow key";
+
         private void Draggable(ListBoxItem row)
         {
             Point? pressed = null;
-            row.ToolTip = "Click to load it. Drag to sort, or press Alt and an arrow key";
+            row.ToolTip = TileHint;
             row.PreviewMouseLeftButtonDown += (_, e) =>
             {
                 e.Handled = true;      // or the list would load it at once
@@ -94,12 +96,11 @@ namespace Wv2Overlay.Ui
             var name = new TextBlock { Text = layout.Name, FontSize = FontSize, TextTrimming = TextTrimming.CharacterEllipsis };
             name.SetResourceReference(TextBlock.ForegroundProperty, "Text");
             var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { name } };
-            if (layout.Game is { } game)
+            if (GameLabel(layout, _vm.Library) is ({ } words, var opens, _))
             {
                 var chip = Chip("WarningBack", "Warning");      // under the name, as in the tile
-                bool shared = _vm.Library.Count(l => l.Game?.SameGame(game) == true) > 1;
-                ((TextBlock)chip.Child).Text = (shared && layout.Starts ? "\u25B6 " : "") + Under(layout.Name, game);
-                Paint(chip, !shared || layout.Starts);
+                ((TextBlock)chip.Child).Text = words;
+                Paint(chip, opens);
                 chip.HorizontalAlignment = HorizontalAlignment.Left;
                 chip.Margin = new Thickness(0, 2, 0, 0);
                 chip.Visibility = Visibility.Visible;

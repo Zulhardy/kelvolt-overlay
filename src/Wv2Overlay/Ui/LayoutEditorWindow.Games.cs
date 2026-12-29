@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using Wv2Overlay.Games;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
@@ -70,14 +72,15 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < library.Count; i++)
             {
                 var row = (ListBoxItem)LayoutList.Items[i];
-                var game = library[i].Game;
                 bool everyday = everydayCounts && library[i].Everyday;
                 var label = (Border)WordsOf(row).Children[1];
-                bool shared = game != null && library.Count(l => l.Game?.SameGame(game) == true) > 1;
-                Show(label, game == null ? null : (shared && library[i].Starts ? "\u25B6 " : "") + Under(library[i].Name, game));
-                Paint(label, !shared || library[i].Starts);
+                var (words, opens, starred) = GameLabel(library[i], library);
+                Show(label, words);
+                // the tile names one game; pointing at it names them all
+                row.ToolTip = library[i].Tied.Count == 0 ? TileHint : "Games on this overlay:\n" + string.Join("\n", library[i].Tied.Select(Named)) + "\n\n" + TileHint;
+                Paint(label, opens);
                 ((DockPanel)WordsOf(row).Children[0]).Children[0].Visibility = everyday ? Visibility.Visible : Visibility.Collapsed;
-                AutomationProperties.SetName(row, library[i].Name + (game == null ? "" : ", " + Named(game)) + (shared && library[i].Starts ? ", starts with the game" : "") + (everyday ? ", Everyday" : ""));
+                AutomationProperties.SetName(row, library[i].Name + string.Concat(library[i].Tied.Select(g => ", " + Named(g))) + (starred ? ", starts with the game" : "") + (everyday ? ", Everyday" : ""));
             }
             // With a "Show only" choice there is no everyday overlay: the button stays, greyed, and the choice below says why.
             EverydayButton.Visibility = _vm.AnyGame && !(everydayCounts && library[_vm.ActiveIndex].Everyday) ? Visibility.Visible : Visibility.Collapsed;
@@ -91,8 +94,20 @@ namespace Wv2Overlay.Ui
             }
         }
 
+        /// <summary>
+        /// What a tile says of its games: the one it opens, or the first, and how many more. Opens: it opens one of them. Starred: and another overlay has one too.
+        /// </summary>
+        private static (string? Words, bool Opens, bool Starred) GameLabel(NamedCustomLayout layout, IReadOnlyList<NamedCustomLayout> library)
+        {
+            if (layout.Tied.Count == 0) return (null, false, false);
+            var shown = layout.Tied.FirstOrDefault(g => g.Opens) ?? layout.Tied[0];
+            bool opens = layout.Tied.Any(g => g.Opens);
+            bool starred = opens && layout.Tied.Any(g => library.Count(l => l.TieFor(g) != null) > 1);
+            return ((starred ? "\u25B6 " : "") + Under(layout.Name, shown) + (layout.Tied.Count > 1 ? " +" + (layout.Tied.Count - 1) : ""), opens, starred);
+        }
+
         /// <summary>A game and its launcher often have the same title; the program's file tells them apart.</summary>
-        private static string Named(GameTie game) => $"{game.Title} ({game.Exe}.exe)";
+        private static string Named(GameTie game) => game.Exe.Length == 0 ? game.Title : $"{game.Title} ({game.Exe}.exe)";
 
         /// <summary>Under an overlay's name the game's name is not repeated: "Cyberpunk" says "Cyberpunk 2077" already.</summary>
         private static string Under(string name, GameTie game)
@@ -100,87 +115,192 @@ namespace Wv2Overlay.Ui
             string[] Words(string text) => System.Text.RegularExpressions.Regex.Split(text.ToUpperInvariant(), @"[^\p{L}\p{Nd}]+").Where(w => w.Length > 0).ToArray();
             string[] a = Words(name), b = Words(game.Title);
             int shared = Math.Min(a.Length, b.Length);
-            return shared > 0 && a.Take(shared).SequenceEqual(b.Take(shared)) ? $"{game.Exe}.exe" : Named(game);      // whole words from the start, either way round
+            return game.Exe.Length > 0 && shared > 0 && a.Take(shared).SequenceEqual(b.Take(shared)) ? $"{game.Exe}.exe" : Named(game);      // whole words from the start, either way round
         }
 
-        internal ContextMenu GameMenu()
+        /// <summary>The games the stores have a record of; set by the controller. The search may take a while.</summary>
+        internal Func<Task<IReadOnlyList<InstalledGame>>> InstalledGames { get; set; } = () => Task.FromResult<IReadOnlyList<InstalledGame>>(Array.Empty<InstalledGame>());
+
+        private readonly List<GameTie> _ticked = new(), _browsed = new();
+        private bool _removedOpen;
+        private IReadOnlyList<InstalledGame> _found = Array.Empty<InstalledGame>();
+        private bool _seeking;
+        private string? _listedFor;      // whose list was open last
+        private int _search;      // a list closed or opened again is not filled by the search of the one before
+
+        private void OnAddGames(object sender, RoutedEventArgs e)
         {
-            var menu = new ContextMenu();
-            MenuTheme.Attach(menu);      // it belongs to no window
-            menu.SetResourceReference(StyleProperty, "LineMenu");
-            void Add(string key, string words, Action? action)
+            CommitNames();
+            EndRename(keep: true);
+            ShowPicker(false);
+            NameInTheList(false);
+            _ticked.Clear();
+            _ticked.AddRange(_vm.Library[_vm.ActiveIndex].Tied);
+            _browsed.Clear();
+            _removedOpen = false;
+            _found = Array.Empty<InstalledGame>();
+            _seeking = true;
+            int search = ++_search;
+            GamePickTitle.Text = $"Add games to \u201C{_vm.ActiveName}\u201D";
+            ListCard.Visibility = Visibility.Collapsed;
+            GamePicker.Visibility = Visibility.Visible;
+            var seek = InstalledGames();
+            void Take()
             {
-                var line = new MenuLine(key, words) { StaysOpenOnClick = false, IsEnabled = action != null };
-                if (action != null) line.Click += (_, __) => action();
-                menu.Items.Add(line);
+                if (search != _search) return;
+                _seeking = false;
+                _found = seek.IsCompletedSuccessfully ? seek.Result : Array.Empty<InstalledGame>();
+                FillGames();
             }
-            var removed = new Stack<(MenuLine Line, int At, GameTie Game, Action Back)>();
-            MenuLine? undo = null;
-            Separator? end = null;      // under the programs
-            void OfferUndo()
+            if (seek.IsCompleted) Take();
+            else
             {
-                if (undo != null) menu.Items.Remove(undo);
-                undo = null;
-                if (removed.Count == 0) return;
-                undo = new MenuLine("undo", "Undo: bring back " + removed.Peek().Game.Title);      // the list stays open
-                undo.Click += (_, __) =>
-                {
-                    var (line, at, _, back) = removed.Pop();
-                    back();
-                    menu.Items.Remove(undo);
-                    menu.Items.Insert(at, line);
-                    OfferUndo();
-                };
-                menu.Items.Insert(menu.Items.IndexOf(end), undo);
+                FillGames();
+                seek.ContinueWith(_ => Dispatcher.BeginInvoke(Take), TaskScheduler.Default);
             }
-            void AddGame(string key, GameTie game)
-            {
-                var line = new MenuLine(key, Named(game)) { StaysOpenOnClick = false, Removable = true };
-                line.Click += (_, __) => _vm.Tie(game);
-                line.Removed += () =>
-                {
-                    int at = menu.Items.IndexOf(line);
-                    var back = _vm.ForgetGame(game);
-                    menu.Items.Remove(line);
-                    removed.Push((line, at, game, back));
-                    OfferUndo();
-                };
-                menu.Items.Add(line);
-            }
-            Separator Rule()
-            {
-                var rule = new Separator();
-                rule.SetResourceReference(StyleProperty, "MenuSeparator");
-                menu.Items.Add(rule);
-                return rule;
-            }
-            Add("start", "Start your game, then choose it here", null);
-            var running = RunningGames().Where(g => !_vm.IsRemoved(g)).ToList();
-            foreach (var game in running) AddGame("running", game);
-            foreach (var game in _vm.KnownGames.Where(k => !running.Any(k.SameGame))) AddGame("known", game);
-            end = Rule();
-            Add("browse", "Browse for the game\u2026", BrowseForGame);
-            Add("none", "No game", () => _vm.Tie(null));
-            return menu;
+            if (_listedFor != _vm.ActiveName) GameScroll.ScrollToTop();      // another overlay's games are at the top
+            _listedFor = _vm.ActiveName;
+            UpdateLayout();
+            GamePicker.Focus();      // Esc works at once and Tab goes to the first game; no line looks chosen
         }
 
-        private void BrowseForGame()
+        private CheckBox[] PickTicks() => GamePickList.Children.OfType<DockPanel>().SelectMany(l => l.Children.OfType<CheckBox>()).ToArray();
+
+        private void FillGames()
+        {
+            var rows = AddGamesList.Build(_found, RunningGames(), _browsed.Concat(_vm.KnownGames).ToArray(),
+                g => _vm.IsRemoved(g) && !_browsed.Any(g.SameGame), _vm.Library, _vm.ActiveIndex);
+            // the keyboard stays on the line it was on, although the lines are made anew
+            int at = Array.FindIndex(GamePickList.Children.OfType<DockPanel>().ToArray(), l => l.IsKeyboardFocusWithin);
+            string? on = at < 0 ? null : AutomationProperties.GetName(PickTicks()[at]);
+            GamePickList.Children.Clear();
+            foreach (var row in rows) GamePickList.Children.Add(PickLine(row));
+            GameSearchNote.Text = _seeking ? "Looking for your games\u2026" : "No games found. Use Browse\u2026";
+            GameSearchNote.Visibility = _seeking || rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            FillRemoved();
+            CountTicked();
+            if (at < 0) return;
+            UpdateLayout();
+            var ticks = PickTicks();
+            ((UIElement?)ticks.FirstOrDefault(t => AutomationProperties.GetName(t) == on) ?? (UIElement?)ticks.ElementAtOrDefault(Math.Min(at, ticks.Length - 1)) ?? GamePicker).Focus();
+        }
+
+        private DockPanel PickLine(AddGameRow row)
+        {
+            var game = row.Game;
+            var tick = new CheckBox { IsChecked = _ticked.Any(game.SameGame), Content = Face(game.Title, row.Detail) };
+            tick.SetResourceReference(StyleProperty, "Tick");
+            AutomationProperties.SetName(tick, game.Title + ", " + row.Detail.Replace(" \u00B7 ", ", "));
+            tick.Checked += (_, __) => { if (!_ticked.Any(game.SameGame)) _ticked.Add(game); CountTicked(); };
+            tick.Unchecked += (_, __) => { _ticked.RemoveAll(game.SameGame); CountTicked(); };
+
+            var line = new DockPanel();
+            if (row.CanHide)
+            {
+                var cross = new Button { Content = "\u00D7", ToolTip = "Remove from this list" };
+                cross.SetResourceReference(StyleProperty, "RowIcon");
+                AutomationProperties.SetName(cross, $"Remove {game.Title} from this list");
+                void Hide()
+                {
+                    _ticked.RemoveAll(game.SameGame);
+                    _browsed.RemoveAll(game.SameGame);
+                    _vm.ForgetGame(game);
+                    FillGames();
+                }
+                cross.Click += (_, __) => Hide();
+                line.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Delete) { e.Handled = true; Hide(); } };
+                DockPanel.SetDock(cross, Dock.Right);
+                line.Children.Add(cross);
+            }
+            line.Children.Add(tick);
+            return line;
+        }
+
+        private void CountTicked() => GameContinue.Content = _ticked.Count == 0 ? "Continue" : $"Continue ({_ticked.Count})";
+
+        /// <summary>A program's letter, name and file, as a line of either list shows it.</summary>
+        private static DockPanel Face(string title, string under)
+        {
+            var letter = new TextBlock { Text = System.Globalization.StringInfo.GetNextTextElement(title), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var square = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 8, 0), Child = letter };
+            square.SetResourceReference(Border.BackgroundProperty, "Hover");
+            var detail = new TextBlock { Text = under, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+            detail.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis }, detail } };
+            return new DockPanel { Children = { square, words } };
+        }
+
+        /// <summary>The programs taken out of the list, under a line that opens them; no line while there are none.</summary>
+        private void FillRemoved()
+        {
+            var removed = _vm.RemovedGames;
+            GameRemovedLine.Content = $"{(_removedOpen ? "\u25BE" : "\u25B8")} Removed ({removed.Count})";
+            AutomationProperties.SetName(GameRemovedLine, $"Removed programs, {removed.Count}, {(_removedOpen ? "shown" : "hidden")}");
+            GameRemovedLine.Visibility = removed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            GameRemovedScroll.Visibility = _removedOpen && removed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            GameRemovedList.Children.Clear();
+            foreach (var game in removed)
+            {
+                var back = new Button { Content = "Restore", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 4, 0) };
+                AutomationProperties.SetName(back, "Restore " + game.Title);
+                back.Click += (_, __) =>
+                {
+                    _vm.RestoreGame(game);
+                    FillGames();
+                    UpdateLayout();
+                    ((UIElement)(GameRemovedLine.IsVisible ? GameRemovedLine : GamePicker)).Focus();
+                };
+                DockPanel.SetDock(back, Dock.Right);
+                var face = Face(game.Title, game.Exe + ".exe");
+                face.Margin = new Thickness(0, 4, 0, 4);
+                GameRemovedList.Children.Add(new DockPanel { Children = { back, face } });
+            }
+        }
+
+        private void OnRemovedLine(object sender, RoutedEventArgs e)
+        {
+            _removedOpen = !_removedOpen;
+            FillRemoved();
+        }
+
+        /// <summary>Adds the picked program's file to the list, ticked.</summary>
+        private void OnGameBrowse(object sender, RoutedEventArgs e)
         {
             if ((PickGameFile ?? PickProgram)() is not { } path) return;
             string exe = Path.GetFileNameWithoutExtension(path);
             if (exe.Equals("KelVolt", StringComparison.OrdinalIgnoreCase)) return;
             string? title = File.Exists(path) ? System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileDescription : null;
-            _vm.Tie(new GameTie(exe, string.IsNullOrWhiteSpace(title) ? exe : title, Path.GetDirectoryName(path)));
+            var game = new GameTie(exe, string.IsNullOrWhiteSpace(title) ? WindowsPrograms.FolderName(Path.GetDirectoryName(path), exe) : title, Path.GetDirectoryName(path));
+            _browsed.Add(game);
+            if (!_ticked.Any(game.SameGame)) _ticked.Add(game);
+            FillGames();
         }
 
-        private void OnGame(object sender, RoutedEventArgs e)
+        private void OnGameContinue(object sender, RoutedEventArgs e)
         {
-            CommitNames();
-            EndRename(keep: true);
-            var menu = GameMenu();
-            menu.PlacementTarget = GameButton;
-            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-            menu.IsOpen = true;
+            _vm.SetGames(_ticked.Select(g => AddGamesList.Current(g, _found)).ToArray());
+            _listedFor = _vm.ActiveName;      // the games may have given it their name
+            CloseGames(focus: true);
+        }
+
+        private void OnGameCancel(object sender, RoutedEventArgs e) => CloseGames(focus: true);
+
+        private void OnGamePickerKey(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key != System.Windows.Input.Key.Escape) return;
+            e.Handled = true;
+            CloseGames(focus: true);
+        }
+
+        private void CloseGames(bool focus)
+        {
+            if (GamePicker.Visibility != Visibility.Visible) return;
+            _search++;
+            GamePicker.Visibility = Visibility.Collapsed;
+            ListCard.Visibility = Visibility.Visible;
+            if (!focus) return;
+            UpdateLayout();
+            AddGamesButton.Focus();
         }
 
         private void OnEveryday(object sender, RoutedEventArgs e) => _vm.MakeEveryday();

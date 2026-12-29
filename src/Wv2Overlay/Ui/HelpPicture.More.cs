@@ -114,14 +114,22 @@ namespace Wv2Overlay.Ui
             }
             if (frame == 1)
             {
-                var running = Line("World of Warcraft");
-                Zoom(RightClick(running, Line("Browse for the game\u2026"), Line("No game")), running, 1.4, 0.6);
-                return "Start the game, then choose it";
+                static CheckBox Pick(string words, bool on)
+                {
+                    var box = new CheckBox { Content = words, IsChecked = on };
+                    box.SetResourceReference(StyleProperty, "Tick");
+                    return box;
+                }
+                var ticked = Pick("World of Warcraft", true);
+                var go = Press("Continue (1)");
+                go.SetResourceReference(StyleProperty, "PrimaryButton");
+                Zoom(Sheet(Title("Add games to \u201CMy game\u201D", "CardTitle"), ticked, Pick("Cyberpunk 2077", false), go), ticked, 1.4, 0.5);
+                return "Tick your games, then 'Continue'";
             }
             if (frame == 2)
             {
                 var drop = Press("Change overlay with the game  \u25BE");
-                Zoom(Sheet(Title("With your games", "CardTitle"), drop), drop, 1.2);
+                Zoom(Sheet(Title("When you play", "CardTitle"), drop), drop, 1.2);
                 return "Pick what happens";
             }
             if (frame == 3)
@@ -144,9 +152,9 @@ namespace Wv2Overlay.Ui
             const string game = "World of Warcraft (Wow.exe)";
             if (frame == 0)
             {
-                var choose = new Button { Content = "Game \u25BE" };
+                var choose = new Button { Content = "Add games to overlay" };
                 Zoom(YourOverlays(2, new[] { choose }, Tile("Raid", chosen: true), Tile("Healing")), choose, 1.4, 0.5);
-                return "Choose its game";
+                return "Click 'Add games to overlay' and tick its game";
             }
             if (frame == 1)
             {

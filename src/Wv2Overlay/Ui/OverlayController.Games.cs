@@ -15,6 +15,7 @@ namespace Wv2Overlay.Ui
         private readonly DispatcherTimer _gameTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private IRunningPrograms? _programs;
         private bool _gameHidden, _toldGameWait;
+        private readonly DispatcherTimer _noteTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
 
         /// <summary>Set by the app; null watches nothing.</summary>
         public IRunningPrograms? Programs
@@ -25,15 +26,37 @@ namespace Wv2Overlay.Ui
                 _programs = value;
                 _gameTimer.Tick -= OnGameTick;
                 _gameTimer.Tick += OnGameTick;
+                _noteTimer.Tick -= OnNoteTick;
+                _noteTimer.Tick += OnNoteTick;
+                _noteTimer.IsEnabled = value != null;
                 WatchGames();
                 StepGames();
             }
         }
 
+        /// <summary>The games the stores have a record of; asked only when a store game's folder is not where it was. Null finds none.</summary>
+        public Func<IReadOnlyList<InstalledGame>>? Installed { get; set; }
+        private volatile IReadOnlyList<InstalledGame>? _installed;
+        private volatile bool _searching;
+        private long _soughtAt;
+
+        internal TimeSpan SearchAgain { get; set; } = TimeSpan.FromMinutes(1);
+
         /// <summary>The note by the clock last shown about the overlay waiting for a game.</summary>
         internal string? GameNotice { get; set; }
 
         private void OnGameTick(object? sender, EventArgs e) => StepGames();
+
+        private void OnNoteTick(object? sender, EventArgs e) => NoteProgram();
+
+        /// <summary>A game seen on screen stays in the Add games list after it quits, so one no store knows can still be ticked.</summary>
+        internal void NoteProgram()
+        {
+            if (_programs == null || _ended || _programs.FullScreen() is not { } game || _vm.Custom.IsRemoved(game)) return;
+            if (_vm.Custom.KnownGames.FirstOrDefault() is { } last && last.SameGame(game) && last.Title == game.Title) return;
+            _vm.Custom.KnownGames = new[] { game };
+            SaveNow();
+        }
 
         /// <summary>The clock runs only while there is something to watch for.</summary>
         private void WatchGames()
@@ -54,7 +77,8 @@ namespace Wv2Overlay.Ui
             var layouts = Watched();
             var open = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var layout in layouts)
-                if (layout.Game is { } game && _programs.IsRunning(game.Exe, game.Folder)) open.Add(game.Key);
+                foreach (var game in layout.Tied)
+                    if (_programs.IsRunning(game)) open.Add(game.Key);
             var step = _session.Step(layouts, _vm.Custom.WithGames, open, _vm.Custom.AnyGame ? InFront(layouts) : null);
             if (step == null) return;
 
@@ -79,23 +103,51 @@ namespace Wv2Overlay.Ui
         private IReadOnlyList<NamedCustomLayout> Watched()
         {
             var layouts = _vm.Custom.Library;
-            var several = layouts.Where(l => l.Game?.Folder != null).GroupBy(l => l.Game!.Exe, StringComparer.OrdinalIgnoreCase)
-                .Where(g => g.Select(l => l.Game!.Folder!).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            return layouts.Select(l => l.Game is { Folder: { } folder } game && !several.Contains(game.Exe) && _programs?.FolderGone(folder) == true
-                ? l with { Game = game with { Folder = null } } : l).ToArray();
+            var several = layouts.SelectMany(l => l.Tied).Where(g => g.Folder != null).GroupBy(g => g.Exe, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Select(t => t.Folder!).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            GameTie Found(GameTie game)
+            {
+                if (game.Store != null) return game.Folder is { } at && _programs?.FolderGone(at) != true ? game : game with { Folder = Sought(game)?.Folder };
+                return game.Folder is { } folder && !several.Contains(game.Exe) && _programs?.FolderGone(folder) == true ? game with { Folder = null } : game;
+            }
+            return layouts.Select(l => l.Games == null ? l : l with { Games = l.Games.Select(Found).ToArray() }).ToArray();
+        }
+
+        /// <summary>
+        /// Where the stores say the game is now; null until they have been asked, off the window's thread.
+        /// While a game is still missing they are asked again from time to time: it may be on its way to another drive.
+        /// </summary>
+        private InstalledGame? Sought(GameTie game)
+        {
+            var hit = _installed?.FirstOrDefault(g => string.Equals(g.Store, game.Store, StringComparison.OrdinalIgnoreCase) && string.Equals(g.StoreId, game.StoreId, StringComparison.OrdinalIgnoreCase));
+            if (hit != null && _programs?.FolderGone(hit.Folder) != true) return hit;
+            if (!_searching && Installed is { } find && (_soughtAt == 0 || Environment.TickCount64 - _soughtAt >= SearchAgain.TotalMilliseconds))
+            {
+                _searching = true;
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    try { _installed = find(); }
+                    finally
+                    {
+                        _soughtAt = Environment.TickCount64;
+                        _searching = false;
+                    }
+                });
+            }
+            return null;
         }
 
         /// <summary>The key of the tied game whose program is in front.</summary>
         private string? InFront(IReadOnlyList<NamedCustomLayout> layouts)
         {
             if (_programs!.Front() is not { } exe) return null;
-            var front = new GameTie(exe, exe, _programs.FrontFolder());
-            return layouts.Select(l => l.Game).FirstOrDefault(g => g != null && g.SameGame(front))?.Key;
+            var folder = _programs.FrontFolder();
+            return layouts.SelectMany(l => l.Tied).FirstOrDefault(g => g.Runs(exe, folder))?.Key;
         }
 
         /// <summary>What the rules are made of; it is compared to tell whether the window changed any of it.</summary>
         private string GameChoices() => $"{_vm.Custom.SavedWithGames} {_vm.Custom.ActiveIndex} {_vm.Custom.ActiveName} "
-            + string.Join("|", _vm.Custom.Library.Select(l => $"{l.Game?.Key}/{l.Everyday}/{l.Starts}"));
+            + string.Join("|", _vm.Custom.Library.Select(l => $"{string.Join(',', l.Tied.Select(g => g.Key + (g.Opens ? "!" : "")))}/{l.Everyday}"));
 
         /// <summary>The KelVolt window is gone: after a change the rules apply afresh, and the first time they hide the overlay the clock icon says why.</summary>
         private void GamesAfterEditor(bool changed)
@@ -104,7 +156,7 @@ namespace Wv2Overlay.Ui
             StepGames();
             if (!_gameHidden || _toldGameWait || _choice != Display.VisibleChoice.Auto) return;
             var layouts = _vm.Custom.Library;
-            var game = layouts[_vm.Custom.ActiveIndex].Game ?? layouts.Select(l => l.Game).FirstOrDefault(g => g != null);
+            var game = layouts[_vm.Custom.ActiveIndex].Tied.FirstOrDefault() ?? layouts.SelectMany(l => l.Tied).FirstOrDefault();
             if (game == null) return;
             GameNotice = $"Your overlay appears when you start {game.Title}.";
             _tray.ShowBalloonTip(5000, "KelVolt Overlay", GameNotice, ToolTipIcon.None);
@@ -131,11 +183,11 @@ namespace Wv2Overlay.Ui
                 var games = new List<int>();
                 if (_programs != null && _vm.Custom.AnyGame)
                 {
-                    var running = pool.Where(i => layouts[i].Game is { } g && _programs.IsRunning(g.Exe, g.Folder)).ToList();
-                    var key = InFront(layouts) ?? (running.Count > 0 ? layouts[running[0]].Game!.Key : null);
-                    games = running.Where(i => layouts[i].Game!.Key == key).ToList();
+                    bool Runs(GameTie g) => _programs.IsRunning(g);
+                    var key = InFront(layouts) ?? layouts.SelectMany(l => l.Tied).FirstOrDefault(Runs)?.Key;
+                    games = pool.Where(i => layouts[i].Tied.Any(g => g.Key == key)).ToList();
                 }
-                var fit = games.Count > 1 ? games : pool.Where(i => layouts[i].Game == null || games.Contains(i)).ToList();
+                var fit = games.Count > 1 ? games : pool.Where(i => layouts[i].Tied.Count == 0 || games.Contains(i)).ToList();
                 if (fit.Count > 0) pool = fit;
             }
             int current = _vm.Custom.ActiveIndex;

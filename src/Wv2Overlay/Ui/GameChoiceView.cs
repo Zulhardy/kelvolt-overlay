@@ -10,7 +10,7 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>"With your games": what a game puts on screen, chosen from a drop-down and shown as four small pictures. There only while some overlay is tied.</summary>
+    /// <summary>"When you play": what a game puts on screen, chosen from a drop-down and shown as four small pictures. There only while some overlay is tied.</summary>
     public sealed class GameChoiceView : StackPanel
     {
         private static readonly (string Title, string Line)[] Choices =
@@ -39,12 +39,12 @@ namespace Wv2Overlay.Ui
 
         public GameChoiceView()
         {
-            var title = new TextBlock { Text = "With your games" };
+            var title = new TextBlock { Text = "When you play" };
             title.SetResourceReference(StyleProperty, "CardTitle");
             var note = new TextBlock { Text = "One choice for all your games." };
             note.SetResourceReference(StyleProperty, "PageNote");
             _line.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
-            AutomationProperties.SetName(Choice, "With your games");
+            AutomationProperties.SetName(Choice, "When you play");
             foreach (var choice in Choices) Choice.Items.Add(new ComboBoxItem { Content = choice.Title });
             Choice.SelectionChanged += (_, __) => { if (!_showing && _layouts != null && Choice.SelectedIndex >= 0) _layouts.WithGames = (GameMode)Choice.SelectedIndex; };
             for (int i = 0; i < 4; i++) _row.ColumnDefinitions.Add(new ColumnDefinition { MaxWidth = 126 });      // 120 and the gap
@@ -64,8 +64,9 @@ namespace Wv2Overlay.Ui
         {
             _layouts = layouts;
             var library = layouts.Library;
-            var shown = library[layouts.ActiveIndex].Game != null ? library[layouts.ActiveIndex] : library.FirstOrDefault(l => l.Game != null);
-            if (shown is { Game: { } its, Starts: false }) shown = library.FirstOrDefault(l => l.Starts && l.Game!.SameGame(its)) ?? shown;      // the one the game would open
+            var shown = library[layouts.ActiveIndex].Tied.Count > 0 ? library[layouts.ActiveIndex] : library.FirstOrDefault(l => l.Tied.Count > 0);
+            var its = shown?.Tied[0];
+            if (its is { Opens: false }) shown = library.FirstOrDefault(l => l.Tied.Any(g => g.Opens && g.SameGame(its))) ?? shown;      // the one the game would open
             Visibility = shown == null ? Visibility.Collapsed : Visibility.Visible;
             if (shown == null) return;
 
@@ -79,7 +80,7 @@ namespace Wv2Overlay.Ui
             string game = shown.Name;
             string idle = mode == GameMode.Change && layouts.EverydayIndex >= 0 ? library[layouts.EverydayIndex].Name : "nothing";
             _pictures = new[] { idle, game, mode == GameMode.WhileInFront ? idle : game, idle };
-            string playing = "Playing " + shown.Game!.Title;
+            string playing = "Playing " + its!.Title;
 
             string key = string.Join("\n", _pictures) + "\n" + playing;
             if (key == _drawn) return;

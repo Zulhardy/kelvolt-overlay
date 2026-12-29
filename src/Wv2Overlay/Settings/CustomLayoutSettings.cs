@@ -46,20 +46,54 @@ namespace Wv2Overlay.Settings
 
     /// <summary>One saved layout: a display name plus its arrangement, and for a preset which one it is (see <see cref="Presets"/>).</summary>
     public sealed record NamedCustomLayout(string Name, CustomLayoutSettings Layout, string? Preset = null,
-        GameTie? Game = null,      // the game this overlay belongs to
+        GameTie[]? Games = null,      // the games this overlay belongs to
         bool Everyday = false,    // the overlay that is there while no tied game is; only while some overlay is tied
-        bool Starts = false);     // of the overlays of one game, the one the game opens
+        [property: System.Text.Json.Serialization.JsonPropertyName("Game")] GameTie? OldGame = null,      // read from 2.0.0 files only
+        [property: System.Text.Json.Serialization.JsonPropertyName("Starts")] bool OldStarts = false)
+    {
+        [System.Text.Json.Serialization.JsonIgnore]
+        public System.Collections.Generic.IReadOnlyList<GameTie> Tied => Games ?? System.Array.Empty<GameTie>();
+
+        /// <summary>This overlay's tie to the game; null when it has none.</summary>
+        public GameTie? TieFor(GameTie game) => System.Linq.Enumerable.FirstOrDefault(Tied, game.SameGame);
+    }
 
     /// <summary>A game an overlay belongs to: the file name of its program, without ".exe", and the name shown.</summary>
-    public sealed record GameTie(string Exe, string Title, string? Folder = null)
+    public sealed record GameTie(string Exe, string Title, string? Folder = null,
+        bool Opens = false,      // of the overlays of this game, this is the one it opens
+        string? Store = null, string? StoreId = null)      // a game found in a store's records
     {
-        /// <summary>One file name in two folders is two games. Where either folder is not known, the name has to do.</summary>
-        public bool SameGame(GameTie other) => string.Equals(Exe, other.Exe, StringComparison.OrdinalIgnoreCase)
-            && (Folder == null || other.Folder == null || string.Equals(Folder, other.Folder, StringComparison.OrdinalIgnoreCase));
+        /// <summary>
+        /// Two store games are one by the store's own name for them. A store game and a program are one when the program is in its folder.
+        /// Otherwise one file name in two folders is two games, and where either folder is not known, the name has to do.
+        /// </summary>
+        public bool SameGame(GameTie other)
+        {
+            if (Store != null && other.Store != null) return Same(Store, other.Store) && Same(StoreId, other.StoreId);
+            if ((Store != null || other.Store != null) && Folder != null && other.Folder != null)
+                return Store != null ? Inside(other.Folder, Folder) : Inside(Folder, other.Folder);
+            return Exe.Length > 0 && Same(Exe, other.Exe) && (Folder == null || other.Folder == null || Same(Folder, other.Folder));
+        }
+
+        /// <summary>Is this program the game: a store's by the folder it runs from, any other by its name and, where both are known, its folder.</summary>
+        public bool Runs(string exe, string? folder)
+        {
+            if (Store != null && folder != null && Folder != null) return Inside(folder, Folder) && !IsHelper(exe) && !IsExtra(folder);
+            return Exe.Length > 0 && Same(Exe, exe) && (folder == null || Folder == null || Same(folder, Folder));
+        }
+
+        /// <summary>Programs that come with games and are not the game.</summary>
+        public static bool IsHelper(string exe) => exe.StartsWith("unins", StringComparison.OrdinalIgnoreCase) || Same(exe, "BEService")
+            || Helpers.Any(h => exe.Contains(h, StringComparison.OrdinalIgnoreCase));
+        private static readonly string[] Helpers = { "crashreport", "crashhandler", "crashpad", "anticheat", "redist", "dxsetup", "launcher" };
+
+        private static bool IsExtra(string folder) => (folder + "\\").Contains(@"\__Installer\", StringComparison.OrdinalIgnoreCase) || (folder + "\\").Contains(@"\_CommonRedist\", StringComparison.OrdinalIgnoreCase);
+        private static bool Inside(string folder, string root) => (folder.TrimEnd('\\') + "\\").StartsWith(root.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+        private static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>What the game goes by while it is watched.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
-        public string Key => Folder == null ? Exe : Exe + "|" + Folder;
+        public string Key => Store != null ? $"store:{Store}:{StoreId}" : Folder == null ? Exe : Exe + "|" + Folder;
     }
 
     /// <summary>Where a reading comes from, which is also how the editor groups it: the WireView Pro II, the GPU, the CPU, game frame statistics. Hot Spot shares the GPU's card, and the checks are on the card of the board temps.</summary>
@@ -261,21 +295,24 @@ namespace Wv2Overlay.Settings
             foreach (var l in layouts)
             {
                 if (l == null) continue;
-                var game = CleanGame(l.Game);
-                if (game != null)
+                var games = new List<GameTie>();
+                foreach (var written in l.Games ?? (l.OldGame == null ? Array.Empty<GameTie>() : new[] { l.OldGame with { Opens = l.OldStarts } }))
                 {
-                    if (tied.FirstOrDefault(game.SameGame) is { } known) game = known;      // overlays of one game say it alike
+                    if (games.Count == MaxTiedGames || CleanGame(written) is not { } game || games.Any(game.SameGame)) continue;
+                    if (tied.FirstOrDefault(game.SameGame) is { } known) game = known with { Opens = game.Opens };      // overlays of one game say it alike
                     else tied.Add(game);
+                    games.Add(game);
                 }
+                var mine = games.Count == 0 ? null : games.ToArray();
                 bool everyday = l.Everyday && !marked;
                 marked |= everyday;
                 if (Presets.Find(l.Preset) is { } preset && result.All(r => r.Preset != preset.Preset))
                 {
-                    result.Add(preset with { Layout = Sanitize(l.Layout ?? preset.Layout), Game = game, Everyday = everyday, Starts = l.Starts });
+                    result.Add(preset with { Layout = Sanitize(l.Layout ?? preset.Layout), Games = mine, Everyday = everyday });
                     continue;
                 }
                 var own = result.Where(r => r.Preset == null).Select(r => r.Name).ToList();
-                result.Add(new NamedCustomLayout(UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (own.Count + 1)), own), Sanitize(l.Layout), null, game, everyday, l.Starts));
+                result.Add(new NamedCustomLayout(UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (own.Count + 1)), own), Sanitize(l.Layout), null, mine, everyday));
             }
             if (result.Count == 0) return (null, 0);
             if (tied.Count == 0) result = result.Select(r => r with { Everyday = false }).ToList();
@@ -286,25 +323,25 @@ namespace Wv2Overlay.Settings
         /// <summary>Every game in use opens exactly one of its overlays: the marked one, or else the first.</summary>
         public static void MarkStarters(IList<NamedCustomLayout> layouts)
         {
-            var starter = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var starter = new Dictionary<string, (int At, bool Marked)>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < layouts.Count; i++)
-                if (layouts[i].Game is { } game && (!starter.TryGetValue(game.Key, out int first) || layouts[i].Starts && !layouts[first].Starts))
-                    starter[game.Key] = i;
+                foreach (var game in layouts[i].Tied)
+                    if (!starter.TryGetValue(game.Key, out var first) || game.Opens && !first.Marked) starter[game.Key] = (i, game.Opens);
             for (int i = 0; i < layouts.Count; i++)
             {
-                bool starts = layouts[i].Game is { } game && starter[game.Key] == i;
-                if (layouts[i].Starts != starts) layouts[i] = layouts[i] with { Starts = starts };
+                if (layouts[i].Tied.All(g => g.Opens == (starter[g.Key].At == i))) continue;
+                layouts[i] = layouts[i] with { Games = layouts[i].Tied.Select(g => g with { Opens = starter[g.Key].At == i }).ToArray() };
             }
         }
 
-        public const int MaxGameTitleLength = 40, MaxKnownGames = 20, MaxRemovedGames = 200;
+        public const int MaxGameTitleLength = 40, MaxKnownGames = 50, MaxRemovedGames = 200, MaxTiedGames = 200;
 
         /// <summary>Each game once, in the order given.</summary>
         public static GameTie[] RememberGames(IEnumerable<GameTie?> games, int most = MaxKnownGames)
         {
             var kept = new List<GameTie>();
             foreach (var found in games)
-                if (CleanGame(found) is { } game && !kept.Any(game.SameGame)) kept.Add(game);
+                if (CleanGame(found) is { } game && !kept.Any(game.SameGame)) kept.Add(game with { Opens = false });
             return kept.Take(most).ToArray();
         }
 
@@ -313,12 +350,12 @@ namespace Wv2Overlay.Settings
         {
             string exe = (game?.Exe ?? "").Trim();
             if (exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) exe = exe[..^4];
-            if (exe.Length == 0) return null;
-            string title = (game!.Title ?? "").Trim();
+            if (game == null || exe.Length == 0 && (string.IsNullOrEmpty(game.Store) || string.IsNullOrEmpty(game.StoreId))) return null;
+            string title = (game.Title ?? "").Trim();
             if (title.Length > MaxGameTitleLength) title = title[..MaxGameTitleLength].TrimEnd();
             string folder = (game.Folder ?? "").Trim().TrimEnd('\\', '/');
             bool store = folder.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase);      // renamed by every update
-            return new GameTie(exe, title.Length == 0 ? exe : title, folder.Length == 0 || store ? null : folder);
+            return game with { Exe = exe, Title = title.Length == 0 ? exe : title, Folder = folder.Length == 0 || store ? null : folder };
         }
 
         /// <summary>A trimmed name of a sensible length. "External 1" and "External 2" are the names older layouts saved for probes nobody renamed.</summary>

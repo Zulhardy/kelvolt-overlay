@@ -288,8 +288,8 @@ namespace Wv2Overlay.Ui
             FrameworkElement[] found = option switch
             {
                 "Your overlays" => new FrameworkElement[] { LayoutList },
-                "Game" => new FrameworkElement[] { GameButton, LayoutList },
-                "With your games" => new FrameworkElement[] { GameChoice, GameButton, LayoutList },
+                "Game" => new FrameworkElement[] { AddGamesButton, LayoutList },
+                "When you play" => new FrameworkElement[] { GameChoice, AddGamesButton, LayoutList },
                 "Show the name screen for a new overlay" => new FrameworkElement[] { TipName },
                 "Tips and questions" => new[] { (FrameworkElement)TipMove.Parent },
                 "Which cards work?" or "GPU tool" or "Undo FPS setup" => new FrameworkElement[] { Sources },
@@ -808,7 +808,7 @@ namespace Wv2Overlay.Ui
             CompactText.Text = _vm.ShownByAll == ShowAs.Text ? "Compact lines" : "Compact tiles";
             // only what works with the way the overlays are shown
             CompactLine.Visibility = Enumerable.Range(0, _vm.PieceCount).Any(p => _vm.FormatOf(p) is { ShowAs: not ShowAs.Bar, IsFree: false }) ? Visibility.Visible : Visibility.Collapsed;
-            HintText.Text = "Click a square to set up that overlay. A plus starts another one.";
+            HintText.Text = "Where your overlays live. Click + Create overlay to create and select a preset.";
             SyncBoard();
             if (_options != null && !OverlayNameBox.IsKeyboardFocused) OverlayNameBox.Text = _options.OverlayName;      // it follows the layout
             bool unsaved = _vm.HasUnsavedChanges;

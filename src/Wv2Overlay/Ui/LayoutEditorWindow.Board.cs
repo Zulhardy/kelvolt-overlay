@@ -214,6 +214,7 @@ namespace Wv2Overlay.Ui
         {
             if (e.PropertyName == nameof(CustomLayoutViewModel.AtSide)) MarkAtSide();      // answered by the question beside an overlay
             if (e.PropertyName == nameof(CustomLayoutViewModel.ActiveIndex) && _vm.ActiveIndex + _vm.ActiveName != _columnLayout) Column?.Close();
+            if (e.PropertyName == nameof(CustomLayoutViewModel.ActiveIndex)) CloseGames(focus: false);      // the list is about one overlay
         }
 
         /// <summary>Makes room for the column: the window grows, and on a screen too narrow for both the page list steps aside.</summary>

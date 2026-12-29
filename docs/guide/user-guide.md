@@ -128,8 +128,8 @@ To take a reading off an overlay with the keyboard, click the overlay's settings
 ![The Overlays page: two overlays, each marked with its game, and below them the choice "Change overlay with the game" with four small pictures of what you will see](../images/games.png)
 
 1. In Settings, open the **Overlays** page and click the overlay for your game. 
-2. Start the game, then click **Game ▾** and choose it in the list. Each is shown with its file name, such as `(GameClient.exe)`, to tell a game from its launcher. In **Your overlays** the game is written under the overlay's name; an overlay named after its game, even in part (**Cyberpunk** for **Cyberpunk 2077**), shows only the file name there. KelVolt remembers the folder too, so two games with the same file name stay apart; after moving or reinstalling a game, choose it again. Web browsers and game launchers are not listed. **Browse for the game…** picks its `.exe` file instead, and **No game** takes the game away again.
-3. Under **With your games**, pick what happens. It is one choice for all your games.
+2. Click **Add games to overlay**, tick the games that use this overlay and click **Continue**. The list has the games installed from Steam, Epic, GOG, Ubisoft, EA, Battle.net and the Xbox app, the programs now running, and programs that have filled the whole screen while KelVolt was running. So a game from anywhere else appears once you have played it in full screen or borderless, and stays after you quit it. **Browse…** picks its `.exe` file instead, also when Windows does not let KelVolt see where the game runs from. One overlay can have several games; untick a game to take it off. In **Your overlays** the game is written under the overlay's name, with **+1** and so on for more; rest the mouse on the tile to see them all. A new overlay you have not named takes the name of its first game. KelVolt remembers the folder too, so two games with the same file name stay apart; after moving or reinstalling a game that is not from a store, tick it again. Web browsers and game launchers are not listed as running programs.
+3. Under **When you play**, pick what happens. It is one choice for all your games.
 
 | Choice | No game open | Game open, you are elsewhere | In the game |
 |---|---|---|---|
@@ -137,7 +137,7 @@ To take a reading off an overlay with the keyboard, click the overlay's settings
 | **Show only while the game is open** | Nothing | The game's overlay | The game's overlay |
 | **Show only while I am in the game** | Nothing | Nothing | The game's overlay |
 
-A game you chose before stays in the list, running or not; the **✕** before a name takes it out of the list, and **Undo** right after puts it back. Several overlays can have the same game. The one it opens has a yellow label with **▶**, the others a grey one; to change it, click another and then **Use in game**. While you play, right-click the overlay or use the tray icon to switch to one of the others.
+A game you chose before stays in the list, running or not; the **✕** beside a program that is from no store takes it out of the list; **Removed** at the bottom of the list shows those programs, each with **Restore**. Several overlays can have the same game, and **Duplicate** copies an overlay's games with it. The one it opens has a yellow label with **▶**, the others a grey one; to change it, click another and then **Use in game**. While you play, right-click the overlay or use the tray icon to switch to one of the others.
 
 The **everyday** overlay is marked in the list. **Make everyday** is the house button on a row, and **Use in game** the **▶** button. To use another one, click it and then **Make everyday**. The two **Show only** choices have no everyday overlay, so the button is greyed and a line under the choice says why.
 
@@ -204,7 +204,7 @@ Drag a group away from the overlay to make a new overlay of it, or onto another 
 
 An overlay can be split into up to four, each in its own place and size, on any monitor.
 
-![A game with three overlays: FPS, 1% low and frame time at the top, graphics card readings at the left and processor readings at the right](../images/overlay-separate.png)
+![A game with three overlays: FPS, 1% low and frame time at the top, graphics card readings at the left and CPU readings at the right](../images/overlay-separate.png)
 
 - **New overlay:** click an overlay's settings button and then **New overlay**, or right-click it or the tray icon and choose **New overlay…**. A box shows where it goes. Switch on the readings you want in it; one from another overlay moves over. Without any reading, no overlay is made.
 - **Move a tile out:** right-click it and choose **Move to its own overlay**.
@@ -233,7 +233,7 @@ All of these are in the **Appearance** menu in Settings.
 - **Overlay name** replaces your PC's name in the title bar, or hides it.
 - **Decimals** can be 1, 2 or 3.
 
-Depth, Glow, Smooth and Flowing graphs use somewhat more of your processor. The bottom left of Settings shows what the overlay uses,
+Depth, Glow, Smooth and Flowing graphs use somewhat more of your CPU. The bottom left of Settings shows what the overlay uses,
 updated every 2 seconds and counted the way Task Manager does.
 
 The same overlay over a bright background, at three opacity settings:

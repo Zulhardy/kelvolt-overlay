@@ -322,7 +322,7 @@ namespace Wv2Overlay.Ui
                 if (_active == _saved.Count) _active--;
             }
             var others = _saved.Where((_, i) => !fill || i != _active).Select(l => l.Name);
-            var made = new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(name, start.Name), others), ComponentCatalog.Sanitize(start.Layout), null, kept?.Game, kept?.Everyday ?? false, kept?.Starts ?? false);
+            var made = new NamedCustomLayout(ComponentCatalog.UniqueLayoutName(ComponentCatalog.CleanLayoutName(name, start.Name), others), ComponentCatalog.Sanitize(start.Layout), null, kept?.Games, kept?.Everyday ?? false);
             if (fill) _saved[_active] = made;
             else { _saved.Add(made); _active = _saved.Count - 1; }
             (_activePiece, _newPiece) = (0, _newPiece == null ? null : 0);
@@ -362,7 +362,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The first start's ready-made overlay goes when the user has made their own in its place.</summary>
         public void DropUnused(string name)
         {
-            int i = _saved.FindIndex(l => l.Name == name && l.Game == null && !l.Everyday);
+            int i = _saved.FindIndex(l => l.Name == name && l.Tied.Count == 0 && !l.Everyday);
             if (i < 0 || i == _active || _saved.Count < 2) return;
             _saved.RemoveAt(i);
             if (i < _active) _active--;
@@ -381,7 +381,7 @@ namespace Wv2Overlay.Ui
             Commit();
             Leaving();
             string name = ComponentCatalog.UniqueLayoutName(ActiveName + " copy", _saved.Select(l => l.Name));
-            var copy = new NamedCustomLayout(name, _saved[_active].Layout);
+            var copy = new NamedCustomLayout(name, _saved[_active].Layout, Games: _saved[_active].Games?.Select(g => g with { Opens = false }).ToArray());      // the original still opens them
             PlacedByStart = false;
             _saved.Add(copy);
             _active = _saved.Count - 1;
