@@ -229,7 +229,6 @@
                                 </ui:GlidingTrack>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="Menu colours"/>
-                                    <TextBlock Text="The overlay stays dark" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                                 </StackPanel>
                             </DockPanel>
                         </ui:SettingLine>
@@ -386,7 +385,7 @@
                                 <ui:SwitchBox x:Name="AlertBox" x:FieldModifier="public" AutomationProperties.Name="On-screen alerts" Style="{StaticResource Switch}" Click="OnAlertMode">
                                     <StackPanel>
                                         <TextBlock Text="On-screen alerts"/>
-                                        <TextBlock Text="Hides the overlay until something needs attention. A small bell waits in the corner. Click it to see the overlay." TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Secondary}"/>
+                                        <TextBlock Text="Hides the overlay until alerts trigger. A yellow bell sits at the top left. Click it to see the overlay." TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                                     </StackPanel>
                                 </ui:SwitchBox>
                             </ui:SettingLine>
@@ -407,7 +406,6 @@
                                     </ComboBox>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                         <TextBlock Text="Alarm sound"/>
-                                        <TextBlock Text="Plays when a reading passes its limits" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </ui:SettingLine>
@@ -418,7 +416,6 @@
                                             TickFrequency="5" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" ValueChanged="OnVolume"/>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="Volume"/>
-                                        <TextBlock Text="Only of this sound. Plays when you let go" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </ui:SettingLine>
@@ -460,7 +457,6 @@
                                         </DockPanel>
                                     </Border>
                                     <ui:RepeatPicture x:Name="RepeatTimeline" x:FieldModifier="public"/>
-                                    <TextBlock Text="Let go of a slider to hear its beat" FontSize="12" Margin="0,5,0,0" Foreground="{DynamicResource Secondary}"/>
                                 </StackPanel>
                             </StackPanel>
                             </ui:SettingLine>

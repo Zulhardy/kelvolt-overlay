@@ -34,7 +34,7 @@ namespace Wv2Overlay.Ui
             undo.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { FpsUndoText, FpsUndoNote } });
             FpsUndoLine = new SettingLine { Child = undo, Icon = IconArt.Lock };
             Children.Add(PinPanel);
-            Children.Add(SideMenu.Line("GPU readings", GpuSourceText, SideMenu.Small("From the driver of your graphics card, or from Windows"), IconArt.Chip));
+            Children.Add(SideMenu.Line("GPU readings", GpuSourceText, icon: IconArt.Chip));
             Children.Add(SideMenu.Line("GPU tool", HotSpotBox, SideMenu.Small("For Hot Spot, and for power readings when there is no pin source"), IconArt.Chip));
             var get = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
             get.Inlines.Add("No program yet? Download one: ");

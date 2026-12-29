@@ -142,7 +142,7 @@ namespace Wv2Overlay.Ui
                     new("Why can I only move some tiles?",
                         "Only the tiles whose overlay menu is open can be moved."),
                     new("Can I put tiles anywhere?",
-                        "Under **Arrange**, choose **Freeform**."),
+                        "Under **Arrangement**, choose **Freeform**."),
                     new("How do I resize a tile?",
                         "In **Freeform**, drag its edge or corner. In **Grid**, drag its corner to make it Small, Medium or Large."),
                 }),
@@ -226,7 +226,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Change one overlay", new[]
                 {
                     "Mouse over the overlay and click its settings button {i:settings} beside it, or right-click it and choose **Overlay 2 settings**, or whichever number it has.",
-                    "Change **Background opacity**, **Show as** or **Arrange** for the currently selected overlay.",
+                    "Change **Background opacity**, **Show as** or **Arrangement** for the currently selected overlay.",
                     "Drag its tiles on the overlay to put them where you want them. Drag a tile past the side of a grid and the grid grows. Drag it further away and it creates a new overlay.",
                     "Click **Readings** and switch on the ones you want. A reading that is in another overlay moves here.",
                     "Click **Done**, or **Undo** to revert changes since the menu opened.",

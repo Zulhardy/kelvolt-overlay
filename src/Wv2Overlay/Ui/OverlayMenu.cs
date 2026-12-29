@@ -327,7 +327,7 @@ namespace Wv2Overlay.Ui
             return item;
         }
 
-        /// <summary>How tiles are arranged, in one click also from a bar or text. The same choice as "Arrange" in the menu of the overlay.</summary>
+        /// <summary>How tiles are arranged, in one click also from a bar or text. The same choice as "Arrangement" in the menu of the overlay.</summary>
         private void AddShapes(MenuLine tiles, Func<MenuState, (ShowAs? ShowAs, LayoutShape? Shape)> now)
         {
             _updates.Add(_ => tiles.Value = "");

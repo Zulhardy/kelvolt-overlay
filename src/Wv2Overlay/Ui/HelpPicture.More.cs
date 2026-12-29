@@ -58,10 +58,10 @@ namespace Wv2Overlay.Ui
             var box = new ComboBox { Width = 150 };
             foreach (var name in new[] { "Off", "Glass chime", "Wooden tap", "Soft pulse" }) box.Items.Add(name);
             box.SelectedIndex = frame == 0 ? 0 : 1;
-            var sound = Setting(IconArt.Sound, "Alarm sound", "Plays when a reading passes its limits", box);
+            var sound = Setting(IconArt.Sound, "Alarm sound", "", box);
             var volume = new Slider { Width = 150, Minimum = 5, Maximum = 100, Value = frame == 2 ? 75 : 50 };
             volume.SetResourceReference(StyleProperty, "ThinSlider");
-            var loud = Setting(IconArt.Sound, "Volume", "Plays when you let go", volume);
+            var loud = Setting(IconArt.Sound, "Volume", "", volume);
             var card = Sheet(Title("Sound", "CardTitle"), sound);
             if (frame == 0) card.Children.Insert(0, Title("Alarms and alerts"));      // left out close up, where it would be half cut off
             card.Width = 460;
@@ -261,7 +261,7 @@ namespace Wv2Overlay.Ui
                 var slider = new Slider { Width = 140, Minimum = 0.2, Maximum = 1, Value = 0.4 };
                 slider.SetResourceReference(StyleProperty, "ThinSlider");
                 var opacity = Setting(IconArt.Drop, "Background opacity", "", slider);
-                Zoom(Sheet(Title("Overlay 2"), opacity, Setting(IconArt.Layout, "Show as", "", Choice(0, "Tiles", "Bar", "Text line")), Setting(IconArt.Size, "Arrange", "", Choice(0, "Grid", "Row", "Column"))), slider, 1.2, 0.4);
+                Zoom(Sheet(Title("Overlay 2"), opacity, Setting(IconArt.Layout, "Show as", "", Choice(0, "Tiles", "Bar", "Text line")), Setting(IconArt.Size, "Arrangement", "", Choice(0, "Grid", "Row", "Column"))), slider, 1.2, 0.4);
                 _other.Background = FaultViewModel.Frozen("#60000000");
                 Then();
                 return "Only this one changes";
