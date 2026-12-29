@@ -168,14 +168,15 @@ namespace Wv2Overlay.Settings
             };
             var items = CleanItems(s.Items);
             bool bar = s.Bar && shape != LayoutShape.Free;
-            var shown = items.Select(i => BarOrder.GroupOf(i.Id)).ToHashSet();
-            var off = CleanItems(s.BarOff ?? Array.Empty<LayoutItem>()).Where(i => !shown.Contains(BarOrder.GroupOf(i.Id))).ToArray();
+            var shown = items.Select(i => (BarOrder.GroupOf(i.Id), i.Piece)).ToHashSet();      // each overlay switches its own groups
+            var ids = items.Select(i => i.Id).ToHashSet();
+            var off = CleanItems(s.BarOff ?? Array.Empty<LayoutItem>()).Where(i => !ids.Contains(i.Id) && !shown.Contains((BarOrder.GroupOf(i.Id), i.Piece))).ToArray();
             var (numbered, numberedOff, pieces) = LayoutPieces.Repair(items, off, s.Pieces, s.Format);
             return new CustomLayoutSettings(numbered, CleanName(s.External1Name, DefaultExternal1), CleanName(s.External2Name, DefaultExternal2), shape, s.Roomy, s.TextLine && !s.Bar, CleanCanvas(s.FreeWidth), CleanCanvas(s.FreeHeight), bar,
                 s.BarOrder == null ? null : BarOrder.ToSave(BarOrder.Clean(s.BarOrder), bar, items), numberedOff!.Length > 0 ? numberedOff : null, CleanNames(s.Names),
                 pieces ?? (shape == LayoutShape.Free && s.Pieces is { Length: > 0 } ? new[] { new LayoutPiece(0, 0) } : null),
                 s.FreeTiles && shape == LayoutShape.Grid && (bar || s.TextLine),
-                pieces == null && shape != LayoutShape.Free && s.Place != null ? LayoutPieces.Clean(s.Place) with { Format = null } : null);
+                pieces == null && s.Place != null ? LayoutPieces.Clean(s.Place) with { Format = null } : null);
         }
 
         /// <summary>The usual text of a reading's name box: for the pins the word before their number, for any other reading its name.</summary>
