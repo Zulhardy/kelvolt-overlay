@@ -64,8 +64,9 @@ namespace Wv2Overlay.Ui
         {
             _layouts = layouts;
             var library = layouts.Library;
-            var shown = library[layouts.ActiveIndex].Game != null ? library[layouts.ActiveIndex] : library.FirstOrDefault(l => l.Game != null);
-            if (shown is { Game: { } its, Starts: false }) shown = library.FirstOrDefault(l => l.Starts && l.Game!.SameGame(its)) ?? shown;      // the one the game would open
+            var shown = library[layouts.ActiveIndex].Tied.Count > 0 ? library[layouts.ActiveIndex] : library.FirstOrDefault(l => l.Tied.Count > 0);
+            var its = shown?.Tied[0];
+            if (its is { Opens: false }) shown = library.FirstOrDefault(l => l.Tied.Any(g => g.Opens && g.SameGame(its))) ?? shown;      // the one the game would open
             Visibility = shown == null ? Visibility.Collapsed : Visibility.Visible;
             if (shown == null) return;
 
@@ -79,7 +80,7 @@ namespace Wv2Overlay.Ui
             string game = shown.Name;
             string idle = mode == GameMode.Change && layouts.EverydayIndex >= 0 ? library[layouts.EverydayIndex].Name : "nothing";
             _pictures = new[] { idle, game, mode == GameMode.WhileInFront ? idle : game, idle };
-            string playing = "Playing " + shown.Game!.Title;
+            string playing = "Playing " + its!.Title;
 
             string key = string.Join("\n", _pictures) + "\n" + playing;
             if (key == _drawn) return;

@@ -33,7 +33,8 @@ namespace Wv2Overlay.Games
         {
             var games = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < layouts.Count; i++)
-                if (layouts[i].Game is { } game && (layouts[i].Starts || !games.ContainsKey(game.Key))) games[game.Key] = i;
+                foreach (var game in layouts[i].Tied)
+                    if (game.Opens || !games.ContainsKey(game.Key)) games[game.Key] = i;
             if (games.Count == 0)
             {
                 if (!_tied) return null;

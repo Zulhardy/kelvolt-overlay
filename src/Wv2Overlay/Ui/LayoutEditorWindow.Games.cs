@@ -70,14 +70,13 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < library.Count; i++)
             {
                 var row = (ListBoxItem)LayoutList.Items[i];
-                var game = library[i].Game;
                 bool everyday = everydayCounts && library[i].Everyday;
                 var label = (Border)WordsOf(row).Children[1];
-                bool shared = game != null && library.Count(l => l.Game?.SameGame(game) == true) > 1;
-                Show(label, game == null ? null : (shared && library[i].Starts ? "\u25B6 " : "") + Under(library[i].Name, game));
-                Paint(label, !shared || library[i].Starts);
+                var (words, opens, starred) = GameLabel(library[i], library);
+                Show(label, words);
+                Paint(label, opens);
                 ((DockPanel)WordsOf(row).Children[0]).Children[0].Visibility = everyday ? Visibility.Visible : Visibility.Collapsed;
-                AutomationProperties.SetName(row, library[i].Name + (game == null ? "" : ", " + Named(game)) + (shared && library[i].Starts ? ", starts with the game" : "") + (everyday ? ", Everyday" : ""));
+                AutomationProperties.SetName(row, library[i].Name + string.Concat(library[i].Tied.Select(g => ", " + Named(g))) + (starred ? ", starts with the game" : "") + (everyday ? ", Everyday" : ""));
             }
             // With a "Show only" choice there is no everyday overlay: the button stays, greyed, and the choice below says why.
             EverydayButton.Visibility = _vm.AnyGame && !(everydayCounts && library[_vm.ActiveIndex].Everyday) ? Visibility.Visible : Visibility.Collapsed;
@@ -91,8 +90,20 @@ namespace Wv2Overlay.Ui
             }
         }
 
+        /// <summary>
+        /// What a tile says of its games: the one it opens, or the first, and how many more. Opens: it opens one of them. Starred: and another overlay has one too.
+        /// </summary>
+        private static (string? Words, bool Opens, bool Starred) GameLabel(NamedCustomLayout layout, IReadOnlyList<NamedCustomLayout> library)
+        {
+            if (layout.Tied.Count == 0) return (null, false, false);
+            var shown = layout.Tied.FirstOrDefault(g => g.Opens) ?? layout.Tied[0];
+            bool opens = layout.Tied.Any(g => g.Opens);
+            bool starred = opens && layout.Tied.Any(g => library.Count(l => l.TieFor(g) != null) > 1);
+            return ((starred ? "\u25B6 " : "") + Under(layout.Name, shown) + (layout.Tied.Count > 1 ? " +" + (layout.Tied.Count - 1) : ""), opens, starred);
+        }
+
         /// <summary>A game and its launcher often have the same title; the program's file tells them apart.</summary>
-        private static string Named(GameTie game) => $"{game.Title} ({game.Exe}.exe)";
+        private static string Named(GameTie game) => game.Exe.Length == 0 ? game.Title : $"{game.Title} ({game.Exe}.exe)";
 
         /// <summary>Under an overlay's name the game's name is not repeated: "Cyberpunk" says "Cyberpunk 2077" already.</summary>
         private static string Under(string name, GameTie game)
@@ -100,7 +111,7 @@ namespace Wv2Overlay.Ui
             string[] Words(string text) => System.Text.RegularExpressions.Regex.Split(text.ToUpperInvariant(), @"[^\p{L}\p{Nd}]+").Where(w => w.Length > 0).ToArray();
             string[] a = Words(name), b = Words(game.Title);
             int shared = Math.Min(a.Length, b.Length);
-            return shared > 0 && a.Take(shared).SequenceEqual(b.Take(shared)) ? $"{game.Exe}.exe" : Named(game);      // whole words from the start, either way round
+            return game.Exe.Length > 0 && shared > 0 && a.Take(shared).SequenceEqual(b.Take(shared)) ? $"{game.Exe}.exe" : Named(game);      // whole words from the start, either way round
         }
 
         internal ContextMenu GameMenu()
@@ -136,7 +147,7 @@ namespace Wv2Overlay.Ui
             void AddGame(string key, GameTie game)
             {
                 var line = new MenuLine(key, Named(game)) { StaysOpenOnClick = false, Removable = true };
-                line.Click += (_, __) => _vm.Tie(game);
+                line.Click += (_, __) => _vm.SetGames(new[] { game });
                 line.Removed += () =>
                 {
                     int at = menu.Items.IndexOf(line);
@@ -160,7 +171,7 @@ namespace Wv2Overlay.Ui
             foreach (var game in _vm.KnownGames.Where(k => !running.Any(k.SameGame))) AddGame("known", game);
             end = Rule();
             Add("browse", "Browse for the game\u2026", BrowseForGame);
-            Add("none", "No game", () => _vm.Tie(null));
+            Add("none", "No game", () => _vm.SetGames(Array.Empty<GameTie>()));
             return menu;
         }
 
@@ -170,7 +181,7 @@ namespace Wv2Overlay.Ui
             string exe = Path.GetFileNameWithoutExtension(path);
             if (exe.Equals("KelVolt", StringComparison.OrdinalIgnoreCase)) return;
             string? title = File.Exists(path) ? System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileDescription : null;
-            _vm.Tie(new GameTie(exe, string.IsNullOrWhiteSpace(title) ? exe : title, Path.GetDirectoryName(path)));
+            _vm.SetGames(new[] { new GameTie(exe, string.IsNullOrWhiteSpace(title) ? exe : title, Path.GetDirectoryName(path)) });
         }
 
         private void OnGame(object sender, RoutedEventArgs e)

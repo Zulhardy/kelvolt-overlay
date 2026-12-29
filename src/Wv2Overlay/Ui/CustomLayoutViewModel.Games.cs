@@ -14,14 +14,14 @@ namespace Wv2Overlay.Ui
         /// <summary>The saved layouts as they are now, the loaded one folded in.</summary>
         public IReadOnlyList<NamedCustomLayout> Library { get { Commit(); return _saved.ToArray(); } }
 
-        public bool AnyGame => _saved.Any(l => l.Game != null);
+        public bool AnyGame => _saved.Any(l => l.Tied.Count > 0);
 
         private GameTie[] _known = Array.Empty<GameTie>();
 
         /// <summary>Every game chosen before, newest first. Choosing one is not undone with the other changes.</summary>
         public IReadOnlyList<GameTie> KnownGames
         {
-            get => ComponentCatalog.RememberGames(_known.Concat(_saved.Select(l => l.Game))).Where(g => !IsRemoved(g)).ToArray();
+            get => ComponentCatalog.RememberGames(_known.Concat(_saved.SelectMany(l => l.Tied))).Where(g => !IsRemoved(g)).ToArray();
             set => _known = ComponentCatalog.RememberGames(value.Concat(_known));
         }
 
@@ -62,42 +62,44 @@ namespace Wv2Overlay.Ui
 
         public GameMode SavedWithGames => HasUnsavedChanges ? _baselineWithGames : _withGames;
 
-        /// <summary>Gives the loaded layout this game, which others may have too; null unties.</summary>
-        public void Tie(GameTie? game)
+        /// <summary>Gives the loaded layout these games, which others may have too; an empty list unties.</summary>
+        public void SetGames(IReadOnlyList<GameTie> games)
         {
-            game = ComponentCatalog.CleanGame(game);
-            if (game != null) _removed = _removed.Where(r => !r.SameGame(game)).ToArray();
             bool first = !AnyGame;
             var mine = _saved[_active];
-            _known = ComponentCatalog.RememberGames(new[] { game, mine.Game }.Concat(_known));
-            bool same = game != null && mine.Game?.SameGame(game) == true;
-            if (game != null)
+            var list = new List<GameTie>();
+            foreach (var chosen in games)
             {
-                if (game.Folder == null && _saved.Select(l => l.Game).FirstOrDefault(g => g?.Folder != null && g.SameGame(game)) is { } known) game = game with { Folder = known.Folder };
+                if (list.Count == ComponentCatalog.MaxTiedGames || ComponentCatalog.CleanGame(chosen) is not { } game || list.Any(game.SameGame)) continue;
+                _removed = _removed.Where(r => !r.SameGame(game)).ToArray();
+                if (game.Folder == null && _saved.SelectMany(l => l.Tied).FirstOrDefault(g => g.Folder != null && g.SameGame(game)) is { } known) game = game with { Folder = known.Folder };
                 for (int i = 0; i < _saved.Count; i++)
-                    if (i != _active && _saved[i].Game?.SameGame(game) == true) _saved[i] = _saved[i] with { Game = game };      // said alike
+                    if (i != _active && _saved[i].TieFor(game) != null)      // said alike
+                        _saved[i] = _saved[i] with { Games = _saved[i].Tied.Select(g => g.SameGame(game) ? game with { Opens = g.Opens } : g).ToArray() };
+                list.Add(game with { Opens = mine.TieFor(game)?.Opens ?? false });
             }
-            _saved[_active] = mine with { Game = game, Starts = same && mine.Starts };
-            if (game != null) _known = ComponentCatalog.RememberGames(new[] { game }.Concat(_known));      // with the folder found above
+            _known = ComponentCatalog.RememberGames(list.Concat(mine.Tied).Concat(_known));
+            _saved[_active] = mine with { Games = list.Count == 0 ? null : list.ToArray() };
             ComponentCatalog.MarkStarters(_saved);
             if (!AnyGame) Mark(-1);
             else if (first)
             {
-                int before = _saved.FindIndex(l => l.Name == _lastPlain && l.Game == null);
+                int before = _saved.FindIndex(l => l.Name == _lastPlain && l.Tied.Count == 0);
                 Mark(before >= 0 ? before : _active);
             }
             LibraryTouched();
         }
 
-        /// <summary>The loaded overlay has a game that other overlays have too, and is not the one it opens.</summary>
-        public bool CanUseInGame => _saved[_active] is { Game: { } game, Starts: false } && _saved.Count(l => l.Game?.SameGame(game) == true) > 1;
+        /// <summary>The loaded overlay has a game that another overlay opens with.</summary>
+        public bool CanUseInGame => _saved[_active].Tied.Any(g => !g.Opens);
 
         public void UseInGame()
         {
             if (!CanUseInGame) return;
-            var game = _saved[_active].Game!;
+            var mine = _saved[_active].Tied;
             for (int i = 0; i < _saved.Count; i++)
-                if (_saved[i].Game?.SameGame(game) == true) _saved[i] = _saved[i] with { Starts = i == _active };
+                if (_saved[i].Tied.Any(g => mine.Any(g.SameGame)))
+                    _saved[i] = _saved[i] with { Games = _saved[i].Tied.Select(g => mine.Any(g.SameGame) ? g with { Opens = i == _active } : g).ToArray() };
             LibraryTouched();
         }
 
@@ -120,7 +122,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The loaded layout is about to make way for another.</summary>
         private void Leaving()
         {
-            if (!NothingShownYet && _saved[_active].Game == null) _lastPlain = _saved[_active].Name;
+            if (!NothingShownYet && _saved[_active].Tied.Count == 0) _lastPlain = _saved[_active].Name;
         }
     }
 }
