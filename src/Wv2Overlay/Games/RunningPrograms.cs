@@ -94,8 +94,8 @@ namespace Wv2Overlay.Games
 
         public string? FrontFolder() => _frontFolder;
 
-        /// <summary>A folder on the network is never looked up: an imported file must not make Windows sign in somewhere.</summary>
-        public bool FolderGone(string folder) => !folder.Replace('/', '\\').StartsWith(@"\\", StringComparison.Ordinal) && !Directory.Exists(folder);
+        /// <summary>A folder on the network is never looked up, as in <see cref="StoreRecords.Local"/>.</summary>
+        public bool FolderGone(string folder) => StoreRecords.Local(folder) && !Directory.Exists(folder);
 
         /// <summary>Only Windows is asked, as Task Manager does: the program itself is not opened for reading or writing.</summary>
         private static string? FolderOf(int pid)

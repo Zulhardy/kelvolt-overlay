@@ -36,8 +36,11 @@ namespace Wv2Overlay.Games
 
         public IReadOnlyList<string> Drives() => Guard(() => DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.Name).ToArray()) ?? Array.Empty<string>();
 
-        /// <summary>A folder on the network is never looked up: a record must not make Windows sign in somewhere.</summary>
-        private static bool Local(string path) => !path.Replace('/', '\\').StartsWith(@"\\", StringComparison.Ordinal);
+        /// <summary>
+        /// Only a path that begins with a drive letter is looked up. A network path has many spellings,
+        /// and a record or an imported file must not make Windows sign in somewhere.
+        /// </summary>
+        internal static bool Local(string path) => path.Length >= 3 && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] is '\\' or '/';
 
         private static RegistryKey? Open(string key)
         {
