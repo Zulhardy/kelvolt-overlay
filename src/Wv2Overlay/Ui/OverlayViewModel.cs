@@ -220,6 +220,12 @@ namespace Wv2Overlay.Ui
         public event Action<string>? ReadingWanted;
         public void OpenReading(string id) => ReadingWanted?.Invoke(id);
 
+        /// <summary>The design pictures of a tile menu are folded out; the next tile's menu opens the same way. Not saved.</summary>
+        internal bool DesignsOpen { get; set; }
+
+        /// <summary>More is folded open in a tile menu; kept the same way.</summary>
+        internal bool MoreOpen { get; set; }
+
         /// <summary>Alert mode or what it shows changed.</summary>
         public event Action? AlertStateChanged;
 

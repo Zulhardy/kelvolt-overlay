@@ -151,7 +151,7 @@ namespace Wv2Overlay.Ui
             if (square < (Board.IsEmpty ? 1 : _vm.PieceCount))
             {
                 if (Column is OverlayPanel { IsNew: false } open && open.Piece == square) return;
-                _columnOpen.Clear();
+                _columnOpen.Remove(OverlayPanel.ReadingsKey);      // More and the open category stay as they were
                 bool empty = Board.IsEmpty;
                 if (empty) _columnOpen.Add(OverlayPanel.ReadingsKey);
                 ShowOverlayColumn(square, null);
@@ -165,7 +165,6 @@ namespace Wv2Overlay.Ui
             var size = MainWindow.DesignOf(_vm, like).Size;
             double scale = from.Scale > 0 ? from.Scale : 1;
             var at = MiddleSpot?.Invoke(new Size(size.Width * scale, size.Height * scale)) ?? new Point(from.Left + 40, from.Top + 40);
-            _columnOpen.Clear();
             _columnOpen.Add(OverlayPanel.ReadingsKey);
             ShowOverlayColumn(_vm.PieceCount, new NewOverlay(like, new LayoutPiece(at.X, at.Y, Scale: from.Scale), Rect.Empty));
             (Column as OverlayPanel)?.ShowReadings();

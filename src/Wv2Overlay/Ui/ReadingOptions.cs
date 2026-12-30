@@ -45,6 +45,7 @@ namespace Wv2Overlay.Ui
             Children.Add(new SettingLine { Child = new StackPanel { Children = { (MoreButton = FoldButton()), _more } } });
             _into = _more;
             AddPresets();
+            OpenMore(overlay.MoreOpen);
 
             void AddLevels()
             {
@@ -175,7 +176,7 @@ namespace Wv2Overlay.Ui
             line.Children.Add(words);
             var button = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             button.SetResourceReference(StyleProperty, "OpenLine");
-            button.Click += (_, __) => OpenMore(_more.Visibility != Visibility.Visible);
+            button.Click += (_, __) => OpenMore(_overlay.MoreOpen = !_overlay.MoreOpen);
             return button;
         }
 

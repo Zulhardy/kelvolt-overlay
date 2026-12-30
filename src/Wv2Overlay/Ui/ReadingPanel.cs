@@ -64,7 +64,7 @@ namespace Wv2Overlay.Ui
             PreviousDesign = Step("\u25C0", "Previous design", -1);
             NextDesign = Step("\u25B6", "Next design", 1);
             DesignButton = new Button { Content = DesignText, Padding = new Thickness(2, 3, 2, 3), Margin = new Thickness(4, 0, 4, 0), ToolTip = "See all designs" };
-            DesignButton.Click += (_, __) => { _pictures.Visibility = Seen(_pictures.Visibility != Visibility.Visible); Refresh(); };
+            DesignButton.Click += (_, __) => { _overlay.DesignsOpen = !_overlay.DesignsOpen; Refresh(); };
             var designs = new StackPanel { Orientation = Orientation.Horizontal, Children = { PreviousDesign, DesignButton, NextDesign } };
             _all.Children.Add(_designLine = Line("Design", designs, icon: IconArt.Bars));
             var row = _designLine.Child;
@@ -257,7 +257,7 @@ namespace Wv2Overlay.Ui
             ShowPictures(tile);
         }
 
-        private readonly WrapPanel _pictures = new WrapPanel { Margin = new Thickness(0, 9, 0, 0), Visibility = Visibility.Collapsed };
+        private readonly WrapPanel _pictures = new WrapPanel { Margin = new Thickness(0, 9, 0, 0) };
         private string _drawn = "";
 
         /// <summary>A picture for each design, while they are folded out; none before that.</summary>
@@ -265,7 +265,8 @@ namespace Wv2Overlay.Ui
 
         private void ShowPictures(CustomItemViewModel tile)
         {
-            if (_pictures.Visibility != Visibility.Visible) return;
+            _pictures.Visibility = Seen(_overlay.DesignsOpen);
+            if (!_overlay.DesignsOpen) return;
             var designs = BoxDesigns.Options(Id);
             var shape = tile.SizeText == "S" ? Settings.AlertShape.Small : tile.SizeText == "M" ? Settings.AlertShape.Medium : Settings.AlertShape.Large;
             string key = $"{shape} {AlertSample.Key(_overlay, Id)}";
