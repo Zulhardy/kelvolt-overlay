@@ -121,15 +121,15 @@ namespace Wv2Overlay.Ui
                     return box;
                 }
                 var ticked = Pick("World of Warcraft", true);
-                var go = Press("Continue (1)");
+                var go = Press("Continue with 1 game");
                 go.SetResourceReference(StyleProperty, "PrimaryButton");
-                Zoom(Sheet(Title("Add games to \u201CMy game\u201D", "CardTitle"), ticked, Pick("Cyberpunk 2077", false), go), ticked, 1.4, 0.5);
+                Zoom(Sheet(Title("Assign games to \u201CMy game\u201D", "CardTitle"), ticked, Pick("Cyberpunk 2077", false), go), ticked, 1.4, 0.5);
                 return "Tick your games, then 'Continue'";
             }
             if (frame == 2)
             {
-                var drop = Press("Change overlay with the game  \u25BE");
-                Zoom(Sheet(Title("When you play", "CardTitle"), drop), drop, 1.2);
+                var drop = Press("Automatically switch overlays  \u25BE");
+                Zoom(Sheet(Title("Game overlay behaviour", "CardTitle"), drop), drop, 1.2);
                 return "Pick what happens";
             }
             if (frame == 3)
@@ -152,9 +152,9 @@ namespace Wv2Overlay.Ui
             const string game = "World of Warcraft (Wow.exe)";
             if (frame == 0)
             {
-                var choose = new Button { Content = "Add games to overlay" };
+                var choose = new Button { Content = "Assign games" };
                 Zoom(YourOverlays(2, new[] { choose }, Tile("Raid", chosen: true), Tile("Healing")), choose, 1.4, 0.5);
-                return "Click 'Add games to overlay' and tick its game";
+                return "Click 'Assign games' and tick its game";
             }
             if (frame == 1)
             {
@@ -166,7 +166,7 @@ namespace Wv2Overlay.Ui
             {
                 var use = ListButton(IconArt.Play);
                 Zoom(YourOverlays(2, new[] { use }, Tile("Raid", "\u25B6 " + game), Tile("Healing", game, grey: true, chosen: true)), use, 1.3, 0.5);
-                return "'Use in game' activates that overlay for that game";
+                return "'Set as default game overlay' activates that overlay for that game";
             }
             _note.Opacity = 1;
             _mouse.Opacity = 0;
@@ -350,7 +350,7 @@ namespace Wv2Overlay.Ui
             var back = new Slider { Width = 140, Minimum = 0.2, Maximum = 1, Value = frame == 0 ? 0.9 : 0.35 };
             var tiles = new Slider { Width = 140, Minimum = 0.25, Maximum = 1, Value = frame == 0 ? 0.95 : 0.55 };
             foreach (var slider in new[] { back, tiles }) slider.SetResourceReference(StyleProperty, "ThinSlider");
-            var fade = Switch("Fade all tiles' text and bars", frame == 2);
+            var fade = Switch("Fade all text and bars", frame == 2);
             var card = Sheet(Title("Appearance"), Setting(IconArt.Drop, "Background opacity", "", back), Setting(IconArt.Drop, "Tile opacity", "", tiles), new SettingLine { Child = fade });
             if (frame == 0) { Zoom(card, back, 1.2, 0.8); return "The Appearance menu"; }
             _panel.Background = FaultViewModel.Frozen("#40000000");

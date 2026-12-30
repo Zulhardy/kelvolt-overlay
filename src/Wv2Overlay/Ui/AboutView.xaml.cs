@@ -24,7 +24,6 @@ namespace Wv2Overlay.Ui
             InitializeComponent();
             _check = check;
             VersionText.Text = $"Version {AboutInfo.Version} · by {AboutInfo.Author} · MIT licence";
-            HaveText.Text = "You have version " + AboutInfo.Version;
             CreditCount.Text = AboutInfo.Credits.Count + " projects";
             foreach (var credit in AboutInfo.Credits) CreditList.Children.Add(Line(credit));
         }
@@ -113,7 +112,7 @@ namespace Wv2Overlay.Ui
         /// <summary>How the last export went.</summary>
         public void ShowExported(string? problem)
         {
-            TransferNote.Text = problem == null ? "\u2713 Saved" : "Couldn't save: " + problem;
+            TransferNote.Text = problem == null ? "\u2713 Saved" : "Unable to save: " + problem;
             TransferNote.Ink(problem == null ? "Good" : "Danger");
             TransferNote.Visibility = Visibility.Visible;
         }

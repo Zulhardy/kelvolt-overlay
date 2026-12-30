@@ -59,10 +59,9 @@ namespace Wv2Overlay.Ui
         {
             string? card = o.PinCard?.Name, wireView = o.WireViewModel;
             if (card != null && !o.CardPinsWork)
-                return (wireView != null ? $"✓ Found your {wireView}. " : "") + $"Your {card} has pin sensors, but they give no numbers yet";
-            if (card != null || wireView != null) return "✓ Found your " + string.Join(" and ", new[] { wireView, card }.Where(n => n != null));
-            string name = DeviceNames.ShortGpu(o.GpuName);
-            return (name.Length > 0 ? $"Your {name}" : "Your graphics card") + $" has no pin sensors KelVolt can read. WireView: {o.WireViewProblem}";
+                return wireView != null ? "✓ Detected, but the pin sensors give no readings yet" : $"Your {card} has pin sensors, but they give no readings yet";
+            if (card != null || wireView != null) return "✓ " + string.Join(" and ", new[] { wireView, card }.Where(n => n != null)) + " detected";
+            return $"No compatible pin sensors detected. WireView: {o.WireViewProblem}";
         }
 
         private void OnSource(object sender, SelectionChangedEventArgs e)
@@ -84,7 +83,7 @@ namespace Wv2Overlay.Ui
                 Copy(PinDetails.Text(_overlay!));
                 CopyWord.Text = "Copied";
             }
-            catch (ExternalException) { CopyWord.Text = "Could not copy, try again"; }      // another program has the clipboard open
+            catch (ExternalException) { CopyWord.Text = "Copy failed. Try again."; }      // another program has the clipboard open
         }
 
         private void OnReport(object sender, RoutedEventArgs e) => OpenPage(PinDetails.ReportPage(PinDetails.Text(_overlay!)));

@@ -51,7 +51,7 @@ namespace Wv2Overlay.Ui
             var track = new GlidingTrack { Child = row };
             track.SetResourceReference(StyleProperty, "Segments");
             AllButton = new Button { Content = "Use for all readings", FontSize = 12, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 9, 0, 0),
-                HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "Gives every reading in this list the same look and size" };
+                HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "Apply this appearance and size to all listed readings" };
             AllButton.Click += (_, __) => useForAll(Look);
             var stack = new StackPanel();
             SizeSlider.SetResourceReference(StyleProperty, "ThinSlider");

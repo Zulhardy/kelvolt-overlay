@@ -21,7 +21,7 @@
             <TextBlock FontSize="12" Margin="0,5,0,0" TextWrapping="Wrap">
                 <Hyperlink x:Name="WhichLink" x:FieldModifier="public" Click="OnWhich"><Run x:Name="WhichText" Text="Which cards work?"/></Hyperlink>
                 <Run Text="  ·  " Foreground="{DynamicResource Secondary}"/>
-                <Hyperlink x:Name="CopyLink" x:FieldModifier="public" Click="OnCopy" ToolTip="Your card, its driver and what the pin sensor answered. Nothing personal."><Run x:Name="CopyWord" Text="Copy details"/></Hyperlink>
+                <Hyperlink x:Name="CopyLink" x:FieldModifier="public" Click="OnCopy" ToolTip="Includes graphics card details, driver information and sensor responses. No personal information is included."><Run x:Name="CopyWord" Text="Copy details"/></Hyperlink>
                 <Run Text="  ·  " Foreground="{DynamicResource Secondary}"/>
                 <Hyperlink x:Name="ReportLink" x:FieldModifier="public" Click="OnReport" ToolTip="Opens a new issue in your browser with the same details filled in. You read it and send it yourself.">Report on GitHub</Hyperlink>
             </TextBlock>
@@ -31,7 +31,7 @@
                 <TextBlock Text="Graphics cards with their own pin sensors" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0"/>
                 <TextBlock x:Name="CardNames" x:FieldModifier="public" FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap"/>
                 <TextBlock FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0"
-                           Text="Only the WireView Pro II has been tried so far. The others should work. If you have one, please report how it goes."/>
+                           Text="If your graphics card is listed here but shows no readings, please report it."/>
                 <TextBlock FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0"
                            Text="The first WireView and WireView Pro only show readings on their own screen. A PC cannot read them."/>
             </StackPanel>

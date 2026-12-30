@@ -57,7 +57,7 @@ namespace Wv2Overlay.Ui
             _waiting = (Button)sender;
             _options!.HotkeysPaused = true;   // pressed now, the old ones would act on the overlay and never arrive here
             _waiting.Focus();
-            Say("Press them together, with Ctrl, Alt or Win. Esc keeps the old ones.");
+            Say("Press your preferred key combination using Ctrl, Alt or Win. Press Esc to cancel.");
             Sync();
         }
 
@@ -96,7 +96,7 @@ namespace Wv2Overlay.Ui
             if (key == Key.Escape && modifiers == ModifierKeys.None) { Stop(); return; }
             if (!HotkeyGesture.TryFromKey(modifiers, key, out var gesture)) return;   // a modifier on its own: wait for the real key
             _pressed = gesture.IsValid ? gesture : null;
-            Say(gesture.IsValid ? "" : "Add Ctrl, Alt or Win.", problem: true);
+            Say(gesture.IsValid ? "" : "Include Ctrl, Alt or Win in your shortcut.", problem: true);
             Sync();
         }
 
@@ -108,7 +108,7 @@ namespace Wv2Overlay.Ui
             Stop();
             var user = new[] { (ShowKeys, "Show or hide", _options!.VisibleHotkey), (LockKeys, "Lock or unlock", _options.LockHotkey), (NextKeys, "Next overlay", _options.NextHotkey) }
                 .Where(o => o.Item1 != changed && HotkeyGesture.TryParse(o.Item3, out var taken) && taken == keys).Select(o => o.Item2).FirstOrDefault();
-            if (user != null) Say($"{user} already uses {keys}.", problem: true);
+            if (user != null) Say($"{keys} is already assigned to {user}.", problem: true);
             else if (changed == NextKeys) ApplyNext(keys.ToString());
             else if (changed == ShowKeys) Apply(keys.ToString(), _options.LockHotkey);
             else Apply(_options.VisibleHotkey, keys.ToString());
@@ -127,7 +127,7 @@ namespace Wv2Overlay.Ui
 
         private void ApplyNext(string next)
         {
-            Say(_options!.SetNextHotkey(next) ? "" : $"Another program already uses {next}.", problem: true);
+            Say(_options!.SetNextHotkey(next) ? "" : $"{next} is already in use by another application.", problem: true);
             Sync();
         }
 
@@ -137,7 +137,7 @@ namespace Wv2Overlay.Ui
             var refused = new List<string>();
             if (!visibleOk) refused.Add(visible);
             if (!lockOk) refused.Add(lockKey);
-            Say(refused.Count == 0 ? "" : $"Another program already uses {string.Join(" and ", refused)}.", problem: true);
+            Say(refused.Count == 0 ? "" : $"{string.Join(" and ", refused)} {(refused.Count == 1 ? "is" : "are")} already in use by another application.", problem: true);
             Sync();
         }
 

@@ -37,7 +37,6 @@
                         <Button x:Name="CheckButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Check for updates" VerticalAlignment="Center" Click="OnCheckClick"/>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Updates"/>
-                            <TextBlock x:Name="HaveText" FontSize="12" Foreground="{DynamicResource Secondary}"/>
                         </StackPanel>
                     </DockPanel>
                 </ui:SettingLine>

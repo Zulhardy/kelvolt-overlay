@@ -208,7 +208,7 @@ namespace Wv2Overlay.Ui
             PlayRow.Visibility = Picture == null ? Visibility.Collapsed : Visibility.Visible;
             PageButton.Visibility = topic.Page == null && !topic.Readings ? Visibility.Collapsed : Visibility.Visible;
             ShowMeButton.Visibility = topic.Lesson == null ? Visibility.Collapsed : Visibility.Visible;
-            PageButton.Content = topic.Readings ? "Open the readings" : $"Open the {(topic.Page == SettingsPage.Alerts ? "Alarms and alerts" : topic.Page.ToString())} menu";
+            PageButton.Content = topic.Readings ? "Open readings" : $"Open the {(topic.Page == SettingsPage.Alerts ? "Alarms and alerts" : topic.Page.ToString())} menu";
             (StartPage.Visibility, TopicPage.Visibility) = (Visibility.Collapsed, Visibility.Visible);
             WriteSteps();
             Picture?.Show(topic.FrameOf(0), false);
@@ -325,7 +325,7 @@ namespace Wv2Overlay.Ui
                 StepHost.Children.Add(must);
             }
             if (topic.Points.Length == 0) return;
-            StepHost.Children.Add(new TextBlock { Text = "Good to know", FontWeight = FontWeights.SemiBold, Margin = new Thickness(6, 12, 6, 6) }.Ink("Secondary"));
+            StepHost.Children.Add(new TextBlock { Text = "Helpful tips", FontWeight = FontWeights.SemiBold, Margin = new Thickness(6, 12, 6, 6) }.Ink("Secondary"));
             var rows = new StackPanel();
             foreach (var point in topic.Points) rows.Children.Add(new Border { Style = (Style)FindResource("Line"), Child = Question(point) });
             StepHost.Children.Add(new Border { Style = (Style)FindResource("CardBox"), Child = rows });

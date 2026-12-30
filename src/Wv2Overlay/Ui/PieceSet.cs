@@ -277,8 +277,9 @@ namespace Wv2Overlay.Ui
         internal void AskToCombine(MainWindow moved, MainWindow onto, Point pointer)
         {
             var before = moved.BeforeDrag ?? _custom.ToSettings();      // undone, the moved one is not left on the other
-            string order = OrderShows(onto) ? $"The tiles you dropped go {(GoesFirst(moved, onto) ? "before" : "after")} the others. " : "";
-            string format = moved.Format == onto.Format ? "" : "They take the format of the overlay you dropped them on. ";
+            bool order = OrderShows(onto), format = moved.Format != onto.Format;
+            string about = order && format ? "The moved tiles join the existing ones and adopt the destination overlay's layout."
+                : order ? "The moved tiles join the existing ones." : format ? "They adopt the destination overlay's layout." : "";
             void Join()
             {
                 _custom.Combine(moved.Piece, onto.Piece,
@@ -287,7 +288,7 @@ namespace Wv2Overlay.Ui
                 OfferUndo(before, pointer);
             }
             if (!_custom.AskCombine) { Join(); return; }      // the box with Undo that follows is the way back
-            var question = new OverlayQuestionWindow("Combine overlays", "Do you want to combine both overlays?", (order + format).TrimEnd(), Join, "Combine", "Keep separate");
+            var question = new OverlayQuestionWindow("Combine overlays", "Combine these overlays?", about, Join, "Combine", "Keep separate");
             question.OfferToRemember(yes => { if (yes) _custom.AskCombine = false; });
             Ask(question, new[] { onto.Bounds, moved.Bounds }, pointer);
         }

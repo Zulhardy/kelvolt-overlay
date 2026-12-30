@@ -20,13 +20,13 @@ namespace Wv2Overlay.Ui
         /// <summary>Asks for a program's file; null when it was cancelled.</summary>
         internal Func<string?> PickGameFile { get; set; } = null!;
 
-        private string? PickProgram() => PickFile(new Microsoft.Win32.OpenFileDialog { Title = "Choose your game", Filter = "Programs (*.exe)|*.exe" });
+        private string? PickProgram() => PickFile(new Microsoft.Win32.OpenFileDialog { Title = "Select a game", Filter = "Programs (*.exe)|*.exe" });
 
         private ListBoxItem GameRow(string name)
         {
             var title = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             var home = IconArt.Icon(IconArt.Home, 13);
-            (home.Tag, home.ToolTip, home.Margin, home.Visibility) = ("everyday", "Everyday", new Thickness(4, 0, 0, 0), Visibility.Collapsed);
+            (home.Tag, home.ToolTip, home.Margin, home.Visibility) = ("everyday", "Desktop overlay", new Thickness(4, 0, 0, 0), Visibility.Collapsed);
             home.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Accent");
             DockPanel.SetDock(home, Dock.Right);
             var first = new DockPanel { Children = { home, title } };      // the name and its mark
@@ -80,7 +80,7 @@ namespace Wv2Overlay.Ui
                 row.ToolTip = library[i].Tied.Count == 0 ? TileHint : "Games on this overlay:\n" + string.Join("\n", library[i].Tied.Select(Named)) + "\n\n" + TileHint;
                 Paint(label, opens);
                 ((DockPanel)WordsOf(row).Children[0]).Children[0].Visibility = everyday ? Visibility.Visible : Visibility.Collapsed;
-                AutomationProperties.SetName(row, library[i].Name + string.Concat(library[i].Tied.Select(g => ", " + Named(g))) + (starred ? ", starts with the game" : "") + (everyday ? ", Everyday" : ""));
+                AutomationProperties.SetName(row, library[i].Name + string.Concat(library[i].Tied.Select(g => ", " + Named(g))) + (starred ? ", starts with the game" : "") + (everyday ? ", Desktop overlay" : ""));
             }
             // With a "Show only" choice there is no everyday overlay: the button stays, greyed, and the choice below says why.
             EverydayButton.Visibility = _vm.AnyGame && !(everydayCounts && library[_vm.ActiveIndex].Everyday) ? Visibility.Visible : Visibility.Collapsed;
@@ -141,7 +141,7 @@ namespace Wv2Overlay.Ui
             _found = Array.Empty<InstalledGame>();
             _seeking = true;
             int search = ++_search;
-            GamePickTitle.Text = $"Add games to \u201C{_vm.ActiveName}\u201D";
+            GamePickTitle.Text = $"Assign games to \u201C{_vm.ActiveName}\u201D";
             ListCard.Visibility = Visibility.Collapsed;
             GamePicker.Visibility = Visibility.Visible;
             var seek = InstalledGames();
@@ -197,7 +197,7 @@ namespace Wv2Overlay.Ui
             var line = new DockPanel();
             if (row.CanHide)
             {
-                var cross = new Button { Content = "\u00D7", ToolTip = "Remove from this list" };
+                var cross = new Button { Content = "\u00D7", ToolTip = "Remove game from list" };
                 cross.SetResourceReference(StyleProperty, "RowIcon");
                 AutomationProperties.SetName(cross, $"Remove {game.Title} from this list");
                 void Hide()
@@ -216,7 +216,7 @@ namespace Wv2Overlay.Ui
             return line;
         }
 
-        private void CountTicked() => GameContinue.Content = _ticked.Count == 0 ? "Continue" : $"Continue ({_ticked.Count})";
+        private void CountTicked() => GameContinue.Content = _ticked.Count switch { 0 => "Continue", 1 => "Continue with 1 game", var n => $"Continue with {n} games" };
 
         /// <summary>A program's letter, name and file, as a line of either list shows it.</summary>
         private static DockPanel Face(string title, string under)
