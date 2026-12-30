@@ -2,10 +2,12 @@
 
 ## 2026-12-30
 
-Version 2.0.1. Wording and layout only; your settings and overlays carry over.
+Versions 2.0.1 (wording and layout) and 2.0.2 (menus). Your settings and overlays carry over.
 
 ### Changed
 
+- 2.0.2: in a tile's menu, the design pictures and **More** stay as you left them, open or folded, when you click another tile.
+- 2.0.2: in an overlay's menu, **More** and the open reading category stay open when you go to another overlay.
 - Clearer wording across Settings, Help, questions and messages, for example **Assign games**, **Game overlay behaviour**, **Automatically switch overlays** and **Set as desktop overlay**. "Pick" is now "Select".
 - Explanations that are still useful are behind the ⓘ beside their setting.
 - Opacity notes show only when an overlay or tile has its own setting.
