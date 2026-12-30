@@ -260,12 +260,13 @@ namespace Wv2Overlay.Ui
 
         // ---- The parts of its lines -----------------------------------------------------------------------
 
-        internal static SettingLine Line(string name, UIElement right, TextBlock? note = null, System.Windows.Media.Geometry? icon = null)
+        internal static SettingLine Line(string name, UIElement right, TextBlock? note = null, System.Windows.Media.Geometry? icon = null, FrameworkElement? info = null)
         {
             var dock = new DockPanel();
             DockPanel.SetDock(right, Dock.Right);
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            words.Children.Add(new TextBlock { Text = name });
+            var label = new TextBlock { Text = name };
+            words.Children.Add(info == null ? label : new StackPanel { Orientation = Orientation.Horizontal, Children = { label, new InfoTip { Of = info } } });
             if (note != null) words.Children.Add(note);
             dock.Children.Add(right);
             dock.Children.Add(words);

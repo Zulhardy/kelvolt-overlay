@@ -9,7 +9,7 @@
         <StackPanel>
             <ui:SettingLine Icon="{x:Static ui:IconArt.Keys}">
                 <DockPanel>
-                    <Button x:Name="ShowOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Turn this hotkey off"
+                    <Button x:Name="ShowOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Disable this shortcut"
                             AutomationProperties.Name="Turn off Show or hide"/>
                     <Button x:Name="ShowKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
                             PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
@@ -18,19 +18,21 @@
             </ui:SettingLine>
             <ui:SettingLine Icon="{x:Static ui:IconArt.Lock}">
                 <DockPanel>
-                    <Button x:Name="LockOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Turn this hotkey off"
+                    <Button x:Name="LockOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Disable this shortcut"
                             AutomationProperties.Name="Turn off Lock or unlock"/>
                     <Button x:Name="LockKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
                             PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Lock or unlock"/>
-                        <TextBlock Text="Locked, mouse clicks are ignored" FontSize="12" Foreground="{DynamicResource Secondary}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="LockLabel" Text="Lock or unlock" ToolTip="Locked, mouse clicks are ignored"/>
+                            <ui:InfoTip Of="{Binding ElementName=LockLabel}"/>
+                        </StackPanel>
                     </StackPanel>
                 </DockPanel>
             </ui:SettingLine>
             <ui:SettingLine Icon="{x:Static ui:IconArt.Swap}">
                 <DockPanel>
-                    <Button x:Name="NextOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Turn this hotkey off"
+                    <Button x:Name="NextOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Disable this shortcut"
                             AutomationProperties.Name="Turn off Next overlay"/>
                     <Button x:Name="NextKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
                             PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>

@@ -116,7 +116,7 @@ namespace Wv2Overlay.Ui
                     new("Which overlays does {next} go to?",
                         "In a game: it cycles through that game's overlays. If the game has only one, it cycles between that one and your other non-game overlays. On the desktop: it cycles through your non-game overlays.", "The shortcut cycles through", SettingsPage.Controls),
                     new("Can it go through all of them?",
-                        "In **Controls**, pick **All my overlays** beside **The shortcut cycles through**. To jump straight to one, right-click and pick it under **Your overlays**.", "The shortcut cycles through", SettingsPage.Controls),
+                        "In **Controls**, select **All my overlays** beside **The shortcut cycles through**. To jump straight to one, right-click and select it under **Your overlays**.", "The shortcut cycles through", SettingsPage.Controls),
                 }),
                 new HelpTopic("Update to a new version of KelVolt", new[]
                 {
@@ -134,7 +134,7 @@ namespace Wv2Overlay.Ui
                 {
                     "Mouse over the overlay and click its settings button {i:settings} beside it.",
                     "Drag a tile. Drag it further away from the overlay and it creates a new one.",
-                    "Click a tile to open its menu. Under **Look** you pick its size and design.",
+                    "Click a tile to open its menu. Under **Look** you select its size and design.",
                     "The same menu adjusts its opacity.",
                     "Click **Done**, or **Undo** to revert changes since the menu opened.",
                 }, Scene: HelpScene.Tiles, Words: "bigger smaller size order arrange", Points: new HelpPoint[]
@@ -176,7 +176,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Colours and limits", new[]
                 {
                     "Click the overlay's settings button {i:settings}, then **Readings**, and click the reading's own settings button {i:wrench} beside one that is on, or its name.",
-                    "Pick its colour.",
+                    "Select its colour.",
                     "Under the reading's alarm, such as **GPU Core Temp Alarm**, for **Warning** and **Critical**, type the value where each starts.",
                 },
                     Scene: HelpScene.Colours, Words: "color red yellow", Readings: true, Points: new HelpPoint[]
@@ -192,7 +192,7 @@ namespace Wv2Overlay.Ui
                 {
                     "Open the **Appearance** menu.",
                     "Drag **Background opacity** for the overlay's background, or **Tile opacity** for the tiles on it. These are global: for every overlay and tile without its own.",
-                    "Switch on **Fade all tiles' text and bars** to fade everything.",
+                    "Switch on **Fade all text and bars** to fade everything.",
                 },
                     SettingsPage.Appearance, HelpScene.SeeThrough, Words: "opacity transparent global individual own", Points: new HelpPoint[]
                 {
@@ -205,7 +205,7 @@ namespace Wv2Overlay.Ui
                 }),
                 new HelpTopic("Arrange the bar", new[]
                 {
-                    "Mouse over the overlay and click its settings button {i:settings} beside it. Beside **Show as**, pick **Bar**.",
+                    "Mouse over the overlay and click its settings button {i:settings} beside it. Beside **Show as**, select **Bar**.",
                     "On the overlay, drag a group by its name. A blue line shows where it goes: beside another group, or above or below it. A reading moves the same way, inside its own group.",
                     "Under **Groups on the bar** in the menu, use the switch beside a group to turn all of it off or on.",
                     "Click its coloured square {i:square} for another colour, or **Change** to choose its readings.",
@@ -291,9 +291,9 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Give each game its own overlay", new[]
                 {
                     "Open the **Overlays** menu.",
-                    "Click the overlay for your game, then **Add games to overlay**. Tick your games and click **Continue**. A new overlay takes the game's name, and pointing at its tile lists its games.",
-                    "Under **When you play**, pick what happens. The small pictures show it.",
-                    "To choose the overlay you see when no game is on, pick **Change overlay with the game**, click that overlay, then **Make everyday** (the house {i:house}).",
+                    "Click the overlay for your game, then **Assign games**. Tick your games and click **Continue**. A new overlay takes the game's name, and pointing at its tile lists its games.",
+                    "Under **Game overlay behaviour**, select what happens. The small pictures show it.",
+                    "To choose the overlay you see when no game is on, select **Automatically switch overlays**, click that overlay, then **Set as desktop overlay** (the house {i:house}).",
                     "Click **Save and show**, or **Save** to keep your choice without showing the overlay.",
                 }, Page: SettingsPage.Overlays, Scene: HelpScene.Games, Words: "games per game automatic switch profile hide show only while playing alt tab desktop everyday wow save folder", Must: "Play in **Borderless** or **Windowed fullscreen**. Overlays can't show over exclusive fullscreen.", Points: new HelpPoint[]
                 {
@@ -304,24 +304,24 @@ namespace Wv2Overlay.Ui
                     new("I showed or hid an overlay myself",
                         "It stays that way until a game starts or closes. {show} shows or hides, and {next} goes to the next one."),
                     new("What happens when I Alt+Tab?",
-                        "With **Show only while I am in the game**, the overlay goes when you leave and comes back when you return. One you hid stays hidden.", "When you play", SettingsPage.Overlays),
+                        "With **Show only when the game is active**, the overlay goes when you leave and comes back when you return. One you hid stays hidden.", "Game overlay behaviour", SettingsPage.Overlays),
                     new("Can a hidden overlay still warn me?",
                         "Yes, with **On-screen alerts** on: click the bell {i:bell} in the title bar, or choose it in the right-click menu.", "On-screen alerts", SettingsPage.Alerts),
                 }),
                 new HelpTopic("Use several overlays for one game", new[]
                 {
-                    "Open the **Overlays** menu, click an overlay, then **Add games to overlay** and tick its game.",
+                    "Open the **Overlays** menu, click an overlay, then **Assign games** and tick its game.",
                     "Click another overlay and tick the same game. The one the game opens keeps its yellow label with \u25B6; this one gets a grey label.",
-                    "To have the game open this one instead, click **Use in game** (the play button {i:play}). Then click **Save and show**.",
-                    "While you play, press {next} to go to the next one, or right-click the overlay and pick under **Your overlays**.",
+                    "To have the game open this one instead, click **Set as default game overlay** (the play button {i:play}). Then click **Save and show**.",
+                    "While you play, press {next} to go to the next one, or right-click the overlay and select one under **Your overlays**.",
                 }, Page: SettingsPage.Overlays, Scene: HelpScene.Share, Words: "games same game switch two multiple profile healer raid tray next hotkey shortcut", Points: new HelpPoint[]
                 {
                     new("Which overlays does {next} go to?",
                         "That game's only, unless you chose **All my overlays** for the key. It shows the name beside the overlay for a moment.", "The shortcut cycles through", SettingsPage.Controls),
-                    new("Can I pick one without the keys?",
+                    new("Can I select one without the keys?",
                         "The tray icon {i:app} has **Your overlays** too."),
                     new("Will the game switch back?",
-                        "An overlay you pick by hand stays until a game starts or closes."),
+                        "An overlay you select by hand stays until a game starts or closes."),
                 }),
             }),
             new HelpSection("Alarms and alerts", new[]
@@ -361,7 +361,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Hear a sound when alarms go off", new[]
                 {
                     "Open the **Alarms and alerts** menu.",
-                    "Beside **Alarm sound**, pick **Glass chime**, **Wooden tap** or **Soft pulse**. You hear the Warning sound and then the Critical one.",
+                    "Beside **Alarm sound**, select **Glass chime**, **Wooden tap** or **Soft pulse**. You hear the Warning sound and then the Critical one.",
                     "Drag **Volume** until it is right for your speakers or headphones, best tested with a game running.",
                 }, Page: SettingsPage.Alerts, Scene: HelpScene.Sound, Words: "sound alarm volume loud quiet mute beep chime noise audio", Points: new HelpPoint[]
                 {
@@ -387,7 +387,7 @@ namespace Wv2Overlay.Ui
                     new("I have no WireView Pro 2. Can I use my graphics card?",
                         "Only supported cards that have pin sensors of their own.", "Which cards work?", SettingsPage.Controls),
                     new("My card has no pin sensors either",
-                        "Total Power, Total Current and Average Voltage can come from GPU-Z, HWiNFO64 or AIDA64. Pick yours beside **GPU tool**, where there is also a download link for each.", "GPU tool", SettingsPage.Controls),
+                        "Total Power, Total Current and Average Voltage can come from GPU-Z, HWiNFO64 or AIDA64. Select yours beside **GPU tool**, where there is also a download link for each.", "GPU tool", SettingsPage.Controls),
                     new("What does “Unsupported device” mean?",
                         "It is not a WireView this app knows."),
                 }),
@@ -414,7 +414,7 @@ namespace Wv2Overlay.Ui
                 {
                     "Look at the bottom left of this window. It shows how much CPU and memory this app uses right now.",
                     "Open the **Appearance** menu and set **Graph motion** to **Balanced** or **Off**. Moving graphs are most of the work.",
-                    "Show fewer graphs: click the overlay's settings button {i:settings}, then a tile, and pick a **Design** without one.",
+                    "Show fewer graphs: click the overlay's settings button {i:settings}, then a tile, and select a **Design** without one.",
                 }, Page: SettingsPage.Appearance, Words: "CPU slow performance", Points: new HelpPoint[]
                 {
                     new("With Off, do graphs still update?",
@@ -438,7 +438,7 @@ namespace Wv2Overlay.Ui
                     "On an AMD card it comes from the driver and needs nothing else.",
                     "On other cards it comes from another program. Start **GPU-Z**, **HWiNFO64** or **AIDA64** and leave it running.",
                     "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, switch on shared memory.",
-                    "Open the **Controls** menu. Under **Where readings come from**, pick the program you use beside **GPU tool**.",
+                    "Open the **Controls** menu. Under **Where readings come from**, select the program you use beside **GPU tool**.",
                 }, Page: SettingsPage.Controls),
             }),
         };

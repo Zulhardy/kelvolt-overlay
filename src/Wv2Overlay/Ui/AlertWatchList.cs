@@ -30,7 +30,7 @@ namespace Wv2Overlay.Ui
         public AlertWatchList()
         {
             Note = new TextBlock { Text = "No reading here has its alarm on, so the overlay stays visible.", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-            AddButton = new Button { Content = "Add a reading", HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "The other readings in this overlay" };
+            AddButton = new Button { Content = "Add a reading", HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "Other readings in this overlay" };
             AddButton.Click += (_, __) => Choices.Visibility = Choices.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
             var last = new StackPanel();
             last.Children.Add(AddButton);
@@ -201,7 +201,7 @@ namespace Wv2Overlay.Ui
             square.SetResourceReference(Border.BorderBrushProperty, "KnobEdge");
             var name = new TextBlock { ToolTip = ComponentCatalog.Find(id)?.Tip, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             var note = new TextBlock { FontSize = 12, Margin = new Thickness(32, 0, 0, 0), TextWrapping = TextWrapping.Wrap }.Ink("Warning");
-            var stop = new Button { Content = "\u2715", Padding = new Thickness(7, 2, 7, 2), ToolTip = "Turn its alarm off", VerticalAlignment = VerticalAlignment.Center };
+            var stop = new Button { Content = "\u2715", Padding = new Thickness(7, 2, 7, 2), ToolTip = "Disable alarm for this reading", VerticalAlignment = VerticalAlignment.Center };
             var look = new Button { Width = 98, Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(6, 0, 4, 0), FontSize = 12, ToolTip = "How this reading looks when it alerts", VerticalAlignment = VerticalAlignment.Center };
             look.Click += (_, __) => { Commit(); OpenLooks(id); };
             stop.Click += (_, __) => Watch(id, false, stop);
@@ -220,12 +220,12 @@ namespace Wv2Overlay.Ui
             }
             else
             {
-                number = new TextBox { Width = 64, MaxLength = 8, ToolTip = "The number where the alert starts", VerticalAlignment = VerticalAlignment.Center };
-                on = new SwitchBox { Width = SwitchWidth, Margin = new Thickness(0, 0, SwitchGap, 0), ToolTip = "Turn its Warning on or off", VerticalAlignment = VerticalAlignment.Center };
+                number = new TextBox { Width = 64, MaxLength = 8, ToolTip = "Threshold that triggers the alert", VerticalAlignment = VerticalAlignment.Center };
+                on = new SwitchBox { Width = SwitchWidth, Margin = new Thickness(0, 0, SwitchGap, 0), ToolTip = "Enable or disable warning", VerticalAlignment = VerticalAlignment.Center };
                 on.SetResourceReference(StyleProperty, "Switch");
                 on.Click += (_, __) => { Commit(); editor.SetLevelOn(BoxLevel.Warning, on.IsChecked == true); };
                 Put(on, Dock.Right);
-                resetOne = new ResetButton { Margin = new Thickness(0, 0, ResetGap, 0), ToolTip = "Reset to this reading's usual Warning value" };
+                resetOne = new ResetButton { Margin = new Thickness(0, 0, ResetGap, 0), ToolTip = "Restore default warning threshold" };
                 resetOne.Click += (_, __) => ResetNumber(id);
                 Put(resetOne, Dock.Right);
                 number.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };

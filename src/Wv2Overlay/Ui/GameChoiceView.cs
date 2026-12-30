@@ -13,17 +13,11 @@ namespace Wv2Overlay.Ui
     /// <summary>"When you play": what a game puts on screen, chosen from a drop-down and shown as four small pictures. There only while some overlay is tied.</summary>
     public sealed class GameChoiceView : StackPanel
     {
-        private static readonly (string Title, string Line)[] Choices =
-        {
-            ("Change overlay with the game", "Your game's overlay while the game is open. Your everyday one otherwise."),
-            ("Show only while the game is open", "Nothing until you start the game. Stays when you Alt+Tab."),
-            ("Show only while I am in the game", "Nothing unless the game is in front."),
-        };
+        private static readonly string[] Choices = { "Automatically switch overlays", "Show while the game is running", "Show only when the game is active" };
 
         private enum Scene { Desktop, Game, Window }
 
-        private readonly TextBlock _line = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) };
-        private readonly Grid _row = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
+        private readonly Grid _row = new Grid { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
         private CustomLayoutViewModel? _layouts;
         private string[] _pictures = Array.Empty<string>();
         private string _drawn = "";
@@ -34,25 +28,20 @@ namespace Wv2Overlay.Ui
         /// <summary>What each picture shows: an overlay's name or "nothing"; for Desktop, Playing, Alt+Tab and Game closed.</summary>
         internal IReadOnlyList<string> Pictures => _pictures;
 
-        /// <summary>Why "Make everyday" is greyed.</summary>
+        /// <summary>Why "Set as desktop overlay" is greyed.</summary>
         internal Border Reason { get; }
 
         public GameChoiceView()
         {
-            var title = new TextBlock { Text = "When you play" };
+            var title = new TextBlock { Text = "Game overlay behaviour" };
             title.SetResourceReference(StyleProperty, "CardTitle");
-            var note = new TextBlock { Text = "One choice for all your games." };
-            note.SetResourceReference(StyleProperty, "PageNote");
-            _line.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
-            AutomationProperties.SetName(Choice, "When you play");
-            foreach (var choice in Choices) Choice.Items.Add(new ComboBoxItem { Content = choice.Title });
+            AutomationProperties.SetName(Choice, "Game overlay behaviour");
+            foreach (var choice in Choices) Choice.Items.Add(new ComboBoxItem { Content = choice });
             Choice.SelectionChanged += (_, __) => { if (!_showing && _layouts != null && Choice.SelectedIndex >= 0) _layouts.WithGames = (GameMode)Choice.SelectedIndex; };
             for (int i = 0; i < 4; i++) _row.ColumnDefinitions.Add(new ColumnDefinition { MaxWidth = 126 });      // 120 and the gap
             Children.Add(title);
-            Children.Add(note);
             Children.Add(Choice);
-            Children.Add(_line);
-            var why = new TextBlock { Text = "No everyday overlay with this choice. To use one, pick \u201CChange overlay with the game\u201D.", TextWrapping = TextWrapping.Wrap };
+            var why = new TextBlock { Text = "To restore your desktop overlay after closing a game, select \u201CAutomatically switch overlays\u201D.", TextWrapping = TextWrapping.Wrap };
             Reason = new Border { Child = why, BorderThickness = new Thickness(3, 0, 0, 0), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 4, 0, 4), Visibility = Visibility.Collapsed };
             Reason.SetResourceReference(Border.BackgroundProperty, "Chosen");
             Reason.SetResourceReference(Border.BorderBrushProperty, "Accent");
@@ -74,7 +63,6 @@ namespace Wv2Overlay.Ui
             _showing = true;
             Choice.SelectedIndex = (int)mode;
             _showing = false;
-            _line.Text = Choices[(int)mode].Line;
             Reason.Visibility = mode == GameMode.Change ? Visibility.Collapsed : Visibility.Visible;
 
             string game = shown.Name;

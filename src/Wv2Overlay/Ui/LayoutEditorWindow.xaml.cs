@@ -42,7 +42,7 @@ namespace Wv2Overlay.Ui
                 if (_mayRemember) window.OfferToRemember(() => { _options!.AskToSave = false; SyncOptions(); });
                 return Ask(window);
             };
-            AskDelete = question => Ask(new QuestionWindow("Delete overlay", question, "This can\u2019t be undone.", "Delete", no: null, danger: true)) == true;
+            AskDelete = question => Ask(new QuestionWindow("Delete overlay", question, "This action cannot be undone.", "Delete", no: null, danger: true)) == true;
             AskLock = () =>
             {
                 var prompt = new LockPromptWindow { Owner = this };
@@ -289,7 +289,7 @@ namespace Wv2Overlay.Ui
             {
                 "Your overlays" => new FrameworkElement[] { LayoutList },
                 "Game" => new FrameworkElement[] { AddGamesButton, LayoutList },
-                "When you play" => new FrameworkElement[] { GameChoice, AddGamesButton, LayoutList },
+                "Game overlay behaviour" => new FrameworkElement[] { GameChoice, AddGamesButton, LayoutList },
                 "Show the name screen for a new overlay" => new FrameworkElement[] { TipName },
                 "Tips and questions" => new[] { (FrameworkElement)TipMove.Parent },
                 "Which cards work?" or "GPU tool" or "Undo FPS setup" => new FrameworkElement[] { Sources },
@@ -354,7 +354,7 @@ namespace Wv2Overlay.Ui
                 Choose(button, int.Parse((string)button.Tag) == o.Decimals);
             foreach (var button in new[] { ColoursWindows, ColoursDark, ColoursLight })
                 Choose(button, int.Parse((string)button.Tag) == (int)o.MenuColours);
-            string other = MenuTheme.IsLight ? "Dark menus" : "Light menus";
+            string other = MenuTheme.IsLight ? "Dark mode" : "Light mode";
             LookButton.Content = IconArt.Icon(MenuTheme.IsLight ? IconArt.Moon : IconArt.Sun, 18);
             LookButton.ToolTip = other;
             System.Windows.Automation.AutomationProperties.SetName(LookButton, other);
@@ -383,9 +383,9 @@ namespace Wv2Overlay.Ui
             var which = Enumerable.Range(0, _vm.PieceCount).Where(own).Select(p => (p + 1).ToString()).ToList();
             return (which.Count switch
             {
-                0 => "Global, for every overlay",
-                1 => $"Global. Overlay {which[0]} has its own",
-                _ => $"Global. Overlays {And(which)} have their own",
+                0 => "",
+                1 => $"Overlay {which[0]} uses a custom opacity setting.",
+                _ => $"Overlays {And(which)} use custom opacity settings.",
             }, which.Count > 0);
         }
 
@@ -396,11 +396,13 @@ namespace Wv2Overlay.Ui
             var (words, any) = GlobalNote(p => _vm.OwnOpacityOf(p) != null);
             PanelReset.IsEnabled = any;
             PanelReset.Visibility = _vm.PieceCount > 1 ? Visibility.Visible : Visibility.Collapsed;
-            PanelNote.Text = _vm.PieceCount > 1 ? words : "Global, for every overlay";
+            PanelNote.Text = _vm.PieceCount > 1 ? words : "";
+            PanelNote.Visibility = PanelNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
             var tiles = _vm.Tiles.Where(t => t.Opacity != null).ToList();
             BoxReset.IsEnabled = tiles.Count > 0;
-            BoxNote.Text = tiles.Count switch { 0 => "Global, for every tile", 1 => $"Global. {_vm.TitleOf(tiles[0].Id)} has its own", _ => $"Global. {tiles.Count} tiles have their own" };
+            BoxNote.Text = tiles.Count switch { 0 => "", 1 => $"{_vm.TitleOf(tiles[0].Id)} uses a custom opacity setting.", _ => $"{tiles.Count} tiles use custom opacity settings." };
+            BoxNote.Visibility = tiles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void OnPanelReset(object sender, RoutedEventArgs e) => _vm.ClearOwnOpacities();
@@ -510,8 +512,8 @@ namespace Wv2Overlay.Ui
             var state = _startup.State;
             StartupBox.IsChecked = state == Settings.StartupState.On;
             StartupText.Text = state == Settings.StartupState.Blocked
-                ? "Turned off in Windows. Turn it on here to allow it again."
-                : "Your overlay appears when you sign in. This window stays closed.";
+                ? "Startup is disabled in Windows. Enable it here to restore automatic startup."
+                : "KelVolt starts automatically when you sign in, without opening Settings.";
         }
 
         private void OnStartWithWindows(object sender, RoutedEventArgs e)
@@ -591,11 +593,11 @@ namespace Wv2Overlay.Ui
             foreach (var id in ids)
             {
                 var reading = new BoxStyleEditor(_overlay, id);
-                var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(reading.Title)) { ToolTip = "Open the menu of this reading" };
+                var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(reading.Title)) { ToolTip = "Open reading settings" };
                 link.Click += (_, __) => _overlay.OpenReading(id);
                 if (GoingOffText.Inlines.Count > 0) GoingOffText.Inlines.Add(new System.Windows.Documents.LineBreak());
                 GoingOffText.Inlines.Add(link);
-                GoingOffText.Inlines.Add(id == "checks" ? ": a check has failed" : $" went {(reading.HigherIsWorse ? "above" : "below")} {reading.LimitText(reading.Style.Warning.On ? Wv2Overlay.Display.BoxLevel.Warning : Wv2Overlay.Display.BoxLevel.Critical)} {reading.Unit}");
+                GoingOffText.Inlines.Add(id == "checks" ? ": fault detected" : $" {(reading.HigherIsWorse ? "exceeded" : "dropped below")} {reading.LimitText(reading.Style.Warning.On ? Wv2Overlay.Display.BoxLevel.Warning : Wv2Overlay.Display.BoxLevel.Critical)} {reading.Unit}");
             }
         }
 
@@ -802,13 +804,13 @@ namespace Wv2Overlay.Ui
             SyncOpacities();
             CompactBox.IsChecked = !_vm.Roomy;
             var own = Enumerable.Range(0, _vm.PieceCount).Where(p => _vm.OwnRoomyOf(p) != null).Select(p => (p + 1).ToString()).ToList();
-            CompactNote.Text = "Shorter, so more fit on screen" + own.Count switch { 0 => "", 1 => $". Overlay {own[0]} has its own setting", _ => $". Overlays {And(own)} have their own setting" };
+            CompactNote.Text = own.Count switch { 0 => "", 1 => $"Overlay {own[0]} uses a custom setting.", _ => $"Overlays {And(own)} use custom settings." };
+            CompactNote.Visibility = own.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             CompactReset.IsEnabled = own.Count > 0;
             CompactReset.Visibility = _vm.PieceCount > 1 ? Visibility.Visible : Visibility.Collapsed;
-            CompactText.Text = _vm.ShownByAll == ShowAs.Text ? "Compact lines" : "Compact tiles";
+            CompactText.Text = _vm.ShownByAll == ShowAs.Text ? "Use compact lines" : "Use compact tiles";
             // only what works with the way the overlays are shown
             CompactLine.Visibility = Enumerable.Range(0, _vm.PieceCount).Any(p => _vm.FormatOf(p) is { ShowAs: not ShowAs.Bar, IsFree: false }) ? Visibility.Visible : Visibility.Collapsed;
-            HintText.Text = "Where your overlays live. Click + Create overlay to create and select a preset.";
             SyncBoard();
             if (_options != null && !OverlayNameBox.IsKeyboardFocused) OverlayNameBox.Text = _options.OverlayName;      // it follows the layout
             bool unsaved = _vm.HasUnsavedChanges;
@@ -915,8 +917,8 @@ namespace Wv2Overlay.Ui
             if (!leaving && _options is { AskToSave: false }) { _vm.Save(); return true; }
             _mayRemember = !leaving && _options != null;
             string name = $"\u201C{_vm.ActiveName}\u201D";
-            string question = $"Save your changes to {name}?";
-            _saveNote = leaving ? "Don\u2019t save throws them away. Cancel goes back, and nothing closes." : "Don\u2019t save throws them away. Cancel stays on this overlay.";
+            string question = $"Save changes to {name}?";
+            _saveNote = leaving ? "Don\u2019t save discards your changes. Cancel goes back without closing." : "Don\u2019t save discards your changes. Cancel returns to the overlay without making changes.";
             bool? save = Answer(() =>
             {
                 var answer = AskSave(question);
@@ -1011,7 +1013,7 @@ namespace Wv2Overlay.Ui
 
         private void OnDelete(object sender, RoutedEventArgs e)
         {
-            if (Answer(() => AskDelete($"Delete the overlay \u201C{_vm.ActiveName}\u201D?")))
+            if (Answer(() => AskDelete($"Delete \u201C{_vm.ActiveName}\u201D?")))
                 _vm.DeleteActive();
         }
 

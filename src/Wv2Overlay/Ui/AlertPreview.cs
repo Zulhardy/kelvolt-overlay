@@ -82,10 +82,10 @@ namespace Wv2Overlay.Ui
             var knob = new Border { Width = 11, Height = 11, Background = Accent, BorderBrush = Brushes.White, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom };
             var corner = new Border      // larger than what is seen, so a near miss still grabs it
             {
-                Width = 22, Height = 22, Background = Brushes.Transparent, Child = knob, Cursor = Cursors.SizeNWSE, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, ToolTip = "Drag to resize",
+                Width = 22, Height = 22, Background = Brushes.Transparent, Child = knob, Cursor = Cursors.SizeNWSE, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, ToolTip = "Drag to resize the alert",
             };
             var marks = new Grid { Children = { outline, corner, percent }, Opacity = 0 };
-            var frame = new Grid { Background = Brushes.Transparent, Children = { marks }, Cursor = Cursors.Hand, ToolTip = "Click to change its look" };
+            var frame = new Grid { Background = Brushes.Transparent, Children = { marks }, Cursor = Cursors.Hand, ToolTip = "Click to customise appearance" };
             frame.MouseEnter += (_, __) => marks.Opacity = 1;
             frame.MouseLeave += (_, __) => { if (_drag?.Id != id) marks.Opacity = 0; };
             frame.MouseLeftButtonDown += (_, __) => _pressed = id;

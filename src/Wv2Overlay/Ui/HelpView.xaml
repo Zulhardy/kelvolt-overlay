@@ -17,12 +17,12 @@
                 <TextBlock x:Name="SearchHint" Text="Search, for example: lock, FPS, colour" Foreground="{DynamicResource Secondary}" Margin="12,0,0,0"
                            VerticalAlignment="Center" IsHitTestVisible="False"/>
                 <Button x:Name="ClearSearch" x:FieldModifier="public" Style="{StaticResource RowIcon}" Content="&#x2715;" Width="28" Height="28" Margin="0,0,6,0" HorizontalAlignment="Right"
-                        VerticalAlignment="Center" Visibility="Collapsed" ToolTip="Clear the search" AutomationProperties.Name="Clear the search" Click="OnClearSearch"/>
+                        VerticalAlignment="Center" Visibility="Collapsed" ToolTip="Clear search" AutomationProperties.Name="Clear search" Click="OnClearSearch"/>
             </Grid>
-            <Button x:Name="StarterButton" x:FieldModifier="public" Content="Show the starter lesson" HorizontalAlignment="Left" Margin="0,6,0,2" Padding="14,5"
-                    ToolTip="Puts this window on the taskbar and shows the card with the three things worth knowing" Click="OnStarter"/>
+            <Button x:Name="StarterButton" x:FieldModifier="public" Content="Start guided tutorial" HorizontalAlignment="Left" Margin="0,6,0,2" Padding="14,5"
+                    ToolTip="Minimises Settings and displays three essential tips." Click="OnStarter"/>
             <StackPanel x:Name="Host"/>
-            <TextBlock x:Name="NothingText" x:FieldModifier="public" Text="Nothing found for that." Foreground="{DynamicResource Secondary}" Margin="2,12,0,12" Visibility="Collapsed"/>
+            <TextBlock x:Name="NothingText" x:FieldModifier="public" Text="No matching help topics found." Foreground="{DynamicResource Secondary}" Margin="2,12,0,12" Visibility="Collapsed"/>
         </StackPanel>
         <StackPanel x:Name="TopicPage" Visibility="Collapsed">
             <Button x:Name="BackButton" x:FieldModifier="public" Content="‹ All topics" HorizontalAlignment="Left" Margin="0,0,0,10" Click="OnBack"/>
@@ -30,20 +30,20 @@
             <Border x:Name="PictureHost" Margin="0,6,0,0"/>
             <DockPanel x:Name="PlayRow" Margin="0,8,0,2">
                 <Button x:Name="PlayButton" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="76" Click="OnPlay"/>
-                <TextBlock Text="Click a step to see it." Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"/>
+                <TextBlock Text="Select a step to view its instructions." Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"/>
             </DockPanel>
             <StackPanel x:Name="StepHost" Margin="0,4,0,0"/>
             <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
-                <Button x:Name="ShowMeButton" x:FieldModifier="public" Content="Show me" Style="{StaticResource PrimaryButton}" Padding="14,5" Margin="0,0,8,0"
-                        ToolTip="Puts this window on the taskbar and takes you through it on your own overlay" Click="OnShowMe"/>
+                <Button x:Name="ShowMeButton" x:FieldModifier="public" Content="Show on my overlay" Style="{StaticResource PrimaryButton}" Padding="14,5" Margin="0,0,8,0"
+                        ToolTip="Minimises Settings and starts an interactive tutorial on your overlay." Click="OnShowMe"/>
                 <Button x:Name="PageButton" x:FieldModifier="public" Style="{StaticResource PrimaryButton}" Padding="14,5" Click="OnPage"/>
             </StackPanel>
         </StackPanel>
         <Border Style="{StaticResource Line}" Margin="0,14,0,10">
             <DockPanel>
                 <Button x:Name="IssuesButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Open GitHub" VerticalAlignment="Center"
-                        ToolTip="Opens the project's Issues page in your browser" Click="OnIssuesClick"/>
-                <TextBlock Text="Report a problem or suggest something" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        ToolTip="Opens the project's GitHub Issues page in your browser." Click="OnIssuesClick"/>
+                <TextBlock Text="Report an issue or suggest a feature" TextWrapping="Wrap" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
     </StackPanel>

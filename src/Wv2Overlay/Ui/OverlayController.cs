@@ -768,8 +768,8 @@ namespace Wv2Overlay.Ui
                 editor.AskAbout(refused);
                 return;
             }
-            if (confirm && !editor.AskAbout(new QuestionWindow("Import settings", "Import these settings?",
-                    "Your overlays and settings are replaced by those in the file. A copy of yours is kept. KelVolt restarts.", "Import and restart", no: null))) return;
+            if (confirm && !editor.AskAbout(new QuestionWindow("Import settings", "Import settings and restart?",
+                    "Your current overlays and settings will be replaced with those in the selected file. A backup of your existing settings will be saved before KelVolt restarts.", "Import and restart", no: null))) return;
             ImportChosen?.Invoke(imported);
             editor.Quitting = true;      // what is unsaved is replaced too
             editor.Dispatcher.BeginInvoke(new Action(Quit));

@@ -91,12 +91,17 @@ namespace Wv2Overlay.Ui
             Body.Visibility = Visibility.Visible;
         }
 
+        /// <summary>What Reset takes away: the extra overlays on screen go too.</summary>
+        internal string ResetWarning => _vm.PieceCount > 1
+            ? "All readings are removed from this overlay, and the extra overlays are removed from the screen."
+            : "All readings are removed from this overlay.";
+
         private void AttachBoard()
         {
             AskReset = () =>
             {
                 if (_options?.AskReset == false) return true;      // Undo still brings the board back
-                var question = new QuestionWindow("Reset", "Everything on this board will be lost. Reset?", "", "Reset", no: null, danger: true);
+                var question = new QuestionWindow("Reset", "Reset this overlay?", ResetWarning, "Reset", no: null, danger: true);
                 if (_options != null) question.OfferToRemember(() => _options.AskReset = false);
                 return Answer(() => Ask(question)) == true;
             };
@@ -257,7 +262,6 @@ namespace Wv2Overlay.Ui
             NewNameLine.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             if (!on) return;
             NewNameBox.Text = "";
-            NewNameHint.Text = $"Press Enter to create it, Esc to cancel. Left empty, it is called {_vm.NextName()}.";
             Dispatcher.BeginInvoke(new Action(() => NewNameBox.Focus()), System.Windows.Threading.DispatcherPriority.Input);
         }
 

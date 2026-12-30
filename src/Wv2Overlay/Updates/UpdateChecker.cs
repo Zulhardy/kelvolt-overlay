@@ -76,15 +76,15 @@ namespace Wv2Overlay.Updates
             {
                 var release = Parse(await fetch().ConfigureAwait(false));
                 if (release == null || !TryVersion(release.Tag, out _))
-                    return new UpdateStatus(UpdateState.Failed, "Couldn't read the latest release from GitHub.");
+                    return new UpdateStatus(UpdateState.Failed, "Unable to retrieve the latest release information from GitHub.");
                 string version = release.Tag.TrimStart('v', 'V');
                 return IsNewer(currentVersion, release.Tag)
-                    ? new UpdateStatus(UpdateState.Available, "Version " + version + " is available.", release.Url, version, ReleaseNotes.WhatsNew(release.Body, version), release.Details)
-                    : new UpdateStatus(UpdateState.UpToDate, "You're up to date.");
+                    ? new UpdateStatus(UpdateState.Available, "KelVolt " + version + " is available.", release.Url, version, ReleaseNotes.WhatsNew(release.Body, version), release.Details)
+                    : new UpdateStatus(UpdateState.UpToDate, "You're running the latest version.");
             }
             catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException)
             {
-                return new UpdateStatus(UpdateState.Failed, "Couldn't reach GitHub. Check your connection and try again.");
+                return new UpdateStatus(UpdateState.Failed, "Unable to connect to GitHub. Check your internet connection and try again.");
             }
         }
 

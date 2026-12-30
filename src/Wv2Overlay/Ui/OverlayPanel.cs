@@ -367,7 +367,7 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < Shapes.Length; i++) Mark(_arrange[i], format.Shape == Shapes[i].Shape && !IsByHand);
             _arrange[^1].Visibility = When(format.ShowAs == ShowAs.Tiles);      // a bar and text cannot be placed freely
             _arrangeLine.Visibility = When(format.ShowAs != ShowAs.Bar);
-            _compactName.Text = format.ShowAs == ShowAs.Text ? "Compact lines" : "Compact tiles";
+            _compactName.Text = format.ShowAs == ShowAs.Text ? "Use compact lines" : "Use compact tiles";
             AutomationProperties.SetName(CompactBox, _compactName.Text);
             CompactBox.IsChecked = !format.Roomy;
             bool ownRoomy = _layout.OwnRoomyOf(Piece) != null;

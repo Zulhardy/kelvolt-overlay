@@ -22,7 +22,7 @@ namespace Wv2Overlay.Ui
             HotSpotBox = new ComboBox
             {
                 Width = 130, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" },
-                ToolTip = "A program you run that reads more from the graphics card. GPU-Z: keep it running. HWiNFO64: switch on Shared Memory Support. AIDA64: switch on shared memory.",
+                ToolTip = "For Hot Spot, and for power readings when there is no pin source. GPU-Z: keep it running. HWiNFO64: switch on Shared Memory Support. AIDA64: switch on shared memory.",
             };
             AutomationProperties.SetName(HotSpotBox, "GPU tool");
             HotSpotBox.SelectionChanged += (_, __) => { if (!_syncing && HotSpotBox.SelectedIndex >= 0) ChooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex); };
@@ -31,11 +31,11 @@ namespace Wv2Overlay.Ui
             var undo = new DockPanel();
             DockPanel.SetDock(FpsUndoButton, Dock.Right);
             undo.Children.Add(FpsUndoButton);
-            undo.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { FpsUndoText, FpsUndoNote } });
+            undo.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { new StackPanel { Orientation = Orientation.Horizontal, Children = { FpsUndoText, FpsUndoInfo } }, FpsUndoNote } });
             FpsUndoLine = new SettingLine { Child = undo, Icon = IconArt.Lock };
             Children.Add(PinPanel);
             Children.Add(SideMenu.Line("GPU readings", GpuSourceText, icon: IconArt.Chip));
-            Children.Add(SideMenu.Line("GPU tool", HotSpotBox, SideMenu.Small("For Hot Spot, and for power readings when there is no pin source"), IconArt.Chip));
+            Children.Add(SideMenu.Line("GPU tool", HotSpotBox, icon: IconArt.Chip, info: HotSpotBox));
             var get = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
             get.Inlines.Add("No program yet? Download one: ");
             foreach (var (name, url, cost) in new[] { ("GPU-Z", "https://www.techpowerup.com/gpuz/", " (free), "), ("HWiNFO64", "https://www.hwinfo.com/download/", " (free, sharing stops after 12 hours) or "),
@@ -79,6 +79,9 @@ namespace Wv2Overlay.Ui
         public Border FpsUndoLine { get; }
         public TextBlock FpsUndoText { get; } = new TextBlock { TextWrapping = TextWrapping.Wrap };
         public TextBlock FpsUndoNote { get; } = SideMenu.Small();
+
+        /// <summary>Who else may use the permission, behind an (i).</summary>
+        public InfoTip FpsUndoInfo { get; } = new InfoTip();
         public Button FpsUndoButton { get; }
 
         private void OnOverlayChanged(object? sender, PropertyChangedEventArgs e)
@@ -102,13 +105,18 @@ namespace Wv2Overlay.Ui
             bool failed = _overlay.FpsChange == FpsChange.Failed;
             bool allowed = _overlay.FpsSetupRequested || _overlay.FpsInGroup;
             var (text, note, button) = status != SetupStatus.Ready ? ("", "", "")
-                : _overlay.FpsChange == FpsChange.Undone ? ("FPS permission removed", "FPS stops working after you sign out of Windows", "")
+                : _overlay.FpsChange == FpsChange.Undone ? ("FPS permission removed", "FPS reading stops working after you sign out of Windows", "")
                 : !allowed ? ("", "", "")
                 : failed ? ("FPS permission is on", "That didn't go through. Try again and choose Yes. Already undone? Sign out of Windows and back in.", "Try again")
-                : ("FPS permission is on", $"Your account is in {FpsSetup.GroupName()}. Other FPS tools may use this too.", "Undo FPS setup");
+                : ("FPS permission is on", "", "Undo FPS setup");
             FpsUndoLine.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             FpsUndoText.Text = text;
             FpsUndoNote.Text = note;
+            FpsUndoNote.Visibility = note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            bool explain = button.Length > 0 && !failed;
+            FpsUndoInfo.Of = explain ? FpsUndoText : null;
+            FpsUndoInfo.Visibility = explain ? Visibility.Visible : Visibility.Collapsed;
+            FpsUndoText.ToolTip = explain ? $"Your account is in {FpsSetup.GroupName()}. Other FPS tools may use this too." : null;
             FpsUndoNote.Ink(failed && status == SetupStatus.Ready ? "Danger" : "Secondary");
             FpsUndoButton.Content = button;
             FpsUndoButton.Visibility = button.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

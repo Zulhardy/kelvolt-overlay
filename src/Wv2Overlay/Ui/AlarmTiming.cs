@@ -41,7 +41,7 @@ namespace Wv2Overlay.Ui
             OpenButton.SetResourceReference(StyleProperty, "OpenLine");
             OpenButton.Click += (_, __) => Open(_body.Visibility != Visibility.Visible);
 
-            AutoButton = new ResetButton("Reset Timing", id == null ? "Reset to the usual times" : OpacityLine.Again);
+            AutoButton = new ResetButton("Reset Timing", id == null ? "Restore default timing" : OpacityLine.Again);
             AutoButton.Click += (_, __) => Change(own => new TileAlarm(own.On), _ => new AlarmTimes());
 
             var head = new DockPanel();
@@ -56,19 +56,15 @@ namespace Wv2Overlay.Ui
             }
             Children.Add(_body);
 
-            WaitSlider = Add("Wait before alarm", "Skips short spikes", 0, AlarmTimes.Most, (own, v) => own with { Wait = v }, (times, v) => times with { Wait = v });
-            PulseSlider = Add("Alarm for", "How long it pulsates", 1, AlarmTimes.Most, (own, v) => own with { Pulse = v }, (times, v) => times with { Pulse = v });
-            RestSlider = Add("Then rest for", "Before it pulsates again", 0, AlarmTimes.Once, (own, v) => own with { Rest = v }, (times, v) => times with { Rest = v });
+            WaitSlider = Add("Wait before alarm", 0, AlarmTimes.Most, (own, v) => own with { Wait = v }, (times, v) => times with { Wait = v });
+            PulseSlider = Add("Alarm for", 1, AlarmTimes.Most, (own, v) => own with { Pulse = v }, (times, v) => times with { Pulse = v });
+            RestSlider = Add("Then rest for", 0, AlarmTimes.Once, (own, v) => own with { Rest = v }, (times, v) => times with { Rest = v });
             Picture = new AlarmPicture();
             _body.Children.Add(Picture);
-            var note = new TextBlock { Text = "At Critical it pulsates twice as fast, without a rest", FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) };
-            note.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
-            _body.Children.Add(note);
             if (!inAlertMode) return;
             _body.Children[0].Visibility = Picture.Visibility = Visibility.Collapsed;
             _body.Margin = new Thickness(0);
             _body.Visibility = Visibility.Visible;
-            note.Margin = new Thickness(0, 0, 0, 7);
         }
 
         public Button OpenButton { get; }
@@ -123,7 +119,7 @@ namespace Wv2Overlay.Ui
             Refresh();
         }
 
-        private Slider Add(string name, string hint, int least, int most, Func<TileAlarm, int, TileAlarm> own, Func<AlarmTimes, int, AlarmTimes> shared)
+        private Slider Add(string name, int least, int most, Func<TileAlarm, int, TileAlarm> own, Func<AlarmTimes, int, AlarmTimes> shared)
         {
             var slider = new Slider { Minimum = least, Maximum = most, TickFrequency = 1, SmallChange = 1, LargeChange = 5, IsSnapToTickEnabled = true };
             slider.SetResourceReference(StyleProperty, "ThinSlider");
@@ -139,9 +135,6 @@ namespace Wv2Overlay.Ui
             value.Width = 78;
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             words.Children.Add(new TextBlock { Text = name });
-            var small = new TextBlock { Text = hint, FontSize = 12, TextWrapping = TextWrapping.Wrap };
-            small.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
-            words.Children.Add(small);
             var dock = new DockPanel();
             DockPanel.SetDock(value, Dock.Right);
             DockPanel.SetDock(slider, Dock.Right);
