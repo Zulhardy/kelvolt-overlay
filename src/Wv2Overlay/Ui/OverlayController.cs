@@ -624,7 +624,12 @@ namespace Wv2Overlay.Ui
             editor.OverlayWanted += KeepForSettings;
             editor.ColumnOpening += () => _menus.Close();      // one menu at a time, wherever it is
             editor.ColumnChanged += FollowMenu;
-            editor.MenuLeft += (piece, reading) => { if (reading != null) OpenReadingSettings(reading); else OpenOverlaySettings(piece); };
+            editor.MenuLeft += (piece, reading) =>
+            {
+                if (reading == null) { OpenOverlaySettings(piece); return; }
+                _vm.Custom.MarkedPiece = piece;      // as it was in Settings: with a way back, and the overlay's readings can still be clicked
+                OpenReadingSettings(reading);
+            };
             editor.Activated += (_, __) => SettingsTaken();
             editor.Deactivated += (_, __) => SettingsLeft();
             editor.RemoveOverlay = RemoveOverlay;
