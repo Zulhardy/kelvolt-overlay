@@ -110,7 +110,7 @@ namespace Wv2Overlay.Ui
             else
             {
                 GoTo(piece);
-                _foldedOpen.Clear();
+                _foldedOpen.Remove(OverlayPanel.ReadingsKey);      // More and the open category stay as they were
                 if (readings) _foldedOpen.Add(OverlayPanel.ReadingsKey);      // before it looks for its place: it is higher then
                 OpenOverlay(piece, overlay);
             }
@@ -123,7 +123,6 @@ namespace Wv2Overlay.Ui
             if (Overlay?.IsNew == true) { Current!.Activate(); return; }
             _part = made.Box;
             GoTo(-1);      // no overlay yet
-            _foldedOpen.Clear();
             _foldedOpen.Add(OverlayPanel.ReadingsKey);
             Replace(() =>
             {
