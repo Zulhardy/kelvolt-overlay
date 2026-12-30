@@ -2,7 +2,7 @@
 
 ## 2026-12-30
 
-Versions 2.0.1 (wording and layout) and 2.0.2 (menus). Your settings and overlays carry over.
+Versions 2.0.1 (wording and layout), 2.0.2 (menus) and 2.0.3 (a fix). Your settings and overlays carry over.
 
 ### Changed
 
@@ -13,6 +13,10 @@ Versions 2.0.1 (wording and layout) and 2.0.2 (menus). Your settings and overlay
 - Opacity notes show only when an overlay or tile has its own setting.
 - **Going off now** says "exceeded" or "dropped below", and "fault detected" for the WireView's checks.
 - The **Reset** question says that extra overlays are removed too, when there is more than one.
+
+### Fixed
+
+- 2.0.3: readings on the overlay stay clickable after you leave the **Overlays** page of Settings with a tile's menu open.
 
 ### Removed
 

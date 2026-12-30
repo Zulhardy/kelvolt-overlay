@@ -1,5 +1,16 @@
 # Bug fixes
 
+## 2026-12-30
+
+Fixed in version 2.0.3.
+
+### Readings stopped responding after leaving Settings
+
+- Problem: with a tile's menu open on the **Overlays** page of Settings, going to another page moved the menu beside the overlay, without **Back**, and clicking other readings did nothing.
+- Root cause: closing the menu inside Settings cleared which overlay was being edited before the menu was reopened.
+- Fix: the edited overlay is set again before the menu reopens (`OverlayController`, `MenuLeft`).
+- Tests (local only): `ReadingsListTests.A_tiles_menu_that_leaves_Settings_keeps_the_readings_clickable`.
+
 ## 2026-12-29
 
 Fixed in version 2.0.0.
