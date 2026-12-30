@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-30
+
+Version 2.0.1. Wording and layout only; your settings and overlays carry over.
+
+### Changed
+
+- Clearer wording across Settings, Help, questions and messages, for example **Assign games**, **Game overlay behaviour**, **Automatically switch overlays** and **Set as desktop overlay**. "Pick" is now "Select".
+- Explanations that are still useful are behind the ⓘ beside their setting.
+- Opacity notes show only when an overlay or tile has its own setting.
+- **Going off now** says "exceeded" or "dropped below", and "fault detected" for the WireView's checks.
+- The **Reset** question says that extra overlays are removed too, when there is more than one.
+
+### Removed
+
+- The grey description lines under page titles and settings.
+
 ## 2026-12-29
 
 Version 2.0.0. Settings from older versions still load; a copy of the old settings file is kept before saved designs or presets are changed.
