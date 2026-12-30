@@ -125,24 +125,24 @@ To take a reading off an overlay with the keyboard, click the overlay's settings
 
 ## An overlay for each game
 
-![The Overlays page: two overlays, each marked with its game, and below them the choice "Change overlay with the game" with four small pictures of what you will see](../images/games.png)
+![The Overlays page: two overlays, each marked with its game, and below them the choice "Automatically switch overlays" with four small pictures of what you will see](../images/games.png)
 
 1. In Settings, open the **Overlays** page and click the overlay for your game. 
-2. Click **Add games to overlay**, tick the games that use this overlay and click **Continue**. The list has the games installed from Steam, Epic, GOG, Ubisoft, EA, Battle.net and the Xbox app, the programs now running, and programs that have filled the whole screen while KelVolt was running. So a game from anywhere else appears once you have played it in full screen or borderless, and stays after you quit it. **Browse…** picks its `.exe` file instead, also when Windows does not let KelVolt see where the game runs from. One overlay can have several games; untick a game to take it off. In **Your overlays** the game is written under the overlay's name, with **+1** and so on for more; rest the mouse on the tile to see them all. A new overlay you have not named takes the name of its first game. KelVolt remembers the folder too, so two games with the same file name stay apart; after moving or reinstalling a game that is not from a store, tick it again. Web browsers and game launchers are not listed as running programs.
-3. Under **When you play**, pick what happens. It is one choice for all your games.
+2. Click **Assign games**, tick the games that use this overlay and click **Continue**. The list has the games installed from Steam, Epic, GOG, Ubisoft, EA, Battle.net and the Xbox app, the programs now running, and programs that have filled the whole screen while KelVolt was running. So a game from anywhere else appears once you have played it in full screen or borderless, and stays after you quit it. **Browse…** picks its `.exe` file instead, also when Windows does not let KelVolt see where the game runs from. One overlay can have several games; untick a game to take it off. In **Your overlays** the game is written under the overlay's name, with **+1** and so on for more; rest the mouse on the tile to see them all. A new overlay you have not named takes the name of its first game. KelVolt remembers the folder too, so two games with the same file name stay apart; after moving or reinstalling a game that is not from a store, tick it again. Web browsers and game launchers are not listed as running programs.
+3. Under **Game overlay behaviour**, select what happens. It is one choice for all your games.
 
 | Choice | No game open | Game open, you are elsewhere | In the game |
 |---|---|---|---|
-| **Change overlay with the game** | Your everyday overlay | The game's overlay | The game's overlay |
-| **Show only while the game is open** | Nothing | The game's overlay | The game's overlay |
-| **Show only while I am in the game** | Nothing | Nothing | The game's overlay |
+| **Automatically switch overlays** | Your desktop overlay | The game's overlay | The game's overlay |
+| **Show while the game is running** | Nothing | The game's overlay | The game's overlay |
+| **Show only when the game is active** | Nothing | Nothing | The game's overlay |
 
-A game you chose before stays in the list, running or not; the **✕** beside a program that is from no store takes it out of the list; **Removed** at the bottom of the list shows those programs, each with **Restore**. Several overlays can have the same game, and **Duplicate** copies an overlay's games with it. The one it opens has a yellow label with **▶**, the others a grey one; to change it, click another and then **Use in game**. While you play, right-click the overlay or use the tray icon to switch to one of the others.
+A game you chose before stays in the list, running or not; the **✕** beside a program that is from no store takes it out of the list; **Removed** at the bottom of the list shows those programs, each with **Restore**. Several overlays can have the same game, and **Duplicate** copies an overlay's games with it. The one it opens has a yellow label with **▶**, the others a grey one; to change it, click another and then **Set as default game overlay**. While you play, right-click the overlay or use the tray icon to switch to one of the others.
 
-The **everyday** overlay is marked in the list. **Make everyday** is the house button on a row, and **Use in game** the **▶** button. To use another one, click it and then **Make everyday**. The two **Show only** choices have no everyday overlay, so the button is greyed and a line under the choice says why.
+The **desktop** overlay is marked in the list. **Set as desktop overlay** is the house button on a row, and **Set as default game overlay** the **▶** button. To use another one, click it and then **Set as desktop overlay**. The other two choices have no desktop overlay, so the button is greyed and a line under the choice says why.
 
 - Click **Save and show** to keep the changes. Nothing changes on screen while the KelVolt window is open.
-- An overlay you show, hide or pick by hand stays that way until a game starts or closes. With the third choice, showing or picking by hand also ends when you switch into or out of the game; an overlay you hide stays hidden.
+- An overlay you show, hide or select by hand stays that way until a game starts or closes. With the third choice, showing or selecting by hand also ends when you switch into or out of the game; an overlay you hide stays hidden.
 - Play in **Borderless** or **Windowed fullscreen**. Nothing can show over a game in exclusive fullscreen.
 - With **On-screen alerts** on, an alert still comes up while the choice keeps the overlay off the screen.
 - KelVolt reads only the names of running programs and their window titles. Nothing is added to the game.
@@ -216,8 +216,8 @@ An overlay can be split into up to four, each in its own place and size, on any 
 - **Monitors:** when a monitor is switched off, its overlays come to one that is left, and go back when it returns.
 
 **Its own look:** click an overlay's settings button, or right-click it and choose **Overlay 2 settings**. There you change its
-background opacity, **Show as**, **Arrangement** and **Compact tiles**, so one can be a bar, another text and another tiles.
-**Compact tiles** on the **Overlays** page of Settings is for all of them; one with its own keeps it, and the round arrow goes back.
+background opacity, **Show as**, **Arrangement** and **Use compact tiles**, so one can be a bar, another text and another tiles.
+**Use compact tiles** on the **Overlays** page of Settings is for all of them; one with its own keeps it, and the round arrow goes back.
 
 ## Appearance
 
@@ -225,7 +225,7 @@ All of these are in the **Appearance** menu in Settings.
 
 - **Menu colours** makes the menus **Dark** or **Light**. **Same as Windows** (the default) follows the colour Windows has for apps, also when you change it there. The sun or moon at the top right of Settings switches between light and dark in one click. The overlay itself stays dark. The menus move as those of Windows 11 do; to stop that, turn off **Animation effects** in Windows, under **Accessibility**, **Visual effects**.
 - **Background opacity** and **Tile opacity** fade the panel and the tiles separately. They are global; a single tile or overlay can have its own, and the round arrow beside it goes back to the global setting.
-- **Fade all tiles' text and bars** fades those too. Without it they stay solid.
+- **Fade all text and bars** fades those too. Without it they stay solid.
 - **Style** shades every box: **Flat** (the default), **Depth** (shaded) or **Glow** (shaded, with a soft light around meters and lines).
 - **Graph motion** sets how smoothly graph lines and drawn fans move: **Balanced** (the default, about 15 times a second), **Smooth** (about 30) or **Off** (graphs move only when a new reading arrives, and fans stand still).
 - **Flowing graphs** (on by default) shows the last minute with the newest readings stretched out, so they move quickly as they arrive and slow down as they age.
@@ -345,7 +345,7 @@ It does not count while your cursor is on the overlay, and starts 3 seconds afte
 
 ### Alarm sound
 
-Pick **Glass chime**, **Wooden tap** or **Soft pulse** beside **Alarm sound** in the **Alarms and alerts** menu. It is off until you do. The button beside it plays the Warning sound and then the Critical one.
+Select **Glass chime**, **Wooden tap** or **Soft pulse** beside **Alarm sound** in the **Alarms and alerts** menu. It is off until you do. The button beside it plays the Warning sound and then the Critical one.
 
 - It repeats until the reading is back to normal, with one sound for Warning and another for Critical. With **Timing** set to **Don't repeat**, Warning stops when the pulsating does.
 - It follows the alerts you have: the readings with their alarm on, or with on-screen alerts on, the ones that pop up.

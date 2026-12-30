@@ -59,7 +59,7 @@ KelVolt never tries the pin sensor of a card that is not on the list, and it onl
 
 With no WireView and no card with pin sensors, the status says **No pin source**. The same happens when a WireView is unplugged, unsupported or has its USB lock blocked. The list of readings then says what is needed: Total Power, Total Current and Average Voltage need GPU-Z, HWiNFO64 or AIDA64 running; Pins, Pin Max and Imbalance need a WireView or a card with pin sensors. The **Controls** menu in Settings has a download link for each program.
 
-- **Total Power**, **Total Current** and **Average Voltage** then come from the graphics card's 16-pin readings, through GPU-Z, HWiNFO64 or AIDA64. Each says so, for example **via GPU-Z**. [Pick the tool](#gpu-hotspot-temp) as for GPU Hotspot Temp.
+- **Total Power**, **Total Current** and **Average Voltage** then come from the graphics card's 16-pin readings, through GPU-Z, HWiNFO64 or AIDA64. Each says so, for example **via GPU-Z**. [Select the tool](#gpu-hotspot-temp) as for GPU Hotspot Temp.
 - 12VHPWR Pins, Max Pin Current, Pin Imbalance and the WireView's temperatures show "—".
 - Everything else works as usual. It switches back by itself when a WireView is found.
 
@@ -79,7 +79,7 @@ The overlay finds the graphics card by itself. There is nothing extra to install
 | GPU Clock, GPU Memory Clock | NVIDIA driver | Windows | Windows |
 | GPU Load, GPU Memory Used | NVIDIA driver | Windows | Windows |
 | GPU Fan Speed | NVIDIA driver | AMD driver | Intel driver |
-| GPU Hotspot Temp | the tool you pick | AMD driver, or the tool you pick | the tool you pick |
+| GPU Hotspot Temp | the tool you select | AMD driver, or the tool you select | the tool you select |
 
 - **Several graphics chips:** the overlay shows the card with the most memory. Graphics built into a CPU are used when there is no card; they give load and memory, and rarely a temperature or power.
 - **GPU Fan Speed** shows the fastest fan in RPM, with its percentage under the name. If one fan stands still while the others turn, the tile says so, for example "Fan 2 stopped". 0 RPM is normal on a cool card. Its limits start switched off. NVIDIA drivers from before late 2024 give only the percentage. The AMD and Intel fan readings have not been tried on a real card yet.
@@ -90,7 +90,7 @@ The overlay finds the graphics card by itself. There is nothing extra to install
 ## GPU Hotspot Temp
 
 NVIDIA does not share the hot spot temperature of RTX 50 cards through its public driver interface, so the overlay reads it from another monitoring
-tool. Pick one beside **GPU tool**, in the **Controls** menu in Settings under **Where readings come from**:
+tool. Select one beside **GPU tool**, in the **Controls** menu in Settings under **Where readings come from**:
 
 | Tool | What to turn on |
 |---|---|
