@@ -7,7 +7,7 @@ namespace Wv2Overlay.Device
     /// <summary>
     /// Decodes the 100-byte reply to command 0x04 (read sensor values) of a WireView Pro II.
     /// Layout (little-endian): six 12-byte pin blocks from offset 12 {int16 mV, pad, uint32 mA, uint32 mW},
-    /// total current uint32 mA at 88, average voltage uint16 mV at 92.
+    /// total current uint32 mA at 88, average voltage uint16 mV at 92. Byte 10 is the duty of its fan in percent.
     /// </summary>
     public static class SensorParser
     {
@@ -19,6 +19,7 @@ namespace Wv2Overlay.Device
         /// </summary>
         public const int FrameSizeII = 104, FrameSizeIIShort = 96;
         public const int PinCount = 6;
+        private const int FanDutyOffset = 10;      // of the Pro II's reply; a duty, not a speed
         private const int PinBlockSize = 12;
         private const uint MaxPlausibleMilliAmps = 100_000; // 100 A per pin is beyond any real reading
 
@@ -66,7 +67,9 @@ namespace Wv2Overlay.Device
             ushort status = BinaryPrimitives.ReadUInt16LittleEndian(after.Slice(FaultStatusOffset, 2));
             ushort log = BinaryPrimitives.ReadUInt16LittleEndian(after.Slice(FaultLogOffset, 2));
 
-            result = new SensorFrame(currents, volts, total, avgV, powerW, temps, status, log);
+            double fan = frame.Length == FrameSize && frame[FanDutyOffset] <= 100 ? frame[FanDutyOffset] : double.NaN;
+
+            result = new SensorFrame(currents, volts, total, avgV, powerW, temps, status, log, FanPct: fan);
             return true;
         }
     }

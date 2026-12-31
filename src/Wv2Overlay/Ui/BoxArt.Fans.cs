@@ -39,7 +39,12 @@ namespace Wv2Overlay.Ui
         /// Turns a second to draw for a fan speed. Real fans turn 20 to 60 times a second, which would only flicker at the 16 pictures a second the overlay
         /// draws; at this pace a blade never moves half way to the next one between two pictures, so the fan cannot seem to run backwards.
         /// </summary>
-        public static double TurnsPerSecond(double rpm) => !(rpm > 0) ? 0 : 0.8 * Math.Pow(Math.Min(1, rpm / 3500), 0.7);
+        public static double TurnsPerSecond(double rpm) => !(rpm > 0) ? 0 : 0.8 * Math.Pow(Math.Min(1, rpm / FullSpeedRpm), 0.7);
+
+        private const double FullSpeedRpm = 3500;
+
+        /// <summary>A fan known only in percent turns as a card's fan at that share of full speed.</summary>
+        private double SpeedOf(Gauge fan) => Box?.Id == "wvFan" ? fan.Value / 100 * FullSpeedRpm : fan.Value;
 
         /// <summary>Turns the fans on by the time since the last picture. After a longer gap they stay where they were: that is Graph motion switched off, or a hidden overlay.</summary>
         private void TurnFans(IReadOnlyList<Gauge> fans)
@@ -49,7 +54,7 @@ namespace Wv2Overlay.Ui
             double seconds = _turnedAt is { } last ? (now - last).TotalSeconds : 0;
             _turnedAt = now;
             if (seconds <= 0 || seconds > 0.3) return;
-            for (int i = 0; i < fans.Count; i++) _turned[i] = (_turned[i] + TurnsPerSecond(fans[i].Value) * seconds) % 1;
+            for (int i = 0; i < fans.Count; i++) _turned[i] = (_turned[i] + TurnsPerSecond(SpeedOf(fans[i])) * seconds) % 1;
         }
 
         private Gauge FastestFan() => GaugeOf(Box!.Tile!, Box.Tile!.Trend!, Box.Id);
@@ -58,7 +63,7 @@ namespace Wv2Overlay.Ui
         private List<Gauge> FanGauges()
         {
             var fastest = FastestFan();
-            if (Overlay!.FanTrends.Count == 0) return new List<Gauge> { fastest };
+            if (Box!.Id != "gpuFan" || Overlay!.FanTrends.Count == 0) return new List<Gauge> { fastest };
             string word = Overlay.Custom.IsRenamed(Box!.Id) ? fastest.Name : "Fan";
             return Overlay.FanTrends.Select((trend, i) => new Gauge
             {
@@ -83,11 +88,15 @@ namespace Wv2Overlay.Ui
             if (PictureFor(TileDesign.SpinningFan, fastest, w, h) is not { } at) { PaintSign(dc, TileDesign.SpinningFan, w, h); return; }
             Words(dc, fastest, at.Words);
             var fans = FanGauges();
-            if (place.Shape == TileShape.Compact || TileLayout.Fans(fans.Count, place, h) is not { } group)
+            FanGroup group;
+            bool onCard = Box!.Id == "gpuFan";      // the WireView's fan is not on a graphics card
+            if (!onCard) group = FanGroup.Alone(at.Picture);
+            else if (place.Shape == TileShape.Compact || TileLayout.Fans(fans.Count, place, h) is not { } onTile)
             {
                 fans = new List<Gauge> { fastest };
                 group = place.Shape == TileShape.Compact ? FanGroup.Alone(at.Picture) : TileLayout.Fans(1, place, h) ?? FanGroup.Alone(at.Picture);
             }
+            else group = onTile;
             var (centres, radius) = (group.Centres, group.Radius);
             if (group.Card is { } card) Card(dc, card);
             if (fans.Count > 1)

@@ -43,6 +43,7 @@ namespace Wv2Overlay.Settings
             ["onboardOut"] = new Entry("#43A047", 60, 70, "\u00B0C"),
             ["external1"] = new Entry("#FB8C00", 60, 70, "\u00B0C"),
             ["external2"] = new Entry("#E5483B", 60, 70, "\u00B0C"),
+            ["wvFan"] = new Entry("#FFB74D", 80, 100, "%", On: false),
             ["gpuCore"] = new Entry("#26A69A", 80, 90, "\u00B0C"),
             ["gpuHotSpot"] = new Entry("#EF6C00", 85, 95, "\u00B0C"),
             ["gpuMemory"] = new Entry("#AB47BC", 90, 100, "\u00B0C"),

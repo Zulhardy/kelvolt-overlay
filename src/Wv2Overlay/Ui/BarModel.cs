@@ -34,7 +34,8 @@ namespace Wv2Overlay.Ui
             ("PINS", "#17A9E1", new Slot[] { new("pins", BarKind.Pins, "", "A", 88), new("pinMax", BarKind.Large, "", "A", 88),
                 new("pinImbalance", BarKind.Small, "\u0394", "A", 88), new("checks", BarKind.Small, "Checks", "", 0) }),
             ("TEMP", "#5EEAD4", new Slot[] { new("onboardIn", BarKind.Small, "In", "\u00B0C", 188), new("onboardOut", BarKind.Small, "Out", "\u00B0C", 188),
-                new("external1", BarKind.Small, "", "\u00B0C", 188), new("external2", BarKind.Small, "", "\u00B0C", 188) }),
+                new("external1", BarKind.Small, "", "\u00B0C", 188), new("external2", BarKind.Small, "", "\u00B0C", 188),
+                new("wvFan", BarKind.Small, "Fan", "%", 100) }),
         };
 
         /// <summary>The longest value to expect of a reading, without its unit, and the unit. FPS has none: its name says it.</summary>

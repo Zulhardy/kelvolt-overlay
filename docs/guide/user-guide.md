@@ -311,6 +311,7 @@ Three readings have designs of their own, which come first:
 
 - **Pins:** **Six tiles** is a tile for each pin that fills with its current. The other designs show all six pins too, except History strip and the graphs. In the graphs the highest pin has the number and the other five are faint lines (Wakes up shows only the highest pin). A very small Freeform tile shows only the highest pin.
 - **Pin Imbalance** has none of the last five in the table above. It has six of its own. **Balance** is a pair of scales with the highest and the lowest pin, **Spread** puts the six pins on a line, and **Ribbon** shows the highest and the lowest over the last minute with the gap filled in. **Six bars** is a bar for each pin with the highest and the lowest lit, **Two pins** is those two side by side with the gap between them, and **Connector** is the plug seen face-on, each pin coloured by its current.
+- **WireView Fan:** **Spinning fans** shows one fan that turns faster as the percentage rises and stands still at 0 %.
 - **GPU Fan Speed:** **Spinning fans** shows every fan of your card, each with its own speed. Small tiles show the fastest. They turn faster as the real fans do, but slower than in real life. If one fan stands still while others turn, the tile says so in place of its name.
 
 The menu of a tile shows the name of its design, such as "Ring · 8 of 20".
