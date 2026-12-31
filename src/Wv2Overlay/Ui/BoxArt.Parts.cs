@@ -42,7 +42,9 @@ namespace Wv2Overlay.Ui
             private IReadOnlyList<string>? _names;
             public string Caption { get; init; } = "";
             public required string ValueText { get; init; }
-            public string Unit => Trend.Unit;
+            /// <summary>Set where the value is written in another unit than the one the meter is scaled in.</summary>
+            public string? WrittenUnit { get; init; }
+            public string Unit => WrittenUnit ?? Trend.Unit;
             /// <summary>The value without its unit.</summary>
             public string Number => Unit.Length > 0 && ValueText.EndsWith(" " + Unit, StringComparison.Ordinal) ? ValueText[..^(Unit.Length + 1)] : ValueText;
             public double Value { get; init; }
@@ -88,6 +90,7 @@ namespace Wv2Overlay.Ui
                 High = clock?.Max ?? trend.MeterHigh,
                 Style = Overlay!.StyleOf(id),
                 Trend = trend,
+                WrittenUnit = id == "wvFan" && t.ValueText.EndsWith(" RPM", StringComparison.Ordinal) ? "RPM" : null,
                 Look = Look,
                 Plain = t == Overlay.Checks ? Overlay.ChecksBrush : Brushes.White,
             };

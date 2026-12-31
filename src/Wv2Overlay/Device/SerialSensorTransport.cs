@@ -33,7 +33,7 @@ namespace Wv2Overlay.Device
 
         public TransportResult Transact(byte command, int responseSize, int orSize, out byte[] response)
         {
-            if (command != DevicePoller.CmdReadVendorData && command != DevicePoller.CmdReadSensorValues)
+            if (command != DevicePoller.CmdReadVendorData && command != DevicePoller.CmdReadSensorValues && command != DevicePoller.CmdReadFanSpeed)
                 throw new ArgumentException($"Command 0x{command:X2} is not a permitted read-only command.", nameof(command));
 
             response = Array.Empty<byte>();
@@ -62,9 +62,11 @@ namespace Wv2Overlay.Device
             {
                 // 0x04 goes only to the port already confirmed as a WireView. Until then (0x01) every candidate is
                 // asked, because 0483:5740 is the generic STM32 serial ID and other boards can share it.
-                if (command == DevicePoller.CmdReadSensorValues && _verifiedPort != null
+                if (command != DevicePoller.CmdReadVendorData && _verifiedPort != null
                     && ports.Contains(_verifiedPort, StringComparer.OrdinalIgnoreCase))
                     return Exchange(_verifiedPort, command, responseSize, orSize, out response);
+
+                if (command == DevicePoller.CmdReadFanSpeed) return TransportResult.Failed;      // never to a board not known to be a WireView
 
                 var last = TransportResult.Failed;
                 foreach (var port in ports)

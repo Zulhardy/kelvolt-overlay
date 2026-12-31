@@ -125,8 +125,12 @@ namespace Wv2Overlay.Ui
         public void Reset()
         {
             Change(_ => BoxStyles.In(_overlay.ViewOf(_id), _id, _overlay.DefaultStyle(_id)));
+            SetPercent(false);
             _overlay.Alerts = _overlay.Alerts.WithAlarm(_id, new TileAlarm());
         }
+
+        /// <summary>Writes the WireView's fan in percent where it could be written as a speed.</summary>
+        public void SetPercent(bool percent) => _overlay.SetStyle(_id, _overlay.StyleOf(_id) with { Percent = percent });
 
         private void Change(System.Func<BoxStyle, BoxStyle> edit) => Change(_id, edit);
 

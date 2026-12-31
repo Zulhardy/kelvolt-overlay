@@ -20,7 +20,8 @@ namespace Wv2Overlay.Settings
     /// <see cref="Bar"/> and <see cref="Text"/> hold the reading's own colours there once they differ from what those start with; the limits are shared.
     /// </summary>
     public sealed record BoxStyle(string Normal, LevelRule Warning, LevelRule Critical, bool HigherIsWorse = true,
-        TextColours? Bar = null, TextColours? Text = null);
+        TextColours? Bar = null, TextColours? Text = null,
+        bool Percent = false);      // the WireView's fan: written in percent although its speed is measured
 
     public enum StylePreset { Default, ColourBlindSafe, SingleColour }
 
@@ -126,7 +127,7 @@ namespace Wv2Overlay.Settings
                 TryParseColor(style.Normal, out var normal) ? normal : def.Normal,
                 CleanRule(style.Warning, def.Warning),
                 CleanRule(style.Critical, def.Critical),
-                def.HigherIsWorse);
+                def.HigherIsWorse, Percent: style.Percent && id == "wvFan");
             return clean with { Bar = CleanColours(style.Bar, In(ReadingView.Bar, id, clean)), Text = CleanColours(style.Text, In(ReadingView.Text, id, clean)) };
         }
 
