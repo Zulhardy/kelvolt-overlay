@@ -1,5 +1,18 @@
 # Changelog
 
+## 2027-01-01
+
+Version 2.5.0. Your settings and overlays carry over.
+
+### Added
+
+- **CPU Temp**, a new reading: the temperature of the whole processor package, from HWiNFO, AIDA64, MSI Afterburner or GPU-Z. Windows has none to give, so one of them must be running. With Afterburner, tick **CPU temperature** under **Settings → Monitoring**.
+
+### Changed
+
+- **CPU Temp** and **GPU Hotspot Temp** take the first monitoring tool that has a value, so there is nothing to choose. The connector readings without a pin source do the same, and the **GPU tool** list in **Settings** is gone.
+- **GPU Core Temp** is now called **GPU Temp**, and **GPU Fan Speed** is now **GPU Fan**.
+
 ## 2026-12-31
 
 Version 2.4.0. Your settings and overlays carry over.
