@@ -35,7 +35,7 @@ namespace Wv2Overlay.Ui
         {
             if (frame == 0)
             {
-                var line = Line("GPU Core Temp settings\u2026");
+                var line = Line("GPU Temp settings\u2026");
                 Zoom(RightClick(line, Line("Readings\u2026"), Line("Settings")), line, 1.5, 0.6);
                 return "Right-click a reading";
             }
@@ -305,7 +305,7 @@ namespace Wv2Overlay.Ui
             if (frame == 0)
             {
                 _sample.SetStyle("gpuCore", usual);
-                var line = Line("GPU Core Temp settings\u2026");
+                var line = Line("GPU Temp settings\u2026");
                 Zoom(RightClick(line, Line("Readings\u2026"), Line("Settings")), line, 1.5, 0.6);
                 return "Right-click a reading";
             }
@@ -450,7 +450,7 @@ namespace Wv2Overlay.Ui
             return _options;
         }
 
-        private StackPanel Reading(ReadingOptions options) => Sheet(Title("GPU Core Temp Alarm", "CardTitle"), options);
+        private StackPanel Reading(ReadingOptions options) => Sheet(Title("GPU Temp Alarm", "CardTitle"), options);
 
         // ---- close up ----
 

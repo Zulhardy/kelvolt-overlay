@@ -127,7 +127,7 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("checks", "WireView checks", "Checks", ComponentGroup.WvpPower, Small, "The WireView's own five checks: sensor temperature, current, wire current, power and imbalance"),
             new ComponentInfo("gpuCoreClock", "GPU Clock", "GPU Clock", ComponentGroup.Gpu, Small, "GPU core clock speed"),
             new ComponentInfo("gpuMemoryClock", "GPU Memory Clock", "VRAM Clock", ComponentGroup.Gpu, Small, "GPU memory clock speed"),
-            new ComponentInfo("gpuCore", "GPU Core Temp", "GPU", ComponentGroup.Gpu, Small, "GPU core temperature"),
+            new ComponentInfo("gpuCore", "GPU Temp", "GPU", ComponentGroup.Gpu, Small, "GPU core temperature"),
             new ComponentInfo("gpuMemory", "GPU Memory Temp", "VRAM Temp", ComponentGroup.Gpu, Small, "GPU memory temperature"),
             new ComponentInfo("gpuHotSpot", "GPU Hotspot Temp", "Hot Spot", ComponentGroup.GpuZReadings, Small, "The hottest point of the GPU"),
             new ComponentInfo("gpuLoad", "GPU Load", "GPU Load", ComponentGroup.Gpu, Small),
@@ -135,6 +135,7 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("gpuPower", "GPU Power", "GPU Power", ComponentGroup.Gpu, Small, "The whole graphics card's power"),
             new ComponentInfo("gpuFan", "GPU Fan Speed", "Fan", ComponentGroup.Gpu, Small, "The fastest fan on the graphics card"),
             new ComponentInfo("cpuClock", "CPU Clock", "CPU Clock", ComponentGroup.Cpu, Small),
+            new ComponentInfo("cpuTemp", "CPU Temp", "CPU Temp", ComponentGroup.Cpu, Small, "CPU package temperature, from a monitoring tool"),
             new ComponentInfo("cpuLoad", "CPU Load", "CPU Load", ComponentGroup.Cpu, Small),
             new ComponentInfo("ramUsed", "RAM Usage", "RAM", ComponentGroup.Cpu, Small, "Memory in use on this PC"),
             new ComponentInfo("ramClock", "RAM Clock", "RAM Clock", ComponentGroup.Cpu, Small, "The speed your memory is set to. It stays the same until you change it in the BIOS."),
@@ -176,10 +177,10 @@ namespace Wv2Overlay.Settings
         /// <summary>Where a group's readings come from, shown as its header's tooltip.</summary>
         public static string? GroupNote(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower => "Read from a WireView over USB, or from the pin sensors of some graphics cards. Without either, Total Power, Total Current and Average Voltage come from the GPU tool.",
+            ComponentGroup.WvpPower => "Read from a WireView over USB, or from the pin sensors of some graphics cards. Without either, Total Power, Total Current and Average Voltage come from HWiNFO64, AIDA64 or GPU-Z.",
             ComponentGroup.WvpTemps => "Read from a WireView over USB. Nothing else has them.",
             ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Read from the graphics card's own driver, or from Windows. Hot Spot may need GPU-Z, HWiNFO64 or AIDA64.",
-            ComponentGroup.Cpu => "CPU load and clock, and system RAM, are read from Windows. No extra software needed.",
+            ComponentGroup.Cpu => "CPU load and clock, and system RAM, are read from Windows. CPU Temp needs HWiNFO64, AIDA64, MSI Afterburner or GPU-Z.",
             ComponentGroup.Performance => "FPS, frame time and the lows are read from Windows. No extra software needed; FPS needs a one-time permission.",
             _ => null,
         };

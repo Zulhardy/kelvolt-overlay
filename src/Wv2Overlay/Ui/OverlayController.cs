@@ -23,7 +23,6 @@ namespace Wv2Overlay.Ui
         private readonly DispatcherTimer _saveTimer;
         private double _opacity, _tileOpacity;
         private bool _fadeContent;
-        private HotSpotProvider _hotSpot;
         private readonly FpsMonitor? _fps;
         private bool _fpsSetupRequested;
 
@@ -31,7 +30,6 @@ namespace Wv2Overlay.Ui
         public static bool SwitchPrompts(int index, int active, bool unsaved) => unsaved && index != active;
 
         /// <summary>Raised when the user picks another Hot Spot source.</summary>
-        public event Action<HotSpotProvider>? HotSpotChanged;
         private bool _locked;
         private bool? _hideHeader;       // null until the user chooses
         private double _wakeSeconds;
@@ -79,7 +77,6 @@ namespace Wv2Overlay.Ui
             _opacity = initial.Opacity;
             _tileOpacity = initial.TileOpacity;
             _fadeContent = initial.FadeBoxContent;
-            _hotSpot = initial.HotSpot;
             _locked = initial.Locked;
             _lockWhenDone = initial.LockWhenDone;
             (_teachMove, _askRemove, _askReset) = (initial.TeachMove, initial.AskRemove, initial.AskReset);
@@ -157,7 +154,6 @@ namespace Wv2Overlay.Ui
             _window.SetTileOpacity(_tileOpacity);
             _window.SetFadeBoxContent(_fadeContent);
             _window.CloseWait = TimeSpan.FromSeconds(initial.CloseWaitSeconds);
-            _vm.HotSpotProvider = _hotSpot;
             _vm.PinSource = initial.PinSource;
             _vm.Custom.AtSide = initial.AtSide;
             _vm.Custom.AskCombine = initial.AskCombine;
@@ -600,7 +596,7 @@ namespace Wv2Overlay.Ui
         }
 
         public OverlaySettings Snapshot() { var lib = _vm.Custom.ToLibrary(); var bounds = _window.SavedBounds; return new OverlaySettings(
-            bounds.X, bounds.Y, bounds.Width, bounds.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, OverlayLayout.Custom, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _nextHotkey, _tileOpacity, _fadeContent, _hotSpot, _fpsSetupRequested,
+            bounds.X, bounds.Y, bounds.Width, bounds.Height, _opacity, _locked, _vm.Decimals, _vm.ShowPcName, OverlayLayout.Custom, null, lib.Layouts, lib.Active, _visibleHotkey, _lockHotkey, _nextHotkey, _tileOpacity, _fadeContent, _fpsSetupRequested,
             _vm.StyleOverrides.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, BoxStyle>(_vm.StyleOverrides),
             _vm.OverlayName,
             _vm.Alerts == new AlertSettings() ? null : _vm.Alerts,
@@ -716,7 +712,6 @@ namespace Wv2Overlay.Ui
             editor.ReadingsWanted += OpenReadings;
             editor.LessonWanted += lesson => editor.Dispatcher.BeginInvoke(() => StartLesson(lesson, fromHelp: true));      // once the click is over
             editor.StarterWanted += () => editor.Dispatcher.BeginInvoke(ShowStarter);
-            editor.Sources.ChooseHotSpot = SetHotSpot;
             editor.Sources.UndoFpsSetup = UndoFpsSetup;
             _editor.Closed += (_, __) =>
             {
@@ -1465,14 +1460,6 @@ namespace Wv2Overlay.Ui
             _vm.ShowPcName = show;
             ScheduleSave();
             OptionsChanged?.Invoke();
-        }
-
-        private void SetHotSpot(HotSpotProvider value)
-        {
-            _hotSpot = value;
-            _vm.HotSpotProvider = value;
-            HotSpotChanged?.Invoke(value);
-            SaveNow();
         }
 
         private void SetFadeContent(bool on)

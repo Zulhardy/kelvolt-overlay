@@ -41,7 +41,6 @@ namespace Wv2Overlay.Settings
         string? NextHotkey = null,
         double TileOpacity = 1.0,
         bool FadeBoxContent = false,
-        HotSpotProvider HotSpot = HotSpotProvider.GpuZ,
         bool FpsSetupRequested = false,
         System.Collections.Generic.Dictionary<string, BoxStyle>? BoxStyles = null,   // only the boxes whose colours or limits the user changed
         string? OverlayName = null,   // the user's own name for the overlay; absent means the header shows the PC name

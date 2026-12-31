@@ -171,7 +171,7 @@ Mouse over the overlay, click the overlay's settings button and then **Readings*
 - **Connector**, at the very top, says whose connector readings you see: your WireView's or your graphics card's. With both, the WireView is used until you pick the card. The choice is kept.
 - **On this overlay** has the readings it shows. The switch takes one off, the bell is its [alarm](#alarm), and the reading's own settings button, or its name, opens its menu. Beside the name is its category: switch it off and that category opens, with the reading lit up in it. The last reading stays.
 - **More readings** has the rest in five categories. Click one to open it and switch a reading on. With several overlays, a reading that is in another one says so, and switching it on moves it here.
-- **Where readings come from**, at the bottom, is a link to the **Controls** menu in Settings, with the pin source, the GPU tool and **Undo FPS setup**.
+- **Where readings come from**, at the bottom, is a link to the **Controls** menu in Settings, with the pin source, download links for the monitoring tools and **Undo FPS setup**.
 
 Changes show at once. **Done** keeps them, and **Undo** puts back everything changed since the menu opened. An overlay
 without any reading says **Add a reading**; click that to open the list.

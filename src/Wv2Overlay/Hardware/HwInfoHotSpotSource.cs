@@ -16,6 +16,7 @@ namespace Wv2Overlay.Hardware
     {
         public const string MapName = @"Global\HWiNFO_SENS_SM2";
         private const uint Magic = 0x53695748, TemperatureType = 1, VoltageType = 2, PowerType = 5;
+        private const long StaleSeconds = 120;
         private const int HeaderSize = 44, MinSensorSize = 264, MinEntrySize = 316, NameBytes = 128, ValueAt = 284;
 
         public const int HeaderBytes = HeaderSize;
@@ -27,6 +28,19 @@ namespace Wv2Overlay.Hardware
             long sensorEnd = U32(header, 20) + (long)U32(header, 24) * U32(header, 28);
             long entryEnd = U32(header, 32) + (long)U32(header, 36) * U32(header, 40);
             return Math.Max(HeaderSize, Math.Max(sensorEnd, entryEnd));
+        }
+
+        /// <summary>False once HWiNFO has stopped updating, as it may when the free edition's sharing runs out.</summary>
+        /// <param name="now">Seconds since 1970.</param>
+        public static bool IsCurrent(ReadOnlySpan<byte> block, long now) =>
+            block.Length >= HeaderSize && now - BinaryPrimitives.ReadInt64LittleEndian(block.Slice(12, 8)) < StaleSeconds;
+
+        /// <summary>The CPU package temperature, by the name HWiNFO gives it on Intel or on AMD.</summary>
+        public static bool TryGetCpuTemp(ReadOnlySpan<byte> block, long now, out double value)
+        {
+            value = double.NaN;
+            return IsCurrent(block, now) && (TryFind(block, TemperatureType, "CPU Package", HotSpotValue.IsPlausible, out value)
+                || TryFind(block, TemperatureType, "CPU (Tctl/Tdie)", HotSpotValue.IsPlausible, out value));
         }
 
         public static bool TryGetHotSpot(ReadOnlySpan<byte> block, out double value)
@@ -81,11 +95,18 @@ namespace Wv2Overlay.Hardware
     {
         private readonly string _mapName;
 
-        public HwInfoHotSpotSource(string mapName = HwInfoParser.MapName) => _mapName = mapName;
+        private readonly Func<long> _now;
+
+        public HwInfoHotSpotSource(string mapName = HwInfoParser.MapName, Func<long>? now = null)
+        {
+            _mapName = mapName;
+            _now = now ?? (() => DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        }
 
         public GpuSensorReading Read()
         {
             if (!SharedMemory.TryRead(_mapName, out var bytes, HwInfoParser.HeaderBytes, HwInfoParser.UsedLength)) return GpuSensorReading.Unavailable;
+            if (!HwInfoParser.IsCurrent(bytes, _now())) return GpuSensorReading.Unavailable;
             HwInfoParser.TryGetHotSpot(bytes, out double hot);
             HwInfoParser.TryGetConnector(bytes, out double watts, out double volts);
             return new GpuSensorReading(double.NaN, hot, double.NaN, ConnectorW: watts, ConnectorV: volts, ConnectorA: ConnectorMath.Amps(watts, volts));

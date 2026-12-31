@@ -319,7 +319,7 @@ namespace Wv2Overlay.Ui
             if (frame == 2) { Saved(); return "On the overlay at once"; }
             var list = Listed(frame == 0 ? new[] { "gpuCore", "gpuLoad" } : new[] { "gpuCore", "gpuLoad", "gpuPower" });
             var sheet = Sheet(Title("Readings"), list);
-            Zoom(sheet, () => Named<SwitchBox>(sheet, frame == 0 ? "GPU Core Temp" : "GPU Power") ?? (FrameworkElement)list, 1.2, 0.5);
+            Zoom(sheet, () => Named<SwitchBox>(sheet, frame == 0 ? "GPU Temp" : "GPU Power") ?? (FrameworkElement)list, 1.2, 0.5);
             if (frame == 1) Then();
             return frame == 0 ? "The readings" : "On";
         }
@@ -336,7 +336,7 @@ namespace Wv2Overlay.Ui
             {
                 var list = Listed("gpuCore", "gpuLoad", "gpuPower");
                 var sheet = Sheet(Title("Readings"), list);
-                Zoom(sheet, () => Named<Button>(sheet, "GPU Core Temp") ?? (FrameworkElement)list, 1.2, 0.5);
+                Zoom(sheet, () => Named<Button>(sheet, "GPU Temp") ?? (FrameworkElement)list, 1.2, 0.5);
                 return "The menu of a reading";
             }
             var options = Options();

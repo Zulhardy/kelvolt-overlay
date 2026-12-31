@@ -165,8 +165,8 @@ namespace Wv2Overlay.Ui
                 }),
                 new HelpTopic("Change how a reading looks", new[]
                 {
-                    "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
-                    "**Look** has its name, size, design and colour, **Opacity** how much you see through it, and its alarm, such as **GPU Core Temp Alarm**, the **Alarm** switch and its **Warning** and **Critical** values.",
+                    "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Temp settings**.",
+                    "**Look** has its name, size, design and colour, **Opacity** how much you see through it, and its alarm, such as **GPU Temp Alarm**, the **Alarm** switch and its **Warning** and **Critical** values.",
                     "Click **Done** to close the menu, or **Undo** to revert changes since it opened.",
                 }, Scene: HelpScene.Looks, Words: "rename", Lesson: Lesson.ChangeReading, Points: new HelpPoint[]
                 {
@@ -181,7 +181,7 @@ namespace Wv2Overlay.Ui
                 {
                     "Click the overlay's settings button {i:settings}, then **Readings**, and click the reading's own settings button {i:wrench} beside one that is on, or its name.",
                     "Select its colour.",
-                    "Under the reading's alarm, such as **GPU Core Temp Alarm**, for **Warning** and **Critical**, type the value where each starts.",
+                    "Under the reading's alarm, such as **GPU Temp Alarm**, for **Warning** and **Critical**, type the value where each starts.",
                 },
                     Scene: HelpScene.Colours, Words: "color red yellow", Readings: true, Points: new HelpPoint[]
                 {
@@ -350,8 +350,8 @@ namespace Wv2Overlay.Ui
                 }),
                 new HelpTopic("Make a reading pulsate when it is in warning or critical", new[]
                 {
-                    "Right-click the reading on the overlay and choose the first line of the menu, in this example, it's **GPU Core Temp settings**.",
-                    "Under the reading's alarm, such as **GPU Core Temp Alarm**, switch on the **Alarm** switch. Past its Warning value the tile pulsates in yellow, or the number on a bar or in text, and past its Critical value, it pulsates in red twice as fast.",
+                    "Right-click the reading on the overlay and choose the first line of the menu, in this example, it's **GPU Temp settings**.",
+                    "Under the reading's alarm, such as **GPU Temp Alarm**, switch on the **Alarm** switch. Past its Warning value the tile pulsates in yellow, or the number on a bar or in text, and past its Critical value, it pulsates in red twice as fast.",
                     "Click **Timing** to change how long it waits, pulsates and rests. The round arrow {i:reset} beside it resets to the global setting again.",
                 }, Page: SettingsPage.Alerts, Scene: HelpScene.Pulse, Words: "pulse alarm warning blink flash hot yellow red", Lesson: Lesson.SetAlarm, Points: new HelpPoint[]
                 {
@@ -393,7 +393,7 @@ namespace Wv2Overlay.Ui
                     new("I have no WireView Pro 2. Can I use my graphics card?",
                         "Only supported cards that have pin sensors of their own.", "Which cards work?", SettingsPage.Controls),
                     new("My card has no pin sensors either",
-                        "Total Power, Total Current and Average Voltage can come from GPU-Z, HWiNFO64 or AIDA64. Select yours beside **GPU tool**, where there is also a download link for each.", "GPU tool", SettingsPage.Controls),
+                        "Total Power, Total Current and Average Voltage can come from HWiNFO64, AIDA64 or GPU-Z. Leave one running; there is nothing to select. Under **Where readings come from** there is a download link for each.", "Download links", SettingsPage.Controls),
                     new("What does “Unsupported device” mean?",
                         "It is not a WireView this app knows."),
                 }),
@@ -442,10 +442,17 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("GPU Hotspot Temp shows no number", new[]
                 {
                     "On an AMD card it comes from the driver and needs nothing else.",
-                    "On other cards it comes from another program. Start **GPU-Z**, **HWiNFO64** or **AIDA64** and leave it running.",
+                    "On other cards it comes from another program. Start **HWiNFO64**, **AIDA64** or **GPU-Z** and leave it running.",
                     "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, switch on shared memory.",
-                    "Open the **Controls** menu. Under **Where readings come from**, select the program you use beside **GPU tool**.",
+                    "There is nothing to select: the tile takes the first of the three that has it, and says which.",
                 }, Page: SettingsPage.Controls),
+                new HelpTopic("CPU Temp shows no number", new[]
+                {
+                    "It comes from another program. Start **HWiNFO64**, **AIDA64**, **MSI Afterburner** or **GPU-Z** and leave it running.",
+                    "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, share **CPU Package**. In Afterburner, open **Settings**, then **Monitoring**, and tick **CPU temperature**.",
+                    "There is nothing to select: the tile takes the first of them that has it, in that order, and says which.",
+                    "No program yet? Open the **Controls** menu. Under **Where readings come from** there are download links.",
+                }, Page: SettingsPage.Controls, Words: "processor package temperature"),
             }),
         };
     }

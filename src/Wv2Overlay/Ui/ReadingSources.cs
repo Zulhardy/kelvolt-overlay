@@ -11,21 +11,13 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>Where the readings come from, in Settings: the pin source, the driver of the graphics card, the GPU tool, and the way back out of the FPS setup.</summary>
+    /// <summary>Where the readings come from, in Settings: the pin source, the driver of the graphics card, the monitoring tools, and the way back out of the FPS setup.</summary>
     public sealed class ReadingSources : StackPanel
     {
         private OverlayViewModel? _overlay;
-        private bool _syncing;
 
         public ReadingSources()
         {
-            HotSpotBox = new ComboBox
-            {
-                Width = 130, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ItemsSource = new[] { "GPU-Z", "HWiNFO64", "AIDA64" },
-                ToolTip = "For Hot Spot, and for power readings when there is no pin source. GPU-Z: keep it running. HWiNFO64: switch on Shared Memory Support. AIDA64: switch on shared memory.",
-            };
-            AutomationProperties.SetName(HotSpotBox, "GPU tool");
-            HotSpotBox.SelectionChanged += (_, __) => { if (!_syncing && HotSpotBox.SelectedIndex >= 0) ChooseHotSpot?.Invoke((HotSpotProvider)HotSpotBox.SelectedIndex); };
             FpsUndoButton = new Button { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
             FpsUndoButton.Click += (_, __) => UndoFpsSetup?.Invoke();
             var undo = new DockPanel();
@@ -35,20 +27,36 @@ namespace Wv2Overlay.Ui
             FpsUndoLine = new SettingLine { Child = undo, Icon = IconArt.Lock };
             Children.Add(PinPanel);
             Children.Add(SideMenu.Line("GPU readings", GpuSourceText, icon: IconArt.Chip));
-            Children.Add(SideMenu.Line("GPU tool", HotSpotBox, icon: IconArt.Chip, info: HotSpotBox));
-            var get = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
-            get.Inlines.Add("No program yet? Download one: ");
-            foreach (var (name, url, cost) in new[] { ("GPU-Z", "https://www.techpowerup.com/gpuz/", " (free), "), ("HWiNFO64", "https://www.hwinfo.com/download/", " (free, sharing stops after 12 hours) or "),
-                ("AIDA64", "https://www.aida64.com/downloads", " (paid).") })
+            var tools = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
+            void Say(string words) => tools.Inlines.Add(words);
+            void Strong(string words) => tools.Inlines.Add(new Bold(new Run(words)));
+            Strong("Monitoring tools: ");
+            foreach (var (name, url, after) in new[] { ("HWiNFO64", "https://www.hwinfo.com/download/", " (free, sharing stops after 12 hours), "),
+                ("AIDA64", "https://www.aida64.com/downloads", " (paid), "), ("MSI Afterburner", "https://www.msi.com/Landing/afterburner", " (free) or "),
+                ("GPU-Z", "https://www.techpowerup.com/gpuz/", " (free).") })
             {
-                var link = new Hyperlink(new Run(name)) { Tag = url, ToolTip = url };
-                link.Click += (_, __) => { try { Process.Start(new ProcessStartInfo((string)link.Tag) { UseShellExecute = true }); } catch { } };
+                var link = Link(name, url);
                 ToolLinks.Add(link);
-                get.Inlines.Add(link);
-                get.Inlines.Add(cost);
+                tools.Inlines.Add(link);
+                Say(after);
             }
-            Children.Add(new SettingLine { Child = get, Icon = IconArt.Info });
+            tools.Inlines.Add(new LineBreak());
+            tools.Inlines.Add(new LineBreak());
+            Strong("No selection needed: ");
+            Say("CPU Temp, GPU Hotspot Temp and, without a pin source, Total Power, Total Current and Average Voltage come from the first running tool, in the order above, that shares them. MSI Afterburner gives CPU Temp only: under ");
+            Strong("Settings \u2192 Monitoring");
+            Say(", tick ");
+            Strong("CPU temperature");
+            Say(". In HWiNFO64 and AIDA64, turn on shared memory.");
+            Children.Add(new SettingLine { Child = tools, Icon = IconArt.Info });
             Children.Add(FpsUndoLine);
+        }
+
+        private static Hyperlink Link(string name, string url)
+        {
+            var link = new Hyperlink(new Run(name)) { Tag = url, ToolTip = url };
+            link.Click += (_, __) => { try { Process.Start(new ProcessStartInfo((string)link.Tag) { UseShellExecute = true }); } catch { } };
+            return link;
         }
 
         public void Attach(OverlayViewModel overlay)
@@ -63,13 +71,11 @@ namespace Wv2Overlay.Ui
         /// <summary>Settings closed.</summary>
         public void Stop() { if (_overlay != null) _overlay.PropertyChanged -= OnOverlayChanged; }
 
-        public Action<HotSpotProvider>? ChooseHotSpot { get; set; }
         public Action? UndoFpsSetup { get; set; }
 
         public PinSourcePanel PinPanel { get; } = new PinSourcePanel();
-        public ComboBox HotSpotBox { get; }
 
-        /// <summary>Where to download each GPU tool; the address is in the tag.</summary>
+        /// <summary>Where to download each monitoring tool, in the order they are tried; the address is in the tag.</summary>
         public List<Hyperlink> ToolLinks { get; } = new();
 
         /// <summary>The driver the GPU readings come from, or Windows.</summary>
@@ -88,14 +94,11 @@ namespace Wv2Overlay.Ui
         {
             PinPanel.OnOverlayChanged(e);
             if (e.PropertyName is nameof(OverlayViewModel.FpsStatus) or nameof(OverlayViewModel.FpsSetupRequested) or nameof(OverlayViewModel.FpsChange)) ShowFps();
-            if (e.PropertyName is nameof(OverlayViewModel.HotSpotProvider) or nameof(OverlayViewModel.GpuSource)) ShowSources();
+            if (e.PropertyName is nameof(OverlayViewModel.GpuSource)) ShowSources();
         }
 
         private void ShowSources()
         {
-            _syncing = true;
-            HotSpotBox.SelectedIndex = (int)_overlay!.HotSpotProvider;
-            _syncing = false;
             GpuSourceText.Text = _overlay.GpuSource;
         }
 

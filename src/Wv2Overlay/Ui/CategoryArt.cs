@@ -96,7 +96,7 @@ namespace Wv2Overlay.Ui
             Panel(dc, 22, 14, 156, 84);
             Tile(dc, 28, 20, 46, 34, Blue, "74%", "Load", 13);
             Tile(dc, 28, 58, 46, 34, Clay, "412W", "Power", 12);
-            Tile(dc, 79, 20, 88, 66, Teal, "62°", "GPU Core Temp", 28);
+            Tile(dc, 79, 20, 88, 66, Teal, "62°", "GPU Temp", 28);
             Ring(dc, 79, 20, 88, 66, "#FFFFFF", 1.8, 5);
             dc.DrawEllipse(Brushes.White, null, new Point(167, 86), 5, 5);
             Pointer(dc, 167, 86, 1.15);
@@ -142,7 +142,7 @@ namespace Wv2Overlay.Ui
         {
             Ring(dc, 54, 14, 92, 84, "#E5483B", 2, 16, 0.55);
             Ring(dc, 45, 5, 110, 102, "#E5483B", 2, 25, 0.25);
-            Tile(dc, 62, 22, 76, 68, "#C8382C", "93°", "GPU Core Temp", 28);
+            Tile(dc, 62, 22, 76, 68, "#C8382C", "93°", "GPU Temp", 28);
             Ring(dc, 62, 22, 76, 68, "#FF8B7D", 3, 5);
             dc.DrawEllipse(Ink("#FFC61A"), null, new Point(146, 28), 17, 17);
             Shape(dc, "M137,34c3,-3,2,-7,3,-10c1,-4,3,-5,6,-5s5,1,6,5c1,3,0,7,3,10z M143,37a3,3,0,0,0,6,0", "#1C1400");

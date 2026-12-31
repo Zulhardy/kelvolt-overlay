@@ -10,7 +10,7 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>What gives the pins and their totals right now. With None, the totals come from the GPU tool.</summary>
+    /// <summary>What gives the pins and their totals right now. With None, the totals come from a monitoring tool.</summary>
     public enum PinsFrom { None, WireView, Card }
 
     public sealed partial class OverlayViewModel : ObservableBase
@@ -63,8 +63,8 @@ namespace Wv2Overlay.Ui
             };
             GpuTemps = new[]
             {
-                new TileViewModel("GPU Core Temp", FaultViewModel.Frozen("#26A69A")),
-                new TileViewModel("GPU Hotspot Temp", FaultViewModel.Frozen("#EF6C00")) { SubText = "via GPU-Z" },
+                new TileViewModel("GPU Temp", FaultViewModel.Frozen("#26A69A")),
+                new TileViewModel("GPU Hotspot Temp", FaultViewModel.Frozen("#EF6C00")) { SubText = "" },
                 new TileViewModel("GPU Memory Temp", FaultViewModel.Frozen("#AB47BC")),
             };
             var (memoryTop, _, memoryRed) = BoxStyles.MemoryClockRange(GpuCards.Current?.Brand ?? GpuBrand.Nvidia);
@@ -82,6 +82,7 @@ namespace Wv2Overlay.Ui
             GpuPower = new TileViewModel("GPU Power", FaultViewModel.Frozen("#FF8A65"));
             WireViewFan = new TileViewModel("WireView Fan", FaultViewModel.Frozen("#FFB74D"));
             GpuFan = new TileViewModel("GPU Fan Speed", FaultViewModel.Frozen("#4DD0E1"));
+            CpuTemp = new TileViewModel("CPU Temp", FaultViewModel.Frozen("#FF7B72")) ;
             CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
             RamUsed = new TileViewModel("RAM Usage", FaultViewModel.Frozen("#5C9DED"));
             RamClock = new ClockTileViewModel("RAM Clock", FaultViewModel.Frozen("#5C9DED"), 10000, 9000) { Unit = "MT/s" };
@@ -101,6 +102,7 @@ namespace Wv2Overlay.Ui
             Trend(GpuFan, "RPM", 0, MaxFanRpm, "#80DEEA");
             Trend(WireViewFan, "%", 0, 100, "#FFCC80");
             Trend(CpuClock, "MHz", 0, 6000, "#8BD48F");
+            Trend(CpuTemp, "\u00B0C", 20, 100, "#FF9C95");
             Trend(RamUsed, "GB", 0, 32, "#8DBBF5");
             Trend(RamClock, "MT/s", 0, 10000, "#8DBBF5");
             Trend(Fps[0], "FPS", 0, 240, "#2ECC71");
@@ -131,6 +133,7 @@ namespace Wv2Overlay.Ui
             // MinSpan keeps small wobbles from looking like swings. Percentages, voltage, VRAM and the pin readings keep fixed scales: their limits matter.
             FitToData(Clocks[0], 200); FitToData(Clocks[1], 200); FitToData(CpuClock, 400); FitToData(RamClock, 400);
             foreach (var t in GpuTemps) FitToData(t, 15);
+            FitToData(CpuTemp, 15);
             foreach (var t in Temps) FitToData(t, 10);
             FitToData(Metrics[0], 5, zeroFloor: true);       // total current, A
             FitToData(Metrics[1], 50, zeroFloor: true);      // total power, W
@@ -459,6 +462,7 @@ namespace Wv2Overlay.Ui
             "gpuFan" => GpuFan,
             "wvFan" => WireViewFan,
             "cpuLoad" => Performance[2],
+            "cpuTemp" => CpuTemp,
             "cpuClock" => CpuClock,
             "ramUsed" => RamUsed,
             "ramClock" => RamClock,
@@ -807,7 +811,11 @@ namespace Wv2Overlay.Ui
                 return stopped > 1 ? $"{stopped} fans stopped" : $"Fan {speeds.TakeWhile(rpm => rpm != 0).Count() + 1} stopped";
             return double.IsNaN(reading.FanPct) ? "" : Num(reading.FanPct, "0", "%");
         }
+        public TileViewModel CpuTemp { get; }
         public ClockTileViewModel CpuClock { get; }
+
+        /// <summary>Whether Afterburner is giving a CPU temperature.</summary>
+        public bool CpuTempKnown => !double.IsNaN(_gpu.CpuTempC);
         public TileViewModel RamUsed { get; }
         public ClockTileViewModel RamClock { get; }
 
@@ -977,29 +985,6 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        private HotSpotProvider _hotSpot = HotSpotProvider.GpuZ;
-
-        /// <summary>The tool the Hot Spot value comes from; named on the tile.</summary>
-        public HotSpotProvider HotSpotProvider
-        {
-            get => _hotSpot;
-            set
-            {
-                if (!Set(ref _hotSpot, value)) return;
-                // don't show the old tool's numbers under the new name, nor their highest and lowest; the driver's own Hot Spot is not the tool's
-                bool driver = _gpu.HotSpotFromDriver;
-                ApplyGpu(_gpu with { HotSpotC = driver ? _gpu.HotSpotC : double.NaN, ConnectorW = double.NaN, ConnectorV = double.NaN, ConnectorA = double.NaN });
-                if (!driver) ResetExtremes(GpuTemps[1].Trend!);
-            }
-        }
-
-        public string ToolName => _hotSpot switch
-        {
-            HotSpotProvider.HwInfo => "HWiNFO",
-            HotSpotProvider.Aida64 => "AIDA64",
-            _ => "GPU-Z",
-        };
-
         public bool WireViewConnected => _state == LinkState.Connected;
 
         /// <summary>The connected WireView's name; null without one.</summary>
@@ -1056,7 +1041,7 @@ namespace Wv2Overlay.Ui
         // ---- How the connector's readings are named and grouped ------------------------------------------
 
         /// <summary>Whose connector readings these are: the card's when it was picked, or is the only one there; else the WireView's, which wins when both are.
-        /// None with neither, also while their numbers come from the GPU tool.</summary>
+        /// None with neither, also while their numbers come from a monitoring tool.</summary>
         public PinsFrom Connector =>
             PinCard != null && (_pinSource == PinSource.Card || _pinSource == PinSource.Automatic && !WireViewConnected) ? PinsFrom.Card
             : PinCard != null || WireViewConnected ? PinsFrom.WireView : PinsFrom.None;
@@ -1089,7 +1074,7 @@ namespace Wv2Overlay.Ui
         private void NoteTotalsSource(SensorFrame? f)
         {
             string? source = f != null ? PinsFrom.ToString()
-                : PinsFrom == PinsFrom.None && !(double.IsNaN(_gpu.ConnectorA) && double.IsNaN(_gpu.ConnectorW) && double.IsNaN(_gpu.ConnectorV)) ? ToolName : null;
+                : PinsFrom == PinsFrom.None && !(double.IsNaN(_gpu.ConnectorA) && double.IsNaN(_gpu.ConnectorW) && double.IsNaN(_gpu.ConnectorV)) ? _gpu.ConnectorFrom : null;
             if (source == null) return;
             if (_totalsSource != null && _totalsSource != source) ResetConnectorExtremes();
             _totalsSource = source;
@@ -1122,7 +1107,7 @@ namespace Wv2Overlay.Ui
         private void Fallback(TileViewModel t, double v, double max, string format, string unit)
         {
             Show(t, v, max, format, unit);
-            Name(t, double.IsNaN(v) ? "" : "via " + ToolName);
+            Name(t, double.IsNaN(v) ? "" : Via(_gpu.ConnectorFrom));
         }
 
         private System.Windows.Size TextSizeOf(IEnumerable<CustomItemViewModel> tiles, IReadOnlyList<IReadOnlyList<StripBlock>>? rows) => TextLineLayout.DesignSize(
@@ -1140,7 +1125,9 @@ namespace Wv2Overlay.Ui
         /// <summary>GPU temperatures arrive independently of the WireView link; NaN shows as a dash.</summary>
         public void ApplyGpu(GpuSensorReading reading)
         {
+            bool cpuTempKnown = CpuTempKnown;
             _gpu = reading;
+            if (CpuTempKnown != cpuTempKnown) Raise(nameof(CpuTempKnown));
             NoteMissingWireView();
             if (reading.GpuDriver.Length > 0) GpuSource = reading.GpuDriver;
             RenderGpu();
@@ -1161,6 +1148,7 @@ namespace Wv2Overlay.Ui
             RecordFans(reading);
             Record(Performance[2], reading.CpuLoadPct);
             Record(CpuClock, reading.CpuMHz);
+            Record(CpuTemp, reading.CpuTempC);
             if (reading.RamTotalMiB > 0) RamUsed.Trend!.SetTop(reading.RamTotalMiB / 1024);
             Record(RamUsed, reading.RamUsedMiB / 1024);
             Record(RamClock, reading.RamSpeedMTs);
@@ -1174,12 +1162,14 @@ namespace Wv2Overlay.Ui
             Repaint();
         }
 
+        private static string Via(string from) => from.Length > 0 ? "via " + from : "";
+
         private void RenderGpu()
         {
             string format = "0." + new string('0', _decimals);
             Show(GpuTemps[0], _gpu.CoreC, MaxGpuTempC, format, "°C");
             Show(GpuTemps[1], _gpu.HotSpotC, MaxGpuTempC, format, "°C");
-            GpuTemps[1].SubText = "via " + (_gpu.HotSpotFromDriver ? _gpu.GpuDriver : ToolName);
+            GpuTemps[1].SubText = Via(_gpu.HotSpotFromDriver ? _gpu.GpuDriver : _gpu.HotSpotFrom);
             Show(GpuTemps[2], _gpu.MemoryC, MaxGpuTempC, format, "°C");
             ShowClock(Clocks[0], _gpu.CoreMHz);
             ShowClock(Clocks[1], _gpu.MemoryMHz);
@@ -1190,6 +1180,8 @@ namespace Wv2Overlay.Ui
             Show(GpuFan, _gpu.FastestFanRpm, GpuFan.Trend!.MeterHigh, "0", "RPM");
             GpuFan.SubText = FanNote(_gpu);
             ShowClock(CpuClock, _gpu.CpuMHz);
+            Show(CpuTemp, _gpu.CpuTempC, MaxGpuTempC, format, "°C");
+            CpuTemp.SubText = Via(_gpu.CpuTempFrom);
             ShowUsed(RamUsed, _gpu.RamUsedMiB, _gpu.RamTotalMiB, format);
             ShowClock(RamClock, _gpu.RamSpeedMTs);
         }
@@ -1262,7 +1254,7 @@ namespace Wv2Overlay.Ui
         /// <summary>A short break in the link does not take tiles away: that needs it gone for a while, or not found yet.</summary>
         private void NoteMissingWireView() => Custom.WithoutWireView = !WireViewConnected && Now() - _wireViewLost >= MissingAfter;
 
-        /// <summary>The pins and what is made of them; without a pin source the GPU tool's totals.</summary>
+        /// <summary>The pins and what is made of them; without a pin source a monitoring tool's totals.</summary>
         private void RecordPins(SensorFrame? f)
         {
             bool tool = PinsFrom == PinsFrom.None;

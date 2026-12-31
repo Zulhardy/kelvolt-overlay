@@ -49,6 +49,7 @@ namespace Wv2Overlay.Settings
             ["gpuMemory"] = new Entry("#AB47BC", 90, 100, "\u00B0C"),
             ["gpuLoad"] = new Entry("#29B6F6", 90, 99, "%"),
             ["cpuLoad"] = new Entry("#66BB6A", 90, 99, "%"),
+            ["cpuTemp"] = new Entry("#FF7B72", 85, 95, "\u00B0C"),
             ["vramUsed"] = VramUsed(0),
             ["gpuPower"] = new Entry("#FF8A65", 500, 600, "W"),
             ["gpuFan"] = new Entry("#4DD0E1", 2500, 3000, "RPM", On: false),      // a fast fan is only doing its job
@@ -92,7 +93,7 @@ namespace Wv2Overlay.Settings
         private static readonly Entry Fallback = new Entry(PinBlue, 0, 0, "", On: false);   // not a box: no limits
 
         private static readonly HashSet<string> Temperatures = new HashSet<string>
-            { "onboardIn", "onboardOut", "external1", "external2", "gpuCore", "gpuHotSpot", "gpuMemory" };
+            { "onboardIn", "onboardOut", "external1", "external2", "gpuCore", "gpuHotSpot", "gpuMemory", "cpuTemp" };
 
         public static IReadOnlyList<string> Swatches { get; } = new[]
         {

@@ -30,14 +30,14 @@ namespace Wv2Overlay.Hardware
             double ramUsed = double.NaN, ramTotal = double.NaN, ramSpeed = double.NaN;
             double watts = double.NaN, volts = double.NaN, amps = double.NaN, gpuWatts = double.NaN;
             IReadOnlyList<double>? fans = null;
-            double fanPct = double.NaN;
+            double fanPct = double.NaN, cpuTemp = double.NaN;
             Device.SensorFrame? pins = null;
-            string driver = "";
+            string driver = "", cpuTempFrom = "", hotFrom = "", connectorFrom = "";
             bool hotFromDriver = false;
             foreach (var r in readings)
             {
                 if (double.IsNaN(core)) core = r.CoreC;
-                if (double.IsNaN(hot)) (hot, hotFromDriver) = (r.HotSpotC, r.HotSpotFromDriver);
+                if (double.IsNaN(hot)) (hot, hotFromDriver, hotFrom) = (r.HotSpotC, r.HotSpotFromDriver, r.HotSpotFrom);
                 if (double.IsNaN(mem)) mem = r.MemoryC;
                 if (double.IsNaN(coreMHz)) coreMHz = r.CoreMHz;
                 if (double.IsNaN(memMHz)) memMHz = r.MemoryMHz;
@@ -54,6 +54,7 @@ namespace Wv2Overlay.Hardware
                 if (double.IsNaN(ramUsed)) ramUsed = r.RamUsedMiB;
                 if (double.IsNaN(ramTotal)) ramTotal = r.RamTotalMiB;
                 if (double.IsNaN(ramSpeed)) ramSpeed = r.RamSpeedMTs;
+                if (connectorFrom.Length == 0) connectorFrom = r.ConnectorFrom;
                 if (double.IsNaN(watts)) watts = r.ConnectorW;
                 if (double.IsNaN(volts)) volts = r.ConnectorV;
                 if (double.IsNaN(amps)) amps = r.ConnectorA;
@@ -61,9 +62,10 @@ namespace Wv2Overlay.Hardware
                 fans ??= r.FanRpms;
                 pins ??= r.CardPins;
                 if (double.IsNaN(fanPct)) fanPct = r.FanPct;
+                if (double.IsNaN(cpuTemp)) (cpuTemp, cpuTempFrom) = (r.CpuTempC, r.CpuTempFrom);
                 if (driver.Length == 0) driver = r.GpuDriver;
             }
-            return new GpuSensorReading(core, hot, mem, coreMHz, memMHz, vramUsed, vramTotal, gpuLoad, cpuLoad, cpuMHz, fps, frameMs, frameAvg, low1, low01, ramUsed, ramTotal, ramSpeed, watts, volts, amps, gpuWatts, driver, hotFromDriver, fans, fanPct, pins);
+            return new GpuSensorReading(core, hot, mem, coreMHz, memMHz, vramUsed, vramTotal, gpuLoad, cpuLoad, cpuMHz, fps, frameMs, frameAvg, low1, low01, ramUsed, ramTotal, ramSpeed, watts, volts, amps, gpuWatts, driver, hotFromDriver, fans, fanPct, pins, cpuTemp, cpuTempFrom, hotFrom, connectorFrom);
         }
 
         public void PollOnce()
