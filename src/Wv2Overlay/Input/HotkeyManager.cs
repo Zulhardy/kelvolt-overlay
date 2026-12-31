@@ -16,7 +16,7 @@ namespace Wv2Overlay.Input
         [DllImport("user32.dll", SetLastError = true)] private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
         private readonly HwndSource _source;
-        private readonly HashSet<int> _registered = new HashSet<int>();
+        private readonly Dictionary<int, HotkeyGesture> _registered = new Dictionary<int, HotkeyGesture>();
 
         public HotkeyManager()
         {
@@ -33,9 +33,12 @@ namespace Wv2Overlay.Input
             Unregister(id);
             if (!gesture.IsValid) return false;
             if (!RegisterHotKey(_source.Handle, id, (uint)gesture.Modifiers | MOD_NOREPEAT, (uint)gesture.VirtualKey)) return false;
-            _registered.Add(id);
+            _registered.Add(id, gesture);
             return true;
         }
+
+        /// <summary>Whether one of this app's own ids has these keys.</summary>
+        public bool Holds(HotkeyGesture gesture) => _registered.ContainsValue(gesture);
 
         public void Unregister(int id)
         {
@@ -50,7 +53,7 @@ namespace Wv2Overlay.Input
 
         public void Dispose()
         {
-            foreach (var id in new List<int>(_registered)) Unregister(id);
+            foreach (var id in new List<int>(_registered.Keys)) Unregister(id);
             _source.RemoveHook(Hook);
             _source.Dispose();
         }

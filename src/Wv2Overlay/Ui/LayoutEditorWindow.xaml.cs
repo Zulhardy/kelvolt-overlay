@@ -104,6 +104,7 @@ namespace Wv2Overlay.Ui
             if (_options != null)
             {
                 NavAppearance.Visibility = NavControls.Visibility = LookButton.Visibility = Visibility.Visible;
+                Hotkeys.Ask = (question, note) => AskAbout(new QuestionWindow("KelVolt shortcuts", question, note, "Try other keys", no: null));
                 Hotkeys.Attach(_options);
                 PageAbout.Attach(_options);
                 Closed += (_, __) => Hotkeys.Stop();

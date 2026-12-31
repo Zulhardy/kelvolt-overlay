@@ -52,6 +52,8 @@ namespace Wv2Overlay.Ui
         /// <summary>Puts both hotkeys in force, or neither: false for one that another program already uses, or that is the same as the other.</summary>
         (bool VisibleOk, bool LockOk) SetHotkeys(string visible, string lockKey);
         /// <summary>The keys for overlay 1; 2 to 4 follow with the same Ctrl, Alt, Shift or Win.</summary>
+        /// <summary>Keys of shortcuts that do nothing, because another program has them.</summary>
+        System.Collections.Generic.ISet<string> TakenHotkeys { get; }
         string PieceHotkey { get; }
         /// <summary>False, and the old keys stay, when another program already uses one of the four.</summary>
         bool SetPieceHotkey(string first);

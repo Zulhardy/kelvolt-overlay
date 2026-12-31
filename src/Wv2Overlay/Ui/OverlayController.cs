@@ -40,6 +40,9 @@ namespace Wv2Overlay.Ui
         private LockWhenDone _lockWhenDone;
         private bool _teachMove, _askRemove, _askReset;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
+        private readonly Dictionary<int, string> _taken = new Dictionary<int, string>();      // by id: keys another program holds
+        private string[] _toldTaken;
+        private bool _tellTaken;
         private string _visibleHotkey, _lockHotkey, _nextHotkey, _pieceHotkey, _settingsHotkey;
         private bool _nextCyclesAll;
         private const int VisibleHotkeyId = 1, LockHotkeyId = 2, NextHotkeyId = 3, SettingsHotkeyId = 4, PieceHotkeyId = 5;      // and the three after it
@@ -96,6 +99,7 @@ namespace Wv2Overlay.Ui
             _nextHotkey = initial.EffectiveNextHotkey;
             _pieceHotkey = initial.EffectivePieceHotkey;
             _settingsHotkey = initial.EffectiveSettingsHotkey;
+            _toldTaken = initial.ToldTakenHotkeys ?? Array.Empty<string>();
             foreach (var action in Enum.GetValues<HotkeyAction>()) _actionHotkeys[action] = initial.HotkeyOf(action);
             _fade = new WindowFade(_window);
             _strip = new AlertStripWindow(_vm);
@@ -237,10 +241,13 @@ namespace Wv2Overlay.Ui
         private bool RegisterOne(int id, string text, string? other)
         {
             _hotkeys.Unregister(id);
+            _taken.Remove(id);
             if (string.IsNullOrEmpty(text)) return true;                                   // disabled
             if (!HotkeyGesture.TryParse(text, out var g)) return false;
             if (other != null && HotkeyGesture.TryParse(other, out var o) && o == g) return false;   // both on the same keys
-            return _hotkeys.Register(id, g);
+            if (_hotkeys.Register(id, g)) return true;
+            if (g.IsValid && !_hotkeys.Holds(g)) _taken[id] = g.ToString();
+            return false;
         }
 
         private (bool VisibleOk, bool LockOk) RegisterHotkeys(string visible, string lockKey)
@@ -269,6 +276,7 @@ namespace Wv2Overlay.Ui
 
         private bool RegisterNext()
         {
+            _taken.Remove(NextHotkeyId);
             bool taken = HotkeyGesture.TryParse(_nextHotkey, out var next) && HotkeyGesture.TryParse(_visibleHotkey, out var show) && next == show;
             return !taken && RegisterOne(NextHotkeyId, _nextHotkey, _lockHotkey);
         }
@@ -453,6 +461,7 @@ namespace Wv2Overlay.Ui
         internal void EndFirstRun()
         {
             _firstRunPending = false;
+            if (_tellTaken) TellSoon();
             _vm.Custom.NothingShownYet = false;
             SaveNow();
         }
@@ -602,7 +611,8 @@ namespace Wv2Overlay.Ui
             PinSource: _vm.PinSource, AtSide: _vm.Custom.AtSide, AskCombine: _vm.Custom.AskCombine, NameScreen: _nameScreen, AskToSave: _askToSave, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending,
             WithGames: _vm.Custom.SavedWithGames, ToldGameWait: _toldGameWait, PresetsGone: true, KnownGames: _vm.Custom.KnownGames is { Count: > 0 } games ? games.ToArray() : null,
             HiddenGames: _vm.Custom.RemovedGames is { Count: > 0 } removed ? removed.ToArray() : null,
-            PieceHotkey: _pieceHotkey, SettingsHotkey: _settingsHotkey, ActionHotkeys: ChangedActionHotkeys()); }
+            PieceHotkey: _pieceHotkey, SettingsHotkey: _settingsHotkey, ActionHotkeys: ChangedActionHotkeys(),
+                ToldTakenHotkeys: _toldTaken.Length > 0 ? _toldTaken : null); }
 
         /// <summary>Only those that differ from the default, so that the others follow a default that changes.</summary>
         private Dictionary<string, string>? ChangedActionHotkeys()
@@ -842,6 +852,39 @@ namespace Wv2Overlay.Ui
             };
             view.Cancelled += editor.CloseFirstRun;
             editor.ShowFirstRun(view);
+        }
+
+        /// <summary>The popup about shortcuts that do nothing, while it is on screen.</summary>
+        public QuestionWindow? TakenNotice { get; private set; }
+
+        /// <summary>Says which shortcuts another program holds: now, or once the welcome is over.</summary>
+        public void TellTakenHotkeys()
+        {
+            _tellTaken = true;
+            if (!_firstRunPending) TellSoon();
+        }
+
+        private void TellSoon() => _window.Dispatcher.BeginInvoke(new Action(TellTaken), DispatcherPriority.ApplicationIdle);
+
+        /// <summary>Once for each key combination; the Hotkeys card goes on marking them.</summary>
+        private void TellTaken()
+        {
+            _tellTaken = false;
+            var rows = HotkeysCard.TakenRows(this).ToList();
+            var keys = rows.Select(r => r.Keys).ToArray();
+            if (_quitting || _ended || !keys.Except(_toldTaken).Any()) return;
+            _toldTaken = keys;
+            SaveNow();
+            bool one = rows.Count == 1;
+            var notice = TakenNotice = new QuestionWindow("KelVolt shortcuts", one ? "1 shortcut won't work" : $"{rows.Count} shortcuts won't work",
+                $"Another program already uses {(one ? "its" : "their")} keys.\n\n" + string.Join("\n", rows.Select(r => $"{r.Name}: {r.Keys}")),
+                one ? "Change it" : "Change them", no: null, cancel: "Later") { ShowActivated = false, WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen };
+            notice.Closed += (_, __) =>
+            {
+                TakenNotice = null;
+                if (notice.Answer == true) OpenSettings(SettingsPage.Controls);
+            };
+            notice.Show();
         }
 
         /// <summary>No overlay of one's own: the ready-made one comes, as it always did, and a WireView found in time takes over.</summary>
@@ -1364,6 +1407,7 @@ namespace Wv2Overlay.Ui
         }
         (bool VisibleOk, bool LockOk) IOverlayOptions.SetHotkeys(string visible, string lockKey) => TryApplyHotkeys(visible, lockKey);
 
+        ISet<string> IOverlayOptions.TakenHotkeys => new HashSet<string>(_taken.Values);
         string IOverlayOptions.PieceHotkey => _pieceHotkey;
         string IOverlayOptions.SettingsHotkey => _settingsHotkey;
 

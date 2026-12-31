@@ -71,6 +71,7 @@ namespace Wv2Overlay
             _controller.Programs = new Games.WindowsPrograms();      // before the overlay is first shown, so a game already running counts
             _controller.ImportChosen += imported => _imported = imported;
             if (settings.FirstRunPending) _controller.BeginFirstRun();      // before anything of the overlay is drawn
+            _controller.TellTakenHotkeys();      // after the welcome, on a first start
 
             _controller.WatchForUpdate(TimeSpan.FromSeconds(5), Updates.UpdateChecker.CheckAsync, AboutView.Open);
 
