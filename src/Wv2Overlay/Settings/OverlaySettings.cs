@@ -77,7 +77,8 @@ namespace Wv2Overlay.Settings
         GameTie[]? HiddenGames = null,   // programs the user took out of the Game list
         string? PieceHotkey = null,      // overlay 1's; 2 to 4 follow
         string? SettingsHotkey = null,
-        Dictionary<string, string>? ActionHotkeys = null)      // by HotkeyAction; one that is not in it has its default, "" is off
+        Dictionary<string, string>? ActionHotkeys = null,      // by HotkeyAction; one that is not in it has its default, "" is off
+        string[]? ToldTakenHotkeys = null)      // keys the user has been told another program holds
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);
 

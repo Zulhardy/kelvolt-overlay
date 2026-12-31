@@ -6,6 +6,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Wv2Overlay.Input;
 using Wv2Overlay.Settings;
 
@@ -18,6 +19,14 @@ namespace Wv2Overlay.Ui
         private readonly Dictionary<Button, string> _last = new();      // the keys each row last had, for switching it on again
         private Button? _waiting;            // the one that is listening for new keys
         private HotkeyGesture? _pressed;     // what it heard, until the keys are let go
+        private bool _watched;               // what it heard came from the watching
+        private readonly DispatcherTimer _watch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+
+        /// <summary>The keys down right now. Windows keeps keys another program holds from this window, but not from being read.</summary>
+        internal Func<(ModifierKeys, Key)?> Held { get; set; } = HeldKeys.Read;
+
+        /// <summary>Says that keys were refused; true when the user wants to try others.</summary>
+        public Func<string, string, bool>? Ask { get; set; }
 
         private static readonly (HotkeyAction Action, string Name, Geometry Icon)[] More =
         {
@@ -55,6 +64,7 @@ namespace Wv2Overlay.Ui
             InitializeComponent();
             foreach (var (action, name, icon) in More) { AddRow(action, name, icon); KeysOf(action).Content = OverlaySettings.DefaultHotkey(action); }
             IsVisibleChanged += (_, _) => { if (!IsVisible) Stop(); };
+            _watch.Tick += (_, _) => Watch();
         }
 
         public void Attach(IOverlayOptions options) { _options = options; Sync(); }
@@ -80,6 +90,42 @@ namespace Wv2Overlay.Ui
             AutomationProperties.SetName(keys, $"{name}: {keys.Content}");
             off.IsChecked = on;
             if (on) _last[keys] = keys == PieceKeys ? PieceHotkeys.Of(hotkey!, 0) : hotkey!;
+            Mark(keys, on && keys != _waiting && Taken(keys, keys == PieceKeys ? _options!.PieceHotkey : hotkey!).Any(_options!.TakenHotkeys.Contains));
+        }
+
+        private readonly Dictionary<Button, TextBlock> _marks = new();
+
+        public bool Marked(Button keys) => _marks.TryGetValue(keys, out var mark) && mark.Visibility == Visibility.Visible;
+
+        /// <summary>A line under a row whose keys another program holds.</summary>
+        private void Mark(Button keys, bool taken)
+        {
+            if (!_marks.TryGetValue(keys, out var mark))
+            {
+                if (!taken) return;
+                var row = (DockPanel)keys.Parent;
+                var line = (SettingLine)row.Parent;
+                mark = _marks[keys] = new TextBlock { Text = "In use by another program", FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+                mark.Ink("Danger");
+                line.Child = null;
+                line.Child = new StackPanel { Children = { row, mark } };
+            }
+            mark.Visibility = taken ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>Every row in the order of the card, with the keys it has.</summary>
+        private static IEnumerable<(string Name, string Keys)> Rows(IOverlayOptions options) => new[]
+            {
+                ("Show or hide", options.VisibleHotkey), ("Show or hide one overlay", options.PieceHotkey), ("Lock or unlock", options.LockHotkey),
+                ("Next overlay", options.NextHotkey),
+            }.Concat(More.Select(m => (m.Name, options.Hotkey(m.Action)))).Append(("Open or minimize Settings", options.SettingsHotkey));
+
+        /// <summary>The shortcuts that do nothing because another program holds their keys.</summary>
+        public static IEnumerable<(string Name, string Keys)> TakenRows(IOverlayOptions options)
+        {
+            foreach (var (name, value) in Rows(options))
+                foreach (var keys in name == "Show or hide one overlay" ? Enumerable.Range(0, LayoutPieces.Max).Select(p => PieceHotkeys.Of(value, p)) : new[] { value })
+                    if (options.TakenHotkeys.Contains(keys)) yield return (name, keys);
         }
 
         private void Say(string text, bool problem = false)
@@ -97,6 +143,7 @@ namespace Wv2Overlay.Ui
             _waiting.Focus();
             Say("Press your preferred key combination using Ctrl, Alt or Win. Press Esc to cancel.");
             Sync();
+            _watch.Start();
         }
 
         /// <summary>Leaves the hotkeys as they are.</summary>
@@ -105,6 +152,8 @@ namespace Wv2Overlay.Ui
             if (_waiting == null) return;
             _waiting = null;
             _pressed = null;
+            _watched = false;
+            _watch.Stop();
             _options!.HotkeysPaused = false;
             Say("");
             Sync();
@@ -126,7 +175,26 @@ namespace Wv2Overlay.Ui
             Release();
         }
 
-        private void OnLostFocus(object sender, KeyboardFocusChangedEventArgs e) { if (sender == _waiting) Stop(); }
+        /// <summary>Hears the keys another program takes: they never arrive as key presses.</summary>
+        public void Watch()
+        {
+            if (_waiting == null) return;
+            if (Held() is var (modifiers, key) && (modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) != 0)
+            {
+                Press(modifiers, key);
+                _watched = true;
+            }
+            else if (_watched) { _watched = false; Release(); }
+        }
+
+        /// <summary>A program whose keys were just pressed may come to the front, so what was pressed still counts.</summary>
+        private void OnLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (sender != _waiting) return;
+            Watch();
+            if (_pressed != null) Dispatcher.BeginInvoke(new Action(Release));      // not while the focus is still moving
+            else Stop();
+        }
 
         public void Press(ModifierKeys modifiers, Key key)
         {
@@ -157,13 +225,28 @@ namespace Wv2Overlay.Ui
                 (PieceKeys, "Show or hide one overlay", _options.PieceHotkey), (SettingsKeys, "Open or minimize Settings", _options.SettingsHotkey) }
                 .Concat(More.Select(m => (KeysOf(m.Action), m.Name, _options.Hotkey(m.Action))));
             foreach (var (button, name, value) in rows)
-                if (button != changed && Taken(button, value).Intersect(wanted).FirstOrDefault() is { } both) { Say($"{both} is already assigned to {name}.", problem: true); return; }
-            if (ActionOf(changed) is { } action) ApplyOne(k => _options.SetHotkey(action, k), keys, keys);
-            else if (changed == NextKeys) ApplyNext(keys);
-            else if (changed == PieceKeys) ApplyOne(_options.SetPieceHotkey, keys, PieceHotkeys.Range(keys));
-            else if (changed == SettingsKeys) ApplyOne(_options.SetSettingsHotkey, keys, keys);
-            else if (changed == ShowKeys) Apply(keys, _options.LockHotkey);
-            else Apply(_options.VisibleHotkey, keys);
+                if (button != changed && Taken(button, value).Intersect(wanted).FirstOrDefault() is { } both)
+                {
+                    Say($"{both} is already assigned to {name}.", problem: true);
+                    Refuse(changed, $"{both} is already assigned to {name}", "");
+                    return;
+                }
+            bool ok = ActionOf(changed) is { } action ? ApplyOne(k => _options.SetHotkey(action, k), keys, keys)
+                : changed == NextKeys ? ApplyNext(keys)
+                : changed == PieceKeys ? ApplyOne(_options.SetPieceHotkey, keys, PieceHotkeys.Range(keys))
+                : changed == SettingsKeys ? ApplyOne(_options.SetSettingsHotkey, keys, keys)
+                : changed == ShowKeys ? Apply(keys, _options.LockHotkey)
+                : Apply(_options.VisibleHotkey, keys);
+            if (!ok) Refuse(changed, $"{(changed == PieceKeys ? PieceHotkeys.Range(keys) : keys)} is already in use", "Windows or another program uses it. ");
+        }
+
+        /// <summary>The popup: what was refused, and that nothing changed.</summary>
+        private void Refuse(Button row, string what, string why)
+        {
+            string name = AutomationProperties.GetName(row);
+            name = name.Substring(0, name.LastIndexOf(": ", StringComparison.Ordinal));
+            string stays = (string)row.Content == "Off" ? "stays off" : "keeps its old keys";
+            if (Ask?.Invoke(what, $"{why}\"{name}\" {stays}.") == true) OnKeys(row, new RoutedEventArgs());
         }
 
         /// <summary>Which of the added rows a button belongs to; null for those in the markup.</summary>
@@ -174,10 +257,12 @@ namespace Wv2Overlay.Ui
             row == PieceKeys ? Enumerable.Range(0, LayoutPieces.Max).Select(p => PieceHotkeys.Of(value, p)).Where(k => k.Length > 0)
             : HotkeyGesture.TryParse(value, out var one) ? new[] { one.ToString() } : Enumerable.Empty<string>();
 
-        private void ApplyOne(Func<string, bool> set, string keys, string shown)
+        private bool ApplyOne(Func<string, bool> set, string keys, string shown)
         {
-            Say(set(keys) ? "" : $"{shown} is already in use by another application.", problem: true);
+            bool ok = set(keys);
+            Say(ok ? "" : $"{shown} is already in use by another application.", problem: true);
             Sync();
+            return ok;
         }
 
         private void OnThrough(object sender, SelectionChangedEventArgs e)
@@ -191,13 +276,9 @@ namespace Wv2Overlay.Ui
             ? "Every overlay in the list, game ones too."
             : "While a game is open: that game's. Otherwise: the ones with no game.";
 
-        private void ApplyNext(string next)
-        {
-            Say(_options!.SetNextHotkey(next) ? "" : $"{next} is already in use by another application.", problem: true);
-            Sync();
-        }
+        private bool ApplyNext(string next) => ApplyOne(_options!.SetNextHotkey, next, next);
 
-        private void Apply(string visible, string lockKey)
+        private bool Apply(string visible, string lockKey)
         {
             var (visibleOk, lockOk) = _options!.SetHotkeys(visible, lockKey);
             var refused = new List<string>();
@@ -205,6 +286,7 @@ namespace Wv2Overlay.Ui
             if (!lockOk) refused.Add(lockKey);
             Say(refused.Count == 0 ? "" : $"{string.Join(" and ", refused)} {(refused.Count == 1 ? "is" : "are")} already in use by another application.", problem: true);
             Sync();
+            return refused.Count == 0;
         }
 
         /// <summary>Off, or on again with the keys it had; the usual ones when it was off already at the start.</summary>

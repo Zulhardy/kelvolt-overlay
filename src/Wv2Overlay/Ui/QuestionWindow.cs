@@ -11,7 +11,7 @@ namespace Wv2Overlay.Ui
         /// <param name="note">What the answers do.</param>
         /// <param name="yes">The button that goes on; in red when it cannot be undone, and then Enter does not press it.</param>
         /// <param name="no">Null for a question with only yes and Cancel.</param>
-        public QuestionWindow(string title, string question, string note, string yes = "Yes", string? no = "No", bool danger = false)
+        public QuestionWindow(string title, string question, string note, string yes = "Yes", string? no = "No", bool danger = false, string cancel = "Cancel")
         {
             MenuTheme.AttachWindow(this);
             Title = title;
@@ -36,7 +36,7 @@ namespace Wv2Overlay.Ui
             }
             YesButton = Add(yes, true);
             if (no != null) NoButton = Add(no, false);
-            CancelButton = Add("Cancel", null);
+            CancelButton = Add(cancel, null);
             if (danger) { YesButton.Ink("Danger"); CancelButton.IsDefault = true; }
             else { YesButton.SetResourceReference(StyleProperty, "PrimaryButton"); YesButton.IsDefault = true; }
 
