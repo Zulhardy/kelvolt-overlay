@@ -430,7 +430,7 @@ namespace Wv2Overlay.Ui
 
         // ---- WireView tiles without a WireView ----------------------------------------------------------
 
-        private static readonly string[] WireViewTiles = { "onboardIn", "onboardOut", "external1", "external2" };
+        private static readonly string[] WireViewTiles = { "onboardIn", "onboardOut", "external1", "external2", "wvFan" };
         private readonly System.Collections.Generic.List<(int At, CustomItemViewModel Tile)> _hidden = new();
         private bool _withoutWireView;
 

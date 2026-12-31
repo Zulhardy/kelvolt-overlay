@@ -80,6 +80,7 @@ namespace Wv2Overlay.Ui
                 new TileViewModel("CPU Load", FaultViewModel.Frozen("#66BB6A")),
             };
             GpuPower = new TileViewModel("GPU Power", FaultViewModel.Frozen("#FF8A65"));
+            WireViewFan = new TileViewModel("WireView Fan", FaultViewModel.Frozen("#FFB74D"));
             GpuFan = new TileViewModel("GPU Fan Speed", FaultViewModel.Frozen("#4DD0E1"));
             CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
             RamUsed = new TileViewModel("RAM Usage", FaultViewModel.Frozen("#5C9DED"));
@@ -98,6 +99,7 @@ namespace Wv2Overlay.Ui
             Trend(Performance[2], "%", 0, 100, "#8BD48F");
             Trend(GpuPower, "W", 0, MaxPowerW, "#FFAB91");
             Trend(GpuFan, "RPM", 0, MaxFanRpm, "#80DEEA");
+            Trend(WireViewFan, "%", 0, 100, "#FFCC80");
             Trend(CpuClock, "MHz", 0, 6000, "#8BD48F");
             Trend(RamUsed, "GB", 0, 32, "#8DBBF5");
             Trend(RamClock, "MT/s", 0, 10000, "#8DBBF5");
@@ -404,8 +406,10 @@ namespace Wv2Overlay.Ui
         public bool NeedsGlide => (_visible && Custom.Tiles.Any(t => Custom.FormatOf(t.Piece).ShowAs == ShowAs.Tiles && Moves(BoxDesigns.At(t.Design, t.Shown), t.Id)))
             || (_stripVisible && AlertBoxes.Any(t => !t.IsText && !t.IsBar && Moves(BoxDesigns.At(t.Design, t.Shown), t.Id)));
 
-        private bool Moves(TileDesign design, string id) => BoxDesigns.ShowsGraph(design) || (BoxDesigns.ShowsFans(design) && FanTrends.Any(f => f.Value > 0))
+        private bool Moves(TileDesign design, string id) => BoxDesigns.ShowsGraph(design) || (BoxDesigns.ShowsFans(design) && FanTurns(id))
             || (FlowingGraphs && BoxDesigns.Flows(design) && id != "ramClock");
+
+        private bool FanTurns(string id) => id == "wvFan" ? WireViewFan.Trend!.Value > 0 : FanTrends.Any(f => f.Value > 0);
 
         /// <summary>Counts FPS readings: four a second, so only their own boxes redraw on them.</summary>
         public int FpsRevision { get => _fpsRevision; private set => Set(ref _fpsRevision, value); }
@@ -453,6 +457,7 @@ namespace Wv2Overlay.Ui
             "vramUsed" => Performance[1],
             "gpuPower" => GpuPower,
             "gpuFan" => GpuFan,
+            "wvFan" => WireViewFan,
             "cpuLoad" => Performance[2],
             "cpuClock" => CpuClock,
             "ramUsed" => RamUsed,
@@ -666,7 +671,7 @@ namespace Wv2Overlay.Ui
         /// in normal use, so those tiles are solid only for an alert the user asked for.
         /// </summary>
         private bool TurnsSolid(string id, TileViewModel tile) =>
-            id == "checks" || AlertsOn && (IsWatched(id) || tile.ColourByLevel && BoxStyles.UnitOf(id) is not ("FPS" or "ms" or "%"));
+            id == "checks" || AlertsOn && (IsWatched(id) || tile.ColourByLevel && (id == "wvFan" || BoxStyles.UnitOf(id) is not ("FPS" or "ms" or "%")));
 
         private TileViewModel[] TilesOf(string id) => id == "pins" ? Tiles.ToArray() : ResolveTile(id) is { } one ? new[] { one } : Array.Empty<TileViewModel>();
 
@@ -771,6 +776,9 @@ namespace Wv2Overlay.Ui
         public TileViewModel GpuFan { get; }
 
         private const double MaxFanRpm = 3500;
+
+        /// <summary>The fan on the WireView itself, in percent.</summary>
+        public TileViewModel WireViewFan { get; }
 
         /// <summary>One history per fan of the graphics card, as many as its driver reports; empty until it has.</summary>
         public IReadOnlyList<ReadingTrend> FanTrends { get; private set; } = Array.Empty<ReadingTrend>();
@@ -954,7 +962,7 @@ namespace Wv2Overlay.Ui
         public bool StatusShown { get => _statusShown; private set => Set(ref _statusShown, value); }
         private bool _statusShown;
 
-        private static readonly string[] PinOnly = { "pins", "pinImbalance", "pinMax", "checks", "external1", "external2", "onboardIn", "onboardOut" };
+        private static readonly string[] PinOnly = { "pins", "pinImbalance", "pinMax", "checks", "external1", "external2", "onboardIn", "onboardOut", "wvFan" };
 
         private void UpdateStatusShown() => StatusShown = StatusOk || StatusText != NoSource || PinOnly.Any(Custom.IsEnabled);
 
@@ -1276,6 +1284,7 @@ namespace Wv2Overlay.Ui
         private void RecordBoard(SensorFrame? f)
         {
             Record(Checks, f == null ? double.NaN : Faults.Count(c => c.StateText == "FAULT"));
+            Record(WireViewFan, f?.FanPct ?? double.NaN);
             for (int i = 0; i < Temps.Count; i++)
                 Record(Temps[i], f?.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN);
         }
@@ -1297,11 +1306,12 @@ namespace Wv2Overlay.Ui
             Show(Metrics[2], f.AvgVoltageV, MaxVoltageV, "0.000", "V"); // voltage always at full precision
         }
 
-        /// <summary>What only a WireView has: its temperatures and its own checks.</summary>
+        /// <summary>What only a WireView has: its temperatures, its fan and its own checks.</summary>
         private void RenderBoard(string format)
         {
             for (int i = 0; i < Temps.Count; i++)
                 Show(Temps[i], _frame?.TemperaturesC is { } temps && i < temps.Length ? temps[i] : double.NaN, MaxTempC, format, "°C");
+            Show(WireViewFan, _frame?.FanPct ?? double.NaN, 100, "0", "%");
             for (int i = 0; i < Faults.Count; i++)
                 Faults[i].Show(_frame == null ? null : (_frame.FaultStatus & (1 << i)) != 0, _frame != null && (_frame.FaultLog & (1 << i)) != 0);
             SumUpChecks();

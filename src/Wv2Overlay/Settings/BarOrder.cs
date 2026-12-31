@@ -19,7 +19,7 @@ namespace Wv2Overlay.Settings
             ("RAM", new[] { "ramUsed", "ramClock" }),
             ("PWR", new[] { "totalPower", "gpuPower", "totalCurrent", "avgVoltage" }),
             ("PINS", new[] { "pins", "pinMax", "pinImbalance", "checks" }),
-            ("TEMP", new[] { "onboardIn", "onboardOut", "external1", "external2" }),
+            ("TEMP", new[] { "onboardIn", "onboardOut", "external1", "external2", "wvFan" }),
         };
 
         public static readonly string[] Default = Groups.SelectMany(g => g.Ids).ToArray();

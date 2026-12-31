@@ -13,7 +13,7 @@ What KelVolt can show, where each reading comes from, and which devices work.
 | Category | Readings | Comes from |
 |---|---|---|
 | Connector readings | 12VHPWR Pins, Pin Imbalance, Max Pin Current, Total Current, Total Power, Average Voltage | a WireView, or a graphics card with pin sensors |
-| WireView readings | WireView checks (its five fault checks in one), Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp | only a WireView |
+| WireView readings | WireView checks (its five fault checks in one), Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp, WireView Fan | only a WireView |
 | GPU | GPU Clock, GPU Memory Clock, GPU Core Temp, GPU Memory Temp, GPU Hotspot Temp, GPU Load, GPU Memory Used, GPU Power, GPU Fan Speed | the card's driver or Windows; [GPU Hotspot Temp](#gpu-hotspot-temp) may need another tool |
 | CPU and RAM | CPU Clock, CPU Load, RAM Usage, RAM Clock | Windows |
 | Game performance | FPS, Frame Time, 1% Low FPS, 0.1% Low FPS | Windows, after a one-time permission |
@@ -21,6 +21,7 @@ What KelVolt can show, where each reading comes from, and which devices work.
 With a WireView in use, the list of readings has all of the first two rows together as **WireView readings**. With the card as the source, the first row is listed under the card's name. The **Connector** drop-down at the top of that list picks between them when you have both.
 
 - **Pin colours:** blue normally, yellow above 9.5 A, red above 10 A.
+- **WireView Fan** is how hard the fan of a WireView Pro II or Noctua Edition is being run, 0 to 100 %. It is not RPM, which the WireView does not send. 0 % is normal when it is cool. On a WireView II it shows "—". Its limits start switched off.
 - **RAM Clock** is the speed the memory is set to, in MT/s as in Task Manager. It does not change while the PC runs.
 - **FPS:** until it has its permission the overlay says **Set up FPS**. Click it to start.
 

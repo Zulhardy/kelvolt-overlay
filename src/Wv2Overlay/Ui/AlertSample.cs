@@ -77,7 +77,7 @@ namespace Wv2Overlay.Ui
             var pins = id == "pinImbalance" ? new[] { v, v / 2, v / 2, v / 2, v / 2, 0 } : PinShare.Select(k => k * top).ToArray();
             var temps = new[] { "onboardIn", "onboardOut", "external1", "external2" }.Select(t => t == id ? v : 40.0).ToArray();
             return new SensorFrame(pins, Enumerable.Repeat(12.0, SensorParser.PinCount).ToArray(), id == "totalCurrent" ? v : 40, id == "avgVoltage" ? v : 12,
-                id == "totalPower" ? v : 480, temps, FaultStatus: (ushort)(id == "checks" ? 2 : 0));
+                id == "totalPower" ? v : 480, temps, FaultStatus: (ushort)(id == "checks" ? 2 : 0), FanPct: id == "wvFan" ? v : 40);
         }
 
         /// <summary>An alert's box as the alert window draws it, at 100% or another size.</summary>

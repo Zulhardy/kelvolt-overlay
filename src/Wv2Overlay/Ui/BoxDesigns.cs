@@ -37,7 +37,7 @@ namespace Wv2Overlay.Ui
             "ramClock" => RamClock,
             "pins" => Pins,
             "pinImbalance" => Imbalance,
-            "gpuFan" => Fan,
+            "gpuFan" or "wvFan" => Fan,
             "checks" => Checks,
             _ => BoxStyles.IsTemperature(id) ? Temperature : Plain,
         };
@@ -48,7 +48,7 @@ namespace Wv2Overlay.Ui
             var options = Options(id);
             if (options.Contains(design)) return design;
             if (design != TileDesign.Thermometer || id is "ramClock" or "checks") return options[0];
-            return id switch { "pinImbalance" => TileDesign.SixBars, "pins" or "gpuFan" => TileDesign.Fill, _ => options[^1] };
+            return id switch { "pinImbalance" => TileDesign.SixBars, "pins" or "gpuFan" or "wvFan" => TileDesign.Fill, _ => options[^1] };
         }
 
         /// <summary>The design at this position in <see cref="Options"/>; the last one for a position past the end.</summary>

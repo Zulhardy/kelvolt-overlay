@@ -73,7 +73,7 @@ namespace Wv2Overlay.Ui
             ["gpuLoad"] = "Load", ["gpuCore"] = "Core Temp", ["gpuCoreClock"] = "Clock", ["gpuHotSpot"] = "Hot Spot", ["gpuMemory"] = "RAM Temp", ["gpuFan"] = "Fan",
             ["cpuLoad"] = "Load", ["cpuClock"] = "Clock", ["vramUsed"] = "Used", ["gpuMemoryClock"] = "Clock", ["ramUsed"] = "Used", ["ramClock"] = "Clock",
             ["totalPower"] = "Total", ["gpuPower"] = "GPU", ["totalCurrent"] = "Current", ["avgVoltage"] = "Voltage",
-            ["pinMax"] = "Max", ["checks"] = "Checks", ["onboardIn"] = "Onboard In", ["onboardOut"] = "Onboard Out",
+            ["pinMax"] = "Max", ["checks"] = "Checks", ["onboardIn"] = "Onboard In", ["onboardOut"] = "Onboard Out", ["wvFan"] = "Fan",
         };
 
         /// <summary>The number apart from its unit. Frames per second go without: the name says it.</summary>

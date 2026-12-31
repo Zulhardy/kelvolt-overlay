@@ -123,6 +123,7 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("external2", DefaultExternal2, "Probe 2", ComponentGroup.WvpTemps, Small),
             new ComponentInfo("onboardIn", "Onboard In Temp", "In Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, input side"),
             new ComponentInfo("onboardOut", "Onboard Out Temp", "Out Temp", ComponentGroup.WvpTemps, Small, "Temperature on the WireView, output side"),
+            new ComponentInfo("wvFan", "WireView Fan", "WV Fan", ComponentGroup.WvpTemps, Small, "How hard the fan of a WireView Pro II is running, 0 to 100 %"),
             new ComponentInfo("checks", "WireView checks", "Checks", ComponentGroup.WvpPower, Small, "The WireView's own five checks: sensor temperature, current, wire current, power and imbalance"),
             new ComponentInfo("gpuCoreClock", "GPU Clock", "GPU Clock", ComponentGroup.Gpu, Small, "GPU core clock speed"),
             new ComponentInfo("gpuMemoryClock", "GPU Memory Clock", "VRAM Clock", ComponentGroup.Gpu, Small, "GPU memory clock speed"),
