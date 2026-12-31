@@ -2,6 +2,12 @@
 
 ## 2027-01-01
 
+Version 2.6.0. Your settings and overlays carry over.
+
+### Added
+
+- **WireView Fan** shows the speed in RPM on a WireView Pro II Noctua Edition, which measures its fan. **Fan speed in** in the reading's settings switches back to percent.
+
 Version 2.5.0. Your settings and overlays carry over.
 
 ### Added
@@ -19,7 +25,7 @@ Version 2.4.0. Your settings and overlays carry over.
 
 ### Added
 
-- **WireView Fan**, a new reading: how hard the fan of a WireView Pro II or Noctua Edition is running, in percent, with a light orange spinning fan. The WireView sends a percentage, not RPM.
+- **WireView Fan**, a new reading: how hard the fan of a WireView Pro II or Noctua Edition is running, in percent, with a light orange spinning fan. The Pro II sends a percentage, not RPM.
 
 Version 2.3.0. Your settings and overlays carry over.
 
