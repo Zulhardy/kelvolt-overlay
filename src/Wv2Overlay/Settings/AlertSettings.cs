@@ -19,8 +19,14 @@ namespace Wv2Overlay.Settings
         AlarmTimes? Alarm = null,   // of every tile without times of its own; absent means the usual ones
         Dictionary<string, TileAlarm>? TileAlarms = null,   // by reading, what it has of its own
         AlarmSound Sound = AlarmSound.Off, int SoundVolume = AlertSettings.DefaultVolume, int WarningRepeat = AlertSettings.DefaultRepeat, int CriticalRepeat = AlertSettings.DefaultRepeat,   // of tile alarms and alert mode alike
-        Dictionary<string, double>? Sizes = null)   // by reading, how large its alert is on screen; one that is not in it is as large as the overlay
+        Dictionary<string, double>? Sizes = null,   // by reading, how large its alert is on screen; one that is not in it is as large as the overlay
+        AlarmSound LastSound = AlarmSound.Off)   // what was selected before the sound was turned off
     {
+        public AlertSettings WithSound(AlarmSound sound) => this with { Sound = sound, LastSound = sound == AlarmSound.Off && Sound != AlarmSound.Off ? Sound : LastSound };
+
+        /// <summary>Off, or back on as it was last selected.</summary>
+        public AlertSettings ToggleSound() => WithSound(Sound != AlarmSound.Off ? AlarmSound.Off : LastSound != AlarmSound.Off ? LastSound : AlarmSound.GlassChime);
+
         /// <summary>How long the corner bell shows the overlay before it hides again, in seconds.</summary>
         public const int DefaultPeek = 5, MinPeek = 3, MaxPeek = 60;
 
@@ -54,7 +60,8 @@ namespace Wv2Overlay.Settings
                 Math.Clamp(DelaySeconds, 0, MaxDelay), Math.Clamp(StaySeconds, MinStay, MaxStay), AsText, CleanLooks(Looks),
                 Alarm?.Clean() is { } times && times != new AlarmTimes() ? times : null, CleanAlarms(WatchedAsAlarms()),
                 Enum.IsDefined(typeof(AlarmSound), Sound) ? Sound : AlarmSound.Off, Math.Clamp(SoundVolume, MinVolume, MaxVolume),
-                Math.Clamp(WarningRepeat, MinRepeat, MaxRepeat), Math.Clamp(CriticalRepeat, MinRepeat, MaxRepeat), CleanSizes(Sizes));
+                Math.Clamp(WarningRepeat, MinRepeat, MaxRepeat), Math.Clamp(CriticalRepeat, MinRepeat, MaxRepeat), CleanSizes(Sizes),
+                Enum.IsDefined(typeof(AlarmSound), LastSound) ? LastSound : AlarmSound.Off);
         }
 
         /// <summary>The usual dangers have their alarm on from the start: an overloaded pin can damage the connector, and a graphics card can overheat.</summary>

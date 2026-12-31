@@ -60,9 +60,14 @@ While the selected overlay is off, the bottom button reads **Save and close**: i
 | **Ctrl+Alt+N** | Switch to the next overlay; its name shows beside it for a moment. While a game is open it steps through that game's overlays, otherwise through those with no game. A game with one overlay steps between it and those with no game. To go through every overlay, choose **All my overlays** under **The shortcut cycles through** |
 | **Ctrl+Alt+1** to **4** | Hide or show one overlay, by its number. The last one on screen stays. When all are hidden, a number brings them back |
 | **Ctrl+Alt+S** | Open Settings, or put the window away when it is in front: back to the tray or the taskbar, wherever it was |
+| **Ctrl+Alt+PageUp** and **PageDown** | Background opacity up or down, 10% a press, on every overlay; with the menu of an overlay or of one of its tiles open, on that overlay only |
+| **Ctrl+Alt+Shift+PageUp** and **PageDown** | Tile opacity up or down, the same way |
+| **Ctrl+Alt+Shift+M** | Alarm sound off, or back on with the sound you last selected (**Glass chime** if none) |
+| **Ctrl+Alt+W** | On-screen alerts on or off |
+| **Ctrl+Alt+T** | Show every overlay as **Tiles**, **Bar** or **Text line**, one step a press, each overlay from the one it shows; with the menu of an overlay open, that overlay only |
 
 They work anywhere in Windows, also inside a game. To change one, open the **Controls** menu in Settings, click the keys and press
-the new ones together, with Ctrl, Alt or Win. **✕** turns one off, and **Reset to default** puts them all back. If another program
+the new ones together, with Ctrl, Alt or Win. The switch beside one turns it off or on, and **Reset to default** puts them all back. If another program
 already uses the keys, the page says so and keeps your old ones. The four number keys are one setting: press your keys with a number from 1 to 4, and all four
 take the same Ctrl, Alt, Shift or Win. On some keyboards **AltGr** counts as Ctrl+Alt, so choose other keys if you cannot type @ or a similar sign.
 

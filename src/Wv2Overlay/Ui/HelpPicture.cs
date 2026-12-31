@@ -118,7 +118,7 @@ namespace Wv2Overlay.Ui
         /// <summary>How many frames each picture has.</summary>
         public static int FramesOf(HelpScene scene) => scene switch
         {
-            HelpScene.None => 0, HelpScene.Tiles or HelpScene.Bar or HelpScene.Separate or HelpScene.One or HelpScene.Games => 5, HelpScene.Alerts or HelpScene.Buttons or HelpScene.Preset or HelpScene.Share => 4, HelpScene.Keys => 6, _ => 3,
+            HelpScene.None => 0, HelpScene.Tiles or HelpScene.Bar or HelpScene.Separate or HelpScene.One or HelpScene.Games => 5, HelpScene.Alerts or HelpScene.Buttons or HelpScene.Preset or HelpScene.Share => 4, HelpScene.Keys => 8, _ => 3,
         };
 
         public int Frame { get; private set; }

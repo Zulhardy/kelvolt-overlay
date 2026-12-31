@@ -87,6 +87,12 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
+        /// <summary>Every overlay with an opacity of its own moves by this much.</summary>
+        public void ShiftOwnOpacities(double by)
+        {
+            for (int p = 0; p < _opacities.Count; p++) if (_opacities[p] is double o) SetOwnOpacity(p, Math.Round(o + by, 2));
+        }
+
         /// <summary>Every overlay follows the setting for all of them again.</summary>
         public void ClearOwnOpacities()
         {

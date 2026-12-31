@@ -1181,6 +1181,23 @@ namespace Wv2Overlay.Ui
             Touched();
         }
 
+        /// <summary>Every tile with an opacity of its own moves by this much.</summary>
+        public void ShiftTileOpacities(double by)
+        {
+            foreach (var tile in AllTiles()) if (tile.Opacity is double o) tile.Opacity = Math.Clamp(Math.Round(o + by, 2), OverlaySettings.MinBoxOpacity, 1);
+            Touched();
+        }
+
+        /// <summary>The tiles of one overlay move by this much, each from what it shows now.</summary>
+        /// <returns>The first one's new value.</returns>
+        public double? ShiftPieceTileOpacities(int piece, double by, double usual)
+        {
+            var tiles = Tiles.Where(t => t.Piece == piece).ToList();
+            foreach (var tile in tiles) tile.Opacity = Math.Clamp(Math.Round((tile.Opacity ?? usual) + by, 2), OverlaySettings.MinBoxOpacity, 1);
+            Touched();
+            return tiles.FirstOrDefault()?.Opacity;
+        }
+
         /// <summary>Every tile follows the setting for all tiles again.</summary>
         public void ClearTileOpacities()
         {

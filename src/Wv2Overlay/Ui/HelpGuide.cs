@@ -110,7 +110,9 @@ namespace Wv2Overlay.Ui
                     "Press {next} to switch to the next overlay. Its name and place, such as “2 of 2”, show beside it for a moment.",
                     "Press {pieces} to hide or show one overlay, by its number.",
                     "Press {settings} to open Settings. Press it again to minimize the window.",
-                    "To use other keys, open the **Controls** menu, click a hotkey, and enter your preferred combination.",
+                    "Press Ctrl+Alt+PageUp or PageDown to change the background opacity; add Shift for the tiles. With an overlay's menu open, this and Ctrl+Alt+T change only that one.",
+                    "Press Ctrl+Alt+Shift+M for the alarm sound, Ctrl+Alt+W for on-screen alerts, or Ctrl+Alt+T for Tiles, Bar or Text line.",
+                    "To use other keys, open the **Controls** menu, click a hotkey, and enter your preferred combination. The switch beside it turns it off.",
                 }, Page: SettingsPage.Controls, Scene: HelpScene.Keys, Words: "hotkey shortcut keys next switch overlay settings minimize hide one number", Points: new HelpPoint[]
                 {
                     new("Do the shortcut keys work in a game?",

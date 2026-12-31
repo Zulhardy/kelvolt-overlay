@@ -43,6 +43,8 @@ namespace Wv2Overlay.Ui
         private string _visibleHotkey, _lockHotkey, _nextHotkey, _pieceHotkey, _settingsHotkey;
         private bool _nextCyclesAll;
         private const int VisibleHotkeyId = 1, LockHotkeyId = 2, NextHotkeyId = 3, SettingsHotkeyId = 4, PieceHotkeyId = 5;      // and the three after it
+        private const int ActionHotkeyId = PieceHotkeyId + LayoutPieces.Max;      // and one for each HotkeyAction
+        private readonly Dictionary<HotkeyAction, string> _actionHotkeys = new Dictionary<HotkeyAction, string>();
 
         /// <summary>The overlay's window where and as large as it was saved.</summary>
         public static MainWindow CreateWindow(OverlayViewModel vm, FpsMonitor fps, OverlaySettings settings)
@@ -94,6 +96,7 @@ namespace Wv2Overlay.Ui
             _nextHotkey = initial.EffectiveNextHotkey;
             _pieceHotkey = initial.EffectivePieceHotkey;
             _settingsHotkey = initial.EffectiveSettingsHotkey;
+            foreach (var action in Enum.GetValues<HotkeyAction>()) _actionHotkeys[action] = initial.HotkeyOf(action);
             _fade = new WindowFade(_window);
             _strip = new AlertStripWindow(_vm);
             _stripFade = new WindowFade(_strip);
@@ -225,6 +228,7 @@ namespace Wv2Overlay.Ui
                 else if (id == LockHotkeyId) SetLocked(!_locked);
                 else if (id == NextHotkeyId) NextOverlay();
                 else if (id == SettingsHotkeyId) ToggleSettings();
+                else if (id >= ActionHotkeyId) Do((HotkeyAction)(id - ActionHotkeyId));
                 else TogglePiece(id - PieceHotkeyId);
             };
             RegisterHotkeys(_visibleHotkey, _lockHotkey);   // a combination another program already owns is simply left inactive
@@ -247,6 +251,7 @@ namespace Wv2Overlay.Ui
             RegisterNext();
             RegisterOne(SettingsHotkeyId, _settingsHotkey, null);
             RegisterPieces();
+            foreach (var (action, keys) in _actionHotkeys) RegisterOne(ActionHotkeyId + (int)action, keys, null);
             return (v, l);
         }
 
@@ -259,7 +264,7 @@ namespace Wv2Overlay.Ui
 
         private void UnregisterHotkeys()
         {
-            for (int id = VisibleHotkeyId; id < PieceHotkeyId + LayoutPieces.Max; id++) _hotkeys.Unregister(id);
+            for (int id = VisibleHotkeyId; id < ActionHotkeyId + _actionHotkeys.Count; id++) _hotkeys.Unregister(id);
         }
 
         private bool RegisterNext()
@@ -596,7 +601,15 @@ namespace Wv2Overlay.Ui
             GroupColours: _vm.GroupColours.Count == 0 ? null : new System.Collections.Generic.Dictionary<string, string>(_vm.GroupColours),
             PinSource: _vm.PinSource, AtSide: _vm.Custom.AtSide, AskCombine: _vm.Custom.AskCombine, NameScreen: _nameScreen, AskToSave: _askToSave, TightGrid: true, MenuColours: _menuColours, FirstRunPending: _firstRunPending,
             WithGames: _vm.Custom.SavedWithGames, ToldGameWait: _toldGameWait, PresetsGone: true, KnownGames: _vm.Custom.KnownGames is { Count: > 0 } games ? games.ToArray() : null,
-            HiddenGames: _vm.Custom.RemovedGames is { Count: > 0 } removed ? removed.ToArray() : null); }
+            HiddenGames: _vm.Custom.RemovedGames is { Count: > 0 } removed ? removed.ToArray() : null,
+            PieceHotkey: _pieceHotkey, SettingsHotkey: _settingsHotkey, ActionHotkeys: ChangedActionHotkeys()); }
+
+        /// <summary>Only those that differ from the default, so that the others follow a default that changes.</summary>
+        private Dictionary<string, string>? ChangedActionHotkeys()
+        {
+            var changed = _actionHotkeys.Where(h => h.Value != OverlaySettings.DefaultHotkey(h.Key)).ToDictionary(h => h.Key.ToString(), h => h.Value);
+            return changed.Count > 0 ? changed : null;
+        }
 
         public void SaveNow()
         {
@@ -1374,6 +1387,19 @@ namespace Wv2Overlay.Ui
             return true;
         }
 
+        string IOverlayOptions.Hotkey(HotkeyAction action) => _actionHotkeys[action];
+
+        bool IOverlayOptions.SetHotkey(HotkeyAction action, string keys)
+        {
+            int id = ActionHotkeyId + (int)action;
+            var old = _actionHotkeys[action];
+            _actionHotkeys[action] = keys;
+            if (!RegisterOne(id, keys, null) && keys.Length > 0) { _actionHotkeys[action] = old; RegisterOne(id, old, null); return false; }
+            SaveNow();
+            OptionsChanged?.Invoke();
+            return true;
+        }
+
         bool IOverlayOptions.HotkeysPaused
         {
             set
@@ -1447,7 +1473,7 @@ namespace Wv2Overlay.Ui
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShownByAll, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1,
             _vm.Custom.PieceCount < 2 ? null : Enumerable.Range(0, _vm.Custom.PieceCount).Select(p => new OverlayState(_vm.Custom.IsHidden(p), _vm.Custom.CanHide(p), _vm.Custom.FormatOf(p).ShowAs, _vm.Custom.FormatOf(p).Shape)).ToList(),
             HeldBySettings: _editor != null && _vm.KeepShown, CanAdd: _vm.Custom.CanAddPiece, Shape: _vm.Custom.ShapeOfAll, StatusShown: _vm.StatusShown,
-            PieceHotkey: _pieceHotkey, SettingsHotkey: _settingsHotkey,
+            PieceHotkey: _pieceHotkey, SettingsHotkey: _settingsHotkey, AlertsHotkey: _actionHotkeys[HotkeyAction.Alerts],
             Off: _vm.Custom.ActiveOff, CanTurnOff: _vm.Custom.CanTurnOff, OffList: _vm.Custom.Library.Select(l => l.Off).ToList());
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>

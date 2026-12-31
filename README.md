@@ -38,6 +38,8 @@ Windows or your antivirus may warn about an unknown publisher. This is because t
 | Hide or show one overlay | Press **Ctrl+Alt+1** to **4** |
 | Open Settings | Press **Ctrl+Alt+S**, or double-click the tray icon |
 | Next overlay | Press **Ctrl+Alt+N** |
+| More or less see-through | Press **Ctrl+Alt+PageUp** or **PageDown**; add **Shift** for the tiles |
+| Alarm sound, alerts, Tiles/Bar/Text line | Press **Ctrl+Alt+Shift+M**, **Ctrl+Alt+W** or **Ctrl+Alt+T** |
 | Choose what it shows | Click the wrench beside it, then **Readings** |
 | Switch to another overlay | Right-click it, then **Your overlays** |
 | Change anything else | Right-click it, then **Settings…** |

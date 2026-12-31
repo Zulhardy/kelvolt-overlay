@@ -13,7 +13,7 @@ namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
     public sealed record MenuState(bool Visible, bool Locked, IReadOnlyList<string> CustomNames, int ActiveCustom,
-        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs? ShowAs = Settings.ShowAs.Tiles, bool CanCombine = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false, bool CanAdd = true, LayoutShape? Shape = LayoutShape.Grid, bool StatusShown = true, string PieceHotkey = "", string SettingsHotkey = "", bool Off = false, bool CanTurnOff = false, IReadOnlyList<bool>? OffList = null);
+        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs? ShowAs = Settings.ShowAs.Tiles, bool CanCombine = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false, bool CanAdd = true, LayoutShape? Shape = LayoutShape.Grid, bool StatusShown = true, string PieceHotkey = "", string SettingsHotkey = "", bool Off = false, bool CanTurnOff = false, IReadOnlyList<bool>? OffList = null, string AlertsHotkey = "");
 
     /// <summary>One of several overlays in the menu. The last one on the screen can be neither hidden nor removed.</summary>
     public sealed record OverlayState(bool Hidden, bool CanHide, ShowAs ShowAs = ShowAs.Tiles, LayoutShape Shape = LayoutShape.Grid);
@@ -160,7 +160,7 @@ namespace Wv2Overlay.Ui
             Menu.Items.Add(showHide);
             Menu.Items.Add(locked);
             var alerts = Command("alerts", "On-screen alerts", _actions.ToggleAlerts);
-            _updates.Add(s => alerts.IsChecked = s.AlertMode);
+            _updates.Add(s => { alerts.IsChecked = s.AlertMode; alerts.Value = s.AlertsHotkey; });
             Menu.Items.Add(alerts);
             Menu.Items.Add(Line());
 

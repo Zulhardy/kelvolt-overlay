@@ -57,6 +57,9 @@ namespace Wv2Overlay.Ui
         bool SetPieceHotkey(string first);
         string SettingsHotkey { get; }
         bool SetSettingsHotkey(string keys);
+        string Hotkey(Input.HotkeyAction action);
+        /// <returns>False when another program has those keys; the old ones stay.</returns>
+        bool SetHotkey(Input.HotkeyAction action, string keys);
         /// <summary>While new keys are being pressed the hotkeys do nothing.</summary>
         bool HotkeysPaused { set; }
         void ResetPosition();

@@ -129,6 +129,7 @@ namespace Wv2Overlay.Settings
                 NextHotkey = CleanHotkey(s.NextHotkey),
                 PieceHotkey = CleanHotkey(s.PieceHotkey) is { Length: > 0 } first ? Input.PieceHotkeys.Of(first, 0) : CleanHotkey(s.PieceHotkey),
                 SettingsHotkey = CleanHotkey(s.SettingsHotkey),
+                ActionHotkeys = CleanActions(s.ActionHotkeys),
                 CustomLayouts = library,
                 ActiveCustom = active,
                 Left = left,
@@ -183,6 +184,14 @@ namespace Wv2Overlay.Settings
         }
 
         /// <summary>Null stays null (default), empty stays empty (disabled); anything that is not a valid gesture becomes null.</summary>
+        private static Dictionary<string, string>? CleanActions(Dictionary<string, string>? saved)
+        {
+            var known = new Dictionary<string, string>();
+            foreach (var action in Enum.GetNames<Input.HotkeyAction>())
+                if (saved != null && saved.TryGetValue(action, out var text) && CleanHotkey(text) is { } keys) known[action] = keys;
+            return known.Count > 0 ? known : null;
+        }
+
         private static string? CleanHotkey(string? text) =>
             string.IsNullOrEmpty(text) ? text : Input.HotkeyGesture.TryParse(text, out var g) && g.IsValid ? g.ToString() : null;
     }
