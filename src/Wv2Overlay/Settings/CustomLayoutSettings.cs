@@ -133,7 +133,7 @@ namespace Wv2Overlay.Settings
             new ComponentInfo("gpuLoad", "GPU Load", "GPU Load", ComponentGroup.Gpu, Small),
             new ComponentInfo("vramUsed", "GPU Memory Used", "VRAM", ComponentGroup.Gpu, Small),
             new ComponentInfo("gpuPower", "GPU Power", "GPU Power", ComponentGroup.Gpu, Small, "The whole graphics card's power"),
-            new ComponentInfo("gpuFan", "GPU Fan Speed", "Fan", ComponentGroup.Gpu, Small, "The fastest fan on the graphics card"),
+            new ComponentInfo("gpuFan", "GPU Fan", "Fan", ComponentGroup.Gpu, Small, "The fastest fan on the graphics card"),
             new ComponentInfo("cpuClock", "CPU Clock", "CPU Clock", ComponentGroup.Cpu, Small),
             new ComponentInfo("cpuTemp", "CPU Temp", "CPU Temp", ComponentGroup.Cpu, Small, "CPU package temperature, from a monitoring tool"),
             new ComponentInfo("cpuLoad", "CPU Load", "CPU Load", ComponentGroup.Cpu, Small),
