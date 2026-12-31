@@ -177,7 +177,7 @@ namespace Wv2Overlay.Settings
         /// <summary>Where a group's readings come from, shown as its header's tooltip.</summary>
         public static string? GroupNote(ComponentGroup g) => g switch
         {
-            ComponentGroup.WvpPower => "Read from a WireView over USB, or from the pin sensors of some graphics cards. Without either, Total Power, Total Current and Average Voltage come from the GPU tool.",
+            ComponentGroup.WvpPower => "Read from a WireView over USB, or from the pin sensors of some graphics cards. Without either, Total Power, Total Current and Average Voltage come from HWiNFO64, AIDA64 or GPU-Z.",
             ComponentGroup.WvpTemps => "Read from a WireView over USB. Nothing else has them.",
             ComponentGroup.Gpu or ComponentGroup.GpuZReadings => "Read from the graphics card's own driver, or from Windows. Hot Spot may need GPU-Z, HWiNFO64 or AIDA64.",
             ComponentGroup.Cpu => "CPU load and clock, and system RAM, are read from Windows. CPU Temp needs HWiNFO64, AIDA64, MSI Afterburner or GPU-Z.",

@@ -10,7 +10,7 @@ using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
-    /// <summary>What gives the pins and their totals right now. With None, the totals come from the GPU tool.</summary>
+    /// <summary>What gives the pins and their totals right now. With None, the totals come from a monitoring tool.</summary>
     public enum PinsFrom { None, WireView, Card }
 
     public sealed partial class OverlayViewModel : ObservableBase
@@ -985,27 +985,6 @@ namespace Wv2Overlay.Ui
             }
         }
 
-        private HotSpotProvider _hotSpot = HotSpotProvider.GpuZ;
-
-        /// <summary>The tool the connector readings come from when there is no pin source; named on their tiles.</summary>
-        public HotSpotProvider HotSpotProvider
-        {
-            get => _hotSpot;
-            set
-            {
-                if (!Set(ref _hotSpot, value)) return;
-                // don't show the old tool's numbers under the new name
-                ApplyGpu(_gpu with { ConnectorW = double.NaN, ConnectorV = double.NaN, ConnectorA = double.NaN });
-            }
-        }
-
-        public string ToolName => _hotSpot switch
-        {
-            HotSpotProvider.HwInfo => "HWiNFO",
-            HotSpotProvider.Aida64 => "AIDA64",
-            _ => "GPU-Z",
-        };
-
         public bool WireViewConnected => _state == LinkState.Connected;
 
         /// <summary>The connected WireView's name; null without one.</summary>
@@ -1062,7 +1041,7 @@ namespace Wv2Overlay.Ui
         // ---- How the connector's readings are named and grouped ------------------------------------------
 
         /// <summary>Whose connector readings these are: the card's when it was picked, or is the only one there; else the WireView's, which wins when both are.
-        /// None with neither, also while their numbers come from the GPU tool.</summary>
+        /// None with neither, also while their numbers come from a monitoring tool.</summary>
         public PinsFrom Connector =>
             PinCard != null && (_pinSource == PinSource.Card || _pinSource == PinSource.Automatic && !WireViewConnected) ? PinsFrom.Card
             : PinCard != null || WireViewConnected ? PinsFrom.WireView : PinsFrom.None;
@@ -1095,7 +1074,7 @@ namespace Wv2Overlay.Ui
         private void NoteTotalsSource(SensorFrame? f)
         {
             string? source = f != null ? PinsFrom.ToString()
-                : PinsFrom == PinsFrom.None && !(double.IsNaN(_gpu.ConnectorA) && double.IsNaN(_gpu.ConnectorW) && double.IsNaN(_gpu.ConnectorV)) ? ToolName : null;
+                : PinsFrom == PinsFrom.None && !(double.IsNaN(_gpu.ConnectorA) && double.IsNaN(_gpu.ConnectorW) && double.IsNaN(_gpu.ConnectorV)) ? _gpu.ConnectorFrom : null;
             if (source == null) return;
             if (_totalsSource != null && _totalsSource != source) ResetConnectorExtremes();
             _totalsSource = source;
@@ -1128,7 +1107,7 @@ namespace Wv2Overlay.Ui
         private void Fallback(TileViewModel t, double v, double max, string format, string unit)
         {
             Show(t, v, max, format, unit);
-            Name(t, double.IsNaN(v) ? "" : "via " + ToolName);
+            Name(t, double.IsNaN(v) ? "" : Via(_gpu.ConnectorFrom));
         }
 
         private System.Windows.Size TextSizeOf(IEnumerable<CustomItemViewModel> tiles, IReadOnlyList<IReadOnlyList<StripBlock>>? rows) => TextLineLayout.DesignSize(
@@ -1275,7 +1254,7 @@ namespace Wv2Overlay.Ui
         /// <summary>A short break in the link does not take tiles away: that needs it gone for a while, or not found yet.</summary>
         private void NoteMissingWireView() => Custom.WithoutWireView = !WireViewConnected && Now() - _wireViewLost >= MissingAfter;
 
-        /// <summary>The pins and what is made of them; without a pin source the GPU tool's totals.</summary>
+        /// <summary>The pins and what is made of them; without a pin source a monitoring tool's totals.</summary>
         private void RecordPins(SensorFrame? f)
         {
             bool tool = PinsFrom == PinsFrom.None;

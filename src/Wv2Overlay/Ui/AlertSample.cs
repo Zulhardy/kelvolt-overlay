@@ -15,7 +15,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Everything a sample is made from; while it stays the same, so does the picture.</summary>
         public static string Key(OverlayViewModel overlay, string id) => string.Join("|", id, overlay.StyleOf(id), overlay.Custom.NameOf(id), overlay.Decimals, overlay.Look,
-            overlay.GraphGrid, overlay.FlowingGraphs, overlay.GpuRamGB, overlay.GpuName, overlay.CpuName, overlay.RamKind, overlay.HotSpotProvider);
+            overlay.GraphGrid, overlay.FlowingGraphs, overlay.GpuRamGB, overlay.GpuName, overlay.CpuName, overlay.RamKind);
 
         /// <param name="calm">Stops short of the warning number, to show a design as it looks most of the time.</param>
         public static OverlayViewModel Of(OverlayViewModel overlay, string id, bool calm = false)
@@ -23,7 +23,7 @@ namespace Wv2Overlay.Ui
             var layout = ComponentCatalog.Blank with { External1Name = overlay.Custom.External1Name, External2Name = overlay.Custom.External2Name, Names = overlay.Custom.Names };
             var vm = new OverlayViewModel(new[] { new NamedCustomLayout("Sample", layout) }, 0, overlay.StyleOverrides, overlay.GpuRamGB)
             {
-                Decimals = overlay.Decimals, Look = overlay.Look, GraphGrid = overlay.GraphGrid, FlowingGraphs = overlay.FlowingGraphs, HotSpotProvider = overlay.HotSpotProvider,
+                Decimals = overlay.Decimals, Look = overlay.Look, GraphGrid = overlay.GraphGrid, FlowingGraphs = overlay.FlowingGraphs,
                 GpuName = overlay.GpuName, CpuName = overlay.CpuName, RamKind = overlay.RamKind, Alerts = new AlertSettings(true, Watched: new[] { id }),
             };
             var style = overlay.StyleOf(id);

@@ -393,7 +393,7 @@ namespace Wv2Overlay.Ui
                     new("I have no WireView Pro 2. Can I use my graphics card?",
                         "Only supported cards that have pin sensors of their own.", "Which cards work?", SettingsPage.Controls),
                     new("My card has no pin sensors either",
-                        "Total Power, Total Current and Average Voltage can come from GPU-Z, HWiNFO64 or AIDA64. Select yours beside **GPU tool**, where there is also a download link for each.", "GPU tool", SettingsPage.Controls),
+                        "Total Power, Total Current and Average Voltage can come from HWiNFO64, AIDA64 or GPU-Z. Leave one running; there is nothing to select. Under **Where readings come from** there is a download link for each.", "Download links", SettingsPage.Controls),
                     new("What does “Unsupported device” mean?",
                         "It is not a WireView this app knows."),
                 }),

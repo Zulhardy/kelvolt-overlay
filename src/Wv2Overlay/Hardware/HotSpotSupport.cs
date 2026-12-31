@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.MemoryMappedFiles;
-using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Hardware
 {
@@ -56,27 +55,5 @@ namespace Wv2Overlay.Hardware
         }
     }
 
-    /// <summary>Reads only the tool the user picked; the choice can change while the poller runs.</summary>
-    public sealed class SelectableHotSpotSource : IGpuSensorSource
-    {
-        private readonly IReadOnlyDictionary<HotSpotProvider, IGpuSensorSource> _sources;
-        private volatile int _selected;
 
-        public SelectableHotSpotSource(IReadOnlyDictionary<HotSpotProvider, IGpuSensorSource> sources, HotSpotProvider selected)
-        {
-            _sources = sources;
-            _selected = (int)selected;
-        }
-
-        public HotSpotProvider Selected { get => (HotSpotProvider)_selected; set => _selected = (int)value; }
-
-        public GpuSensorReading Read() => _sources.TryGetValue(Selected, out var s) ? s.Read() : GpuSensorReading.Unavailable;
-
-        public static SelectableHotSpotSource CreateDefault(HotSpotProvider selected) => new SelectableHotSpotSource(new Dictionary<HotSpotProvider, IGpuSensorSource>
-        {
-            [HotSpotProvider.GpuZ] = new GpuZHotSpotSource(),
-            [HotSpotProvider.HwInfo] = new HwInfoHotSpotSource(),
-            [HotSpotProvider.Aida64] = new Aida64HotSpotSource(),
-        }, selected);
-    }
 }

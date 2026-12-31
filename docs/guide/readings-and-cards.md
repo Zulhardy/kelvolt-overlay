@@ -61,7 +61,7 @@ KelVolt never tries the pin sensor of a card that is not on the list, and it onl
 
 With no WireView and no card with pin sensors, the status says **No pin source**. The same happens when a WireView is unplugged, unsupported or has its USB lock blocked. The list of readings then says what is needed: Total Power, Total Current and Average Voltage need GPU-Z, HWiNFO64 or AIDA64 running; Pins, Pin Max and Imbalance need a WireView or a card with pin sensors. The **Controls** menu in Settings has a download link for each program.
 
-- **Total Power**, **Total Current** and **Average Voltage** then come from the graphics card's 16-pin readings, through GPU-Z, HWiNFO64 or AIDA64. Each says so, for example **via GPU-Z**. Select the tool beside **GPU tool**, in the **Controls** menu in Settings.
+- **Total Power**, **Total Current** and **Average Voltage** then come from the graphics card's 16-pin readings, through HWiNFO64, AIDA64 or GPU-Z, whichever of them is running first in that order. Each says so, for example **via HWiNFO**.
 - 12VHPWR Pins, Max Pin Current, Pin Imbalance and the WireView's temperatures show "—".
 - Everything else works as usual. It switches back by itself when a WireView is found.
 
@@ -117,8 +117,5 @@ other cards the overlay reads it from a monitoring tool. It takes the first of t
 
 The tile shows "—" when none of them is available. The overlay only reads what the tool shares on your PC: no driver, no admin, no network. The
 way GPU-Z and HWiNFO share their readings is unofficial and may change between versions.
-
-**GPU tool**, in the **Controls** menu in Settings under **Where readings come from**, is only for the [connector readings without a
-WireView](#without-a-wireview).
 
 **Not supported:** HWMonitor, which has no documented way to read its values, and LibreHardwareMonitor, which reports no hot spot on RTX 50 cards.

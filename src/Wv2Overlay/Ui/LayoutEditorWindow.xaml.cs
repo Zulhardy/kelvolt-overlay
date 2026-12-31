@@ -313,7 +313,7 @@ namespace Wv2Overlay.Ui
                 "Game overlay behaviour" => new FrameworkElement[] { GameChoice, AddGamesButton, LayoutList },
                 "Show the name screen for a new overlay" => new FrameworkElement[] { TipName },
                 "Tips and questions" => new[] { (FrameworkElement)TipMove.Parent },
-                "Which cards work?" or "GPU tool" or "Undo FPS setup" => new FrameworkElement[] { Sources },
+                "Which cards work?" or "Download links" or "Undo FPS setup" => new FrameworkElement[] { Sources },
                 "When I click Done" => new[] { Line(DoneAsks) },
                 "At a side of the screen" => new[] { Line(AtSideAsk) },
                 "Second click on X within" => new[] { Line(CloseWaitSlider) },

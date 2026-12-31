@@ -110,7 +110,7 @@ namespace Wv2Overlay.Ui
         /// <summary>What CPU Temp needs while it has no number.</summary>
         public TextBlock CpuTempNote { get; } = SideMenu.Small();
 
-        /// <summary>Goes to the pin source, the GPU tool and the way back out of the FPS setup, which are the same for all overlays.</summary>
+        /// <summary>Goes to the pin source, the download links and the way back out of the FPS setup, which are the same for all overlays.</summary>
         public System.Windows.Documents.Hyperlink SourcesLink { get; }
 
         /// <summary>Whose connector readings these are; there with a WireView or a card with pin sensors, and to be picked with both.</summary>
@@ -310,7 +310,7 @@ namespace Wv2Overlay.Ui
         private void OnOverlayChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName is nameof(OverlayViewModel.FpsStatus) or nameof(OverlayViewModel.FpsChange)) ShowFps();
-            if (e.PropertyName is nameof(OverlayViewModel.PinsFrom) or nameof(OverlayViewModel.WireViewConnected) or nameof(OverlayViewModel.StatusText) or nameof(OverlayViewModel.HotSpotProvider) or nameof(OverlayViewModel.CpuTempKnown)) ShowSources();
+            if (e.PropertyName is nameof(OverlayViewModel.PinsFrom) or nameof(OverlayViewModel.WireViewConnected) or nameof(OverlayViewModel.StatusText) or nameof(OverlayViewModel.CpuTempKnown)) ShowSources();
             if (e.PropertyName is nameof(OverlayViewModel.PinSource) or nameof(OverlayViewModel.PinsFrom) or nameof(OverlayViewModel.WireViewConnected) or nameof(OverlayViewModel.GpuName)) { ShowConnector(); Refresh(_piece); }
         }
 
@@ -323,7 +323,7 @@ namespace Wv2Overlay.Ui
                 note.Visibility = When(text.Length > 0);
             }
             Say(PinsNote, _overlay.PinsFrom != PinsFrom.None ? "" : "No WireView or pin sensor found. Total Power, Total Current and Average Voltage need GPU-Z, HWiNFO64 or AIDA64 running. Pins, Pin Max and Imbalance need a WireView or a card with pin sensors.");
-            if (PinsNote.Text.Length > 0) AddSettingsLink(PinsNote, "Get one or pick yours");
+            if (PinsNote.Text.Length > 0) AddSettingsLink(PinsNote, "Get one");
             Say(CpuTempNote, _overlay.CpuTempKnown ? "" : "CPU Temp needs HWiNFO64, AIDA64, MSI Afterburner or GPU-Z running and sharing it.");
             if (CpuTempNote.Text.Length > 0) AddSettingsLink(CpuTempNote, "Get it in Settings");
             Say(BoardNote, !_overlay.WireViewConnected ? "These come only from a WireView connected over USB" : _overlay.WireViewModel?.StartsWith("WireView II") == true ? "A WireView II has no probes" : "");

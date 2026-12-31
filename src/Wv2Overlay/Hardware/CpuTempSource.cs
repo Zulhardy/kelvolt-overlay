@@ -1,8 +1,36 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace Wv2Overlay.Hardware
 {
+    /// <summary>
+    /// The CPU temperature from the first monitoring tool, in the given order, that has one right now, and which it was. So closing
+    /// a tool, or its sharing running out, moves on to the next without any setting.
+    /// </summary>
+    public sealed class CpuTempSource : IGpuSensorSource
+    {
+        private readonly (string Name, IGpuSensorSource Source)[] _tools;
+
+        public CpuTempSource(params (string, IGpuSensorSource)[] tools) => _tools = tools;
+
+        public static CpuTempSource CreateDefault() => new(("HWiNFO", new HwInfoCpuTempSource()), ("AIDA64", new Aida64CpuTempSource()),
+            ("Afterburner", new AfterburnerSource()), ("GPU-Z", new GpuZCpuTempSource()));
+
+        public IEnumerable<string> Order => _tools.Select(t => t.Name);
+
+        public GpuSensorReading Read()
+        {
+            foreach (var (name, source) in _tools)
+            {
+                double v = source.Read().CpuTempC;
+                if (!double.IsNaN(v)) return GpuSensorReading.Unavailable with { CpuTempC = v, CpuTempFrom = name };
+            }
+            return GpuSensorReading.Unavailable;
+        }
+    }
+
     /// <summary>The CPU package temperature from HWiNFO, read only.</summary>
     public sealed class HwInfoCpuTempSource : IGpuSensorSource
     {
