@@ -81,7 +81,7 @@ namespace Wv2Overlay.Ui
             };
             GpuPower = new TileViewModel("GPU Power", FaultViewModel.Frozen("#FF8A65"));
             WireViewFan = new TileViewModel("WireView Fan", FaultViewModel.Frozen("#FFB74D"));
-            GpuFan = new TileViewModel("GPU Fan Speed", FaultViewModel.Frozen("#4DD0E1"));
+            GpuFan = new TileViewModel("GPU Fan", FaultViewModel.Frozen("#4DD0E1"));
             CpuTemp = new TileViewModel("CPU Temp", FaultViewModel.Frozen("#FF7B72")) ;
             CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
             RamUsed = new TileViewModel("RAM Usage", FaultViewModel.Frozen("#5C9DED"));
