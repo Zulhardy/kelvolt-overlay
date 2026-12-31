@@ -336,6 +336,8 @@ namespace Wv2Overlay.Ui
             card.NextKeys.Content = OverlaySettings.DefaultNextHotkey;
             card.PieceKeys.Content = Input.PieceHotkeys.Range(OverlaySettings.DefaultPieceHotkey);
             card.SettingsKeys.Content = OverlaySettings.DefaultSettingsHotkey;
+            foreach (var on in new[] { card.ShowOff, card.LockOff, card.NextOff, card.PieceOff, card.SettingsOff }) on.IsChecked = true;
+            foreach (var action in System.Enum.GetValues<Input.HotkeyAction>()) card.OffOf(action).IsChecked = true;
             card.NextThrough.SelectedIndex = 0;
             card.ThroughNote.Visibility = Visibility.Collapsed;      // the card has no settings here to write it from
             var menu = Sheet(Title("Controls"), card);
@@ -345,6 +347,8 @@ namespace Wv2Overlay.Ui
             if (frame == 2) { Zoom(menu, card.NextKeys, 1.15, 0.5); Then(); return "This one goes to the next overlay"; }
             if (frame == 3) { Zoom(menu, card.PieceKeys, 1.15, 0.5); Then(); return "These hide or show one overlay"; }
             if (frame == 4) { Zoom(menu, card.SettingsKeys, 1.15, 0.5); Then(); return "This one opens Settings"; }
+            if (frame == 5) { Zoom(menu, card.KeysOf(Input.HotkeyAction.OpacityUp), 1.15, 0.5); Then(); return "These change the opacity"; }
+            if (frame == 6) { Zoom(menu, card.KeysOf(Input.HotkeyAction.Alerts), 1.15, 0.5); Then(); return "Alerts, sound and Show as have keys too"; }
             Zoom(menu, card.ShowKeys, 1.15, 0.5);
             return "Click one and press new keys";
         }

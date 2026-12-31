@@ -9,6 +9,9 @@ namespace Wv2Overlay.Input
     [Flags]
     public enum HotkeyModifiers : uint { None = 0, Alt = 1, Ctrl = 2, Shift = 4, Win = 8 }
 
+    /// <summary>What else a shortcut can do; each has a row of its own under Controls.</summary>
+    public enum HotkeyAction { OpacityUp, OpacityDown, TileUp, TileDown, AlarmSound, Alerts, ShowAs }
+
     /// <summary>A global hotkey such as "Ctrl+Alt+O": modifiers plus one key. Needs Ctrl, Alt or Win so it cannot hijack typing.</summary>
     public readonly record struct HotkeyGesture(HotkeyModifiers Modifiers, Key Key)
     {

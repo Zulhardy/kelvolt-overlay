@@ -221,11 +221,16 @@ namespace Wv2Overlay.Ui
             int current = _vm.Custom.ActiveIndex;
             int next = pool.Where(i => i > current).DefaultIfEmpty(pool[0]).First();
             SetCustomLayout(next);
-            SwitchNote = $"{_vm.Custom.ActiveName} \u00B7 {pool.IndexOf(next) + 1} of {pool.Count}";
+            Announce($"{_vm.Custom.ActiveName} \u00B7 {pool.IndexOf(next) + 1} of {pool.Count}");
+        }
 
+        /// <summary>Says what a shortcut did, beside the overlay, or where it was when it is not on screen.</summary>
+        private void Announce(string words)
+        {
+            SwitchNote = words;
             var around = _window.Pieces.Windows.Where(w => w.IsShown).Select(w => w.ShownBounds).ToList();
             if (around.Count == 0 && _window.IsVisible) around.Add(_window.ShownBounds);
-            if (around.Count == 0) return;
+            if (around.Count == 0) around.Add(_window.ShownBounds);
             _switchHint ??= new DragHint();
             _switchHint.Say(SwitchNote, around.Aggregate(System.Windows.Rect.Union));
             _switchTimer.Stop();

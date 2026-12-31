@@ -664,7 +664,7 @@ namespace Wv2Overlay.Ui
         {
             var sound = (Settings.AlarmSound)SoundBox.SelectedIndex;
             if (!IsInitialized || _overlay == null || sound == _overlay.Alerts.Sound) return;
-            _overlay.Alerts = _overlay.Alerts with { Sound = sound };
+            _overlay.Alerts = _overlay.Alerts.WithSound(sound);
             PlayBoth();
         }
 

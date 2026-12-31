@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Wv2Overlay.Settings
 {
     /// <summary>Which layout an older version showed: Basic, Power and All were fixed, Custom is one of the saved ones. Only read, by <see cref="PresetUpgrade"/>; it is always Custom now.</summary>
@@ -74,7 +76,8 @@ namespace Wv2Overlay.Settings
         GameTie[]? KnownGames = null,   // games chosen or seen full screen, newest first, so they can be chosen without running
         GameTie[]? HiddenGames = null,   // programs the user took out of the Game list
         string? PieceHotkey = null,      // overlay 1's; 2 to 4 follow
-        string? SettingsHotkey = null)
+        string? SettingsHotkey = null,
+        Dictionary<string, string>? ActionHotkeys = null)      // by HotkeyAction; one that is not in it has its default, "" is off
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);
 
@@ -91,6 +94,20 @@ namespace Wv2Overlay.Settings
         public string EffectiveNextHotkey => NextHotkey ?? DefaultNextHotkey;
         public string EffectivePieceHotkey => PieceHotkey ?? DefaultPieceHotkey;
         public string EffectiveSettingsHotkey => SettingsHotkey ?? DefaultSettingsHotkey;
+
+        public static string DefaultHotkey(Input.HotkeyAction action) => action switch
+        {
+            Input.HotkeyAction.OpacityUp => "Ctrl+Alt+PageUp",
+            Input.HotkeyAction.OpacityDown => "Ctrl+Alt+PageDown",
+            Input.HotkeyAction.TileUp => "Ctrl+Alt+Shift+PageUp",
+            Input.HotkeyAction.TileDown => "Ctrl+Alt+Shift+PageDown",
+            Input.HotkeyAction.AlarmSound => "Ctrl+Alt+Shift+M",
+            Input.HotkeyAction.Alerts => "Ctrl+Alt+W",
+            _ => "Ctrl+Alt+T",
+        };
+
+        public string HotkeyOf(Input.HotkeyAction action) =>
+            ActionHotkeys != null && ActionHotkeys.TryGetValue(action.ToString(), out var keys) && keys != null ? keys : DefaultHotkey(action);
 
         public const int MaxOverlayNameLength = 32;
 

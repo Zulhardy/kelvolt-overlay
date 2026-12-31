@@ -7,19 +7,32 @@
     </UserControl.Resources>
     <Border Style="{StaticResource CardBox}">
         <StackPanel>
+            <TextBlock Text="Overlay" Style="{StaticResource CardTitle}"/>
             <ui:SettingLine Icon="{x:Static ui:IconArt.Keys}">
                 <DockPanel>
-                    <Button x:Name="ShowOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Disable this shortcut"
-                            AutomationProperties.Name="Turn off Show or hide"/>
+                    <ui:SwitchBox x:Name="ShowOff" x:FieldModifier="public" DockPanel.Dock="Right" Style="{DynamicResource Switch}" Click="OnSwitch" Margin="10,0,0,0" VerticalAlignment="Center" ToolTip="Turn this shortcut on or off"
+                            AutomationProperties.Name="Show or hide shortcut"/>
                     <Button x:Name="ShowKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
                             PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
                     <TextBlock Text="Show or hide" VerticalAlignment="Center"/>
                 </DockPanel>
             </ui:SettingLine>
+            <ui:SettingLine Icon="{x:Static ui:IconArt.Keys}">
+                <DockPanel>
+                    <ui:SwitchBox x:Name="PieceOff" x:FieldModifier="public" DockPanel.Dock="Right" Style="{DynamicResource Switch}" Click="OnSwitch" Margin="10,0,0,0" VerticalAlignment="Center" ToolTip="Turn this shortcut on or off"
+                            AutomationProperties.Name="Show or hide one overlay shortcut"/>
+                    <Button x:Name="PieceKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
+                            PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="PieceLabel" Text="Show or hide one overlay" ToolTip="The number is the overlay's number, 1 to 4"/>
+                        <ui:InfoTip Of="{Binding ElementName=PieceLabel}"/>
+                    </StackPanel>
+                </DockPanel>
+            </ui:SettingLine>
             <ui:SettingLine Icon="{x:Static ui:IconArt.Lock}">
                 <DockPanel>
-                    <Button x:Name="LockOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Disable this shortcut"
-                            AutomationProperties.Name="Turn off Lock or unlock"/>
+                    <ui:SwitchBox x:Name="LockOff" x:FieldModifier="public" DockPanel.Dock="Right" Style="{DynamicResource Switch}" Click="OnSwitch" Margin="10,0,0,0" VerticalAlignment="Center" ToolTip="Turn this shortcut on or off"
+                            AutomationProperties.Name="Lock or unlock shortcut"/>
                     <Button x:Name="LockKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
                             PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
                     <StackPanel VerticalAlignment="Center">
@@ -32,34 +45,13 @@
             </ui:SettingLine>
             <ui:SettingLine Icon="{x:Static ui:IconArt.Swap}">
                 <DockPanel>
-                    <Button x:Name="NextOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Disable this shortcut"
-                            AutomationProperties.Name="Turn off Next overlay"/>
+                    <ui:SwitchBox x:Name="NextOff" x:FieldModifier="public" DockPanel.Dock="Right" Style="{DynamicResource Switch}" Click="OnSwitch" Margin="10,0,0,0" VerticalAlignment="Center" ToolTip="Turn this shortcut on or off"
+                            AutomationProperties.Name="Next overlay shortcut"/>
                     <Button x:Name="NextKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
                             PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Next overlay"/>
                     </StackPanel>
-                </DockPanel>
-            </ui:SettingLine>
-            <ui:SettingLine Icon="{x:Static ui:IconArt.Keys}">
-                <DockPanel>
-                    <Button x:Name="PieceOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Disable this shortcut"
-                            AutomationProperties.Name="Turn off Show or hide one overlay"/>
-                    <Button x:Name="PieceKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
-                            PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock x:Name="PieceLabel" Text="Show or hide one overlay" ToolTip="The number is the overlay's number, 1 to 4"/>
-                        <ui:InfoTip Of="{Binding ElementName=PieceLabel}"/>
-                    </StackPanel>
-                </DockPanel>
-            </ui:SettingLine>
-            <ui:SettingLine Icon="{x:Static ui:IconArt.Wrench}">
-                <DockPanel>
-                    <Button x:Name="SettingsOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Disable this shortcut"
-                            AutomationProperties.Name="Turn off Open or minimize Settings"/>
-                    <Button x:Name="SettingsKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
-                            PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
-                    <TextBlock Text="Open or minimize Settings" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0"/>
                 </DockPanel>
             </ui:SettingLine>
             <ui:SettingLine Icon="{x:Static ui:IconArt.List}">
@@ -74,6 +66,20 @@
                     </DockPanel>
                     <TextBlock x:Name="ThroughNote" x:FieldModifier="public" FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 </StackPanel>
+            </ui:SettingLine>
+            <TextBlock Text="Opacity and layout" Style="{StaticResource CardTitle}"/>
+            <StackPanel x:Name="LookRows"/>
+            <TextBlock Text="Alarms and alerts" Style="{StaticResource CardTitle}"/>
+            <StackPanel x:Name="AlertRows"/>
+            <TextBlock Text="KelVolt window" Style="{StaticResource CardTitle}"/>
+            <ui:SettingLine Icon="{x:Static ui:IconArt.Wrench}">
+                <DockPanel>
+                    <ui:SwitchBox x:Name="SettingsOff" x:FieldModifier="public" DockPanel.Dock="Right" Style="{DynamicResource Switch}" Click="OnSwitch" Margin="10,0,0,0" VerticalAlignment="Center" ToolTip="Turn this shortcut on or off"
+                            AutomationProperties.Name="Open or minimize Settings shortcut"/>
+                    <Button x:Name="SettingsKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
+                            PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
+                    <TextBlock Text="Open or minimize Settings" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                </DockPanel>
             </ui:SettingLine>
             <ui:SettingLine Icon="{x:Static ui:IconArt.Reset}">
                 <DockPanel>
