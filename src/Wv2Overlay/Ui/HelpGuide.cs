@@ -442,15 +442,16 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("GPU Hotspot Temp shows no number", new[]
                 {
                     "On an AMD card it comes from the driver and needs nothing else.",
-                    "On other cards it comes from another program. Start **GPU-Z**, **HWiNFO64** or **AIDA64** and leave it running.",
+                    "On other cards it comes from another program. Start **HWiNFO64**, **AIDA64** or **GPU-Z** and leave it running.",
                     "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, switch on shared memory.",
-                    "Open the **Controls** menu. Under **Where readings come from**, select the program you use beside **GPU tool**.",
+                    "There is nothing to select: the tile takes the first of the three that has it, and says which.",
                 }, Page: SettingsPage.Controls),
                 new HelpTopic("CPU Temp shows no number", new[]
                 {
-                    "It comes from **MSI Afterburner**. Start it and leave it running.",
-                    "In Afterburner, open **Settings**, then **Monitoring**, and tick **CPU temperature**, the line without a number.",
-                    "No Afterburner yet? Open the **Controls** menu. Under **Where readings come from** there is a download link.",
+                    "It comes from another program. Start **HWiNFO64**, **AIDA64**, **MSI Afterburner** or **GPU-Z** and leave it running.",
+                    "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, share **CPU Package**. In Afterburner, open **Settings**, then **Monitoring**, and tick **CPU temperature**.",
+                    "There is nothing to select: the tile takes the first of them that has it, in that order, and says which.",
+                    "No program yet? Open the **Controls** menu. Under **Where readings come from** there are download links.",
                 }, Page: SettingsPage.Controls, Words: "processor package temperature"),
             }),
         };

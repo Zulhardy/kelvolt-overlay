@@ -84,7 +84,9 @@ namespace Wv2Overlay
             _controller.HotSpotChanged += value => hotSpot.Selected = value;
             var sources = new System.Collections.Generic.List<IGpuSensorSource>(GpuSources.For(GpuCards.Current, System.IO.Path.GetDirectoryName(SettingsStore.DefaultPath)!))
             {
-                new CpuSensorSource(), new SystemMemorySource(), hotSpot, new AfterburnerSource(),
+                new CpuSensorSource(), new SystemMemorySource(),
+                FirstToolSource.DefaultHotSpot(), hotSpot,      // Hot Spot takes the first tool that has it; the connector readings, the tool picked in Settings
+                FirstToolSource.DefaultCpuTemp(),
             };
             _gpuPoller = new GpuSensorPoller(sources, TimeSpan.FromSeconds(1));
             _gpuPoller.Updated += reading => Dispatcher.BeginInvoke(new Action(() => vm.ApplyGpu(reading)));

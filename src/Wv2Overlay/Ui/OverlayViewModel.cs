@@ -64,7 +64,7 @@ namespace Wv2Overlay.Ui
             GpuTemps = new[]
             {
                 new TileViewModel("GPU Temp", FaultViewModel.Frozen("#26A69A")),
-                new TileViewModel("GPU Hotspot Temp", FaultViewModel.Frozen("#EF6C00")) { SubText = "via GPU-Z" },
+                new TileViewModel("GPU Hotspot Temp", FaultViewModel.Frozen("#EF6C00")) { SubText = "" },
                 new TileViewModel("GPU Memory Temp", FaultViewModel.Frozen("#AB47BC")),
             };
             var (memoryTop, _, memoryRed) = BoxStyles.MemoryClockRange(GpuCards.Current?.Brand ?? GpuBrand.Nvidia);
@@ -82,7 +82,7 @@ namespace Wv2Overlay.Ui
             GpuPower = new TileViewModel("GPU Power", FaultViewModel.Frozen("#FF8A65"));
             WireViewFan = new TileViewModel("WireView Fan", FaultViewModel.Frozen("#FFB74D"));
             GpuFan = new TileViewModel("GPU Fan Speed", FaultViewModel.Frozen("#4DD0E1"));
-            CpuTemp = new TileViewModel("CPU Temp", FaultViewModel.Frozen("#FF7B72")) { SubText = "via Afterburner" };
+            CpuTemp = new TileViewModel("CPU Temp", FaultViewModel.Frozen("#FF7B72")) ;
             CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
             RamUsed = new TileViewModel("RAM Usage", FaultViewModel.Frozen("#5C9DED"));
             RamClock = new ClockTileViewModel("RAM Clock", FaultViewModel.Frozen("#5C9DED"), 10000, 9000) { Unit = "MT/s" };
@@ -987,17 +987,15 @@ namespace Wv2Overlay.Ui
 
         private HotSpotProvider _hotSpot = HotSpotProvider.GpuZ;
 
-        /// <summary>The tool the Hot Spot value comes from; named on the tile.</summary>
+        /// <summary>The tool the connector readings come from when there is no pin source; named on their tiles.</summary>
         public HotSpotProvider HotSpotProvider
         {
             get => _hotSpot;
             set
             {
                 if (!Set(ref _hotSpot, value)) return;
-                // don't show the old tool's numbers under the new name, nor their highest and lowest; the driver's own Hot Spot is not the tool's
-                bool driver = _gpu.HotSpotFromDriver;
-                ApplyGpu(_gpu with { HotSpotC = driver ? _gpu.HotSpotC : double.NaN, ConnectorW = double.NaN, ConnectorV = double.NaN, ConnectorA = double.NaN });
-                if (!driver) ResetExtremes(GpuTemps[1].Trend!);
+                // don't show the old tool's numbers under the new name
+                ApplyGpu(_gpu with { ConnectorW = double.NaN, ConnectorV = double.NaN, ConnectorA = double.NaN });
             }
         }
 
@@ -1185,12 +1183,14 @@ namespace Wv2Overlay.Ui
             Repaint();
         }
 
+        private static string Via(string from) => from.Length > 0 ? "via " + from : "";
+
         private void RenderGpu()
         {
             string format = "0." + new string('0', _decimals);
             Show(GpuTemps[0], _gpu.CoreC, MaxGpuTempC, format, "°C");
             Show(GpuTemps[1], _gpu.HotSpotC, MaxGpuTempC, format, "°C");
-            GpuTemps[1].SubText = "via " + (_gpu.HotSpotFromDriver ? _gpu.GpuDriver : ToolName);
+            GpuTemps[1].SubText = Via(_gpu.HotSpotFromDriver ? _gpu.GpuDriver : _gpu.HotSpotFrom);
             Show(GpuTemps[2], _gpu.MemoryC, MaxGpuTempC, format, "°C");
             ShowClock(Clocks[0], _gpu.CoreMHz);
             ShowClock(Clocks[1], _gpu.MemoryMHz);
@@ -1202,6 +1202,7 @@ namespace Wv2Overlay.Ui
             GpuFan.SubText = FanNote(_gpu);
             ShowClock(CpuClock, _gpu.CpuMHz);
             Show(CpuTemp, _gpu.CpuTempC, MaxGpuTempC, format, "°C");
+            CpuTemp.SubText = Via(_gpu.CpuTempFrom);
             ShowUsed(RamUsed, _gpu.RamUsedMiB, _gpu.RamTotalMiB, format);
             ShowClock(RamClock, _gpu.RamSpeedMTs);
         }

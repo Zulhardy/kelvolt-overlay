@@ -16,7 +16,7 @@ What KelVolt can show, where each reading comes from, and which devices work.
 | Connector readings | 12VHPWR Pins, Pin Imbalance, Max Pin Current, Total Current, Total Power, Average Voltage | a WireView, or a graphics card with pin sensors |
 | WireView readings | WireView checks (its five fault checks in one), Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp, WireView Fan | only a WireView |
 | GPU | GPU Clock, GPU Memory Clock, GPU Temp, GPU Memory Temp, GPU Hotspot Temp, GPU Load, GPU Memory Used, GPU Power, GPU Fan Speed | the card's driver or Windows; [GPU Hotspot Temp](#gpu-hotspot-temp) may need another tool |
-| CPU and RAM | CPU Temp, CPU Clock, CPU Load, RAM Usage, RAM Clock | Windows; [CPU Temp](#cpu-temp) needs MSI Afterburner |
+| CPU and RAM | CPU Temp, CPU Clock, CPU Load, RAM Usage, RAM Clock | Windows; [CPU Temp](#cpu-temp) needs a monitoring tool |
 | Game performance | FPS, Frame Time, 1% Low FPS, 0.1% Low FPS | Windows, after a one-time permission |
 
 With a WireView in use, the list of readings has all of the first two rows together as **WireView readings**. With the card as the source, the first row is listed under the card's name. The **Connector** drop-down at the top of that list picks between them when you have both.
@@ -61,7 +61,7 @@ KelVolt never tries the pin sensor of a card that is not on the list, and it onl
 
 With no WireView and no card with pin sensors, the status says **No pin source**. The same happens when a WireView is unplugged, unsupported or has its USB lock blocked. The list of readings then says what is needed: Total Power, Total Current and Average Voltage need GPU-Z, HWiNFO64 or AIDA64 running; Pins, Pin Max and Imbalance need a WireView or a card with pin sensors. The **Controls** menu in Settings has a download link for each program.
 
-- **Total Power**, **Total Current** and **Average Voltage** then come from the graphics card's 16-pin readings, through GPU-Z, HWiNFO64 or AIDA64. Each says so, for example **via GPU-Z**. [Select the tool](#gpu-hotspot-temp) as for GPU Hotspot Temp.
+- **Total Power**, **Total Current** and **Average Voltage** then come from the graphics card's 16-pin readings, through GPU-Z, HWiNFO64 or AIDA64. Each says so, for example **via GPU-Z**. Select the tool beside **GPU tool**, in the **Controls** menu in Settings.
 - 12VHPWR Pins, Max Pin Current, Pin Imbalance and the WireView's temperatures show "—".
 - Everything else works as usual. It switches back by itself when a WireView is found.
 
@@ -91,27 +91,34 @@ The overlay finds the graphics card by itself. There is nothing extra to install
 
 ## CPU Temp
 
-Windows has no CPU temperature to give, so the overlay reads it from [MSI Afterburner](https://www.msi.com/Landing/afterburner) (free). It only reads; it
-changes nothing in Afterburner.
+Windows has no CPU temperature to give, so the overlay reads it from a monitoring tool. There is nothing to select: it takes the first of these that is
+running and sharing a value, and moves on to the next when that one stops. The tile says which, for example **via HWiNFO**.
 
-1. Install MSI Afterburner and leave it running.
-2. In Afterburner, open **Settings → Monitoring** and tick **CPU temperature**, the line without a number. The numbered lines are single cores.
+| Order | Tool | What to turn on |
+|---|---|---|
+| 1 | HWiNFO64 | *Settings → Shared Memory Support*, with the sensors window running. The free edition switches it off after 12 hours |
+| 2 | AIDA64 | shared memory under *Preferences → External Applications*, including **CPU Package** |
+| 3 | [MSI Afterburner](https://www.msi.com/Landing/afterburner) (free) | **Settings → Monitoring**, tick **CPU temperature**, the line without a number |
+| 4 | GPU-Z | just leave GPU-Z running |
 
-It is the temperature of the whole processor package. The tile says **via Afterburner**, and shows a dash while Afterburner is closed or the line is not
-ticked. Its limits start at 85 °C and 95 °C. It has only been checked on an Intel Core i7-14700K.
+It is the temperature of the whole processor package. The tile shows "—" when none of them has a value. Its limits start at 85 °C and 95 °C. The
+overlay only reads what a tool shares on your PC. It has only been checked on an Intel Core i7-14700K.
 
 ## GPU Hotspot Temp
 
-NVIDIA does not share the hot spot temperature of RTX 50 cards through its public driver interface, so the overlay reads it from another monitoring
-tool. Select one beside **GPU tool**, in the **Controls** menu in Settings under **Where readings come from**:
+On an AMD card it comes from the card's driver. NVIDIA does not share the hot spot temperature of RTX 50 cards through its public driver interface, so on
+other cards the overlay reads it from a monitoring tool. It takes the first of these that is running and sharing a value, and the tile says which:
 
-| Tool | What to turn on |
-|---|---|
-| GPU-Z (default) | just leave GPU-Z running |
-| HWiNFO64 | *Settings → Shared Memory Support*, with the sensors window running. The free edition switches it off after 12 hours |
-| AIDA64 | shared memory under *Preferences → External Applications*, including the GPU Hotspot sensor |
+| Order | Tool | What to turn on |
+|---|---|---|
+| 1 | HWiNFO64 | *Settings → Shared Memory Support*, with the sensors window running. The free edition switches it off after 12 hours |
+| 2 | AIDA64 | shared memory under *Preferences → External Applications*, including the GPU Hotspot sensor |
+| 3 | GPU-Z | just leave GPU-Z running |
 
-The tile shows "—" when the chosen tool isn't available. The overlay only reads what the tool shares on your PC: no driver, no admin, no network. The
+The tile shows "—" when none of them is available. The overlay only reads what the tool shares on your PC: no driver, no admin, no network. The
 way GPU-Z and HWiNFO share their readings is unofficial and may change between versions.
+
+**GPU tool**, in the **Controls** menu in Settings under **Where readings come from**, is only for the [connector readings without a
+WireView](#without-a-wireview).
 
 **Not supported:** HWMonitor, which has no documented way to read its values, and LibreHardwareMonitor, which reports no hot spot on RTX 50 cards.

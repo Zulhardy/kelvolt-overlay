@@ -324,7 +324,7 @@ namespace Wv2Overlay.Ui
             }
             Say(PinsNote, _overlay.PinsFrom != PinsFrom.None ? "" : "No WireView or pin sensor found. Total Power, Total Current and Average Voltage need GPU-Z, HWiNFO64 or AIDA64 running. Pins, Pin Max and Imbalance need a WireView or a card with pin sensors.");
             if (PinsNote.Text.Length > 0) AddSettingsLink(PinsNote, "Get one or pick yours");
-            Say(CpuTempNote, _overlay.CpuTempKnown ? "" : "CPU Temp needs MSI Afterburner running, with CPU temperature ticked in its Monitoring settings.");
+            Say(CpuTempNote, _overlay.CpuTempKnown ? "" : "CPU Temp needs HWiNFO64, AIDA64, MSI Afterburner or GPU-Z running and sharing it.");
             if (CpuTempNote.Text.Length > 0) AddSettingsLink(CpuTempNote, "Get it in Settings");
             Say(BoardNote, !_overlay.WireViewConnected ? "These come only from a WireView connected over USB" : _overlay.WireViewModel?.StartsWith("WireView II") == true ? "A WireView II has no probes" : "");
         }
