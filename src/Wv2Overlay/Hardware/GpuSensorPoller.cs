@@ -30,7 +30,7 @@ namespace Wv2Overlay.Hardware
             double ramUsed = double.NaN, ramTotal = double.NaN, ramSpeed = double.NaN;
             double watts = double.NaN, volts = double.NaN, amps = double.NaN, gpuWatts = double.NaN;
             IReadOnlyList<double>? fans = null;
-            double fanPct = double.NaN;
+            double fanPct = double.NaN, cpuTemp = double.NaN;
             Device.SensorFrame? pins = null;
             string driver = "";
             bool hotFromDriver = false;
@@ -61,9 +61,10 @@ namespace Wv2Overlay.Hardware
                 fans ??= r.FanRpms;
                 pins ??= r.CardPins;
                 if (double.IsNaN(fanPct)) fanPct = r.FanPct;
+                if (double.IsNaN(cpuTemp)) cpuTemp = r.CpuTempC;
                 if (driver.Length == 0) driver = r.GpuDriver;
             }
-            return new GpuSensorReading(core, hot, mem, coreMHz, memMHz, vramUsed, vramTotal, gpuLoad, cpuLoad, cpuMHz, fps, frameMs, frameAvg, low1, low01, ramUsed, ramTotal, ramSpeed, watts, volts, amps, gpuWatts, driver, hotFromDriver, fans, fanPct, pins);
+            return new GpuSensorReading(core, hot, mem, coreMHz, memMHz, vramUsed, vramTotal, gpuLoad, cpuLoad, cpuMHz, fps, frameMs, frameAvg, low1, low01, ramUsed, ramTotal, ramSpeed, watts, volts, amps, gpuWatts, driver, hotFromDriver, fans, fanPct, pins, cpuTemp);
         }
 
         public void PollOnce()

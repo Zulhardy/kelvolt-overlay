@@ -165,8 +165,8 @@ namespace Wv2Overlay.Ui
                 }),
                 new HelpTopic("Change how a reading looks", new[]
                 {
-                    "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Core Temp settings**.",
-                    "**Look** has its name, size, design and colour, **Opacity** how much you see through it, and its alarm, such as **GPU Core Temp Alarm**, the **Alarm** switch and its **Warning** and **Critical** values.",
+                    "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Temp settings**.",
+                    "**Look** has its name, size, design and colour, **Opacity** how much you see through it, and its alarm, such as **GPU Temp Alarm**, the **Alarm** switch and its **Warning** and **Critical** values.",
                     "Click **Done** to close the menu, or **Undo** to revert changes since it opened.",
                 }, Scene: HelpScene.Looks, Words: "rename", Lesson: Lesson.ChangeReading, Points: new HelpPoint[]
                 {
@@ -181,7 +181,7 @@ namespace Wv2Overlay.Ui
                 {
                     "Click the overlay's settings button {i:settings}, then **Readings**, and click the reading's own settings button {i:wrench} beside one that is on, or its name.",
                     "Select its colour.",
-                    "Under the reading's alarm, such as **GPU Core Temp Alarm**, for **Warning** and **Critical**, type the value where each starts.",
+                    "Under the reading's alarm, such as **GPU Temp Alarm**, for **Warning** and **Critical**, type the value where each starts.",
                 },
                     Scene: HelpScene.Colours, Words: "color red yellow", Readings: true, Points: new HelpPoint[]
                 {
@@ -350,8 +350,8 @@ namespace Wv2Overlay.Ui
                 }),
                 new HelpTopic("Make a reading pulsate when it is in warning or critical", new[]
                 {
-                    "Right-click the reading on the overlay and choose the first line of the menu, in this example, it's **GPU Core Temp settings**.",
-                    "Under the reading's alarm, such as **GPU Core Temp Alarm**, switch on the **Alarm** switch. Past its Warning value the tile pulsates in yellow, or the number on a bar or in text, and past its Critical value, it pulsates in red twice as fast.",
+                    "Right-click the reading on the overlay and choose the first line of the menu, in this example, it's **GPU Temp settings**.",
+                    "Under the reading's alarm, such as **GPU Temp Alarm**, switch on the **Alarm** switch. Past its Warning value the tile pulsates in yellow, or the number on a bar or in text, and past its Critical value, it pulsates in red twice as fast.",
                     "Click **Timing** to change how long it waits, pulsates and rests. The round arrow {i:reset} beside it resets to the global setting again.",
                 }, Page: SettingsPage.Alerts, Scene: HelpScene.Pulse, Words: "pulse alarm warning blink flash hot yellow red", Lesson: Lesson.SetAlarm, Points: new HelpPoint[]
                 {
@@ -446,6 +446,12 @@ namespace Wv2Overlay.Ui
                     "In HWiNFO64, switch on **Shared Memory Support**. In AIDA64, switch on shared memory.",
                     "Open the **Controls** menu. Under **Where readings come from**, select the program you use beside **GPU tool**.",
                 }, Page: SettingsPage.Controls),
+                new HelpTopic("CPU Temp shows no number", new[]
+                {
+                    "It comes from **MSI Afterburner**. Start it and leave it running.",
+                    "In Afterburner, open **Settings**, then **Monitoring**, and tick **CPU temperature**, the line without a number.",
+                    "No Afterburner yet? Open the **Controls** menu. Under **Where readings come from** there is a download link.",
+                }, Page: SettingsPage.Controls, Words: "processor package temperature"),
             }),
         };
     }

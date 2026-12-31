@@ -14,7 +14,7 @@ namespace Wv2Overlay.Settings
         {
             ("FPS", new[] { "fps", "fpsLow1", "fpsLow01", "frameTime" }),
             ("GPU", new[] { "gpuLoad", "gpuCore", "gpuCoreClock", "gpuHotSpot", "gpuMemory", "gpuFan" }),
-            ("CPU", new[] { "cpuLoad", "cpuClock" }),
+            ("CPU", new[] { "cpuLoad", "cpuTemp", "cpuClock" }),
             ("VRAM", new[] { "vramUsed", "gpuMemoryClock" }),
             ("RAM", new[] { "ramUsed", "ramClock" }),
             ("PWR", new[] { "totalPower", "gpuPower", "totalCurrent", "avgVoltage" }),

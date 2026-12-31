@@ -63,6 +63,7 @@ namespace Wv2Overlay.Ui
                         "vramUsed" => gpu with { VramUsedMiB = v * 1024, VramTotalMiB = card * 1024 }, "gpuPower" => gpu with { GpuPowerW = v },
                         "gpuFan" => gpu with { FanRpms = Enumerable.Repeat(v, fans).ToArray() },
                         "cpuLoad" => gpu with { CpuLoadPct = v }, "cpuClock" => gpu with { CpuMHz = v },
+                        "cpuTemp" => gpu with { CpuTempC = v },
                         "ramUsed" => gpu with { RamUsedMiB = v * 1024, RamTotalMiB = memory * 1024 }, _ => gpu with { RamSpeedMTs = v },
                     });
                     break;

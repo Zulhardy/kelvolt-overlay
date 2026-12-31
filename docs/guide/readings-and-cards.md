@@ -6,6 +6,7 @@ What KelVolt can show, where each reading comes from, and which devices work.
 - [Which WireViews and cards work](#which-wireviews-and-cards-work)
 - [Without a WireView](#without-a-wireview)
 - [Graphics card readings](#graphics-card-readings)
+- [CPU Temp](#cpu-temp)
 - [GPU Hotspot Temp](#gpu-hotspot-temp)
 
 ## All readings
@@ -14,8 +15,8 @@ What KelVolt can show, where each reading comes from, and which devices work.
 |---|---|---|
 | Connector readings | 12VHPWR Pins, Pin Imbalance, Max Pin Current, Total Current, Total Power, Average Voltage | a WireView, or a graphics card with pin sensors |
 | WireView readings | WireView checks (its five fault checks in one), Onboard In Temp, Onboard Out Temp, Probe 1 Temp, Probe 2 Temp, WireView Fan | only a WireView |
-| GPU | GPU Clock, GPU Memory Clock, GPU Core Temp, GPU Memory Temp, GPU Hotspot Temp, GPU Load, GPU Memory Used, GPU Power, GPU Fan Speed | the card's driver or Windows; [GPU Hotspot Temp](#gpu-hotspot-temp) may need another tool |
-| CPU and RAM | CPU Clock, CPU Load, RAM Usage, RAM Clock | Windows |
+| GPU | GPU Clock, GPU Memory Clock, GPU Temp, GPU Memory Temp, GPU Hotspot Temp, GPU Load, GPU Memory Used, GPU Power, GPU Fan Speed | the card's driver or Windows; [GPU Hotspot Temp](#gpu-hotspot-temp) may need another tool |
+| CPU and RAM | CPU Temp, CPU Clock, CPU Load, RAM Usage, RAM Clock | Windows; [CPU Temp](#cpu-temp) needs MSI Afterburner |
 | Game performance | FPS, Frame Time, 1% Low FPS, 0.1% Low FPS | Windows, after a one-time permission |
 
 With a WireView in use, the list of readings has all of the first two rows together as **WireView readings**. With the card as the source, the first row is listed under the card's name. The **Connector** drop-down at the top of that list picks between them when you have both.
@@ -74,7 +75,7 @@ The overlay finds the graphics card by itself. There is nothing extra to install
 
 | Reading | NVIDIA | AMD | Intel Arc |
 |---|---|---|---|
-| GPU Core Temp | NVIDIA driver | AMD driver or Windows | Intel driver or Windows |
+| GPU Temp | NVIDIA driver | AMD driver or Windows | Intel driver or Windows |
 | GPU Memory Temp | NVIDIA driver | AMD driver | Intel driver |
 | GPU Power (the whole card) | NVIDIA driver | AMD driver | Intel driver |
 | GPU Clock, GPU Memory Clock | NVIDIA driver | Windows | Windows |
@@ -87,6 +88,17 @@ The overlay finds the graphics card by itself. There is nothing extra to install
 - **Clocks:** the meter ranges and their yellow and red parts are for looks, not safety limits, unless you set a Warning or Critical limit.
 - **GPU Memory Clock** matches GPU-Z on GDDR6X and GDDR7 cards. On plain GDDR6 cards it reads half of GPU-Z's figure. On AMD and Intel cards it is shown as Windows gives it.
 - **If the app closes** while it first calls an AMD or Intel driver, it leaves that driver alone from then on and reads the card through Windows, until the driver or KelVolt is updated.
+
+## CPU Temp
+
+Windows has no CPU temperature to give, so the overlay reads it from [MSI Afterburner](https://www.msi.com/Landing/afterburner) (free). It only reads; it
+changes nothing in Afterburner.
+
+1. Install MSI Afterburner and leave it running.
+2. In Afterburner, open **Settings → Monitoring** and tick **CPU temperature**, the line without a number. The numbered lines are single cores.
+
+It is the temperature of the whole processor package. The tile says **via Afterburner**, and shows a dash while Afterburner is closed or the line is not
+ticked. Its limits start at 85 °C and 95 °C. It has only been checked on an Intel Core i7-14700K.
 
 ## GPU Hotspot Temp
 

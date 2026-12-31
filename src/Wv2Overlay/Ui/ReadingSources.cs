@@ -41,14 +41,26 @@ namespace Wv2Overlay.Ui
             foreach (var (name, url, cost) in new[] { ("GPU-Z", "https://www.techpowerup.com/gpuz/", " (free), "), ("HWiNFO64", "https://www.hwinfo.com/download/", " (free, sharing stops after 12 hours) or "),
                 ("AIDA64", "https://www.aida64.com/downloads", " (paid).") })
             {
-                var link = new Hyperlink(new Run(name)) { Tag = url, ToolTip = url };
-                link.Click += (_, __) => { try { Process.Start(new ProcessStartInfo((string)link.Tag) { UseShellExecute = true }); } catch { } };
+                var link = Link(name, url);
                 ToolLinks.Add(link);
                 get.Inlines.Add(link);
                 get.Inlines.Add(cost);
             }
             Children.Add(new SettingLine { Child = get, Icon = IconArt.Info });
+            var cpu = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
+            cpu.Inlines.Add("CPU Temp comes from MSI Afterburner: keep it running and tick CPU temperature under Settings, Monitoring. Download ");
+            AfterburnerLink = Link("MSI Afterburner", "https://www.msi.com/Landing/afterburner");
+            cpu.Inlines.Add(AfterburnerLink);
+            cpu.Inlines.Add(" (free).");
+            Children.Add(new SettingLine { Child = cpu, Icon = IconArt.Info });
             Children.Add(FpsUndoLine);
+        }
+
+        private static Hyperlink Link(string name, string url)
+        {
+            var link = new Hyperlink(new Run(name)) { Tag = url, ToolTip = url };
+            link.Click += (_, __) => { try { Process.Start(new ProcessStartInfo((string)link.Tag) { UseShellExecute = true }); } catch { } };
+            return link;
         }
 
         public void Attach(OverlayViewModel overlay)
@@ -71,6 +83,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>Where to download each GPU tool; the address is in the tag.</summary>
         public List<Hyperlink> ToolLinks { get; } = new();
+
+        /// <summary>Where to download Afterburner, which CPU Temp comes from; the address is in the tag.</summary>
+        public Hyperlink AfterburnerLink { get; }
 
         /// <summary>The driver the GPU readings come from, or Windows.</summary>
         public TextBlock GpuSourceText { get; } = new TextBlock { VerticalAlignment = VerticalAlignment.Center };

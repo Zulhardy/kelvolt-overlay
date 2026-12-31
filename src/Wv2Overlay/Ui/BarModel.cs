@@ -26,7 +26,7 @@ namespace Wv2Overlay.Ui
             ("GPU", "#4ADE80", new Slot[] { new("gpuLoad", BarKind.Large, "", "%", 100), new("gpuCore", BarKind.Large, "", "\u00B0C", 88),
                 new("gpuCoreClock", BarKind.Small, "", "MHz", 8888), new("gpuHotSpot", BarKind.Small, "Hot", "\u00B0C", 188), new("gpuMemory", BarKind.Small, "Mem", "\u00B0C", 188),
                 new("gpuFan", BarKind.Small, "Fan", "RPM", 8888) }),
-            ("CPU", "#FF7B72", new Slot[] { new("cpuLoad", BarKind.Large, "", "%", 100), new("cpuClock", BarKind.Small, "", "MHz", 8888) }),
+            ("CPU", "#FF7B72", new Slot[] { new("cpuLoad", BarKind.Large, "", "%", 100), new("cpuTemp", BarKind.Large, "", "\u00B0C", 88), new("cpuClock", BarKind.Small, "", "MHz", 8888) }),
             ("VRAM", "#B4E45C", new Slot[] { new("vramUsed", BarKind.Large, "", "GB", 88), new("gpuMemoryClock", BarKind.Small, "", "MHz", 8888) }),
             ("RAM", "#FF9C8A", new Slot[] { new("ramUsed", BarKind.Large, "", "GB", 188), new("ramClock", BarKind.Small, "", "MT/s", 8888) }),
             ("PWR", "#FFA726", new Slot[] { new("totalPower", BarKind.Large, "", "W", 1888), new("gpuPower", BarKind.Large, "", "W", 1888), new("totalCurrent", BarKind.Small, "", "A", 88),

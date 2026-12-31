@@ -65,6 +65,7 @@ namespace Wv2Overlay.Ui
                 var inside = new StackPanel { Margin = new Thickness(OpenMark.Room, 0, 0, 6), Children = { rows } };
                 if (group.Key == ComponentGroup.WvpPower) inside.Children.Insert(0, PinsNote);
                 if (group.Key == ComponentGroup.WvpTemps) inside.Children.Insert(0, BoardNote);
+                if (group.Key == ComponentGroup.Cpu) inside.Children.Insert(0, CpuTempNote);
                 if (group.Key == ComponentGroup.Performance)
                     inside.Children.Add(FpsLine = SideMenu.Line("FPS is not set up yet", GoToFpsButton = new Button { Content = "Go to setup", VerticalAlignment = VerticalAlignment.Center }, SideMenu.Small("The steps are above the readings")));
                     FpsLine?.SetResourceReference(StyleProperty, "SubLine");
@@ -105,6 +106,9 @@ namespace Wv2Overlay.Ui
         /// <summary>Why the connector's or the WireView's readings have no numbers, or some of them.</summary>
         public TextBlock PinsNote { get; } = SideMenu.Small();
         public TextBlock BoardNote { get; } = SideMenu.Small();
+
+        /// <summary>What CPU Temp needs while it has no number.</summary>
+        public TextBlock CpuTempNote { get; } = SideMenu.Small();
 
         /// <summary>Goes to the pin source, the GPU tool and the way back out of the FPS setup, which are the same for all overlays.</summary>
         public System.Windows.Documents.Hyperlink SourcesLink { get; }
@@ -306,7 +310,7 @@ namespace Wv2Overlay.Ui
         private void OnOverlayChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName is nameof(OverlayViewModel.FpsStatus) or nameof(OverlayViewModel.FpsChange)) ShowFps();
-            if (e.PropertyName is nameof(OverlayViewModel.PinsFrom) or nameof(OverlayViewModel.WireViewConnected) or nameof(OverlayViewModel.StatusText) or nameof(OverlayViewModel.HotSpotProvider)) ShowSources();
+            if (e.PropertyName is nameof(OverlayViewModel.PinsFrom) or nameof(OverlayViewModel.WireViewConnected) or nameof(OverlayViewModel.StatusText) or nameof(OverlayViewModel.HotSpotProvider) or nameof(OverlayViewModel.CpuTempKnown)) ShowSources();
             if (e.PropertyName is nameof(OverlayViewModel.PinSource) or nameof(OverlayViewModel.PinsFrom) or nameof(OverlayViewModel.WireViewConnected) or nameof(OverlayViewModel.GpuName)) { ShowConnector(); Refresh(_piece); }
         }
 
@@ -319,14 +323,18 @@ namespace Wv2Overlay.Ui
                 note.Visibility = When(text.Length > 0);
             }
             Say(PinsNote, _overlay.PinsFrom != PinsFrom.None ? "" : "No WireView or pin sensor found. Total Power, Total Current and Average Voltage need GPU-Z, HWiNFO64 or AIDA64 running. Pins, Pin Max and Imbalance need a WireView or a card with pin sensors.");
-            if (PinsNote.Text.Length > 0)
-            {
-                var get = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Get one or pick yours")) { ToolTip = "Open it in Settings" };
-                get.Click += (_, __) => _overlay.OpenSetting(GlobalSetting.ReadingSources);
-                PinsNote.Inlines.Add(new System.Windows.Documents.LineBreak());
-                PinsNote.Inlines.Add(get);
-            }
+            if (PinsNote.Text.Length > 0) AddSettingsLink(PinsNote, "Get one or pick yours");
+            Say(CpuTempNote, _overlay.CpuTempKnown ? "" : "CPU Temp needs MSI Afterburner running, with CPU temperature ticked in its Monitoring settings.");
+            if (CpuTempNote.Text.Length > 0) AddSettingsLink(CpuTempNote, "Get it in Settings");
             Say(BoardNote, !_overlay.WireViewConnected ? "These come only from a WireView connected over USB" : _overlay.WireViewModel?.StartsWith("WireView II") == true ? "A WireView II has no probes" : "");
+        }
+
+        private void AddSettingsLink(TextBlock note, string words)
+        {
+            var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(words)) { ToolTip = "Open it in Settings" };
+            link.Click += (_, __) => _overlay.OpenSetting(GlobalSetting.ReadingSources);
+            note.Inlines.Add(new System.Windows.Documents.LineBreak());
+            note.Inlines.Add(link);
         }
 
         private void ShowFps()

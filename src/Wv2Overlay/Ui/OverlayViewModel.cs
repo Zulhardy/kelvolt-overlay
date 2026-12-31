@@ -63,7 +63,7 @@ namespace Wv2Overlay.Ui
             };
             GpuTemps = new[]
             {
-                new TileViewModel("GPU Core Temp", FaultViewModel.Frozen("#26A69A")),
+                new TileViewModel("GPU Temp", FaultViewModel.Frozen("#26A69A")),
                 new TileViewModel("GPU Hotspot Temp", FaultViewModel.Frozen("#EF6C00")) { SubText = "via GPU-Z" },
                 new TileViewModel("GPU Memory Temp", FaultViewModel.Frozen("#AB47BC")),
             };
@@ -82,6 +82,7 @@ namespace Wv2Overlay.Ui
             GpuPower = new TileViewModel("GPU Power", FaultViewModel.Frozen("#FF8A65"));
             WireViewFan = new TileViewModel("WireView Fan", FaultViewModel.Frozen("#FFB74D"));
             GpuFan = new TileViewModel("GPU Fan Speed", FaultViewModel.Frozen("#4DD0E1"));
+            CpuTemp = new TileViewModel("CPU Temp", FaultViewModel.Frozen("#FF7B72")) { SubText = "via Afterburner" };
             CpuClock = new ClockTileViewModel("CPU Clock", FaultViewModel.Frozen("#66BB6A"), 6000, 5500);
             RamUsed = new TileViewModel("RAM Usage", FaultViewModel.Frozen("#5C9DED"));
             RamClock = new ClockTileViewModel("RAM Clock", FaultViewModel.Frozen("#5C9DED"), 10000, 9000) { Unit = "MT/s" };
@@ -101,6 +102,7 @@ namespace Wv2Overlay.Ui
             Trend(GpuFan, "RPM", 0, MaxFanRpm, "#80DEEA");
             Trend(WireViewFan, "%", 0, 100, "#FFCC80");
             Trend(CpuClock, "MHz", 0, 6000, "#8BD48F");
+            Trend(CpuTemp, "\u00B0C", 20, 100, "#FF9C95");
             Trend(RamUsed, "GB", 0, 32, "#8DBBF5");
             Trend(RamClock, "MT/s", 0, 10000, "#8DBBF5");
             Trend(Fps[0], "FPS", 0, 240, "#2ECC71");
@@ -131,6 +133,7 @@ namespace Wv2Overlay.Ui
             // MinSpan keeps small wobbles from looking like swings. Percentages, voltage, VRAM and the pin readings keep fixed scales: their limits matter.
             FitToData(Clocks[0], 200); FitToData(Clocks[1], 200); FitToData(CpuClock, 400); FitToData(RamClock, 400);
             foreach (var t in GpuTemps) FitToData(t, 15);
+            FitToData(CpuTemp, 15);
             foreach (var t in Temps) FitToData(t, 10);
             FitToData(Metrics[0], 5, zeroFloor: true);       // total current, A
             FitToData(Metrics[1], 50, zeroFloor: true);      // total power, W
@@ -459,6 +462,7 @@ namespace Wv2Overlay.Ui
             "gpuFan" => GpuFan,
             "wvFan" => WireViewFan,
             "cpuLoad" => Performance[2],
+            "cpuTemp" => CpuTemp,
             "cpuClock" => CpuClock,
             "ramUsed" => RamUsed,
             "ramClock" => RamClock,
@@ -807,7 +811,11 @@ namespace Wv2Overlay.Ui
                 return stopped > 1 ? $"{stopped} fans stopped" : $"Fan {speeds.TakeWhile(rpm => rpm != 0).Count() + 1} stopped";
             return double.IsNaN(reading.FanPct) ? "" : Num(reading.FanPct, "0", "%");
         }
+        public TileViewModel CpuTemp { get; }
         public ClockTileViewModel CpuClock { get; }
+
+        /// <summary>Whether Afterburner is giving a CPU temperature.</summary>
+        public bool CpuTempKnown => !double.IsNaN(_gpu.CpuTempC);
         public TileViewModel RamUsed { get; }
         public ClockTileViewModel RamClock { get; }
 
@@ -1140,7 +1148,9 @@ namespace Wv2Overlay.Ui
         /// <summary>GPU temperatures arrive independently of the WireView link; NaN shows as a dash.</summary>
         public void ApplyGpu(GpuSensorReading reading)
         {
+            bool cpuTempKnown = CpuTempKnown;
             _gpu = reading;
+            if (CpuTempKnown != cpuTempKnown) Raise(nameof(CpuTempKnown));
             NoteMissingWireView();
             if (reading.GpuDriver.Length > 0) GpuSource = reading.GpuDriver;
             RenderGpu();
@@ -1161,6 +1171,7 @@ namespace Wv2Overlay.Ui
             RecordFans(reading);
             Record(Performance[2], reading.CpuLoadPct);
             Record(CpuClock, reading.CpuMHz);
+            Record(CpuTemp, reading.CpuTempC);
             if (reading.RamTotalMiB > 0) RamUsed.Trend!.SetTop(reading.RamTotalMiB / 1024);
             Record(RamUsed, reading.RamUsedMiB / 1024);
             Record(RamClock, reading.RamSpeedMTs);
@@ -1190,6 +1201,7 @@ namespace Wv2Overlay.Ui
             Show(GpuFan, _gpu.FastestFanRpm, GpuFan.Trend!.MeterHigh, "0", "RPM");
             GpuFan.SubText = FanNote(_gpu);
             ShowClock(CpuClock, _gpu.CpuMHz);
+            Show(CpuTemp, _gpu.CpuTempC, MaxGpuTempC, format, "°C");
             ShowUsed(RamUsed, _gpu.RamUsedMiB, _gpu.RamTotalMiB, format);
             ShowClock(RamClock, _gpu.RamSpeedMTs);
         }
