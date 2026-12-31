@@ -41,6 +41,27 @@
                     </StackPanel>
                 </DockPanel>
             </ui:SettingLine>
+            <ui:SettingLine Icon="{x:Static ui:IconArt.Keys}">
+                <DockPanel>
+                    <Button x:Name="PieceOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Disable this shortcut"
+                            AutomationProperties.Name="Turn off Show or hide one overlay"/>
+                    <Button x:Name="PieceKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
+                            PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="PieceLabel" Text="Show or hide one overlay" ToolTip="The number is the overlay's number, 1 to 4"/>
+                        <ui:InfoTip Of="{Binding ElementName=PieceLabel}"/>
+                    </StackPanel>
+                </DockPanel>
+            </ui:SettingLine>
+            <ui:SettingLine Icon="{x:Static ui:IconArt.Wrench}">
+                <DockPanel>
+                    <Button x:Name="SettingsOff" x:FieldModifier="public" DockPanel.Dock="Right" Content="&#x2715;" Click="OnOff" Margin="6,0,0,0" ToolTip="Disable this shortcut"
+                            AutomationProperties.Name="Turn off Open or minimize Settings"/>
+                    <Button x:Name="SettingsKeys" x:FieldModifier="public" DockPanel.Dock="Right" MinWidth="130" Click="OnKeys" ToolTip="Click, then press the new keys"
+                            PreviewKeyDown="OnKeyDown" PreviewKeyUp="OnKeyUp" LostKeyboardFocus="OnLostFocus"/>
+                    <TextBlock Text="Open or minimize Settings" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                </DockPanel>
+            </ui:SettingLine>
             <ui:SettingLine Icon="{x:Static ui:IconArt.List}">
                 <StackPanel>
                     <DockPanel>

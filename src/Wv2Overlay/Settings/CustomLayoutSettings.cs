@@ -49,7 +49,8 @@ namespace Wv2Overlay.Settings
         GameTie[]? Games = null,      // the games this overlay belongs to
         bool Everyday = false,    // the overlay that is there while no tied game is; only while some overlay is tied
         [property: System.Text.Json.Serialization.JsonPropertyName("Game")] GameTie? OldGame = null,      // read from 2.0.0 files only
-        [property: System.Text.Json.Serialization.JsonPropertyName("Starts")] bool OldStarts = false)
+        [property: System.Text.Json.Serialization.JsonPropertyName("Starts")] bool OldStarts = false,
+        bool Off = false)    // turned off: kept as it is, but no game opens it and the next-overlay key passes it by
     {
         [System.Text.Json.Serialization.JsonIgnore]
         public System.Collections.Generic.IReadOnlyList<GameTie> Tied => Games ?? System.Array.Empty<GameTie>();
@@ -308,16 +309,18 @@ namespace Wv2Overlay.Settings
                 marked |= everyday;
                 if (Presets.Find(l.Preset) is { } preset && result.All(r => r.Preset != preset.Preset))
                 {
-                    result.Add(preset with { Layout = Sanitize(l.Layout ?? preset.Layout), Games = mine, Everyday = everyday });
+                    result.Add(preset with { Layout = Sanitize(l.Layout ?? preset.Layout), Games = mine, Everyday = everyday, Off = l.Off });
                     continue;
                 }
                 var own = result.Where(r => r.Preset == null).Select(r => r.Name).ToList();
-                result.Add(new NamedCustomLayout(UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (own.Count + 1)), own), Sanitize(l.Layout), null, mine, everyday));
+                result.Add(new NamedCustomLayout(UniqueLayoutName(CleanLayoutName(l.Name, "Custom " + (own.Count + 1)), own), Sanitize(l.Layout), null, mine, everyday, Off: l.Off));
             }
             if (result.Count == 0) return (null, 0);
             if (tied.Count == 0) result = result.Select(r => r with { Everyday = false }).ToList();
             MarkStarters(result);
-            return (result.ToArray(), Math.Min(result.Count - 1, Math.Max(0, active)));
+            int loaded = Math.Min(result.Count - 1, Math.Max(0, active));
+            if (result.All(r => r.Off)) result[loaded] = result[loaded] with { Off = false };      // one is always on
+            return (result.ToArray(), loaded);
         }
 
         /// <summary>Every game in use opens exactly one of its overlays: the marked one, or else the first.</summary>

@@ -127,6 +127,8 @@ namespace Wv2Overlay.Settings
                 VisibleHotkey = CleanHotkey(s.VisibleHotkey),
                 LockHotkey = CleanHotkey(s.LockHotkey),
                 NextHotkey = CleanHotkey(s.NextHotkey),
+                PieceHotkey = CleanHotkey(s.PieceHotkey) is { Length: > 0 } first ? Input.PieceHotkeys.Of(first, 0) : CleanHotkey(s.PieceHotkey),
+                SettingsHotkey = CleanHotkey(s.SettingsHotkey),
                 CustomLayouts = library,
                 ActiveCustom = active,
                 Left = left,

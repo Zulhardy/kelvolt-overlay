@@ -147,7 +147,7 @@ namespace Wv2Overlay.Ui
 
         /// <summary>What the rules are made of; it is compared to tell whether the window changed any of it.</summary>
         private string GameChoices() => $"{_vm.Custom.SavedWithGames} {_vm.Custom.ActiveIndex} {_vm.Custom.ActiveName} "
-            + string.Join("|", _vm.Custom.Library.Select(l => $"{string.Join(',', l.Tied.Select(g => g.Key + (g.Opens ? "!" : "")))}/{l.Everyday}"));
+            + string.Join("|", _vm.Custom.Library.Select(l => $"{string.Join(',', l.Tied.Select(g => g.Key + (g.Opens ? "!" : "")))}/{l.Everyday}/{l.Off}"));
 
         /// <summary>The KelVolt window is gone: after a change the rules apply afresh, and the first time they hide the overlay the clock icon says why.</summary>
         private void GamesAfterEditor(bool changed)
@@ -156,11 +156,39 @@ namespace Wv2Overlay.Ui
             StepGames();
             if (!_gameHidden || _toldGameWait || _choice != Display.VisibleChoice.Auto) return;
             var layouts = _vm.Custom.Library;
-            var game = layouts[_vm.Custom.ActiveIndex].Tied.FirstOrDefault() ?? layouts.SelectMany(l => l.Tied).FirstOrDefault();
+            var game = layouts[_vm.Custom.ActiveIndex].Tied.FirstOrDefault() ?? layouts.Where(l => !l.Off).SelectMany(l => l.Tied).FirstOrDefault();
             if (game == null) return;
             GameNotice = $"Your overlay appears when you start {game.Title}.";
             _tray.ShowBalloonTip(5000, "KelVolt Overlay", GameNotice, ToolTipIcon.None);
             _toldGameWait = true;
+            SaveNow();
+        }
+
+        /// <summary>Turns the overlay on screen off, or on again. In Settings it waits for Save, as the rest there.</summary>
+        public void ToggleOff()
+        {
+            _endFirstStart?.Invoke();
+            if (_lesson != null || Withheld || WaitsForAnswer()) return;
+            _vm.Custom.SetOff(!_vm.Custom.ActiveOff);
+            if (_editor != null) return;
+            SaveNow();
+            _session.Reset();
+            LeaveOff();
+            WatchGames();
+            StepGames();
+        }
+
+        /// <summary>An overlay that is off does not stay on screen: a running game's comes up, else the desktop one, else one with no game.</summary>
+        private void LeaveOff()
+        {
+            if (!_vm.Custom.ActiveOff) return;
+            var layouts = Watched();
+            var on = Enumerable.Range(0, layouts.Count).Where(i => !layouts[i].Off).ToList();
+            var opens = GameSession.Openers(layouts);
+            var running = on.Where(i => layouts[i].Tied.Any(g => opens.TryGetValue(g.Key, out int its) && its == i && _programs?.IsRunning(g) == true));
+            int next = running.Concat(on.Where(i => layouts[i].Everyday)).Concat(on.Where(i => layouts[i].Tied.Count == 0)).Concat(on).First();
+            _window.KeepHome(begin: true);
+            _vm.Custom.SwitchTo(next);
             SaveNow();
         }
 
@@ -177,7 +205,7 @@ namespace Wv2Overlay.Ui
         {
             if (_question != null || Withheld) return;
             var layouts = Watched();
-            var pool = Enumerable.Range(0, layouts.Count).ToList();
+            var pool = Enumerable.Range(0, layouts.Count).Where(i => !layouts[i].Off).ToList();
             if (!_nextCyclesAll)
             {
                 var games = new List<int>();
@@ -187,7 +215,7 @@ namespace Wv2Overlay.Ui
                     var key = InFront(layouts) ?? layouts.SelectMany(l => l.Tied).FirstOrDefault(Runs)?.Key;
                     games = pool.Where(i => layouts[i].Tied.Any(g => g.Key == key)).ToList();
                 }
-                var fit = games.Count > 1 ? games : pool.Where(i => layouts[i].Tied.Count == 0 || games.Contains(i)).ToList();
+                var fit = games.Count > 1 ? games : pool.Where(i => layouts[i].Tied.Count == 0 || games.Contains(i)).ToList();      // none of them is off
                 if (fit.Count > 0) pool = fit;
             }
             int current = _vm.Custom.ActiveIndex;

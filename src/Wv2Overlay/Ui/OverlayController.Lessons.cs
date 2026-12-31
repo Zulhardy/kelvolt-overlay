@@ -71,7 +71,7 @@ namespace Wv2Overlay.Ui
             if (hold) _lessonHolds = true;
             if (_editor != null && _editor.WindowState != WindowState.Minimized)
             {
-                _editor.WindowState = WindowState.Minimized;
+                _editor.MinimizeForNow();
                 _minimizedForLesson = true;
             }
             if (hold) KeepShown();

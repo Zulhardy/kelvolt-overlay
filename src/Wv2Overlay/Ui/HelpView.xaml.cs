@@ -19,7 +19,7 @@ namespace Wv2Overlay.Ui
         private HelpSection? _open;      // the category whose topics are listed below the pictures
         private readonly List<ButtonBase> _shown = new();
         private readonly List<(FrameworkElement Row, Border? Number)> _steps = new();
-        private (string Show, string Lock, string Next) _keys = ("", "", "");
+        private (string Show, string Lock, string Next, string Pieces, string Settings) _keys = ("", "", "", "", "");
         private HelpTimes _times = new HelpTimes();
         private double _listAt;      // where the list was scrolled to when a topic was opened
 
@@ -76,10 +76,10 @@ namespace Wv2Overlay.Ui
         public IReadOnlyList<FrameworkElement> StepRows => _steps.Select(s => s.Row).ToList();
 
         /// <summary>Names the user's own hotkeys in the steps; empty means that hotkey is off.</summary>
-        public void SetHotkeys(string show, string @lock, string next = "")
+        public void SetHotkeys(string show, string @lock, string next = "", string pieces = "", string settings = "")
         {
-            if (_keys == (show, @lock, next)) return;
-            _keys = (show, @lock, next);
+            if (_keys == (show, @lock, next, pieces, settings)) return;
+            _keys = (show, @lock, next, pieces, settings);
             WriteSteps();
         }
 
@@ -381,7 +381,8 @@ namespace Wv2Overlay.Ui
         private TextBlock Rich(string text)
         {
             static string Key(string keys, string what) => keys.Length > 0 ? $"**{keys.Replace("+", "\u2060+\u2060")}**" : $"the {what} hotkey (off now)";
-            text = _times.Fill(text).Replace("{show}", Key(_keys.Show, "show/hide")).Replace("{lock}", Key(_keys.Lock, "lock")).Replace("{next}", Key(_keys.Next, "next overlay"));
+            text = _times.Fill(text).Replace("{show}", Key(_keys.Show, "show/hide")).Replace("{lock}", Key(_keys.Lock, "lock")).Replace("{next}", Key(_keys.Next, "next overlay"))
+                .Replace("{pieces}", Key(_keys.Pieces, "one overlay")).Replace("{settings}", Key(_keys.Settings, "Settings"));
             var block = new TextBlock { TextWrapping = TextWrapping.Wrap };
             InlineText.Fill(block, text);
             return block;

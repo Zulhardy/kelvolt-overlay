@@ -6,13 +6,14 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using Wv2Overlay.Input;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
 {
     /// <summary>What the right-click menu shows.</summary>
     public sealed record MenuState(bool Visible, bool Locked, IReadOnlyList<string> CustomNames, int ActiveCustom,
-        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs? ShowAs = Settings.ShowAs.Tiles, bool CanCombine = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false, bool CanAdd = true, LayoutShape? Shape = LayoutShape.Grid, bool StatusShown = true);
+        string VisibleHotkey, string LockHotkey, string StatusText, bool StatusOk, bool AlertMode = false, ShowAs? ShowAs = Settings.ShowAs.Tiles, bool CanCombine = false, IReadOnlyList<OverlayState>? Overlays = null, bool HeldBySettings = false, bool CanAdd = true, LayoutShape? Shape = LayoutShape.Grid, bool StatusShown = true, string PieceHotkey = "", string SettingsHotkey = "", bool Off = false, bool CanTurnOff = false, IReadOnlyList<bool>? OffList = null);
 
     /// <summary>One of several overlays in the menu. The last one on the screen can be neither hidden nor removed.</summary>
     public sealed record OverlayState(bool Hidden, bool CanHide, ShowAs ShowAs = ShowAs.Tiles, LayoutShape Shape = LayoutShape.Grid);
@@ -20,7 +21,7 @@ namespace Wv2Overlay.Ui
     /// <summary>What the right-click menu does.</summary>
     public sealed record MenuActions(Action<int> SetCustom, Action ToggleVisible, Action ToggleLock, Action ToggleAlerts,
         Action Settings, Action ResetPlacement, Action Help, Action Quit, Action<string>? ReadingSettings = null, Action<int>? OverlaySettings = null, Action<ShowAs, int?>? ShowAs = null, Action? Combine = null, Action<int, bool>? HideOverlay = null, Action<int>? RemoveOverlay = null, Action? Readings = null, Action<int?>? NewOverlay = null, Action<SettingsPage>? SettingsPage = null, Action<LayoutShape, int?>? ArrangeTiles = null, Action? CreateOverlay = null,
-        Func<string, bool>? CanMoveOut = null, Action<string>? MoveOut = null);
+        Func<string, bool>? CanMoveOut = null, Action<string>? MoveOut = null, Action? ToggleOff = null);
 
     /// <summary>
     /// The tray and overlay right-click menu: what one does while using the overlay. Everything set once is in Settings. It stays open while things are tried;
@@ -88,6 +89,7 @@ namespace Wv2Overlay.Ui
                 {
                     item.Available = _overlay is { } on && s.Overlays is { } all && on < all.Count && when(all[on]);
                     item.Text = string.Format(text, _overlay + 1);
+                    if (name == "hideOverlay") item.Value = PieceHotkeys.Of(s.PieceHotkey, _overlay ?? 0);
                 });
                 Menu.Items.Add(item);
             }
@@ -100,7 +102,7 @@ namespace Wv2Overlay.Ui
             {
                 int piece = i;
                 var show = Command("showOverlay." + piece, $"Show overlay {piece + 1}", () => _actions.HideOverlay?.Invoke(piece, false));
-                _updates.Add(s => show.Available = s.Overlays is { } all && piece < all.Count && all[piece].Hidden);
+                _updates.Add(s => { show.Available = s.Overlays is { } all && piece < all.Count && all[piece].Hidden; show.Value = PieceHotkeys.Of(s.PieceHotkey, piece); });
                 Menu.Items.Add(show);
             }
             Menu.Items.Add(readingLine);
@@ -115,6 +117,14 @@ namespace Wv2Overlay.Ui
             var layouts = new MenuLine("layout", "Your overlays");
             _updates.Add(s => UpdateLayouts(layouts, s));
             Menu.Items.Add(layouts);
+            var turnOff = Window("turnOff", "Turn off", () => _actions.ToggleOff?.Invoke());      // it closes, so another overlay can come up
+            _updates.Add(s =>
+            {
+                turnOff.Available = s.CustomNames.Count > 1 && s.ActiveCustom >= 0 && s.ActiveCustom < s.CustomNames.Count;
+                if (turnOff.Available) turnOff.Text = (s.Off ? "Turn on \u201C" : "Turn off \u201C") + s.CustomNames[s.ActiveCustom] + "\u201D";
+                turnOff.IsEnabled = s.Off || s.CanTurnOff;
+            });
+            Menu.Items.Add(turnOff);
 
             var showAs = new MenuLine("showAs", "Show as");
             // on one of several overlays it is about that one, from the tray icon about all of them
@@ -158,6 +168,7 @@ namespace Wv2Overlay.Ui
             var settings = Window("settings", "Settings", _actions.Settings, clicksToo: true);      // the word itself opens it where it was, its list on a page
             foreach (var page in new[] { SettingsPage.Overlays, SettingsPage.Appearance, SettingsPage.Alerts, SettingsPage.Controls })
                 settings.Items.Add(Window("settings." + page, page == SettingsPage.Alerts ? "Alarms and alerts" : page.ToString(),() => _actions.SettingsPage?.Invoke(page)));
+            _updates.Add(s => settings.Value = s.SettingsHotkey);
             Menu.Items.Add(settings);
             Menu.Items.Add(Window("help", "Help", _actions.Help));
             Menu.Items.Add(Line());      // it works at once, so not right beside Settings
@@ -368,7 +379,11 @@ namespace Wv2Overlay.Ui
                 items.Add(Line());
                 items.Add(Command("createOverlay", "+ Create overlay", () => _actions.CreateOverlay?.Invoke()));
             }
-            foreach (var (item, i) in named.ToList().Select((item, i) => (item, i))) item.IsChecked = i == state.ActiveCustom;
+            foreach (var (item, i) in named.ToList().Select((item, i) => (item, i)))
+            {
+                item.IsChecked = i == state.ActiveCustom;
+                item.Value = state.OffList is { } off && i < off.Count && off[i] ? "Off" : "";
+            }
             layouts.Value = state.ActiveCustom >= 0 && state.ActiveCustom < state.CustomNames.Count ? state.CustomNames[state.ActiveCustom] : "";
         }
     }

@@ -29,12 +29,23 @@ namespace Wv2Overlay.Games
         /// <summary>Some overlay was tied at the last step.</summary>
         public bool Tied => _tied;
 
-        public GameStep? Step(IReadOnlyList<NamedCustomLayout> layouts, GameMode mode, IReadOnlySet<string> open, string? front)
+        /// <summary>
+        /// The overlay each game opens: the one set as its default, or the first tied to it. With that one turned off
+        /// the game opens none; another does not take over until it is made the default.
+        /// </summary>
+        public static Dictionary<string, int> Openers(IReadOnlyList<NamedCustomLayout> layouts)
         {
             var games = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < layouts.Count; i++)
                 foreach (var game in layouts[i].Tied)
                     if (game.Opens || !games.ContainsKey(game.Key)) games[game.Key] = i;
+            foreach (var key in games.Keys.Where(k => layouts[games[k]].Off).ToList()) games.Remove(key);
+            return games;
+        }
+
+        public GameStep? Step(IReadOnlyList<NamedCustomLayout> layouts, GameMode mode, IReadOnlySet<string> open, string? front)
+        {
+            var games = Openers(layouts);
             if (games.Count == 0)
             {
                 if (!_tied) return null;
@@ -58,7 +69,7 @@ namespace Wv2Overlay.Games
                 : games.Keys.FirstOrDefault(_open.ContainsKey);
             int everyday = -1;
             for (int i = 0; i < layouts.Count; i++)
-                if (layouts[i].Everyday) { everyday = i; break; }
+                if (layouts[i].Everyday && !layouts[i].Off) { everyday = i; break; }
             var want = chosen != null ? (games[chosen], false)
                 : mode == GameMode.Change ? (everyday < 0 ? null : everyday, false)
                 : ((int?)null, true);

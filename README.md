@@ -35,7 +35,8 @@ Windows or your antivirus may warn about an unknown publisher. This is because t
 |---|---|
 | Lock or unlock | Press **Ctrl+Alt+L** |
 | Show or hide | Press **Ctrl+Alt+O**, or click the tray icon |
-| Open Settings | Double-click the tray icon |
+| Hide or show one overlay | Press **Ctrl+Alt+1** to **4** |
+| Open Settings | Press **Ctrl+Alt+S**, or double-click the tray icon |
 | Next overlay | Press **Ctrl+Alt+N** |
 | Choose what it shows | Click the wrench beside it, then **Readings** |
 | Switch to another overlay | Right-click it, then **Your overlays** |

@@ -107,6 +107,8 @@
                                                 AutomationProperties.Name="Set as desktop overlay" ToolTipService.ShowOnDisabled="True" ToolTip="Set as desktop overlay: the overlay you see when no game is on"/>
                                         <Button x:Name="StartsButton" x:FieldModifier="public" Click="OnUseInGame" Margin="6,2,0,2" Padding="8,4" Visibility="Collapsed"
                                                 AutomationProperties.Name="Set as default game overlay" ToolTip="Set as default game overlay: the game opens this overlay. You can switch to the others while you play"/>
+                                        <Button x:Name="TurnOffButton" x:FieldModifier="public" Click="OnTurnOff" Margin="6,2,0,2" Padding="8,4" ToolTipService.ShowOnDisabled="True"
+                                                AutomationProperties.Name="Turn off" ToolTip="Turn off"/>
                                         <Button x:Name="RenameButton" x:FieldModifier="public" Margin="6,2,0,2" Padding="8,4" Click="OnRename" AutomationProperties.Name="Rename" ToolTip="Rename"/>
                                         <Button x:Name="DuplicateButton" x:FieldModifier="public" Click="OnDuplicate" Margin="6,2,0,2" Padding="8,4" AutomationProperties.Name="Duplicate" ToolTip="Duplicate"/>
                                         <Button x:Name="DeleteButton" x:FieldModifier="public" Click="OnDelete" Margin="6,2,0,2" Padding="8,4" AutomationProperties.Name="Delete" ToolTip="Delete"/>

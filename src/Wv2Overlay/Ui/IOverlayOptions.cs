@@ -51,6 +51,12 @@ namespace Wv2Overlay.Ui
         bool SetNextHotkey(string next);
         /// <summary>Puts both hotkeys in force, or neither: false for one that another program already uses, or that is the same as the other.</summary>
         (bool VisibleOk, bool LockOk) SetHotkeys(string visible, string lockKey);
+        /// <summary>The keys for overlay 1; 2 to 4 follow with the same Ctrl, Alt, Shift or Win.</summary>
+        string PieceHotkey { get; }
+        /// <summary>False, and the old keys stay, when another program already uses one of the four.</summary>
+        bool SetPieceHotkey(string first);
+        string SettingsHotkey { get; }
+        bool SetSettingsHotkey(string keys);
         /// <summary>While new keys are being pressed the hotkeys do nothing.</summary>
         bool HotkeysPaused { set; }
         void ResetPosition();

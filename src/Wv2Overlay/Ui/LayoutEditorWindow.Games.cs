@@ -33,7 +33,11 @@ namespace Wv2Overlay.Ui
             var game = Chip("WarningBack", "Warning");
             game.HorizontalAlignment = HorizontalAlignment.Left;
             game.Margin = new Thickness(0, 2, 0, 0);
-            var words = new StackPanel { Tag = "words", Children = { first, game }, VerticalAlignment = VerticalAlignment.Center };
+            var off = Chip("Hover", "Secondary");
+            ((TextBlock)off.Child).Text = "Off";
+            off.HorizontalAlignment = HorizontalAlignment.Left;
+            off.Margin = new Thickness(0, 2, 0, 0);
+            var words = new StackPanel { Tag = "words", Children = { first, game, off }, VerticalAlignment = VerticalAlignment.Center };
             var row = new ListBoxItem();
             row.Content = new Grid { Background = System.Windows.Media.Brushes.Transparent, Children = { words } };
             Draggable(row);
@@ -78,13 +82,23 @@ namespace Wv2Overlay.Ui
                 Show(label, words);
                 // the tile names one game; pointing at it names them all
                 row.ToolTip = library[i].Tied.Count == 0 ? TileHint : "Games on this overlay:\n" + string.Join("\n", library[i].Tied.Select(Named)) + "\n\n" + TileHint;
-                Paint(label, opens);
+                Paint(label, opens && !library[i].Off);
+                ((UIElement)WordsOf(row).Children[0]).Opacity = label.Opacity = library[i].Off ? 0.45 : 1;
+                WordsOf(row).Children[2].Visibility = library[i].Off ? Visibility.Visible : Visibility.Collapsed;
                 ((DockPanel)WordsOf(row).Children[0]).Children[0].Visibility = everyday ? Visibility.Visible : Visibility.Collapsed;
-                AutomationProperties.SetName(row, library[i].Name + string.Concat(library[i].Tied.Select(g => ", " + Named(g))) + (starred ? ", starts with the game" : "") + (everyday ? ", Desktop overlay" : ""));
+                AutomationProperties.SetName(row, library[i].Name + (library[i].Off ? ", Off" : "") + string.Concat(library[i].Tied.Select(g => ", " + Named(g))) + (starred ? ", starts with the game" : "") + (everyday ? ", Desktop overlay" : ""));
             }
             // With a "Show only" choice there is no everyday overlay: the button stays, greyed, and the choice below says why.
             EverydayButton.Visibility = _vm.AnyGame && !(everydayCounts && library[_vm.ActiveIndex].Everyday) ? Visibility.Visible : Visibility.Collapsed;
             EverydayButton.IsEnabled = everydayCounts;
+            (DeployButton.Content, DeployButton.ToolTip) = _vm.ActiveOff      // an overlay that is off stays off, so nothing of it is shown
+                ? ("Save and close", "Save, and close Settings") : ("Save and show", "Save, and put it on your screen");
+            TurnOffButton.Visibility = library.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+            TurnOffButton.IsEnabled = _vm.ActiveOff || _vm.CanTurnOff;
+            TurnOffButton.ToolTip = _vm.ActiveOff ? "Turn on" : TurnOffButton.IsEnabled ? "Turn off" : "Turn off: one overlay is always on";
+            AutomationProperties.SetName(TurnOffButton, _vm.ActiveOff ? "Turn on" : "Turn off");
+            foreach (var ink in new[] { BorderBrushProperty, ForegroundProperty })      // green while the overlay is on, like a power light
+                if (_vm.ActiveOff) TurnOffButton.ClearValue(ink); else TurnOffButton.SetResourceReference(ink, "Good");
             StartsButton.Visibility = _vm.CanUseInGame ? Visibility.Visible : Visibility.Collapsed;
 
             static void Show(Border chip, string? words)
@@ -306,5 +320,7 @@ namespace Wv2Overlay.Ui
         private void OnEveryday(object sender, RoutedEventArgs e) => _vm.MakeEveryday();
 
         private void OnUseInGame(object sender, RoutedEventArgs e) => _vm.UseInGame();
+
+        private void OnTurnOff(object sender, RoutedEventArgs e) => _vm.SetOff(!_vm.ActiveOff);
     }
 }

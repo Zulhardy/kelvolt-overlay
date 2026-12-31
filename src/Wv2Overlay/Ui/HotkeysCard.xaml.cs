@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -31,6 +32,8 @@ namespace Wv2Overlay.Ui
             Show(ShowKeys, ShowOff, "Show or hide", _options!.VisibleHotkey);
             Show(LockKeys, LockOff, "Lock or unlock", _options.LockHotkey);
             Show(NextKeys, NextOff, "Next overlay", _options.NextHotkey);
+            Show(PieceKeys, PieceOff, "Show or hide one overlay", PieceHotkeys.Range(_options.PieceHotkey));
+            Show(SettingsKeys, SettingsOff, "Open or minimize Settings", _options.SettingsHotkey);
             NextThrough.SelectedIndex = _options.NextCyclesAll ? 1 : 0;
             NoteThrough();
         }
@@ -38,7 +41,7 @@ namespace Wv2Overlay.Ui
         private void Show(Button keys, Button off, string name, string? hotkey)
         {
             bool on = !string.IsNullOrEmpty(hotkey);
-            keys.Content = keys == _waiting ? _pressed?.ToString() ?? "Press keys\u2026" : on ? hotkey : "Off";
+            keys.Content = keys == _waiting ? (_pressed is { } held ? keys == PieceKeys ? PieceHotkeys.Range(held.ToString()) : held.ToString() : "Press keys\u2026") : on ? hotkey : "Off";
             if (keys == _waiting) keys.SetResourceReference(BorderBrushProperty, "Accent"); else keys.ClearValue(BorderBrushProperty);
             AutomationProperties.SetName(keys, $"{name}: {keys.Content}");
             off.IsEnabled = on;
@@ -95,8 +98,10 @@ namespace Wv2Overlay.Ui
             if (_waiting == null) return;
             if (key == Key.Escape && modifiers == ModifierKeys.None) { Stop(); return; }
             if (!HotkeyGesture.TryFromKey(modifiers, key, out var gesture)) return;   // a modifier on its own: wait for the real key
-            _pressed = gesture.IsValid ? gesture : null;
-            Say(gesture.IsValid ? "" : "Include Ctrl, Alt or Win in your shortcut.", problem: true);
+            string wrong = !gesture.IsValid ? "Include Ctrl, Alt or Win in your shortcut."
+                : _waiting == PieceKeys && key is not (>= Key.D1 and <= Key.D4) ? "Press the keys with a number from 1 to 4." : "";
+            _pressed = wrong.Length == 0 ? _waiting == PieceKeys ? gesture with { Key = Key.D1 } : gesture : null;
+            Say(wrong, problem: true);
             Sync();
         }
 
@@ -106,12 +111,27 @@ namespace Wv2Overlay.Ui
             if (_pressed is not { } keys) return;
             var changed = _waiting;
             Stop();
-            var user = new[] { (ShowKeys, "Show or hide", _options!.VisibleHotkey), (LockKeys, "Lock or unlock", _options.LockHotkey), (NextKeys, "Next overlay", _options.NextHotkey) }
-                .Where(o => o.Item1 != changed && HotkeyGesture.TryParse(o.Item3, out var taken) && taken == keys).Select(o => o.Item2).FirstOrDefault();
-            if (user != null) Say($"{keys} is already assigned to {user}.", problem: true);
-            else if (changed == NextKeys) ApplyNext(keys.ToString());
+            var wanted = Taken(changed!, keys.ToString()).ToList();
+            var rows = new[] { (ShowKeys, "Show or hide", _options!.VisibleHotkey), (LockKeys, "Lock or unlock", _options.LockHotkey), (NextKeys, "Next overlay", _options.NextHotkey),
+                (PieceKeys, "Show or hide one overlay", _options.PieceHotkey), (SettingsKeys, "Open or minimize Settings", _options.SettingsHotkey) };
+            foreach (var (button, name, value) in rows)
+                if (button != changed && Taken(button, value).Intersect(wanted).FirstOrDefault() is { } both) { Say($"{both} is already assigned to {name}.", problem: true); return; }
+            if (changed == NextKeys) ApplyNext(keys.ToString());
+            else if (changed == PieceKeys) ApplyOne(_options.SetPieceHotkey, keys.ToString(), PieceHotkeys.Range(keys.ToString()));
+            else if (changed == SettingsKeys) ApplyOne(_options.SetSettingsHotkey, keys.ToString(), keys.ToString());
             else if (changed == ShowKeys) Apply(keys.ToString(), _options.LockHotkey);
             else Apply(_options.VisibleHotkey, keys.ToString());
+        }
+
+        /// <summary>The keys a row holds: four for the overlays' numbers, one for the others, none when it is off.</summary>
+        private IEnumerable<string> Taken(Button row, string value) =>
+            row == PieceKeys ? Enumerable.Range(0, LayoutPieces.Max).Select(p => PieceHotkeys.Of(value, p)).Where(k => k.Length > 0)
+            : HotkeyGesture.TryParse(value, out var one) ? new[] { one.ToString() } : Enumerable.Empty<string>();
+
+        private void ApplyOne(Func<string, bool> set, string keys, string shown)
+        {
+            Say(set(keys) ? "" : $"{shown} is already in use by another application.", problem: true);
+            Sync();
         }
 
         private void OnThrough(object sender, SelectionChangedEventArgs e)
@@ -145,6 +165,8 @@ namespace Wv2Overlay.Ui
         {
             Stop();
             if (sender == NextOff) ApplyNext("");
+            else if (sender == PieceOff) ApplyOne(_options!.SetPieceHotkey, "", "");
+            else if (sender == SettingsOff) ApplyOne(_options!.SetSettingsHotkey, "", "");
             else if (sender == ShowOff) Apply("", _options!.LockHotkey); else Apply(_options!.VisibleHotkey, "");
         }
 
@@ -154,6 +176,10 @@ namespace Wv2Overlay.Ui
             Apply(OverlaySettings.DefaultVisibleHotkey, OverlaySettings.DefaultLockHotkey);
             string problem = Message.Visibility == Visibility.Visible ? Message.Text : "";
             ApplyNext(OverlaySettings.DefaultNextHotkey);
+            if (problem.Length == 0) problem = Message.Visibility == Visibility.Visible ? Message.Text : "";
+            ApplyOne(_options!.SetSettingsHotkey, OverlaySettings.DefaultSettingsHotkey, OverlaySettings.DefaultSettingsHotkey);
+            if (problem.Length == 0) problem = Message.Visibility == Visibility.Visible ? Message.Text : "";
+            ApplyOne(_options.SetPieceHotkey, OverlaySettings.DefaultPieceHotkey, PieceHotkeys.Range(OverlaySettings.DefaultPieceHotkey));
             NextThrough.SelectedIndex = 0;
             if (problem.Length > 0) Say(problem, problem: true);
         }

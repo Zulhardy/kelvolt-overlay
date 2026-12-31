@@ -37,6 +37,7 @@ namespace Wv2Overlay.Ui
         public static Geometry Fist { get; } = Make("M7 11V8.5a1.6 1.6 0 0 1 3.2 0V8a1.6 1.6 0 0 1 3.2 0v0.5a1.6 1.6 0 0 1 3.2 0v1a1.6 1.6 0 0 1 3.2 0V15a6 6 0 0 1 -6 6h-2a6 6 0 0 1 -5.2 -3L4.5 14a1.6 1.6 0 0 1 2.5 -2Z");
         public static Geometry Home { get; } = Make("M3 12h2l7 -8l7 8h2 M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7 M9.5 21v-6h5v6");
         public static Geometry Play { get; } = Make("M7 5v14l12 -7z");
+        public static Geometry Power { get; } = Make("M7 6a7.75 7.75 0 1 0 10 0M12 4v8");
         public static Geometry Pencil { get; } = Make("M4 20h4L19 9l-4-4L4 16ZM13.5 6.5l4 4");
         public static Geometry Copy { get; } = Make("M9 9h11v11H9ZM5 15H4V4h11v1");
         public static Geometry Reset { get; } = Make("M3.06 13a9 9 0 1 0 0.49 -4.087 M3 4v5h5");
