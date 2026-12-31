@@ -1,5 +1,16 @@
 # Bug fixes
 
+## 2026-12-31
+
+Fixed in version 2.2.0.
+
+### Changed shortcuts came back after a restart
+
+- Problem: a changed or turned-off shortcut for one overlay or for Settings came back to its default after a restart (in 2.1.0 too).
+- Root cause: neither was written to the settings file.
+- Fix: all shortcuts are written (`OverlayController`, `Snapshot`).
+- Tests (local only): `MoreHotkeyTests.A_shortcut_that_was_turned_off_stays_off_after_a_restart`.
+
 ## 2026-12-30
 
 Fixed in version 2.0.3.
