@@ -2,6 +2,16 @@
 
 ## 2026-12-31
 
+Version 2.2.0. Your settings and overlays carry over.
+
+### Added
+
+- Shortcuts for background opacity (**Ctrl+Alt+PageUp** and **PageDown**), tile opacity (the same with **Shift**), the alarm sound (**Ctrl+Alt+Shift+M**), on-screen alerts (**Ctrl+Alt+W**) and Tiles, Bar or Text line (**Ctrl+Alt+T**). With the menu of an overlay or tile open, the opacity and Tiles, Bar or Text line shortcuts change that overlay only.
+
+### Changed
+
+- Under **Controls**, the shortcuts are grouped under headings, and each has an on/off switch instead of the X button.
+
 Version 2.1.0. Your settings and overlays carry over.
 
 ### Added
