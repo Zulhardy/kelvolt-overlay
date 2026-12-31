@@ -14,6 +14,8 @@ namespace Wv2Overlay.Device
     {
         public const byte CmdReadVendorData = 0x01;
         public const byte CmdReadSensorValues = 0x04;
+        public const byte CmdReadFanSpeed = 0x12;      // reply: the speed in RPM, two bytes, low first
+        private const int FanSpeedTries = 3, MaxFanRpm = 20_000;
         public const string DeviceName = "WireView Pro II";
         public const byte VendorId = 0xEF;
 
@@ -23,7 +25,9 @@ namespace Wv2Overlay.Device
         private readonly object _gate = new object();
         private LinkState? _published;
         private bool _vendorVerified;
-        private byte _product;
+        private byte _product, _firmware;
+        private int _fanMissed;          // fan speed reads in a row that were not answered
+        private double _fanRpm = double.NaN;
         private int _size, _orSize;      // of the reply with the readings
         private int _missed;
         private Thread? _thread;
@@ -84,6 +88,9 @@ namespace Wv2Overlay.Device
                     }
                     _vendorVerified = true;
                     _product = vendor[1];
+                    _firmware = vendor[2];
+                    _fanMissed = 0;
+                    _fanRpm = double.NaN;
                     (_size, _orSize) = WireViewModels.IsII(_product) ? (SensorParser.FrameSizeII, SensorParser.FrameSizeIIShort) : (SensorParser.FrameSize, SensorParser.FrameSize);
                 }
 
@@ -98,10 +105,24 @@ namespace Wv2Overlay.Device
 
                 _missed = 0;
                 _size = _orSize = bytes.Length;      // it keeps to one size, and waiting for a longer one takes time
-                frame = frame with { Model = WireViewModels.NameOf(_product)! };
+                frame = frame with { Model = WireViewModels.NameOf(_product)!, FanRpm = ReadFanSpeed() };
                 LastFrame = frame;
                 Publish(LinkState.Connected, frame);
             }
+        }
+
+        /// <summary>A WireView that does not answer is not asked again until it is reconnected. A port in use by another program is no answer either way.</summary>
+        private double ReadFanSpeed()
+        {
+            if (!WireViewModels.TellsFanSpeed(_product, _firmware) || _fanMissed >= FanSpeedTries) return double.NaN;
+            var result = _transport.Transact(CmdReadFanSpeed, 2, out var reply);
+            if (result == TransportResult.Ok && reply.Length == 2 && (reply[0] | reply[1] << 8) is var rpm && rpm < MaxFanRpm)
+            {
+                _fanMissed = 0;
+                return _fanRpm = rpm;
+            }
+            if (result != TransportResult.Busy && ++_fanMissed >= FanSpeedTries) _fanRpm = double.NaN;
+            return _fanRpm;
         }
 
         private void FailedCycle()

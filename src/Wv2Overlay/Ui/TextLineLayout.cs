@@ -56,6 +56,7 @@ namespace Wv2Overlay.Ui
             TextItem Item(string label)
             {
                 var values = readings.Select(r => (Split(tile.Id, r.Value), r.Ink)).ToList();
+                if (tile.Id == "wvFan" && values.Any(v => v.Item1.Unit == "RPM")) (usual, widest, unit) = ("8888", "8888", "RPM");
                 return new TextItem(tile.Id, label, values.Select(v => (v.Item1.Value, v.Ink)).ToList(), values.Select(v => v.Item1.Unit).FirstOrDefault(u => u.Length > 0) ?? "", usual, widest, unit);
             }
             bool grouped = (shape ?? vm.Custom.Shape) != LayoutShape.Row;

@@ -558,6 +558,7 @@ namespace Wv2Overlay.Ui
             if (ComponentCatalog.Find(id) == null) return;
             var clean = BoxStyles.Clean(id, style, GpuRamGB);
             if (clean == DefaultStyle(id)) _styleOverrides.Remove(id); else _styleOverrides[id] = clean;
+            if (id == "wvFan") RenderBoard("0." + new string('0', _decimals));      // its unit is part of its style
             Restyle();
             StylesChanged?.Invoke();
             Repaint();
@@ -1231,11 +1232,17 @@ namespace Wv2Overlay.Ui
             t.ValueText = double.IsNaN(mhz) ? Dash : mhz.ToString("0", CultureInfo.InvariantCulture);
         }
 
+        /// <summary>The connected WireView measures the speed of its fan, so there is a choice between that and the percentage.</summary>
+        public bool FanSpeedKnown => _frame != null && !double.IsNaN(_frame.FanRpm);
+        public event Action? FanSpeedKnownChanged;
+
         public void Apply(LinkState state, SensorFrame? frame)
         {
             bool was = WireViewConnected;
             _state = state;
+            bool speedWas = FanSpeedKnown;
             _frame = state == LinkState.Connected ? frame : null;
+            if (FanSpeedKnown != speedWas) FanSpeedKnownChanged?.Invoke();
             Render();
             RecordBoard(_frame);
             if (_frame == null || PinsFrom == PinsFrom.WireView) RecordPins(PinFrame);
@@ -1304,6 +1311,8 @@ namespace Wv2Overlay.Ui
             for (int i = 0; i < Temps.Count; i++)
                 Show(Temps[i], _frame?.TemperaturesC is { } temps && i < temps.Length ? temps[i] : double.NaN, MaxTempC, format, "°C");
             Show(WireViewFan, _frame?.FanPct ?? double.NaN, 100, "0", "%");
+            // A measured speed is what the number says; the meter, the graph and the limits stay on the percentage, which every WireView with a fan has.
+            if (_frame?.FanRpm is { } rpm && !double.IsNaN(rpm) && !StyleOf("wvFan").Percent) WireViewFan.ValueText = Num(rpm, "0", "RPM");
             for (int i = 0; i < Faults.Count; i++)
                 Faults[i].Show(_frame == null ? null : (_frame.FaultStatus & (1 << i)) != 0, _frame != null && (_frame.FaultLog & (1 << i)) != 0);
             SumUpChecks();

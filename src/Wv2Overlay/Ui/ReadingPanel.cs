@@ -27,6 +27,12 @@ namespace Wv2Overlay.Ui
         private readonly IOverlayOptions? _options;
         private readonly BoxStyleEditor _style;
         private readonly List<Button> _sizes = new List<Button>();
+        private readonly List<Button> _unitButtons = new List<Button>();
+        private readonly Border? _units;
+
+        /// <summary>Speed or percent, on the WireView's fan only; greyed out unless its speed is measured.</summary>
+        public FrameworkElement? UnitLine { get; private set; }
+        public IReadOnlyList<Button> UnitButtons => _unitButtons;
         private readonly Border _sizeLine, _designLine, _swapLine, _fadeLine;
         private readonly SettingNote _fadeNote;
         private readonly Rectangle _colour = new Rectangle { Width = 14, Height = 14, RadiusX = 4, RadiusY = 4, Margin = new Thickness(0, 2, 9, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -50,8 +56,21 @@ namespace Wv2Overlay.Ui
 
             var look = Section("Look");
             _headings.Add(look);
-            _all.Children.Add(look);
-            ((TextBlock)_all.Children[0]).Margin = new Thickness(2, 0, 0, 4);
+            look.Margin = new Thickness(2, 0, 0, 4);
+            if (id != "wvFan") _all.Children.Add(look);
+            else
+            {
+                // On the heading's own line: a line of its own would make this menu too tall for a small laptop.
+                _units = Choice(new (string, Action)[] { ("RPM", () => _style.SetPercent(false)), ("%", () => _style.SetPercent(true)) }, _unitButtons);
+                foreach (var button in _unitButtons) { button.FontSize = 11; button.Padding = new Thickness(9, 0, 9, 1); button.MinHeight = 0; }
+                ToolTipService.SetShowOnDisabled(_units, true);
+                var words = new TextBlock { Text = "Fan speed in", FontSize = 12, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Secondary");
+                var unit = UnitLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, -5, 0, -1), Children = { words, _units } };
+                DockPanel.SetDock(unit, Dock.Right);
+                _all.Children.Add(new DockPanel { Children = { unit, look } });
+                _overlay.FanSpeedKnownChanged += Refresh;
+                Closed += (_, __) => _overlay.FanSpeedKnownChanged -= Refresh;
+            }
             _all.Children.Add(_sizeLine = Line("Size", Choice(Sizes.Select(s => (s.Name, (Action)(() => _layout.SetSpan(id, s.Span)))), _sizes), icon: IconArt.Size));
 
             Button Step(string arrow, string name, int step)
@@ -239,6 +258,14 @@ namespace Wv2Overlay.Ui
             if (AlarmHeading != null) AlarmHeading.Text = $"{_layout.TitleOf(Id)} Alarm";
             _sizeLine.Visibility = TileLine.Visibility = _fadeLine.Visibility = ThroughTitle.Visibility = Seen(tiles);
             ShowOverlays();
+            if (_units != null)
+            {
+                bool known = _overlay.FanSpeedKnown;
+                _units.IsEnabled = known;
+                _units.ToolTip = known ? null : "Only the WireView Pro II Noctua Edition measures its fan speed";
+                Mark(_unitButtons[0], known && !_style.Style.Percent);
+                Mark(_unitButtons[1], !known || _style.Style.Percent);
+            }
             UseForAllButton.IsEnabled = _layout.CanShareOpacity(Id);
             _designLine.Visibility = _swapLine.Visibility = Seen(tiles && tile!.HasChoice);
             if (tile != null) SwapButton.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(tile.CanSwap)) { Source = tile });      // known once the tile is drawn

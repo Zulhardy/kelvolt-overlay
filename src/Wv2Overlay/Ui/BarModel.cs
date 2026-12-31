@@ -78,6 +78,7 @@ namespace Wv2Overlay.Ui
             int space = reading.Value.LastIndexOf(' ');
             string value = space < 0 ? reading.Value : reading.Value[..space], unit = space < 0 ? "" : reading.Value[(space + 1)..];
             string symbol = slot.Unit;
+            if (slot.Id == "wvFan" && unit == "RPM") (widest, symbol) = ("8888", unit);      // a measured speed takes four figures
             if (value == "\u2014" && unit.Length == 0) unit = symbol;       // a lone dash would not say what is missing
             if (slot.Unit == "FPS") unit = symbol = "";       // the group is already named FPS
             string tool = TextReadings.Tool(slot.Id, item.Tile);
