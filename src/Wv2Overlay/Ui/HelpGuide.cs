@@ -42,7 +42,7 @@ namespace Wv2Overlay.Ui
             .Replace("{delay}", Delay == 0 ? "as soon as a reading passes its Warning value" : $"once a reading has been past its Warning value for {Seconds(Delay)}");
     }
 
-    /// <summary>The text of the Help page. **Double stars** mark what is written on screen; {show}, {lock} and {next} become the hotkeys, and {close}, {delay}, {stay} and
+    /// <summary>The text of the Help page. **Double stars** mark what is written on screen; {show}, {lock}, {next}, {pieces} and {settings} become the hotkeys, and {close}, {delay}, {stay} and
     /// {peek} the times set in Settings (<see cref="HelpTimes"/>).</summary>
     public static class HelpGuide
     {
@@ -108,8 +108,10 @@ namespace Wv2Overlay.Ui
                     "Press {show} to show or hide the overlay.",
                     "Press {lock} to lock or unlock it.",
                     "Press {next} to switch to the next overlay. Its name and place, such as “2 of 2”, show beside it for a moment.",
+                    "Press {pieces} to hide or show one overlay, by its number.",
+                    "Press {settings} to open Settings. Press it again to minimize the window.",
                     "To use other keys, open the **Controls** menu, click a hotkey, and enter your preferred combination.",
-                }, Page: SettingsPage.Controls, Scene: HelpScene.Keys, Words: "hotkey shortcut keys next switch overlay", Points: new HelpPoint[]
+                }, Page: SettingsPage.Controls, Scene: HelpScene.Keys, Words: "hotkey shortcut keys next switch overlay settings minimize hide one number", Points: new HelpPoint[]
                 {
                     new("Do the shortcut keys work in a game?",
                         "Yes. You can change them in **Controls**.", "Hotkeys", SettingsPage.Controls),
@@ -265,7 +267,7 @@ namespace Wv2Overlay.Ui
                     new("Stop asking before it removes",
                         "Tick **Do not ask again**. **Tips and questions** in **Controls** brings the question back.", "Tips and questions", SettingsPage.Controls),
                     new("Is there another way to do this?",
-                        "**Hide** and **Remove** are at the top of the overlay's menu, and the bin {i:bin} beside the overlay removes it. The eye {i:eye} in the title bar, or {show}, hides everything."),
+                        "{pieces} hides or shows one. **Hide** and **Remove** are at the top of the overlay's menu, and the bin {i:bin} beside the overlay removes it. The eye {i:eye} in the title bar, or {show}, hides everything."),
                     new("I can't hide the last overlay",
                         "Press {show}, or choose **Hide all overlays**."),
                     new("Can a hidden overlay still warn me?",
@@ -320,6 +322,8 @@ namespace Wv2Overlay.Ui
                         "That game's only, unless you chose **All my overlays** for the key. It shows the name beside the overlay for a moment.", "The shortcut cycles through", SettingsPage.Controls),
                     new("Can I select one without the keys?",
                         "The tray icon {i:app} has **Your overlays** too."),
+                    new("Can I stop a game using one of them?",
+                        "Yes. Click it in **Overlays**, then **Turn off**, the power button. Its tiles and games stay. No game opens it until you turn it on again, and no other overlay takes its place."),
                     new("Will the game switch back?",
                         "An overlay you select by hand stays until a game starts or closes."),
                 }),

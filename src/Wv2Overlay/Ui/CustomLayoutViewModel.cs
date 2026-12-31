@@ -409,6 +409,7 @@ namespace Wv2Overlay.Ui
             ComponentCatalog.MarkStarters(_saved);
             if (!AnyGame) Mark(-1);
             else if (everyday) Mark(_active);
+            if (_saved.All(l => l.Off)) _saved[_active] = _saved[_active] with { Off = false };
             Load(_saved[_active].Layout);
             if (_baseline != null) Rebase();      // deleting is confirmed by the user and takes effect at once
             LibraryTouched();

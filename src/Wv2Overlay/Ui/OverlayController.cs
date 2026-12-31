@@ -40,9 +40,9 @@ namespace Wv2Overlay.Ui
         private LockWhenDone _lockWhenDone;
         private bool _teachMove, _askRemove, _askReset;
         private readonly HotkeyManager _hotkeys = new HotkeyManager();
-        private string _visibleHotkey, _lockHotkey, _nextHotkey;
+        private string _visibleHotkey, _lockHotkey, _nextHotkey, _pieceHotkey, _settingsHotkey;
         private bool _nextCyclesAll;
-        private const int VisibleHotkeyId = 1, LockHotkeyId = 2, NextHotkeyId = 3;
+        private const int VisibleHotkeyId = 1, LockHotkeyId = 2, NextHotkeyId = 3, SettingsHotkeyId = 4, PieceHotkeyId = 5;      // and the three after it
 
         /// <summary>The overlay's window where and as large as it was saved.</summary>
         public static MainWindow CreateWindow(OverlayViewModel vm, FpsMonitor fps, OverlaySettings settings)
@@ -92,6 +92,8 @@ namespace Wv2Overlay.Ui
             _visibleHotkey = initial.EffectiveVisibleHotkey;
             _lockHotkey = initial.EffectiveLockHotkey;
             _nextHotkey = initial.EffectiveNextHotkey;
+            _pieceHotkey = initial.EffectivePieceHotkey;
+            _settingsHotkey = initial.EffectiveSettingsHotkey;
             _fade = new WindowFade(_window);
             _strip = new AlertStripWindow(_vm);
             _stripFade = new WindowFade(_strip);
@@ -116,7 +118,7 @@ namespace Wv2Overlay.Ui
                 ArrangeTiles: ArrangeTiles,
                 CreateOverlay: () => { OpenEditor(); if (_question == null) _editor?.ShowPicker(true); },
                 CanMoveOut: id => _vm.Custom.CanSplit && _vm.Custom.Tiles.FirstOrDefault(t => t.Id == id) is { } tile && _vm.Custom.TilesOf(tile.Piece).Count > 1,
-                MoveOut: MoveOut));
+                MoveOut: MoveOut, ToggleOff: ToggleOff));
 
             _menus = new SideMenus(_vm, this) { ResetOverlay = ResetOverlay, RemoveOverlay = RemoveOverlay, AddOverlay = AddOverlay, OpenSettings = OpenEditor, KeepPlace = _window.KeepPlace, SetUpFps = SetUpFps,
                 RemoveReading = id => { _window.Pieces.RemoveReading(id, _window.Pointer()); SaveNow(); } };
@@ -217,7 +219,14 @@ namespace Wv2Overlay.Ui
                 Control.MouseButtons != MouseButtons.None, PointerShowing());
             _hoverTimer.Start();
 
-            _hotkeys.Pressed += id => { if (id == VisibleHotkeyId) ToggleVisible(); else if (id == LockHotkeyId) SetLocked(!_locked); else if (id == NextHotkeyId) NextOverlay(); };
+            _hotkeys.Pressed += id =>
+            {
+                if (id == VisibleHotkeyId) ToggleVisible();
+                else if (id == LockHotkeyId) SetLocked(!_locked);
+                else if (id == NextHotkeyId) NextOverlay();
+                else if (id == SettingsHotkeyId) ToggleSettings();
+                else TogglePiece(id - PieceHotkeyId);
+            };
             RegisterHotkeys(_visibleHotkey, _lockHotkey);   // a combination another program already owns is simply left inactive
         }
 
@@ -232,10 +241,25 @@ namespace Wv2Overlay.Ui
 
         private (bool VisibleOk, bool LockOk) RegisterHotkeys(string visible, string lockKey)
         {
+            UnregisterHotkeys();      // none of them stands in another's way; of two on the same keys the first here gets them
             bool v = RegisterOne(VisibleHotkeyId, visible, null);
             bool l = RegisterOne(LockHotkeyId, lockKey, visible);
             RegisterNext();
+            RegisterOne(SettingsHotkeyId, _settingsHotkey, null);
+            RegisterPieces();
             return (v, l);
+        }
+
+        private bool RegisterPieces()
+        {
+            bool all = true;
+            for (int p = 0; p < LayoutPieces.Max; p++) all &= RegisterOne(PieceHotkeyId + p, PieceHotkeys.Of(_pieceHotkey, p), null);
+            return all;
+        }
+
+        private void UnregisterHotkeys()
+        {
+            for (int id = VisibleHotkeyId; id < PieceHotkeyId + LayoutPieces.Max; id++) _hotkeys.Unregister(id);
         }
 
         private bool RegisterNext()
@@ -289,6 +313,7 @@ namespace Wv2Overlay.Ui
             if (WaitsForAnswer()) { _editor!.WhenAnswered(Quit); return; }
             _quitting = true;   // a welcome that is not over comes again at the next start
             if (_firstRunPending && _editor != null) _editor.Quitting = true;      // nothing to ask: it all starts again
+            if (_editor is { IsVisible: false, Quitting: false } put && _vm.Custom.HasUnsavedChanges) put.BringUp();      // the question needs its window
             _editor?.Close();   // asks about unsaved changes first; the windows it shows again must still be there
             if (_editor != null) { _quitting = false; return; }      // Cancel
             _menus.Close();
@@ -598,6 +623,14 @@ namespace Wv2Overlay.Ui
 
         private void OpenEditor() => OpenSettings(SettingsPage.Overlays);
 
+        /// <summary>The Settings hotkey: opens the window or brings it forward, and minimizes it when it is already in front.</summary>
+        public void ToggleSettings(bool? inFront = null)
+        {
+            if (_editor == null) { OpenEditor(); _editor?.Activate(); }
+            else if (_editor.WindowState != System.Windows.WindowState.Minimized && (inFront ?? _editor.IsActive) && !_editor.Asking) _editor.PutAway();
+            else _editor.BringUp();
+        }
+
         /// <summary>
         /// Opens the settings window on a page. A menu beside the overlay stays open; on the Overlays page it moves into the window, which has a place for it.
         /// Help and About leave the overlay as it is, the others keep it in sight. A window that is already open keeps its page when asked for Layout,
@@ -672,6 +705,10 @@ namespace Wv2Overlay.Ui
                 if (_menus.Current == null) LetGo();
                 if (deploy || Undeployed) Deploy();      // closing and saving deploys a new overlay too; discarded, there is none left
                 else if (_firstRunPending && !_quitting && !_ended) Skip();
+                if (!_ended)
+                {
+                    LeaveOff();
+                }
                 if (!_quitting && !_ended) GamesAfterEditor(deploy || games != GameChoices());
             };
             PlaceEditor();
@@ -1314,14 +1351,35 @@ namespace Wv2Overlay.Ui
         }
         (bool VisibleOk, bool LockOk) IOverlayOptions.SetHotkeys(string visible, string lockKey) => TryApplyHotkeys(visible, lockKey);
 
+        string IOverlayOptions.PieceHotkey => _pieceHotkey;
+        string IOverlayOptions.SettingsHotkey => _settingsHotkey;
+
+        bool IOverlayOptions.SetPieceHotkey(string first)
+        {
+            var old = _pieceHotkey;
+            _pieceHotkey = first;
+            if (!RegisterPieces() && first.Length > 0) { _pieceHotkey = old; RegisterPieces(); return false; }
+            SaveNow();
+            OptionsChanged?.Invoke();
+            return true;
+        }
+
+        bool IOverlayOptions.SetSettingsHotkey(string keys)
+        {
+            var old = _settingsHotkey;
+            _settingsHotkey = keys;
+            if (!RegisterOne(SettingsHotkeyId, keys, null) && keys.Length > 0) { _settingsHotkey = old; RegisterOne(SettingsHotkeyId, old, null); return false; }
+            SaveNow();
+            OptionsChanged?.Invoke();
+            return true;
+        }
+
         bool IOverlayOptions.HotkeysPaused
         {
             set
             {
                 if (!value) { RegisterHotkeys(_visibleHotkey, _lockHotkey); return; }
-                _hotkeys.Unregister(VisibleHotkeyId);
-                _hotkeys.Unregister(LockHotkeyId);
-                _hotkeys.Unregister(NextHotkeyId);
+                UnregisterHotkeys();
             }
         }
 
@@ -1388,7 +1446,9 @@ namespace Wv2Overlay.Ui
         private MenuState MenuState() => new MenuState(OnScreen, _locked, _vm.Custom.LayoutNames, _vm.Custom.ActiveIndex,
             _visibleHotkey, _lockHotkey, _vm.StatusText, _vm.StatusOk, _vm.Alerts.On, _vm.Custom.ShownByAll, _vm.Custom.ShowsPieces && _vm.Custom.PieceCount > 1,
             _vm.Custom.PieceCount < 2 ? null : Enumerable.Range(0, _vm.Custom.PieceCount).Select(p => new OverlayState(_vm.Custom.IsHidden(p), _vm.Custom.CanHide(p), _vm.Custom.FormatOf(p).ShowAs, _vm.Custom.FormatOf(p).Shape)).ToList(),
-            HeldBySettings: _editor != null && _vm.KeepShown, CanAdd: _vm.Custom.CanAddPiece, Shape: _vm.Custom.ShapeOfAll, StatusShown: _vm.StatusShown);
+            HeldBySettings: _editor != null && _vm.KeepShown, CanAdd: _vm.Custom.CanAddPiece, Shape: _vm.Custom.ShapeOfAll, StatusShown: _vm.StatusShown,
+            PieceHotkey: _pieceHotkey, SettingsHotkey: _settingsHotkey,
+            Off: _vm.Custom.ActiveOff, CanTurnOff: _vm.Custom.CanTurnOff, OffList: _vm.Custom.Library.Select(l => l.Off).ToList());
 
         /// <summary>Settings is asking something: brings the question forward. It has to be answered before the layout may change or the app may end.</summary>
         private bool WaitsForAnswer()
@@ -1499,6 +1559,17 @@ namespace Wv2Overlay.Ui
             if (!hide && !OnScreen) Choose(VisibleChoice.Shown);
         }
 
+        /// <summary>What an overlay's number key does: hides it, or brings it back. With everything hidden it brings it all back.</summary>
+        public void TogglePiece(int piece)
+        {
+            if (_lesson != null || Withheld || piece >= _vm.Custom.PieceCount) return;
+            if (!OnScreen) HideOverlay(piece, false);
+            else if (_vm.Custom.IsHidden(piece)) HideOverlay(piece, false);
+            else if (_vm.Custom.CanHide(piece)) HideOverlay(piece, true);
+            else SayBesideTitle("One overlay always stays on screen" + (_visibleHotkey.Length > 0 ? $". {_visibleHotkey} hides everything" : ""));
+            if (_menu.IsOpen) _menu.Refresh();
+        }
+
         private QuestionWindow? _question;      // on screen while Settings is closed
 
         /// <summary>Asks first, as the readings of that overlay leave the layout.</summary>
@@ -1565,6 +1636,7 @@ namespace Wv2Overlay.Ui
             {
                 if (index != _vm.Custom.ActiveIndex) _menus.Close();      // first, so that a name still being typed there counts
                 _vm.Custom.SwitchTo(index);
+                if (_vm.Custom.ActiveOff) { _vm.Custom.SetOff(false); SaveNow(); }      // picked, so it is wanted
                 PickedByHand();
                 ApplyVisibility();
             }

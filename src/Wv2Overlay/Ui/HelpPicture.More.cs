@@ -334,6 +334,8 @@ namespace Wv2Overlay.Ui
             card.ShowKeys.Content = OverlaySettings.DefaultVisibleHotkey;
             card.LockKeys.Content = OverlaySettings.DefaultLockHotkey;
             card.NextKeys.Content = OverlaySettings.DefaultNextHotkey;
+            card.PieceKeys.Content = Input.PieceHotkeys.Range(OverlaySettings.DefaultPieceHotkey);
+            card.SettingsKeys.Content = OverlaySettings.DefaultSettingsHotkey;
             card.NextThrough.SelectedIndex = 0;
             card.ThroughNote.Visibility = Visibility.Collapsed;      // the card has no settings here to write it from
             var menu = Sheet(Title("Controls"), card);
@@ -341,6 +343,8 @@ namespace Wv2Overlay.Ui
             if (frame == 0) { Zoom(menu, card.ShowKeys, 1.15, 0.5); Fade(_panel, 0); Then(); return "This key shows or hides it"; }
             if (frame == 1) { Zoom(menu, card.LockKeys, 1.15, 0.5); PaintLocked(); Then(); return "This one locks it"; }
             if (frame == 2) { Zoom(menu, card.NextKeys, 1.15, 0.5); Then(); return "This one goes to the next overlay"; }
+            if (frame == 3) { Zoom(menu, card.PieceKeys, 1.15, 0.5); Then(); return "These hide or show one overlay"; }
+            if (frame == 4) { Zoom(menu, card.SettingsKeys, 1.15, 0.5); Then(); return "This one opens Settings"; }
             Zoom(menu, card.ShowKeys, 1.15, 0.5);
             return "Click one and press new keys";
         }

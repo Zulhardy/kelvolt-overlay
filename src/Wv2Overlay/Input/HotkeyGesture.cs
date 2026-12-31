@@ -91,4 +91,15 @@ namespace Wv2Overlay.Input
             };
         }
     }
+
+    /// <summary>One setting for the four overlays: the keys for overlay 1, the numbers 2 to 4 follow with the same Ctrl, Alt, Shift or Win.</summary>
+    public static class PieceHotkeys
+    {
+        /// <summary>The keys that hide or show an overlay (0 to 3); empty when they are off.</summary>
+        public static string Of(string first, int piece) =>
+            HotkeyGesture.TryParse(first, out var g) ? new HotkeyGesture(g.Modifiers, Key.D1 + piece).ToString() : "";
+
+        /// <summary>All four, as written on their button.</summary>
+        public static string Range(string first) => Of(first, 0) is { Length: > 0 } one ? one + " \u2026 4" : "";
+    }
 }

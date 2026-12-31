@@ -72,7 +72,9 @@ namespace Wv2Overlay.Settings
         bool PresetsGone = false,
         bool AskToSave = true,      // unsaved changes are asked about when another overlay comes in
         GameTie[]? KnownGames = null,   // games chosen or seen full screen, newest first, so they can be chosen without running
-        GameTie[]? HiddenGames = null)   // programs the user took out of the Game list
+        GameTie[]? HiddenGames = null,   // programs the user took out of the Game list
+        string? PieceHotkey = null,      // overlay 1's; 2 to 4 follow
+        string? SettingsHotkey = null)
     {
         public static double ClampWake(double seconds) => double.IsNaN(seconds) ? 0.5 : System.Math.Clamp(seconds, 0.5, 3);
 
@@ -80,12 +82,15 @@ namespace Wv2Overlay.Settings
 
         public const int DefaultCloseWait = 2, MinCloseWait = 1, MaxCloseWait = 10;
 
-        public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L", DefaultNextHotkey = "Ctrl+Alt+N";
+        public const string DefaultVisibleHotkey = "Ctrl+Alt+O", DefaultLockHotkey = "Ctrl+Alt+L", DefaultNextHotkey = "Ctrl+Alt+N",
+            DefaultPieceHotkey = "Ctrl+Alt+1", DefaultSettingsHotkey = "Ctrl+Alt+S";
 
         /// <summary>The show/hide hotkey; null means the default and an empty string means disabled.</summary>
         public string EffectiveVisibleHotkey => VisibleHotkey ?? DefaultVisibleHotkey;
         public string EffectiveLockHotkey => LockHotkey ?? DefaultLockHotkey;
         public string EffectiveNextHotkey => NextHotkey ?? DefaultNextHotkey;
+        public string EffectivePieceHotkey => PieceHotkey ?? DefaultPieceHotkey;
+        public string EffectiveSettingsHotkey => SettingsHotkey ?? DefaultSettingsHotkey;
 
         public const int MaxOverlayNameLength = 32;
 

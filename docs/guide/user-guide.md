@@ -22,7 +22,7 @@ The pictures show example readings.
 - **Resize:** drag any edge or corner; text and tiles scale. It stops at half the usual size, so the readings stay visible. The overlay always stays inside the screen.
 - **Lock:** click the padlock, or press **Ctrl+Alt+L**. Clicks then pass through to the game. Unlock it the same way, or from the tray icon.
 - **Hide or show:** left-click the tray icon, or press **Ctrl+Alt+O**.
-- **Settings:** double-click the tray icon.
+- **Settings:** double-click the tray icon, or press **Ctrl+Alt+S**.
 - **Menu:** right-click the overlay or the tray icon. It has the connection status, **Your overlays** (with **+ Create overlay**), hide/show, **Lock overlay**, **On-screen alerts**, **Readings…**, **Settings**, **Help**, **Reset position and size** and **Quit**. Mouse over **Settings** and its pages slide out: **Overlays**, **Appearance**, **Alarms and alerts** and **Controls**. Under **Show as**, mouse over **Tiles** to choose **Grid**, **Column**, **Row** or **Freeform**, also when the overlay is a bar or text now. It stays open while you try formats; click elsewhere or press **Esc** to close it.
 
 ### The title bar
@@ -45,6 +45,12 @@ At its right end are the buttons, with the **X** at the far right. They work eve
 
 The X stays red for 2 seconds. **Second click on X within**, in the **Controls** menu, changes that to anything from 1 to 10.
 
+## Turning an overlay off
+
+In **Overlays**, click an overlay and then **Turn off**, the power button. The right-click menu has **Turn off** for the overlay on screen. It keeps its tiles, place and games, but no game opens it and **Ctrl+Alt+N** passes it by. If it is the one a game opens, the game opens no other in its place: make another its default with **Set as default game overlay** for that. Turn it on with the same button, or pick it under **Your overlays**. One overlay is always on.
+
+While the selected overlay is off, the bottom button reads **Save and close**: it stays off.
+
 ## Hotkeys
 
 | Keys | What they do |
@@ -52,10 +58,13 @@ The X stays red for 2 seconds. **Second click on X within**, in the **Controls**
 | **Ctrl+Alt+O** | Show or hide the overlay |
 | **Ctrl+Alt+L** | Lock or unlock it |
 | **Ctrl+Alt+N** | Switch to the next overlay; its name shows beside it for a moment. While a game is open it steps through that game's overlays, otherwise through those with no game. A game with one overlay steps between it and those with no game. To go through every overlay, choose **All my overlays** under **The shortcut cycles through** |
+| **Ctrl+Alt+1** to **4** | Hide or show one overlay, by its number. The last one on screen stays. When all are hidden, a number brings them back |
+| **Ctrl+Alt+S** | Open Settings, or put the window away when it is in front: back to the tray or the taskbar, wherever it was |
 
 They work anywhere in Windows, also inside a game. To change one, open the **Controls** menu in Settings, click the keys and press
 the new ones together, with Ctrl, Alt or Win. **✕** turns one off, and **Reset to default** puts them all back. If another program
-already uses the keys, the page says so and keeps your old ones.
+already uses the keys, the page says so and keeps your old ones. The four number keys are one setting: press your keys with a number from 1 to 4, and all four
+take the same Ctrl, Alt, Shift or Win. On some keyboards **AltGr** counts as Ctrl+Alt, so choose other keys if you cannot type @ or a similar sign.
 
 ## Start with Windows
 
@@ -211,7 +220,7 @@ An overlay can be split into up to four, each in its own place and size, on any 
 - **Split by dragging:** open the menu of the overlay with its settings button and drag a tile far away from the others. It becomes an overlay of its own.
 - **Combine:** drop one overlay on another by its **Move** handle and click **Combine**. It takes the look of the one it lands on. Or right-click and choose **Combine into one overlay**.
 - **Move a reading:** open the menu of the overlay you want it in, click **Readings** and switch it on there. Or use the numbers in the menu of the reading.
-- **Hide:** right-click an overlay and choose **Hide overlay 2**. It keeps its place. **Show overlay 2**, in the same menu or that of the tray icon, brings it back.
+- **Hide:** right-click an overlay and choose **Hide overlay 2**, or press **Ctrl+Alt+2**. It keeps its place. **Show overlay 2**, in the same menu or that of the tray icon, brings it back.
 - **Remove:** right-click and choose **Remove overlay 2**. Its readings leave with it. **Hide** and **Remove** are also at the top of the menu of an overlay. KelVolt asks first, and **Undo** puts it back.
 - **Monitors:** when a monitor is switched off, its overlays come to one that is left, and go back when it returns.
 

@@ -51,7 +51,21 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>-1 while nothing is tied.</summary>
-        public int EverydayIndex => _saved.FindIndex(l => l.Everyday);
+        public int EverydayIndex => _saved.FindIndex(l => l.Everyday && !l.Off);
+
+        public bool ActiveOff => _saved[_active].Off;
+
+        /// <summary>One overlay is always on.</summary>
+        public bool CanTurnOff => _saved.Where((l, i) => i != _active && !l.Off).Any();
+
+        /// <summary>Turns the loaded overlay off, or on again.</summary>
+        public void SetOff(bool off)
+        {
+            if (ActiveOff == off || off && !CanTurnOff) return;
+            Commit();
+            _saved[_active] = _saved[_active] with { Off = off };
+            LibraryTouched();
+        }
 
         public GameMode WithGames
         {

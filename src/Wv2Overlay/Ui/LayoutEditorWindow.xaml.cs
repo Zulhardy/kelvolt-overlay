@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using Wv2Overlay.Hardware;
+using Wv2Overlay.Input;
 using Wv2Overlay.Settings;
 
 namespace Wv2Overlay.Ui
@@ -51,14 +52,14 @@ namespace Wv2Overlay.Ui
             };
             InitializeComponent();
             (RenameButton.Content, DuplicateButton.Content, DeleteButton.Content) = (IconArt.Icon(IconArt.Pencil, 14), IconArt.Icon(IconArt.Copy, 14), IconArt.Icon(IconArt.Bin, 14));
-            (EverydayButton.Content, StartsButton.Content) = (IconArt.Icon(IconArt.Home, 14), IconArt.Icon(IconArt.Play, 14));
+            (EverydayButton.Content, StartsButton.Content, TurnOffButton.Content) = (IconArt.Icon(IconArt.Home, 14), IconArt.Icon(IconArt.Play, 14), IconArt.Icon(IconArt.Power, 14));
             MenuTheme.AttachWindow(this);
             Activated += (_, __) => { if (Page == SettingsPage.Controls) SyncStartup(); };      // back from Task Manager, say
             AddStartButtons();
             AttachBoard();
             Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);   // no taller than the screen allows
             MinHeight = Math.Min(600, Height);
-            StateChanged += (_, __) => { if (WindowState != WindowState.Minimized) _shownAs = WindowState; SyncSpot(); };
+            StateChanged += (_, __) => { if (WindowState != WindowState.Minimized) _shownAs = WindowState; else _inTaskbar = true; SyncSpot(); };
             _savedTimer.Tick += (_, __) => HideSaved();
             Closed += (_, __) => _savedTimer.Stop();
             _letGoTimer.Tick += (_, __) => PlayWhenLetGo();
@@ -118,9 +119,30 @@ namespace Wv2Overlay.Ui
 
         private WindowState _shownAs;           // normal or maximized, to go back to after being minimized
 
-        /// <summary>Brings the window to the front, out of the taskbar if it was minimized.</summary>
+        private bool _inTaskbar;               // minimized with its own button: the shortcut leaves it there again
+
+        /// <summary>The shortcut's way out: back to the taskbar if it came from there, and else out of sight, leaving the tray icon.</summary>
+        public void PutAway()
+        {
+            bool toTray = !_inTaskbar;
+            WindowState = WindowState.Minimized;      // first: everything that follows a minimized window follows this one
+            if (!toTray) return;
+            Hide();
+            _inTaskbar = false;
+        }
+
+        /// <summary>Out of the way while a lesson is shown, which is not the user putting it in the taskbar.</summary>
+        public void MinimizeForNow()
+        {
+            bool was = _inTaskbar;
+            WindowState = WindowState.Minimized;
+            _inTaskbar = was;
+        }
+
+        /// <summary>Brings the window to the front, out of the tray or the taskbar.</summary>
         public void BringUp()
         {
+            if (!IsVisible) Show();
             if (WindowState == WindowState.Minimized) WindowState = _shownAs;
             Activate();
         }
@@ -249,8 +271,7 @@ namespace Wv2Overlay.Ui
         public void ShowSetting(GlobalSetting setting)
         {
             ShowPage(PageOf(setting));
-            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-            Activate();
+            BringUp();
             if (setting == GlobalSetting.Alarms) return;      // all of the page
             UpdateLayout();
             FrameworkElement line = setting switch { GlobalSetting.BackgroundOpacity => PanelLine, GlobalSetting.TileOpacity => BoxLine, GlobalSetting.FadeTiles => FadeLine, GlobalSetting.ReadingSources => Sources, GlobalSetting.Compact => CompactLine, _ => SharedTiming };
@@ -264,8 +285,7 @@ namespace Wv2Overlay.Ui
         public void ShowOption(SettingsPage page, string option)
         {
             ShowPage(page);
-            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-            Activate();
+            BringUp();
             UpdateLayout();
             var line = OptionLines(option).FirstOrDefault(l => l.IsVisible && l.ActualHeight > 0);
             if (line == null) return;
@@ -370,7 +390,7 @@ namespace Wv2Overlay.Ui
             SyncOpacities();
             Hotkeys.Sync();
             PageAbout.Sync();
-            PageHelp.SetHotkeys(o.VisibleHotkey ?? "", o.LockHotkey ?? "", o.NextHotkey ?? "");
+            PageHelp.SetHotkeys(o.VisibleHotkey ?? "", o.LockHotkey ?? "", o.NextHotkey ?? "", PieceHotkeys.Range(o.PieceHotkey ?? ""), o.SettingsHotkey ?? "");
             SyncHelpTimes();
             _showingOptions = false;
         }
