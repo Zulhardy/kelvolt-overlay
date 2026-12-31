@@ -2,6 +2,13 @@
 
 ## 2026-12-31
 
+Version 2.3.0. Your settings and overlays carry over.
+
+### Added
+
+- A popup says when the keys chosen for a shortcut are already in use, by Windows, another program or another KelVolt action.
+- After a start (after the welcome on a first start), a popup lists the shortcuts another program holds, once. Under **Controls** they are marked "In use by another program".
+
 Version 2.2.0. Your settings and overlays carry over.
 
 ### Added
