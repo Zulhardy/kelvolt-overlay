@@ -27,23 +27,28 @@ namespace Wv2Overlay.Ui
             FpsUndoLine = new SettingLine { Child = undo, Icon = IconArt.Lock };
             Children.Add(PinPanel);
             Children.Add(SideMenu.Line("GPU readings", GpuSourceText, icon: IconArt.Chip));
-            var get = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
-            get.Inlines.Add("Monitoring programs: ");
-            foreach (var (name, url, cost) in new[] { ("GPU-Z", "https://www.techpowerup.com/gpuz/", " (free), "), ("HWiNFO64", "https://www.hwinfo.com/download/", " (free, sharing stops after 12 hours) or "),
-                ("AIDA64", "https://www.aida64.com/downloads", " (paid).") })
+            var tools = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
+            void Say(string words) => tools.Inlines.Add(words);
+            void Strong(string words) => tools.Inlines.Add(new Bold(new Run(words)));
+            Strong("Monitoring tools: ");
+            foreach (var (name, url, after) in new[] { ("HWiNFO64", "https://www.hwinfo.com/download/", " (free, sharing stops after 12 hours), "),
+                ("AIDA64", "https://www.aida64.com/downloads", " (paid), "), ("MSI Afterburner", "https://www.msi.com/Landing/afterburner", " (free) or "),
+                ("GPU-Z", "https://www.techpowerup.com/gpuz/", " (free).") })
             {
                 var link = Link(name, url);
                 ToolLinks.Add(link);
-                get.Inlines.Add(link);
-                get.Inlines.Add(cost);
+                tools.Inlines.Add(link);
+                Say(after);
             }
-            Children.Add(new SettingLine { Child = get, Icon = IconArt.Info });
-            var cpu = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
-            cpu.Inlines.Add("There is nothing to select: CPU Temp, GPU Hotspot Temp and the totals without a pin source come from the first of HWiNFO64, AIDA64 and GPU-Z that is running and sharing them. CPU Temp can also come from MSI Afterburner (tick CPU temperature under its Monitoring settings). Download ");
-            AfterburnerLink = Link("MSI Afterburner", "https://www.msi.com/Landing/afterburner");
-            cpu.Inlines.Add(AfterburnerLink);
-            cpu.Inlines.Add(" (free).");
-            Children.Add(new SettingLine { Child = cpu, Icon = IconArt.Info });
+            tools.Inlines.Add(new LineBreak());
+            tools.Inlines.Add(new LineBreak());
+            Strong("No selection needed: ");
+            Say("CPU Temp, GPU Hotspot Temp and, without a pin source, Total Power, Total Current and Average Voltage come from the first running tool, in the order above, that shares them. MSI Afterburner gives CPU Temp only: under ");
+            Strong("Settings \u2192 Monitoring");
+            Say(", tick ");
+            Strong("CPU temperature");
+            Say(". In HWiNFO64 and AIDA64, turn on shared memory.");
+            Children.Add(new SettingLine { Child = tools, Icon = IconArt.Info });
             Children.Add(FpsUndoLine);
         }
 
@@ -70,11 +75,8 @@ namespace Wv2Overlay.Ui
 
         public PinSourcePanel PinPanel { get; } = new PinSourcePanel();
 
-        /// <summary>Where to download each monitoring tool; the address is in the tag.</summary>
+        /// <summary>Where to download each monitoring tool, in the order they are tried; the address is in the tag.</summary>
         public List<Hyperlink> ToolLinks { get; } = new();
-
-        /// <summary>Where to download Afterburner, which CPU Temp comes from; the address is in the tag.</summary>
-        public Hyperlink AfterburnerLink { get; }
 
         /// <summary>The driver the GPU readings come from, or Windows.</summary>
         public TextBlock GpuSourceText { get; } = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
