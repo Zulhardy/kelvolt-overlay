@@ -2,6 +2,15 @@
 
 ## 2026-12-31
 
+Fixed in version 2.3.0.
+
+### Choosing keys that another program holds did nothing
+
+- Problem: pressing such keys for a shortcut changed nothing and said nothing, and a taken shortcut was skipped silently at startup.
+- Root cause: Windows gives the keys to the program that holds them, so they never reached the window; a refusal was only noted at the bottom of the page.
+- Fix: the held keys are read while a row waits (`HeldKeys`, `HotkeysCard.Watch`), and refusals are said in a popup.
+- Tests (local only): `TakenHotkeyTests`.
+
 Fixed in version 2.2.0.
 
 ### Changed shortcuts came back after a restart
