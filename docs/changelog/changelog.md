@@ -2,6 +2,12 @@
 
 ## 2026-12-31
 
+Version 2.4.0. Your settings and overlays carry over.
+
+### Added
+
+- **WireView Fan**, a new reading: how hard the fan of a WireView Pro II or Noctua Edition is running, in percent, with a light orange spinning fan. The WireView sends a percentage, not RPM.
+
 Version 2.3.0. Your settings and overlays carry over.
 
 ### Added
