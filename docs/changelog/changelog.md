@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-31
+
+Version 2.1.0. Your settings and overlays carry over.
+
+### Added
+
+- **Ctrl+Alt+1** to **4** hide or show one overlay, in and out of a game. The last overlay on screen stays.
+- **Ctrl+Alt+S** opens Settings, and puts it away when it is in front: back to the tray or the taskbar, wherever it was. Both shortcuts can be changed or turned off under **Controls**.
+- **Turn off** an overlay, with the power button under **Overlays** or in the right-click menu. It keeps its tiles, place and games, but no game opens it. No other overlay takes its place for a game until you set one as its default.
+
 ## 2026-12-30
 
 Versions 2.0.1 (wording and layout), 2.0.2 (menus) and 2.0.3 (a fix). Your settings and overlays carry over.
