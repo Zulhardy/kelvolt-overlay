@@ -2,6 +2,12 @@
 
 ## 2027-01-01
 
+Version 2.6.1. Your settings and overlays carry over.
+
+### Changed
+
+- **WireView Fan:** with **Fan speed in** set to RPM, the Warning and Critical values are in RPM too, and go back to percent when you switch. 100 % is 2,000 RPM, the top speed of the Noctua Edition's fan. The ring and graph follow the same unit.
+
 Version 2.6.0. Your settings and overlays carry over.
 
 ### Added
