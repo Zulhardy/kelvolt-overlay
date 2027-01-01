@@ -4,6 +4,8 @@
 
 ![Four overlays on a desktop: a slim bar of graphics card readings, a column of CPU and power readings, tiles with pin current, FPS, frame time and temperatures, and a line of text readings](docs/images/overlay-hero.jpg)
 
+![The same four overlays with see-through backgrounds, so the desktop shows through the tiles](docs/images/overlay-transparent.jpg)
+
 **[Download](https://github.com/Zulhardy/kelvolt-overlay/releases)** · **[User guide](docs/guide/user-guide.md)** · **[What's new in 2.0.0](#new-in-200)**
 
 ## What it does
