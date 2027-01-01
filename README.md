@@ -2,7 +2,7 @@
 
 **Heat, volts and frames, in game.** A small window that stays on top of your game. It shows your graphics card's power cable, temperatures and FPS while you play on Windows.
 
-![A game with three overlays: FPS, 1% low and frame time at the top, graphics card readings at the left and CPU readings at the right](docs/images/overlay-separate.png)
+![Four overlays on a desktop: a slim bar of graphics card readings, a column of CPU and power readings, tiles with pin current, FPS, frame time and temperatures, and a line of text readings](docs/images/overlay-hero.jpg)
 
 **[Download](https://github.com/Zulhardy/kelvolt-overlay/releases)** · **[User guide](docs/guide/user-guide.md)** · **[What's new in 2.0.0](#new-in-200)**
 
