@@ -28,9 +28,9 @@ namespace Wv2Overlay.Ui
                 {
                     var style = StyleOf(id);
                     double value = id == "pins" ? tile.Value : tile.Trend?.Value ?? double.NaN;
-                    readings.Add(new AlertReading(key, value, limit, style.HigherIsWorse, BoxStyles.UnitOf(id), TimeSpan.FromSeconds(_alerts.AlarmTimesOf(id).Wait)));
+                    readings.Add(new AlertReading(key, value, limit, style.HigherIsWorse, UnitOf(id), TimeSpan.FromSeconds(_alerts.AlarmTimesOf(id).Wait)));
                     if (style.Critical.On)
-                        readings.Add(new AlertReading(CriticalKey(key), value, style.Critical.Limit, style.HigherIsWorse, BoxStyles.UnitOf(id), TimeSpan.Zero));
+                        readings.Add(new AlertReading(CriticalKey(key), value, style.Critical.Limit, style.HigherIsWorse, UnitOf(id), TimeSpan.Zero));
                 }
             _alarms.Update(readings, Now());
             ShowAlarms();

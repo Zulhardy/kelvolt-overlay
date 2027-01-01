@@ -22,7 +22,7 @@ What KelVolt can show, where each reading comes from, and which devices work.
 With a WireView in use, the list of readings has all of the first two rows together as **WireView readings**. With the card as the source, the first row is listed under the card's name. The **Connector** drop-down at the top of that list picks between them when you have both.
 
 - **Pin colours:** blue normally, yellow above 9.5 A, red above 10 A.
-- **WireView Fan** is the fan of a WireView Pro II or Noctua Edition. The Noctua Edition measures its fan, so its speed is shown in RPM; **Fan speed in** in the reading's settings switches to percent. The Pro II sends no RPM, so it shows how hard the fan is being run, 0 to 100 %. The ring, graph and limits are in percent on both. 0 is normal when it is cool. On a WireView II it shows "—". Its limits start switched off.
+- **WireView Fan** is the fan of a WireView Pro II or Noctua Edition. The Noctua Edition measures its fan, so its speed is shown in RPM; **Fan speed in** in the reading's settings switches to percent. The Pro II sends no RPM, so it shows how hard the fan is being run, 0 to 100 %. The ring, graph and limits follow the unit shown; switching carries your limits over, with 100 % as 2,000 RPM. 0 is normal when it is cool. On a WireView II it shows "—". Its limits start switched off.
 - **RAM Clock** is the speed the memory is set to, in MT/s as in Task Manager. It does not change while the PC runs.
 - **FPS:** until it has its permission the overlay says **Set up FPS**. Click it to start.
 

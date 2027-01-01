@@ -27,6 +27,8 @@ namespace Wv2Overlay.Ui
                 GpuName = overlay.GpuName, CpuName = overlay.CpuName, RamKind = overlay.RamKind, Alerts = new AlertSettings(true, Watched: new[] { id }),
             };
             var style = overlay.StyleOf(id);
+            bool speed = id == "wvFan" && overlay.UnitOf(id) == "RPM";
+            if (speed) vm.Apply(LinkState.Connected, Frame(id, 0, speed));      // so the sample takes the limit in RPM
             vm.SetStyle(id, style with { Warning = style.Warning with { On = true } });      // the picture shows an alert, also of a level that is off
             int fans = Math.Max(1, overlay.FanTrends.Count);
             double at = 0, end = style.Warning.Limit, from = end * (style.HigherIsWorse ? 0.85 : 1.05);
@@ -42,12 +44,13 @@ namespace Wv2Overlay.Ui
 
         private static void Show(OverlayViewModel vm, string id, int fans, double v)
         {
+            bool speed = id == "wvFan" && vm.UnitOf(id) == "RPM";
             double card = vm.GpuRamGB > 0 ? vm.GpuRamGB : 32, memory = SystemMemory.TotalGB > 0 ? SystemMemory.TotalGB : 32;
             var gpu = GpuSensorReading.Unavailable;
             switch (ComponentCatalog.Find(id)!.Group)
             {
                 case ComponentGroup.WvpPower or ComponentGroup.WvpTemps:
-                    vm.Apply(LinkState.Connected, Frame(id, v));
+                    vm.Apply(LinkState.Connected, Frame(id, v, speed));
                     break;
                 case ComponentGroup.Performance:
                     vm.ApplyFps(id switch
@@ -72,13 +75,13 @@ namespace Wv2Overlay.Ui
 
         private static readonly double[] PinShare = { 0.94, 0.97, 1, 0.92, 0.9, 0.95 };
 
-        private static SensorFrame Frame(string id, double v)
+        private static SensorFrame Frame(string id, double v, bool speed)
         {
             double top = id is "pins" or "pinMax" ? v : 8;
             var pins = id == "pinImbalance" ? new[] { v, v / 2, v / 2, v / 2, v / 2, 0 } : PinShare.Select(k => k * top).ToArray();
             var temps = new[] { "onboardIn", "onboardOut", "external1", "external2" }.Select(t => t == id ? v : 40.0).ToArray();
             return new SensorFrame(pins, Enumerable.Repeat(12.0, SensorParser.PinCount).ToArray(), id == "totalCurrent" ? v : 40, id == "avgVoltage" ? v : 12,
-                id == "totalPower" ? v : 480, temps, FaultStatus: (ushort)(id == "checks" ? 2 : 0), FanPct: id == "wvFan" ? v : 40);
+                id == "totalPower" ? v : 480, temps, FaultStatus: (ushort)(id == "checks" ? 2 : 0), FanPct: id == "wvFan" && !speed ? v : 40, FanRpm: speed ? v : double.NaN);
         }
 
         /// <summary>An alert's box as the alert window draws it, at 100% or another size.</summary>

@@ -26,7 +26,7 @@ namespace Wv2Overlay.Ui
         /// <summary>The name on the tile, a renamed probe's too.</summary>
         public string Title => _overlay.TileOf(_id)?.PinLabel ?? ComponentCatalog.Find(_id)?.Title ?? _id;
 
-        public string Unit => BoxStyles.UnitOf(_id);
+        public string Unit => _overlay.UnitOf(_id);
 
         /// <summary>The limits, and the colours of what the layout shows: the bar's, the text line's or the tile's.</summary>
         public BoxStyle Style => _overlay.ShownStyleOf(_id);
