@@ -1,6 +1,6 @@
 # KelVolt Overlay
 
-**Heat, volts and frames, in game.** A small window that stays on top of your game. It shows your graphics card's power cable, temperatures and FPS while you play on Windows.
+**Heat, volts and frames, in game.** Overlays that stays on top of your game. It shows your graphics card's power cable, temperatures and FPS while you play on Windows.
 
 ![Four overlays on a desktop: a slim bar of graphics card readings, a column of CPU and power readings, tiles with pin current, FPS, frame time and temperatures, and a line of text readings](docs/images/overlay-hero.jpg)
 
@@ -10,7 +10,7 @@
 
 ## What it does
 
-- **Watches the power cable.** See the current in each of the six wires. The colour turns yellow above 9.5 A and red above 10 A. This needs a Thermal Grizzly WireView Pro II.
+- **Watches your 12VHPWR pins.** See the current in each of the six wires. The colour turns yellow above 9.5 A and red above 10 A. This needs a Thermal Grizzly WireView Pro II or Asus ASTRAL cards with built in pin sensors.
 - **Works without a WireView too.** You still get FPS, graphics card, CPU and memory readings. It works with NVIDIA, AMD and Intel cards.
 - **Looks the way you want.** Show tiles, a slim bar or plain text, in up to four overlays, on any monitor.
 - **Changes with your game.** Tick your installed games and give them their own overlay.
