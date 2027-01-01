@@ -251,7 +251,9 @@ namespace Wv2Overlay.Ui
             Put(Text(name), Dock.Left);
             Put(on, Dock.Right);
             Put(reset, Dock.Right);
-            Put(new TextBlock { Text = _editor.Unit, Width = 34, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Secondary"), Dock.Right);
+            var unit = new TextBlock { Text = _editor.Unit, Width = 34, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Secondary");
+            _unitWords.Add(unit);
+            Put(unit, Dock.Right);
             Put(number, Dock.Right);
             Put(new TextBlock { Text = _editor.HigherIsWorse ? "above" : "below", Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Secondary"), Dock.Right);
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -259,6 +261,9 @@ namespace Wv2Overlay.Ui
             stack.Children.Add(choice);
             AddLine(stack);
         }
+
+        /// <summary>The unit behind each level's number; the WireView's fan can change its.</summary>
+        private readonly System.Collections.Generic.List<TextBlock> _unitWords = new();
 
         private ReadingView _view;
 
@@ -292,6 +297,7 @@ namespace Wv2Overlay.Ui
             var style = _editor.Style;
             bool watched = _overlay.IsWatched(_editor.Id);
             ColourReset.IsEnabled = !_editor.ColoursAreDefault;
+            foreach (var unit in _unitWords) unit.Text = _editor.Unit;
             foreach (var (level, line) in _levels)
             {
                 var rule = level == BoxLevel.Warning ? style.Warning : style.Critical;

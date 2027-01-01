@@ -44,7 +44,7 @@ namespace Wv2Overlay.Ui
         private const double FullSpeedRpm = 3500;
 
         /// <summary>A fan known only in percent turns as a card's fan at that share of full speed.</summary>
-        private double SpeedOf(Gauge fan) => Box?.Id == "wvFan" ? fan.Value / 100 * FullSpeedRpm : fan.Value;
+        private double SpeedOf(Gauge fan) => Box?.Id == "wvFan" && fan.Unit == "%" ? fan.Value / 100 * FullSpeedRpm : fan.Value;
 
         /// <summary>Turns the fans on by the time since the last picture. After a longer gap they stay where they were: that is Graph motion switched off, or a hidden overlay.</summary>
         private void TurnFans(IReadOnlyList<Gauge> fans)

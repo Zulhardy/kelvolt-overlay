@@ -101,6 +101,7 @@ namespace Wv2Overlay.Ui
             Trend(GpuPower, "W", 0, MaxPowerW, "#FFAB91");
             Trend(GpuFan, "RPM", 0, MaxFanRpm, "#80DEEA");
             Trend(WireViewFan, "%", 0, 100, "#FFCC80");
+            _fanPercent = WireViewFan.Trend!;
             Trend(CpuClock, "MHz", 0, 6000, "#8BD48F");
             Trend(CpuTemp, "\u00B0C", 20, 100, "#FF9C95");
             Trend(RamUsed, "GB", 0, 32, "#8DBBF5");
@@ -327,7 +328,7 @@ namespace Wv2Overlay.Ui
                 double value = id == "pins"
                     ? Tiles.Select(t => t.Value).Where(v => !double.IsNaN(v)).DefaultIfEmpty(double.NaN).Max()
                     : ResolveTile(id)?.Trend?.Value ?? double.NaN;
-                yield return new AlertReading(id, value, FirstLimit(id) ?? style.Warning.Limit, style.HigherIsWorse, BoxStyles.UnitOf(id));
+                yield return new AlertReading(id, value, FirstLimit(id) ?? style.Warning.Limit, style.HigherIsWorse, UnitOf(id));
             }
         }
 
@@ -436,11 +437,17 @@ namespace Wv2Overlay.Ui
             Repaint();
         }
 
-        private void Record(TileViewModel tile, double value)
+        private void Record(TileViewModel tile, double value) => Record(tile.Trend!, value);
+
+        private void Record(ReadingTrend trend, double value)
         {
-            tile.Trend!.History.Add(Now(), value);
-            tile.Trend.UpdateScale(Now().TotalSeconds, FlowingGraphs);   // does nothing unless the graph fits its scale to the data
+            trend.History.Add(Now(), value);
+            trend.UpdateScale(Now().TotalSeconds, FlowingGraphs);   // does nothing unless the graph fits its scale to the data
         }
+
+        /// <summary>The WireView's fan keeps a history in each unit; its tile shows one of the two.</summary>
+        private ReadingTrend _fanPercent = null!;
+        private readonly ReadingTrend _fanSpeed = new ReadingTrend("RPM", 0, WireViewFanTopRpm, "#FFCC80");
 
         private TileViewModel? ResolveTile(string id) => id switch
         {
@@ -515,7 +522,25 @@ namespace Wv2Overlay.Ui
 
         public ReadingTrend? TrendOf(string id) => ResolveTile(id)?.Trend;
 
-        public BoxStyle StyleOf(string id) => _styleOverrides.TryGetValue(id, out var s) ? s : DefaultStyle(id);
+        public BoxStyle StyleOf(string id) => _styleOverrides.TryGetValue(id, out var s) ? Scaled(s, UnitScale(id)) : DefaultStyle(id);
+
+        /// <summary>The unit of a reading's value and limits.</summary>
+        public string UnitOf(string id) => id == "wvFan" && FanInRpm ? "RPM" : BoxStyles.UnitOf(id);
+
+        /// <summary>The top speed of the Noctua Edition's fan.</summary>
+        private const double WireViewFanTopRpm = 2000;
+
+        /// <summary>The WireView's fan is shown as a speed: it is measured, and percent has not been chosen.</summary>
+        private bool FanInRpm => FanSpeedKnown && !(_styleOverrides.TryGetValue("wvFan", out var s) && s.Percent);
+
+        /// <summary>The fan's limits are kept in percent, so a switch of unit carries them over; this turns them into the unit that is shown.</summary>
+        private double UnitScale(string id) => id == "wvFan" && FanInRpm ? WireViewFanTopRpm / 100 : 1;
+
+        private static BoxStyle Scaled(BoxStyle style, double by) => by == 1 ? style : style with
+        {
+            Warning = style.Warning with { Limit = System.Math.Round(style.Warning.Limit * by, 6) },
+            Critical = style.Critical with { Limit = System.Math.Round(style.Critical.Limit * by, 6) },
+        };
 
         /// <summary>What the overlay with a reading shows it as.</summary>
         public ReadingView ViewOf(string id) => Custom.FormatOf(id).ShowAs switch { ShowAs.Bar => ReadingView.Bar, ShowAs.Text => ReadingView.Text, _ => ReadingView.Tiles };
@@ -530,7 +555,7 @@ namespace Wv2Overlay.Ui
         public double GpuRamGB { get; private set; }
 
         /// <summary>The style a box starts with on this PC.</summary>
-        public BoxStyle DefaultStyle(string id) => BoxStyles.Default(id, GpuRamGB);
+        public BoxStyle DefaultStyle(string id) => Scaled(BoxStyles.Default(id, GpuRamGB), UnitScale(id));
 
         /// <summary>
         /// Sets the GPU RAM limits for the card that is in the PC. A number the user typed stays; one that is still the old card's own (or the one used before
@@ -556,8 +581,8 @@ namespace Wv2Overlay.Ui
         public void SetStyle(string id, BoxStyle style)
         {
             if (ComponentCatalog.Find(id) == null) return;
-            var clean = BoxStyles.Clean(id, style, GpuRamGB);
-            if (clean == DefaultStyle(id)) _styleOverrides.Remove(id); else _styleOverrides[id] = clean;
+            var clean = BoxStyles.Clean(id, Scaled(style, 1 / UnitScale(id)), GpuRamGB);
+            if (clean == BoxStyles.Default(id, GpuRamGB)) _styleOverrides.Remove(id); else _styleOverrides[id] = clean;
             if (id == "wvFan") RenderBoard("0." + new string('0', _decimals));      // its unit is part of its style
             Restyle();
             StylesChanged?.Invoke();
@@ -701,7 +726,7 @@ namespace Wv2Overlay.Ui
                 for (int i = 0; i < tiles.Length; i++)
                     if (TurnsSolid(info.Id, tiles[i]))
                         readings.Add(new AlertReading(SolidKey(info.Id, i, limit), info.Id == "pins" ? tiles[i].Value : tiles[i].Trend?.Value ?? double.NaN,
-                            limit, StyleOf(info.Id).HigherIsWorse, BoxStyles.UnitOf(info.Id)));
+                            limit, StyleOf(info.Id).HigherIsWorse, UnitOf(info.Id)));
             }
             _solid.Update(readings, Now());
         }
@@ -1242,13 +1267,17 @@ namespace Wv2Overlay.Ui
             _state = state;
             bool speedWas = FanSpeedKnown;
             _frame = state == LinkState.Connected ? frame : null;
-            if (FanSpeedKnown != speedWas) FanSpeedKnownChanged?.Invoke();
             Render();
             RecordBoard(_frame);
             if (_frame == null || PinsFrom == PinsFrom.WireView) RecordPins(PinFrame);
             Restyle();
             UpdateAlerts();
             Repaint();
+            if (FanSpeedKnown != speedWas)      // the fan's unit, and with it its limits
+            {
+                FanSpeedKnownChanged?.Invoke();
+                StylesChanged?.Invoke();
+            }
             if (was != WireViewConnected) Raise(nameof(WireViewConnected));
             TellPinsFrom();
             if (was && !WireViewConnected) _wireViewLost = Now();
@@ -1283,7 +1312,8 @@ namespace Wv2Overlay.Ui
         private void RecordBoard(SensorFrame? f)
         {
             Record(Checks, f == null ? double.NaN : Faults.Count(c => c.StateText == "FAULT"));
-            Record(WireViewFan, f?.FanPct ?? double.NaN);
+            Record(_fanPercent, f?.FanPct ?? double.NaN);
+            Record(_fanSpeed, f?.FanRpm ?? double.NaN);
             for (int i = 0; i < Temps.Count; i++)
                 Record(Temps[i], f?.TemperaturesC != null && i < f.TemperaturesC.Length ? f.TemperaturesC[i] : double.NaN);
         }
@@ -1310,9 +1340,9 @@ namespace Wv2Overlay.Ui
         {
             for (int i = 0; i < Temps.Count; i++)
                 Show(Temps[i], _frame?.TemperaturesC is { } temps && i < temps.Length ? temps[i] : double.NaN, MaxTempC, format, "°C");
-            Show(WireViewFan, _frame?.FanPct ?? double.NaN, 100, "0", "%");
-            // A measured speed is what the number says; the meter, the graph and the limits stay on the percentage, which every WireView with a fan has.
-            if (_frame?.FanRpm is { } rpm && !double.IsNaN(rpm) && !StyleOf("wvFan").Percent) WireViewFan.ValueText = Num(rpm, "0", "RPM");
+            bool speed = FanInRpm;      // the number, the meter, the graph and the limits all go by one unit
+            WireViewFan.Trend = speed ? _fanSpeed : _fanPercent;
+            Show(WireViewFan, (speed ? _frame?.FanRpm : _frame?.FanPct) ?? double.NaN, speed ? WireViewFanTopRpm : 100, "0", speed ? "RPM" : "%");
             for (int i = 0; i < Faults.Count; i++)
                 Faults[i].Show(_frame == null ? null : (_frame.FaultStatus & (1 << i)) != 0, _frame != null && (_frame.FaultLog & (1 << i)) != 0);
             SumUpChecks();
