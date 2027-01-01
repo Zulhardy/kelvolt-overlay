@@ -87,6 +87,12 @@ This is an independent, unofficial project. It is not affiliated with, endorsed 
 "Thermal Grizzly", "WireView" and related names belong to their respective owners and are used here only to describe which device the overlay
 works with. Use it at your own risk.
 
-## License
+## License & Branding
+
+The source code in this repository is licensed under the MIT License. See [LICENSE.md](LICENSE.md).
+
+The **KelVolt** name and logo are not covered by the MIT License. Forks are welcome under the terms of the MIT License, but please use a different name and icon to avoid confusion with the official release.
+
+*Note: The official Microsoft Store edition is built from a separate repository and may include Store-specific packaging or features.*
 
 MIT. See [LICENSE](LICENSE).
