@@ -31,7 +31,20 @@ namespace Wv2Overlay.Ui
             KeepButton.Content = keep;
         }
 
-        private void OnKeep(object sender, RoutedEventArgs e) => Close();
+        private Action? _remember;
+
+        /// <summary>Adds "Do not ask again". It counts only with the button that keeps the change: Undo, the X and time running out leave it as it was.</summary>
+        public void OfferToRemember(Action remember)
+        {
+            _remember = remember;
+            DoNotAskBox.Visibility = Visibility.Visible;
+        }
+
+        private void OnKeep(object sender, RoutedEventArgs e)
+        {
+            if (DoNotAskBox.IsChecked == true) _remember?.Invoke();
+            Close();
+        }
         private void OnUndo(object sender, RoutedEventArgs e) { Close(); _undo(); }
     }
 }

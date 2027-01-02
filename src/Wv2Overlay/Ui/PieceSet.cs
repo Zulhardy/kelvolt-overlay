@@ -46,7 +46,11 @@ namespace Wv2Overlay.Ui
         /// <summary>How see-through every piece without an opacity of its own is; null until it is set.</summary>
         internal double? PanelOpacity { get; set; }
 
-        internal void ShowOpacity() { foreach (var w in Windows) if ((_custom.OwnOpacityOf(w.Piece) ?? PanelOpacity) is { } opacity) w.PanelBrush.Opacity = opacity; }
+        internal void ShowOpacity()
+        {
+            foreach (var w in Windows) if ((_custom.OwnOpacityOf(w.Piece) ?? PanelOpacity) is { } opacity) w.PanelBrush.Opacity = opacity;
+            if (TitleShown) Title!.Follow(Pointed);
+        }
 
         public bool IsDragging => Windows.Any(w => w.IsDragging);
 
@@ -330,6 +334,17 @@ namespace Wv2Overlay.Ui
             _custom.Changed += Changed;
         }
 
+        /// <summary>Just below and right of the pointer, kept on its screen.</summary>
+        private static void ShowBy(Window window, Point pointer)
+        {
+            window.Opacity = 0;      // its height is only known once it is there
+            window.Show();
+            var area = PlacementMath.PickArea(new Rect(pointer, new Size(1, 1)), MainWindow.WorkAreasDip());
+            window.Left = Math.Clamp(pointer.X + 12, area.Left, Math.Max(area.Left, area.Right - window.ActualWidth));
+            window.Top = Math.Clamp(pointer.Y + 12, area.Top, Math.Max(area.Top, area.Bottom - window.ActualHeight));
+            window.Opacity = 1;
+        }
+
         private static void ShowNear(Window window, IReadOnlyList<Rect> clearOf, Point pointer)
         {
             window.Opacity = 0;      // its height is only known once it is there
@@ -350,14 +365,24 @@ namespace Wv2Overlay.Ui
             OfferUndo(before, pointer);
         }
 
-        /// <summary>From the menu of a reading, without Settings.</summary>
+        /// <summary>Whether Settings is on the screen. The user is looking there then, not at the overlay.</summary>
+        internal Func<bool>? SettingsOpen;
+
+        /// <summary>A reading goes, from a menu, Settings or the Del key.</summary>
         internal void RemoveReading(string id, Point pointer)
         {
             if (!_custom.IsEnabled(id)) return;
             var before = _custom.ToSettings();
             string name = _custom.TitleOf(id);
             _custom.SetEnabled(id, false);
-            OfferUndo(before, pointer, back => new CombinedWindow(back, "Reading removed", $"{name} is removed", "Undo puts it back where it was.", "OK"));
+            if (!_custom.AskRemoveReading) { Undo?.Close(); return; }
+            bool byPointer = SettingsOpen?.Invoke() == true;
+            OfferUndo(before, pointer, byPointer: byPointer, make: back =>
+            {
+                var box = new CombinedWindow(back, "Reading removed", $"{name} is removed", "Undo puts it back where it was.", "OK");
+                box.OfferToRemember(() => _custom.AskRemoveReading = false);
+                return box;
+            });
         }
 
         /// <summary>One piece goes, with its readings. The user has said yes to that.</summary>
@@ -370,7 +395,7 @@ namespace Wv2Overlay.Ui
         }
 
         /// <summary>With Settings closed the layout is saved at once, so this is the only way back. It goes when the layout is changed further.</summary>
-        private void OfferUndo(CustomLayoutSettings before, Point pointer, Func<Action, CombinedWindow>? make = null)
+        private void OfferUndo(CustomLayoutSettings before, Point pointer, Func<Action, CombinedWindow>? make = null, bool byPointer = false)
         {
             Undo?.Close();
             if (!_first.IsVisible) return;
@@ -381,7 +406,8 @@ namespace Wv2Overlay.Ui
             void Changed() { if (Now() != changed) offer.Close(); }
             offer.Closed += (_, __) => { _custom.Changed -= Changed; if (Undo == offer) Undo = null; };
             Undo = offer;
-            ShowNear(offer, Windows.Where(w => w.IsShown).Select(w => w.Bounds).ToList(), pointer);
+            if (byPointer) ShowBy(offer, pointer);
+            else ShowNear(offer, Windows.Where(w => w.IsShown).Select(w => w.Bounds).ToList(), pointer);
             _custom.Changed += Changed;
         }
 

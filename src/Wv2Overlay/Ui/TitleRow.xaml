@@ -9,6 +9,7 @@
                 <ResourceDictionary Source="/KelVolt;component/Ui/BoxTemplates.xaml"/>
                 <ResourceDictionary Source="/KelVolt;component/Assets/AppMark.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <SolidColorBrush x:Key="BellOff" Color="#7F93A8"/>
             <!-- flat buttons, as in a Windows title bar: nothing around them until the pointer is over one -->
             <Style x:Key="BarButton" TargetType="Border">
                 <Setter Property="Background" Value="Transparent"/>
@@ -141,7 +142,7 @@
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round">
                             <Path.Style>
                                 <Style TargetType="Path">
-                                    <Setter Property="Stroke" Value="#7F93A8"/>
+                                    <Setter Property="Stroke" Value="{DynamicResource BellOff}"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding AlertsOn}" Value="True">
                                             <Setter Property="Stroke" Value="#F2C200"/>
