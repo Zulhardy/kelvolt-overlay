@@ -2,6 +2,12 @@
 
 ## 2027-01-02
 
+Version 2.7.1. Your settings and overlays carry over.
+
+### Changed
+
+- The copyright now reads 2026–2027. Nothing else changed.
+
 Version 2.7.0. Your settings and overlays carry over.
 
 ### Added
