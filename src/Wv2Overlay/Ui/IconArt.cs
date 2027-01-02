@@ -13,6 +13,7 @@ namespace Wv2Overlay.Ui
         public static Geometry Help { get; } = Make("M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 16.5h0.01 M12 13a2 2 0 0 0 0.914 -3.782a1.98 1.98 0 0 0 -2.414 0.483");
         public static Geometry Info { get; } = Make("M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0 M12 9h0.01 M11 12h1v4h1");
 
+        public static Geometry Warning { get; } = Make("M10.36 3.6l-8.11 13.5a1.9 1.9 0 0 0 1.64 2.9h16.22a1.9 1.9 0 0 0 1.64 -2.9l-8.11 -13.5a1.9 1.9 0 0 0 -3.28 0z M12 9v4 M12 16h0.01");
         public static Geometry Drop { get; } = Make("M12 3c0 0 6.75 6.9 6.75 11.25a6.75 6.75 0 0 1 -13.5 0c0 -4.35 6.75 -11.25 6.75 -11.25z");
         public static Geometry Text { get; } = Make("M4.5 6h15 M12 6v13.5");
         public static Geometry Bars { get; } = Make("M3 19.5h18 M6 19.5v-7.5 M12 19.5v-15 M18 19.5v-10.5");

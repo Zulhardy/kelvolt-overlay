@@ -30,9 +30,10 @@ namespace Wv2Overlay
             base.OnStartup(e);
             UseProcessorRendering();   // before the first window exists
 
-            // A crash must not leave a ghost tray icon behind.
-            DispatcherUnhandledException += (_, __) => { _controller?.Dispose(); _fps?.Dispose(); };   // an ETW session would otherwise outlive the app
-            AppDomain.CurrentDomain.UnhandledException += (_, __) => { _controller?.Dispose(); _fps?.Dispose(); };
+            // A crash is noted, and must not leave a ghost tray icon behind.
+            var crashes = new CrashLog(CrashLog.Beside(SettingsStore.DefaultPath));
+            DispatcherUnhandledException += (_, crash) => { Note(crashes, crash.Exception); _controller?.Dispose(); _fps?.Dispose(); };   // an ETW session would otherwise outlive the app
+            AppDomain.CurrentDomain.UnhandledException += (_, crash) => { Note(crashes, crash.ExceptionObject as Exception); _controller?.Dispose(); _fps?.Dispose(); };
 
             if (!SingleInstance.TryAcquire(SingleInstance.DefaultName, out _instanceLock))
             {
@@ -93,6 +94,15 @@ namespace Wv2Overlay
             _fpsTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             _fpsTimer.Tick += (_, __) => { if (vm.WantsFps) vm.ApplyFps(_fps.Read()); };
             _fpsTimer.Start();
+        }
+
+        private static void Note(CrashLog crashes, Exception? crash)
+        {
+            if (crash == null) return;
+            string? card = null;
+            try { card = GpuCards.Current?.Name ?? GpuNameProvider.Detect(); }
+            catch (Exception) { }      // the crash may have come from there
+            crashes.Record(crash, DateTime.Now, card);
         }
 
         protected override void OnExit(ExitEventArgs e)

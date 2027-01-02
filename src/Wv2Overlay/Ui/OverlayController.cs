@@ -733,7 +733,9 @@ namespace Wv2Overlay.Ui
             _savedChoices = Choices(Snapshot());
             TellAlertScreen();
             var editor = _editor = new LayoutEditorWindow(_vm.Custom, _vm, this, page);
-            editor.PageAbout.ShowTransfer();
+            var crashes = new CrashLog(CrashLog.Beside(_store.FilePath));
+            editor.PageAbout.ShowTransfer(crashes.HasEntries);
+            editor.PageAbout.CrashExportWanted += () => ExportCrashLog(crashes);
             editor.PageAbout.ExportWanted += ExportSettings;
             editor.PageAbout.ImportWanted += () => ImportSettings(confirm: true);
             editor.OverlayWanted += KeepForSettings;
@@ -873,6 +875,20 @@ namespace Wv2Overlay.Ui
                 editor.PageAbout.ShowExported(null);
             }
             catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { editor.PageAbout.ShowExported(ex.Message); }
+        }
+
+        private void ExportCrashLog(CrashLog crashes)
+        {
+            var editor = _editor!;
+            string? path = PickExport != null ? PickExport() : editor.PickFile(new Microsoft.Win32.SaveFileDialog
+                { Title = "Export crash log", Filter = "Text files (*.txt)|*.txt", FileName = CrashLog.FileName(DateTime.Now) });
+            if (path == null) return;
+            try
+            {
+                crashes.Export(path);
+                editor.PageAbout.ShowCrashExported(null);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { editor.PageAbout.ShowCrashExported(ex.Message); }
         }
 
         private void ImportSettings(bool confirm)

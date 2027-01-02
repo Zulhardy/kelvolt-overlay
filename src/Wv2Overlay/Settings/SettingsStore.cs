@@ -20,6 +20,8 @@ namespace Wv2Overlay.Settings
             _wait = wait ?? Thread.Sleep;
         }
 
+        public string FilePath => _path;
+
         public static string DefaultPath =>
 #if DEBUG
             Environment.GetEnvironmentVariable("KELVOLT_SETTINGS") is { Length: > 0 } own ? own :      // to try something without touching one's own settings
