@@ -1,5 +1,41 @@
 # Bug fixes
 
+## 2027-01-02
+
+Fixed in version 2.7.0.
+
+### Average Voltage ignored the decimals setting
+
+- Problem: 12.044 V showed with the setting at 1 decimal.
+- Root cause: volts were hard-coded to 3 decimals.
+- Fix: both places that format volts use the setting (`BoxArt.Format`, `OverlayViewModel`).
+
+### Switching on-screen alerts on made the overlay vanish at once
+
+- Problem: the bell hid the overlay immediately, or with a fade, with no last look.
+- Root cause: the choice went to Auto with no countdown, and a fading overlay counted as off screen.
+- Fix: the usual countdown starts first, and a fading overlay counts as on screen.
+
+### The settings button opened a separate menu while Settings was open
+
+- Problem: a tile click put its menu inside Settings, the settings button did not.
+- Fix: both do on the **Overlays** page.
+
+### Help pictures did not show what the step said
+
+- Root cause: each picture set an end state and pointed once.
+- Fix: each step is played in order (`HelpPicture.Act.cs`).
+
+### Shortcut notes appeared far from their overlay
+
+- Root cause: the note was placed at the middle of all overlays together.
+- Fix: it sits beside the overlay it is about, otherwise the one last pointed at.
+
+### An open Settings did not show a switch turned off by "Do not ask again"
+
+- Root cause: the boxes saved the value but told no open page.
+- Fix: the change also updates the open pages.
+
 ## 2026-12-31
 
 Fixed in version 2.3.0.
