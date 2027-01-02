@@ -15,7 +15,7 @@
     <Version>2.7.0</Version>
     <Authors>Zulhardy Rahim</Authors>
     <Product>KelVolt Overlay</Product>
-    <Copyright>Copyright (c) 2026 Zulhardy Rahim</Copyright>
+    <Copyright>Copyright (c) 2026-2027 Zulhardy Rahim</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
