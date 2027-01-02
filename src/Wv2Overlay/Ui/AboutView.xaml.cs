@@ -101,23 +101,31 @@ namespace Wv2Overlay.Ui
 
         public event Action? ExportWanted;
         public event Action? ImportWanted;
+        public event Action? CrashExportWanted;
 
         /// <summary>The buttons come with something to answer them.</summary>
-        public void ShowTransfer()
+        public void ShowTransfer(bool crashes)
         {
             TransferCard.Visibility = Visibility.Visible;
             TransferNote.Visibility = Visibility.Collapsed;
+            CrashNote.Visibility = Visibility.Collapsed;
+            CrashExportButton.IsEnabled = crashes;
         }
 
         /// <summary>How the last export went.</summary>
-        public void ShowExported(string? problem)
+        public void ShowExported(string? problem) => Saved(TransferNote, problem);
+
+        public void ShowCrashExported(string? problem) => Saved(CrashNote, problem);
+
+        private static void Saved(TextBlock note, string? problem)
         {
-            TransferNote.Text = problem == null ? "\u2713 Saved" : "Unable to save: " + problem;
-            TransferNote.Ink(problem == null ? "Good" : "Danger");
-            TransferNote.Visibility = Visibility.Visible;
+            note.Text = problem == null ? "\u2713 Saved" : "Unable to save: " + problem;
+            note.Ink(problem == null ? "Good" : "Danger");
+            note.Visibility = Visibility.Visible;
         }
 
         private void OnExportClick(object sender, RoutedEventArgs e) => ExportWanted?.Invoke();
+        private void OnExportCrashClick(object sender, RoutedEventArgs e) => CrashExportWanted?.Invoke();
         private void OnImportClick(object sender, RoutedEventArgs e) => ImportWanted?.Invoke();
 
         private async void OnCheckClick(object sender, RoutedEventArgs e) => await RunCheckAsync();

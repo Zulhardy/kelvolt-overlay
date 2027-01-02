@@ -83,6 +83,19 @@
                         </StackPanel>
                     </DockPanel>
                 </ui:SettingLine>
+                <ui:SettingLine Icon="{x:Static ui:IconArt.Warning}">
+                    <DockPanel>
+                        <Button x:Name="CrashExportButton" x:FieldModifier="public" DockPanel.Dock="Right" Content="Export&#x2026;" VerticalAlignment="Center" Click="OnExportCrashClick" AutomationProperties.Name="Export crash log"/>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="CrashLabel" x:FieldModifier="public" Text="Crash log" Background="Transparent"
+                                           ToolTip="Only crashes are recorded, on this PC. Nothing is sent anywhere. The last 10 are kept."/>
+                                <ui:InfoTip Of="{Binding ElementName=CrashLabel}"/>
+                            </StackPanel>
+                            <TextBlock x:Name="CrashNote" x:FieldModifier="public" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                    </DockPanel>
+                </ui:SettingLine>
             </StackPanel>
         </Border>
         <Expander x:Name="Attributions" x:FieldModifier="public">
