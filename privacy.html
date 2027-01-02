@@ -13,10 +13,10 @@ h2 { margin-top: 2rem; font-size: 1.15rem; }
 </head>
 <body>
 <h1>KelVolt Overlay privacy policy</h1>
-<p>Applies to the Microsoft Store edition of KelVolt Overlay. Last updated 1 January 2027. This edition shows advertising.</p>
+<p>Applies to the Microsoft Store edition of KelVolt Overlay. Last updated 2 January 2027. This edition shows no advertising.</p>
 
 <h2>In short</h2>
-<p>KelVolt Overlay is supported by advertising. The developer does not collect your personal information, and the app has no accounts and no telemetry of its own. What it reads about your PC stays on your PC. The advertising service receives information as described below.</p>
+<p>The developer does not collect your personal information, and the app has no ads, no accounts and no telemetry. What it reads about your PC stays on your PC.</p>
 
 <h2>What the app reads on your PC</h2>
 <ul>
@@ -27,24 +27,25 @@ h2 { margin-top: 2rem; font-size: 1.15rem; }
 <li>The keys you are holding, only while you are choosing a shortcut.</li>
 <li>The names and folders of running programs, the program in front, and the records game stores keep of installed games, so it can tell which game is running and show that game's overlay.</li>
 </ul>
-<p>None of this is sent to the developer, the advertising service or anyone else.</p>
-
-<h2>Advertising</h2>
-<p>A banner in the Settings window is provided by <a href="https://www.adsjumbo.com/">AdsJumbo</a>. There are no ads on the overlay. The banner is a web page, shown with Microsoft Edge WebView2, so AdsJumbo and the ad providers it works with receive what a website receives, such as your IP address and browser details, and may use cookies, web beacons, tags and similar technology to deliver ads and measure them. Read the <a href="https://www.adsjumbo.com/technology-privacy">AdsJumbo Technology Privacy Statement</a>.</p>
-<p>You may opt out of AdsJumbo's delivery of banner ads or targeted advertising by visiting <a href="https://www.adsjumbo.com/termofuse">adsjumbo.com/termofuse</a>.</p>
-<p>In the app, open About and turn off <strong>Personalised ads</strong> to opt out of interest-based advertising. The ad view then runs in private mode, keeps no ad cookies, deletes those kept before and sends the Global Privacy Control signal. Ads still show. AdsJumbo documents no setting that switches targeting off, so this limits what can be linked to you but cannot guarantee it, and your IP address is still seen. The switch is on by default.</p>
+<p>None of this is sent to the developer or anyone else.</p>
 
 <h2>What the app saves</h2>
 <p>Your settings, including overlay layouts, shortcuts, alarms and the games you have set up, are saved on your PC in your Windows user profile. The app may also save small local files it needs to run safely. If you export your settings, the file goes where you choose.</p>
+
+<h2>Crash log</h2>
+<p>If KelVolt crashes, it adds an entry to a text file on your PC. Nothing is uploaded or sent automatically. The last 10 crashes are kept.</p>
+<p>An entry holds the date and time, the KelVolt version, the Windows version and build, the graphics card name and the technical details of the error.</p>
+<p>The log leaves KelVolt only when you choose <strong>Export</strong> next to <strong>Crash log</strong> in About, which saves a copy where you choose. Sharing that copy is up to you.</p>
+<p>Before saving an entry, KelVolt replaces the path of your Windows user folder with <code>%USERPROFILE%</code>. This is the only thing it removes. It does not catch that folder written another way (for example with forward slashes or as a short 8.3 name such as <code>JOHNSM~1</code>), and it does not search for your user name or PC name elsewhere. <strong>Read the file before you share it.</strong></p>
 
 <h2>Permissions</h2>
 <p>If you choose to set up FPS readings, Windows asks for your approval and your user account is added to the Windows group "Performance Log Users". Starting with Windows is off unless you turn it on.</p>
 
 <h2>Links and other services</h2>
-<p>The app has links, for example to the Microsoft Store and to monitoring tools. They open in your web browser only when you click them, and those sites have their own privacy policies. Microsoft may collect information about Store downloads, reviews and crashes under the <a href="https://privacy.microsoft.com/privacystatement">Microsoft Privacy Statement</a>.</p>
+<p>The app has links, for example to GitHub (support and source code), to an optional tip page on Ko-fi and to monitoring tools. They open in your web browser only when you click them, and those sites have their own privacy policies. Microsoft may collect information about Store downloads, reviews and crashes under the <a href="https://privacy.microsoft.com/privacystatement">Microsoft Privacy Statement</a>.</p>
 
 <h2>Deleting your data</h2>
-<p>Uninstall the app to remove it. Any settings left in your user profile are in the folder <code>%APPDATA%\wv2-overlay</code>, which you can delete. The ad view keeps its data in the app's local data folder.</p>
+<p>Uninstall the app to remove it. Any settings left in your user profile are in the folder <code>%APPDATA%\wv2-overlay</code>, which you can delete.</p>
 
 <h2>Contacting us</h2>
 <p>If you post on GitHub for support, we receive what you post and use it only to answer you. GitHub posts are public. This website is hosted by GitHub Pages, and GitHub may log visitors' IP addresses.</p>
