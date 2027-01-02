@@ -224,15 +224,15 @@ namespace Wv2Overlay.Ui
             Announce($"{_vm.Custom.ActiveName} \u00B7 {pool.IndexOf(next) + 1} of {pool.Count}");
         }
 
-        /// <summary>Says what a shortcut did, beside the overlay, or where it was when it is not on screen.</summary>
-        private void Announce(string words)
+        /// <summary>Says what a shortcut did, beside one overlay, or where it was when it is not on screen.</summary>
+        /// <param name="piece">The overlay it is about; without one, the one last pointed at. Never all of them taken together: spread
+        /// over the screen, their middle is nowhere near any of them.</param>
+        private void Announce(string words, int? piece = null)
         {
             SwitchNote = words;
-            var around = _window.Pieces.Windows.Where(w => w.IsShown).Select(w => w.ShownBounds).ToList();
-            if (around.Count == 0 && _window.IsVisible) around.Add(_window.ShownBounds);
-            if (around.Count == 0) around.Add(_window.ShownBounds);
+            var about = (piece is { } one ? _window.Pieces.Windows.FirstOrDefault(w => w.Piece == one) : null) ?? _window.Pieces.Pointed;
             _switchHint ??= new DragHint();
-            _switchHint.Say(SwitchNote, around.Aggregate(System.Windows.Rect.Union));
+            _switchHint.Say(SwitchNote, about.ShownBounds);
             _switchTimer.Stop();
             _switchTimer.Tick -= OnSwitchTimer;
             _switchTimer.Tick += OnSwitchTimer;

@@ -53,6 +53,7 @@ namespace Wv2Overlay.Settings
         bool AskRemove = true,
         bool AskReset = true,
         bool AskCombine = true,
+        bool AskRemoveReading = true,      // the box with Undo after a reading is removed
         bool NameScreen = false,   // + Create overlay asks on a screen of its own instead of in the list
         GraphMotion GraphMotion = GraphMotion.Balanced,
         double GpuRamGB = 0,   // the graphics card's memory the saved GPU RAM limits belong to; 0 is not known yet

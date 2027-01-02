@@ -96,7 +96,7 @@ namespace Wv2Overlay.Ui
         {
             if (_layout.ReadingsOf(_layout.PieceOf(id)).Count < 2) { Remove(id); return; }      // its overlay goes too, so there is no menu to go back to
             BackToOverlay();
-            _layout.SetEnabled(id, false);
+            Remove(id);      // with the same box as every other way of removing it
         }
 
         private void BackToOverlay() => OpenOverlay(_layout.MarkedPiece ?? 0, _beside, PlaceOfCurrent);

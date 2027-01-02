@@ -48,6 +48,17 @@ namespace Wv2Overlay.Ui
             StatusLabel.Visibility = narrow || tight ? Visibility.Collapsed : Visibility.Visible;
         }
 
+        /// <summary>How see-through the bar is: 0 as usual, 1 as faint as it gets. The fainter, the darker the edge around the icons and words.</summary>
+        public void Faint(double strength)
+        {
+            strength = Math.Clamp(strength, 0, 1);
+            var edge = strength > 0 ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 3, Color = System.Windows.Media.Colors.Black, Opacity = Math.Min(1, 0.4 + strength) } : null;
+            HeaderButtons.Effect = AppIcon.Effect = NameLabel.Effect = StatusLabel.Effect = edge;
+            // the greys would be lost on a bright game
+            StatusLabel.Foreground = new System.Windows.Media.SolidColorBrush(strength > 0.5 ? System.Windows.Media.Colors.White : System.Windows.Media.Color.FromRgb(0x9F, 0xB0, 0xC3));
+            Resources["BellOff"] = new System.Windows.Media.SolidColorBrush(strength > 0.5 ? System.Windows.Media.Colors.White : System.Windows.Media.Color.FromRgb(0x7F, 0x93, 0xA8));
+        }
+
         /// <summary>The buttons, and the dot for its tip, in device pixels, slightly padded.</summary>
         public IEnumerable<Rect> ButtonsOnScreen()
         {

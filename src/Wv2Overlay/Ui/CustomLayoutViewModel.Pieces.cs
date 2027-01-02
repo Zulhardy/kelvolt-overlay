@@ -381,6 +381,15 @@ namespace Wv2Overlay.Ui
             set => Set(ref _askCombine, value);
         }
 
+        private bool _askRemoveReading = true;
+
+        /// <summary>Say that a reading was removed, with Undo.</summary>
+        public bool AskRemoveReading
+        {
+            get => _askRemoveReading;
+            set => Set(ref _askRemoveReading, value);
+        }
+
         private SideColumn _atSide;
 
         /// <summary>The same for every overlay and layout.</summary>

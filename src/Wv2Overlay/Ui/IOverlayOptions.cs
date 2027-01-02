@@ -37,6 +37,7 @@ namespace Wv2Overlay.Ui
         /// <summary>Unsaved changes are asked about when another overlay comes in; off, they are saved.</summary>
         bool AskToSave { get; set; }
         bool AskCombine { get; set; }
+        bool AskRemoveReading { get; set; }
         /// <summary>A new overlay is named on a screen of its own, not in the list.</summary>
         bool NameScreen { get; set; }
         /// <summary>Look for a newer version once after each start, and say so when there is one.</summary>

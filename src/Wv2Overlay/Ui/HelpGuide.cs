@@ -93,7 +93,7 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("What the buttons in the title bar do", new[]
                 {
                     "**X** {i:x} closes the app. The first click turns it red, and a second click within {close} closes it.",
-                    "**Bell** {i:bell} turns on-screen alerts on or off. It is yellow when on.",
+                    "**Bell** {i:bell} turns on-screen alerts on or off. It is yellow when on. Once on, move the mouse away: the overlay stays while the bell counts down, then hides.",
                     "**Eye** {i:eye} hides the overlay. Click the small eye {i:eye} in the corner of the screen to bring it back.",
                     "**Padlock** {i:padlock} locks or unlocks the overlay. It is solid red {i:locked} when locked.",
                 }, Scene: HelpScene.Buttons, Words: "icons close quit exit hide", Points: new HelpPoint[]
@@ -105,7 +105,7 @@ namespace Wv2Overlay.Ui
                 }),
                 new HelpTopic("Keyboard shortcuts", new[]
                 {
-                    "Press {show} to show or hide the overlay.",
+                    "Press {show} to show or hide the overlay. A short note beside it says what a shortcut did.",
                     "Press {lock} to lock or unlock it.",
                     "Press {next} to switch to the next overlay. Its name and place, such as “2 of 2”, show beside it for a moment.",
                     "Press {pieces} to hide or show one overlay, by its number.",
@@ -162,18 +162,21 @@ namespace Wv2Overlay.Ui
                         "Right-click the overlay, or the tray icon {i:app}, and choose **Readings…**."),
                     new("What if I have several overlays?",
                         "Each has its own list. Switching on a reading that is in another overlay moves it here."),
+                    new("Stop the box after I remove a reading",
+                        "Tick **Do not ask again** in it and click **OK**. **Tips and questions** in **Controls** brings it back.", "Tips and questions", SettingsPage.Controls),
                 }),
                 new HelpTopic("Change how a reading looks", new[]
                 {
-                    "Right-click the reading on the overlay and choose the first line of the menu, such as **GPU Temp settings**.",
+                    "Mouse over the overlay and click its settings button {i:settings} beside it.",
+                    "Click a reading on the overlay. Its menu opens.",
                     "**Look** has its name, size, design and colour, **Opacity** how much you see through it, and its alarm, such as **GPU Temp Alarm**, the **Alarm** switch and its **Warning** and **Critical** values.",
                     "Click **Done** to close the menu, or **Undo** to revert changes since it opened.",
                 }, Scene: HelpScene.Looks, Words: "rename", Lesson: Lesson.ChangeReading, Points: new HelpPoint[]
                 {
                     new("Can I move a reading to another overlay?",
                         "Use the numbers beside **Overlay**, or right-click its tile and choose **Move to its own overlay**."),
-                    new("Is there a quicker way to its menu?",
-                        "While the menu of its overlay is open, just click the reading."),
+                    new("Is there another way to its menu?",
+                        "While Settings is on **Overlays**, just click the reading. Or right-click it and choose the first line of the menu, such as **GPU Temp settings**."),
                     new("Does a new name show everywhere?",
                         "Names belong to the overlay, and the bar shows only new names of the probes."),
                 }),
@@ -195,13 +198,13 @@ namespace Wv2Overlay.Ui
                 new HelpTopic("Adjust overlay opacity", new[]
                 {
                     "Open the **Appearance** menu.",
-                    "Drag **Background opacity** for the overlay's background, or **Tile opacity** for the tiles on it. These are global: for every overlay and tile without its own.",
+                    "Drag **Background opacity** for the overlay's background and title bar, or **Tile opacity** for the tiles on it. These are global: for every overlay and tile without its own.",
                     "Switch on **Fade all text and bars** to fade everything.",
                 },
                     SettingsPage.Appearance, HelpScene.SeeThrough, Words: "opacity transparent global individual own", Points: new HelpPoint[]
                 {
                     new("Can one tile be different?",
-                        "Right-click it, open its settings, then drag **This tile** under **Opacity**. The round arrow {i:reset} puts it back to the global setting."),
+                        "Click the overlay's settings button {i:settings}, click the tile, then drag **This tile** under **Opacity**. The round arrow {i:reset} puts it back to the global setting."),
                     new("Can each overlay be different?",
                         "Click the overlay's settings button {i:settings} beside it."),
                     new("Why is a tile still solid?",
@@ -350,7 +353,8 @@ namespace Wv2Overlay.Ui
                 }),
                 new HelpTopic("Make a reading pulsate when it is in warning or critical", new[]
                 {
-                    "Right-click the reading on the overlay and choose the first line of the menu, in this example, it's **GPU Temp settings**.",
+                    "Mouse over the overlay and click its settings button {i:settings} beside it.",
+                    "Click a reading on the overlay, in this example **GPU Temp**.",
                     "Under the reading's alarm, such as **GPU Temp Alarm**, switch on the **Alarm** switch. Past its Warning value the tile pulsates in yellow, or the number on a bar or in text, and past its Critical value, it pulsates in red twice as fast.",
                     "Click **Timing** to change how long it waits, pulsates and rests. The round arrow {i:reset} beside it resets to the global setting again.",
                 }, Page: SettingsPage.Alerts, Scene: HelpScene.Pulse, Words: "pulse alarm warning blink flash hot yellow red", Lesson: Lesson.SetAlarm, Points: new HelpPoint[]

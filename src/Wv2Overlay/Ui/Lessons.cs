@@ -55,8 +55,9 @@ namespace Wv2Overlay.Ui
 
         /// <summary>The way into the menu of a reading.</summary>
         private static (string, Mark) Choose(LessonScene now) =>
-            now.Line is { } line ? ($"Choose **{line}** at the top of the menu.", Mark.ReadingLine)
-            : now.BarShown ? ("**Right-click** a reading on your overlay.", Mark.Reading) : (Point, Mark.Overlay);
+            now.Line is { } line ? ($"Choose **{line}** at the top of the menu.", Mark.ReadingLine)      // it was right-clicked
+            : now.OverlayMenu ? ("**Click** a reading on your overlay.", Mark.Reading)
+            : now.BarShown ? ("Click the **settings button** {i:settings} beside your overlay.", Mark.SettingsButton) : (Point, Mark.Overlay);
 
         /// <summary>The step to say now and what to mark; empty once done. The words are marked up for <see cref="InlineText"/>.</summary>
         public (string Words, Mark Mark) Look(LessonScene now)
@@ -83,7 +84,7 @@ namespace Wv2Overlay.Ui
                         if (now.ReadingMenu)
                         {
                             _seen = now.Alarm != null && now.AlarmOn && now.Limit;
-                            if (now.Alarm is not { } name) return ("This reading has no alarm. Click **Done** and right-click another.", Mark.ReadingMenu);
+                            if (now.Alarm is not { } name) return ("This reading has no alarm. Click **Done** and choose another.", Mark.ReadingMenu);
                             if (!now.AlarmOn) return ($"Under **{name}**, switch on **Alarm**.", Mark.AlarmSwitch);
                             return (now.Limit ? "It pulsates when it passes **Warning** or **Critical**. Change the values if you like, then click **Done**."
                                 : "Switch on **Warning** or **Critical** and type where it starts.", Mark.AlarmLimits);

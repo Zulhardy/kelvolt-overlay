@@ -244,6 +244,7 @@ namespace Wv2Overlay.Ui
         {
             Step = step;
             Picture?.Show(Topic!.FrameOf(step), SystemParameters.ClientAreaAnimation);
+            if (Picture != null && _next.IsEnabled) _next.Interval = Picture.Dwell;      // each step has its own length
             MarkStep();
         }
 

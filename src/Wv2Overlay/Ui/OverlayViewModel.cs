@@ -1127,7 +1127,7 @@ namespace Wv2Overlay.Ui
         {
             Fallback(Metrics[0], _gpu.ConnectorA, MaxCurrentA, format, "A");
             Fallback(Metrics[1], _gpu.ConnectorW, MaxPowerW, format, "W");
-            Fallback(Metrics[2], _gpu.ConnectorV, MaxVoltageV, "0.000", "V");
+            Fallback(Metrics[2], _gpu.ConnectorV, MaxVoltageV, format, "V");
         }
 
         private void Fallback(TileViewModel t, double v, double max, string format, string unit)
@@ -1332,7 +1332,7 @@ namespace Wv2Overlay.Ui
             foreach (var t in Metrics) Name(t, "");
             Show(Metrics[0], f.TotalCurrentA, MaxCurrentA, format, "A");
             Show(Metrics[1], f.TotalPowerW, MaxPowerW, format, "W");
-            Show(Metrics[2], f.AvgVoltageV, MaxVoltageV, "0.000", "V"); // voltage always at full precision
+            Show(Metrics[2], f.AvgVoltageV, MaxVoltageV, format, "V");
         }
 
         /// <summary>What only a WireView has: its temperatures, its fan and its own checks.</summary>
@@ -1376,7 +1376,7 @@ namespace Wv2Overlay.Ui
                     Tiles[i].Fill = TileClassifier.Fraction(a);
                     Tiles[i].Value = a;
                     double v = i < frame.PinVoltageV.Length ? frame.PinVoltageV[i] : double.NaN;
-                    Tiles[i].SubText = Num(v, "0.00", "V");
+                    Tiles[i].SubText = Num(v, format, "V");
                 }
                 var stats = PinStats.Of(frame.PinCurrentA);
                 PinMax.ValueText = Num(stats.MaxA, format, "A");

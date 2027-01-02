@@ -270,8 +270,13 @@ namespace Wv2Overlay.Ui
             if (q < 6) return;
             double left = r.X + (r.Width - q * 6) / 2, plug = q * (ground ? 2.1 : 1.05), top = r.Y + (r.Height - plug) / 2;
             dc.DrawRoundedRectangle(Track, new Pen(Soft, 1.5), new Rect(left - 5, top - 4, q * 6 + 10, plug + 8), 6, 6);
-            string[] amps = pins.Select(p => p.Value).Select(v => double.IsNaN(v) ? "\u2014" : v.ToString("F1", CultureInfo.InvariantCulture)).ToArray();
+            string[] amps = pins.Select(p => p.Value).Select(v => double.IsNaN(v) ? "\u2014" : Format("A", Overlay.Decimals, v)).ToArray();
             double number = Math.Min(15, q * 0.9 / amps.Max(WidthOf));
+            if (number < TileLayout.LeastText)      // no room for all of them: one decimal, as before
+            {
+                amps = pins.Select(p => Format("A", 1, p.Value)).ToArray();
+                number = Math.Min(15, q * 0.9 / amps.Max(WidthOf));
+            }
             for (int i = 0; i < pins.Count; i++)
             {
                 var hole = new Rect(left + i * q + q * 0.08, top + q * 0.04, q * 0.84, q * 0.92);

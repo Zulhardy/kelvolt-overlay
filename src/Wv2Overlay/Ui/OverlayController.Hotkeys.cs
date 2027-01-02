@@ -1,4 +1,5 @@
 using System;
+using Wv2Overlay.Display;
 using Wv2Overlay.Input;
 using Wv2Overlay.Settings;
 
@@ -6,6 +7,31 @@ namespace Wv2Overlay.Ui
 {
     public sealed partial class OverlayController
     {
+        /// <summary>Show or hide by its shortcut, and what came of it. Held on screen by Settings or a lesson, that is said instead.</summary>
+        internal void ShowOrHideByKey()
+        {
+            if (Withheld || OnScreen && SaysHeld()) return;
+            ToggleVisible();
+            Announce(_choice switch { VisibleChoice.Hidden => "Overlay hidden", VisibleChoice.Auto => "Overlay hidden until an alert", _ => "Overlay shown" });
+        }
+
+        internal void LockByKey()
+        {
+            SetLocked(!_locked);
+            if (!Withheld) Announce(_locked ? "Overlay locked" : "Overlay unlocked");
+        }
+
+        /// <summary>A refusal has its own words beside the title bar.</summary>
+        internal void PieceByKey(int piece)
+        {
+            if (piece >= _vm.Custom.PieceCount) return;
+            bool up = OnScreen, hidden = _vm.Custom.IsHidden(piece);
+            TogglePiece(piece);
+            if (_lesson != null || Withheld || up == OnScreen && hidden == _vm.Custom.IsHidden(piece)) return;
+            if (!up) Announce("Overlay shown");
+            else Announce($"Overlay {piece + 1} {(hidden ? "shown" : "hidden")}", piece);
+        }
+
         /// <summary>What a shortcut of the second group does; each says so beside the overlay.</summary>
         internal void Do(HotkeyAction action)
         {
@@ -53,7 +79,7 @@ namespace Wv2Overlay.Ui
             {
                 var (what, name) = After(layout.FormatOf(one).ShowAs);
                 ShowLayoutAs(what, one);
-                Announce($"Overlay {one + 1}: show as {name}");
+                Announce($"Overlay {one + 1}: show as {name}", one);
             }
             else if (layout.ShownByAll is { } all)
             {
@@ -80,7 +106,7 @@ namespace Wv2Overlay.Ui
             {
                 _vm.Custom.SetOwnOpacity(one, Math.Round((_vm.Custom.OwnOpacityOf(one) ?? _opacity) + by, 2));
                 ScheduleSave();
-                Announce($"Overlay {one + 1}: background opacity {Math.Round(_vm.Custom.OwnOpacityOf(one)!.Value * 100)}%");
+                Announce($"Overlay {one + 1}: background opacity {Math.Round(_vm.Custom.OwnOpacityOf(one)!.Value * 100)}%", one);
                 return;
             }
             SetOpacity(Math.Clamp(Math.Round(_opacity + by, 2), OverlaySettings.MinOpacity, 1));
@@ -95,7 +121,7 @@ namespace Wv2Overlay.Ui
             {
                 var now = _vm.Custom.ShiftPieceTileOpacities(one, by, _tileOpacity);
                 ScheduleSave();
-                if (now is { } value) Announce($"Overlay {one + 1}: tile opacity {Math.Round(value * 100)}%");
+                if (now is { } value) Announce($"Overlay {one + 1}: tile opacity {Math.Round(value * 100)}%", one);
                 return;
             }
             SetTileOpacity(Math.Clamp(Math.Round(_tileOpacity + by, 2), OverlaySettings.MinBoxOpacity, 1));

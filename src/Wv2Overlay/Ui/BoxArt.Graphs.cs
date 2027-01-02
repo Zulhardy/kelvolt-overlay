@@ -414,7 +414,7 @@ namespace Wv2Overlay.Ui
         private static Brush DimMiddle(Rect area, double number)
         {
             var middle = new Point(area.X + area.Width / 2, area.Y + area.Height / 2);
-            double share = Math.Min(1, number / area.Width), dim = Math.Min(0.95, Math.Sqrt(share * share + 0.2));      // 0.2 for a corner of the number, high or low in the area
+            double share = Math.Min(1, number / area.Width), dim = Math.Min(0.95, Math.Sqrt(share * share + 0.3));      // 0.3 for a corner of the number, high or low in the area
             var mask = new RadialGradientBrush(new GradientStopCollection { new(Color.FromArgb(0x55, 0, 0, 0), dim), new(Colors.Black, 1) })
             {
                 MappingMode = BrushMappingMode.Absolute, Center = middle, GradientOrigin = middle, RadiusX = area.Width / 2, RadiusY = area.Height,

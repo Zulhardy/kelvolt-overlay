@@ -72,6 +72,15 @@ namespace Wv2Overlay.Ui
             if (Width != size.Width) Width = size.Width;
             if (Height != size.Height) Height = size.Height;
             Row.Fit(size.Width - 2, size.Width < WordsWidth, false);
+            Follow(piece);
+        }
+
+        /// <summary>As see-through as the overlay it stands beside; the fainter it is, the stronger its icons.</summary>
+        internal void Follow(MainWindow piece)
+        {
+            double opacity = piece.PanelBrush.Opacity;
+            _brush.Opacity = opacity;
+            Row.Faint((Settings.OverlaySettings.Default.Opacity - opacity) / (Settings.OverlaySettings.Default.Opacity - Settings.OverlaySettings.MinOpacity));
         }
 
         internal void FadeIn(TimeSpan time) => _panel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, time));
