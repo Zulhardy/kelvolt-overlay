@@ -1,5 +1,23 @@
 # Changelog
 
+## 2027-01-02
+
+Version 2.7.0. Your settings and overlays carry over.
+
+### Added
+
+- **Crash log:** KelVolt records crashes, and nothing else, on your PC (the last 10; nothing is sent). **Export…** under **About** saves it to a file you can attach to a problem report.
+- The shortcuts that show, hide, lock or unlock now say what they did in a short note beside the overlay.
+- **Do not ask again** in the **Reading removed** box, and the switch **Confirm before removing readings** under **Controls → Tips and questions**.
+
+### Changed
+
+- With **Settings** open on the same monitor, an overlay's settings button, the title bar gear and **Settings** in its menu open that menu inside Settings, and one click on a tile does the same. With Settings on another monitor, menus open beside their overlay.
+- The title bar is as see-through as its overlay, with stronger icons and words the fainter it is.
+- Average Voltage, pin voltages and pin amps follow the **Decimals** setting.
+- Help pictures play each step as it is done.
+- Behind-the-number graphs are dimmed a little more around the number.
+
 ## 2027-01-01
 
 Version 2.6.1. Your settings and overlays carry over.
